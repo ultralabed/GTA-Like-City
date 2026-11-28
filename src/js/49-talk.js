@@ -213,7 +213,7 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
   if(heat&&performance.now()-heatAt>45000){heat--;heatAt=performance.now();}              // 45 quiet seconds take one star away
   if(++saveNo%40===0)saveGame();                                                          // the game saves itself every 10 seconds or so
   const q=$('quest');q.hidden=!quest;if(quest)q.textContent=quest.type==='race'?quest.text:'任務：'+quest.text+'（做完給 $'+quest.reward+'）';
-  rideQuest();parcelQuest();paperQuest();askFavor();storyQuest();dogQuest();waterQuest();trackStats();
+  rideQuest();parcelQuest();moveQuest();paperQuest();askFavor();storyQuest();dogQuest();waterQuest();trackStats();
   $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'');
   if(talkN&&(talkN.hidden||talkN.lie||Math.hypot(talkN.pos.x-pos.x,talkN.pos.z-pos.z)>4.2))closeTalk();}
 // running uses up your breath; walking, and especially sitting, brings it back
@@ -473,6 +473,10 @@ function shopMenu(line){
   if(!quest&&paperDay!==day)add('打工：送報紙（每天一次）',()=>{const hs=houses.filter(h=>h.front&&h.lot.tpl!=='shop').sort(()=>Math.random()-.5).slice(0,5);
     paperDay=day;quest={type:'papers',left:hs,n:hs.length,got:0,until:performance.now()+170000,reward:0,text:''};paperQuest();el.hidden=true;
     say('送報紙：把報紙送到 '+hs.map(h=>h.no).join('、')+' 號門口，順序隨便。每家 $12；170 秒內全部送完再加 $40。騎腳踏車或溜滑板比較快。');});
+  if(!quest)add('打工：幫鄰居搬家'+(carKind==='pickup'||carKind==='van'?'':'（要先有貨卡或廂型車）'),()=>{if(carKind!=='pickup'&&carKind!=='van'){shopMenu('搬家的箱子很多，轎車和掀背車放不下。把車停在加油機旁邊按 U，可以換成貨卡或廂型車（$320）。');return;}
+    const hs=houses.filter(h=>h.front&&h.lot.tpl!=='shop').sort(()=>Math.random()-.5),A=hs[0],B=hs.find(h=>h!==A&&Math.hypot(h.front.x-A.front.x,h.front.z-A.front.z)>20)||hs[1],far=Math.hypot(B.front.x-A.front.x,B.front.z-A.front.z);
+    quest={type:'move',from:A,to:B,house:A,stage:0,reward:Math.round(70+far*1.2),text:'',t0:0,dmg0:0,broke:false};moveQuest();el.hidden=true;
+    say('小芳：「'+A.no+' 號有一批箱子要搬到 '+B.no+' 號。把你的'+CAR_SHOP[carKind][0]+'開到 '+A.no+' 號門口停好，他們會幫忙搬上車。路上開慢一點，撞到的話箱子會摔壞！」');});
   if(!quest)add('打工：幫忙送貨',()=>{const hs=houses.filter(h=>h.front&&h.lot.tpl!=='shop'),H=hs[Math.floor(Math.random()*hs.length)];
     const far=Math.hypot(H.front.x-pos.x,H.front.z-pos.z),secs=Math.round(25+far*1.6);                 // enough time on a bike, tight on foot
     quest={type:'parcel',house:H,until:performance.now()+secs*1000,secs,reward:30,text:''};parcelQuest();el.hidden=true;
@@ -511,6 +515,19 @@ function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=n
     if(homeOwned)add('買下這個攤子 $800',()=>{if(cash<800){say('買攤子要 $800，你只有 $'+cash+'。多接任務、打工、開車載客存錢吧。');return;}cash-=800;stallOwned=true;stallTill=0;stallSold=0;sfxCoin();sfxBell();el.hidden=true;saveGame();
       say('恭喜！小吃攤是你的了。鄰居來吃東西你就有收入，記得常常回來點「收帳」。');});}
   add('離開',()=>{el.hidden=true;});}
+// --- a job that needs a big vehicle: carry a neighbour's boxes from one house to another without bumping them about ---
+const moveBoxes=(function(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xc9a26a,roughness:.9}),tp=new THREE.MeshStandardMaterial({color:0x8a6a3a,roughness:.9});
+  [[-.95,1.2,-.38,.5],[-1.52,1.22,.3,.56],[-1.22,1.64,-.02,.42]].forEach(q=>{const b=new THREE.Mesh(new THREE.BoxGeometry(q[3],q[3]*.8,q[3]),m);b.position.set(q[0],q[1],q[2]);b.rotation.y=q[0];b.castShadow=true;g.add(b);
+    const t=new THREE.Mesh(new THREE.BoxGeometry(q[3]*.18,.012,q[3]*1.01),tp);t.position.set(q[0],q[1]+q[3]*.4,q[2]);t.rotation.y=q[0];g.add(t);});g.visible=false;return g;})();
+function moveQuest(){const q=quest,car=rides[0],on=!!q&&q.type==='move';if(moveBoxes.parent!==car.g)car.g.add(moveBoxes);moveBoxes.visible=on&&q.stage===1&&carKind==='pickup';if(!on)return;
+  if(carKind!=='pickup'&&carKind!=='van'){quest=null;say('你把車換掉了，箱子放不下。搬家任務取消。');return;}
+  if(q.stage===1&&carDmg>q.dmg0+.02&&!q.broke){q.broke=true;say('碰！車上的箱子摔到了…搬家要開慢一點。（工資會少三成）');}
+  q.text=q.stage===0?'搬家：把車開到 '+q.from.no+' 號門口停好，等箱子搬上車':'搬家：把箱子載到 '+q.to.no+' 號門口停好'+(q.broke?'（有箱子摔到了）':'（開慢一點，別撞到）');
+  const f=q.house.front,near=ride===car&&Math.abs(car.v)<.6&&Math.hypot(car.x-f.x,car.z-f.z)<9.5,now=performance.now();
+  if(!near){q.t0=0;return;}if(!q.t0){q.t0=now;say(q.stage===0?'到了。鄰居開始把箱子搬上車，等一下…':'到了。大家一起把箱子搬下車，等一下…');sfxDoor(car.x,car.z);return;}if(now-q.t0<2600)return;
+  if(q.stage===0){q.stage=1;q.house=q.to;q.t0=0;q.dmg0=carDmg;moveBoxes.visible=carKind==='pickup';sfxDoor(car.x,car.z);say('三個箱子都搬上車了！載去 '+q.to.no+' 號。小雷達的橘色圈圈是目的地。');return;}
+  const pay=Math.round(q.reward*(q.broke?.7:1));quest=null;moveBoxes.visible=false;cash+=pay;addRep(2);sfxCoin();stats.moves=(stats.moves||0)+1;
+  say('搬完了！'+q.to.no+' 號的鄰居說謝謝，'+(q.broke?'可是有箱子摔到，工資只有 $'+pay+'。':'工資 $'+pay+'，箱子一個都沒壞。'));}
 // --- delivery work for the shop: get the parcel to a front door before the clock runs out ---
 function parcelQuest(){const q=quest;if(!q||q.type!=='parcel')return;const left=Math.ceil((q.until-performance.now())/1000),f=q.house.front;
   q.text='把包裹送到 '+q.house.no+' 號門口，還剩 '+Math.max(0,left)+' 秒';
