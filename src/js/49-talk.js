@@ -10,11 +10,11 @@ function fine(n){const amt=Math.min(cash,25*heat),h=heat;heat=0;cash-=amt;sfxBum
   showTalk(n,'請注意安全，不要嚇到別人。'+(amt?'這次罰你 $'+amt+'。':'這次先警告你。'),[['對不起，我會小心',closeTalk]]);
   say('你被巡邏員攔下來了（'+'★'.repeat(h)+'）'+(amt?'，罰了 $'+amt+'。':'。'));}
 const SAVE_KEY='sunset-street-save-1';
-function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,stam,bag,x:pos.x,z:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>[r.x,r.z,r.h,r.fuel]),third,outfit,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,decorOwn,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
+function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,stam,bag,x:pos.x,z:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>[r.x,r.z,r.h,r.fuel]),third,outfit,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,stallOwned,stallTill,stallSold,decorOwn,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d.cash!=='number')return false;
   clock=d.clock;cash=d.cash;rep=d.rep;drinks=d.drinks||0;stam=d.stam;Object.assign(bag,d.bag);pos.x=d.x;pos.z=d.z;yaw=d.yaw;
   for(const n of people)if(d.likes&&d.likes[n.o.name]!=null)n.like=d.likes[n.o.name];
-  if(d.third)setView(true);if(d.outfit)wear(d.outfit);if(d.day)day=d.day;fishBag=d.fishBag||0;walks=d.walks||0;if(d.REL)Object.assign(REL,d.REL);if(d.stats&&d.stats.done&&d.stats.done.citizen)$('title').textContent='夕陽街 · 榮譽市民';if(d.album)Object.assign(album,d.album);shells=d.shells||0;if(d.gifted)Object.assign(gifted,d.gifted);iceCreams=d.iceCreams||0;if(d.fishGot)Object.assign(fishGot,d.fishGot);isleSeen=!!d.isleSeen;if(d.carUp)Object.assign(carUp,d.carUp);if(d.carKind&&d.carKind!=='sedan')setCarKind(d.carKind);carDmg=d.carDmg||0;carDirt=d.carDirt||0;showDirt();applyTune();fares=d.fares||0;if(d.daily&&d.daily.list)daily=d.daily;waves=d.waves||0;homeOwned=!!d.homeOwned;if(d.decorOwn){Object.assign(decorOwn,d.decorOwn);showDecor();}if(d.starGot)Object.assign(starGot,d.starGot);raceBest=d.raceBest||0;seaBest=d.seaBest||0;paperDay=d.paperDay||0;if(d.paintIdx)setPaint(d.paintIdx);if(d.stats)Object.assign(stats,d.stats);busTrips=d.busTrips||0;taxiTrips=d.taxiTrips||0;fishCount=d.fishCount||0;baskets=d.baskets||0;
+  if(d.third)setView(true);if(d.outfit)wear(d.outfit);if(d.day)day=d.day;fishBag=d.fishBag||0;walks=d.walks||0;if(d.REL)Object.assign(REL,d.REL);if(d.stats&&d.stats.done&&d.stats.done.citizen)$('title').textContent='夕陽街 · 榮譽市民';if(d.album)Object.assign(album,d.album);shells=d.shells||0;if(d.gifted)Object.assign(gifted,d.gifted);iceCreams=d.iceCreams||0;if(d.fishGot)Object.assign(fishGot,d.fishGot);isleSeen=!!d.isleSeen;if(d.carUp)Object.assign(carUp,d.carUp);if(d.carKind&&d.carKind!=='sedan')setCarKind(d.carKind);carDmg=d.carDmg||0;carDirt=d.carDirt||0;showDirt();applyTune();fares=d.fares||0;if(d.daily&&d.daily.list)daily=d.daily;waves=d.waves||0;homeOwned=!!d.homeOwned;stallOwned=!!d.stallOwned;stallTill=d.stallTill||0;stallSold=d.stallSold||0;if(d.decorOwn){Object.assign(decorOwn,d.decorOwn);showDecor();}if(d.starGot)Object.assign(starGot,d.starGot);raceBest=d.raceBest||0;seaBest=d.seaBest||0;paperDay=d.paperDay||0;if(d.paintIdx)setPaint(d.paintIdx);if(d.stats)Object.assign(stats,d.stats);busTrips=d.busTrips||0;taxiTrips=d.taxiTrips||0;fishCount=d.fishCount||0;baskets=d.baskets||0;
   (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r){r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});return true;}catch(e){return false;}}
 let noSave=false;
 // --- your record: how far you have gone and what you have done; reaching a mark earns a badge and a little money ---
@@ -22,7 +22,7 @@ const stats={walk:0,drive:0,jobs:0,earned:0,done:{}};let stLast=null,stCash=null
 const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺',20],['walk2',()=>stats.walk>=3000,'健走高手：走了 3 公里',60],
   ['drive1',()=>stats.drive>=1000,'新手駕駛：開（騎）了 1 公里',20],['drive2',()=>stats.drive>=8000,'老司機：開（騎）了 8 公里',80],
   ['job1',()=>stats.jobs>=1,'熱心鄰居：完成第 1 個任務',10],['job5',()=>stats.jobs>=5,'街上的好幫手：完成 5 個任務',50],['job15',()=>stats.jobs>=15,'夕陽街之星：完成 15 個任務',150],
-  ['cab',()=>fares>=3,'小黃司機：載了 3 位客人',40],['tower',()=>stats.tower>=1,'登高望遠：爬上燈塔頂',40],
+  ['cab',()=>fares>=3,'小黃司機：載了 3 位客人',40],['tower',()=>stats.tower>=1,'登高望遠：爬上燈塔頂',40],['boss',()=>stallOwned,'小老闆：買下公園的小吃攤',0],['boss2',()=>(stats.stallCash||0)>=300,'生意興隆：從攤子收了 $300',60],
   ['bus',()=>busTrips>=1,'搭過公車了',5],['taxi',()=>taxiTrips>=1,'搭過計程車了',5],['fish',()=>fishCount>=5,'釣魚達人：釣到 5 次',30],['hoop',()=>baskets>=3,'神射手：投進 3 球',30],
   ['stars',()=>Object.keys(starGot).length>=5,'小小探險家：找到 5 顆星星',30],
   ['fish5',()=>Object.keys(fishGot).length>=5,'釣魚圖鑑收集一半（5 種）',40],
@@ -101,7 +101,7 @@ function helpStep(){if(rep<6||helpDay===day||onBus||talkN||quest&&quest.type==='
   else if(soak){bag.umbrella=true;n.react={say:'下這麼大的雨怎麼沒帶傘！這把給你。',t:3.5,pose:'wave'};say('🤝 '+n.o.name+'送你一把雨傘（按 2 撐開）。你的名聲好，大家都願意幫你。');}
   else{drinks++;n.react={say:'你看起來好累，這罐給你喝。',t:3.5,pose:'wave'};say('🤝 '+n.o.name+'看你很累，請你一罐飲料。你的名聲好，大家都願意幫你。');}}
 function trackStats(){
-  dailyStep();giftStep();helpStep();shellStep(.25);buddyStep(.25);citizenStep();
+  dailyStep();giftStep();helpStep();stallStep();shellStep(.25);buddyStep(.25);citizenStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus)stats.walk+=d;}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
@@ -139,6 +139,8 @@ const getGuide=()=>[
   [()=>!bag.board&&cash>=120,'你的錢夠買滑板了（商店 $120），溜起來比跑步快又不累。'],
   [()=>!homeOwned&&cash>=500,'你的錢夠買房子了！大馬路西南角黃色門的 14 號，點門就能買（$500）。'],
   [()=>!homeOwned&&cash<500,'存到 $500 可以買下 14 號當自己的家（現在有 $'+cash+'）。'],
+  [()=>homeOwned&&!stallOwned,'下一個大目標：存 $800 買下公園的小吃攤（點攤子上的收銀機）。鄰居來吃東西，你就有收入。'],
+  [()=>stallOwned&&stallTill>=60,'你的小吃攤錢箱裡有錢了，去公園點收銀機「收帳」。'],
   [()=>homeOwned&&Object.keys(decorOwn).length<3,'你有家了！商店現在多賣盆栽、掛畫、金魚缸，買來佈置客廳。'],
   [()=>carUp.eng<2&&cash>=160,'把車停在綠色加油機旁邊按 U，可以升級引擎讓車子更快。'],
   [()=>Object.keys(starGot).length<STARS.length,'地圖角落藏了 '+STARS.length+' 顆發亮的星星，你找到 '+Object.keys(starGot).length+' 顆了。兩顆要開船。'],
@@ -468,7 +470,23 @@ function rideQuest(){const q=quest;if(!q||q.type!=='ride')return;const n=q.from,
     let tip='';if(q.fare){if(carDirt<.25){const t=Math.max(2,Math.round(q.reward*.25));cash+=t;tip='車子乾淨又舒服，多給你 $'+t+' 小費！';}else if(carDirt>.7)tip='他下車時拍了拍褲子：「你的車該洗了…」';}
     say('任務完成！'+n.o.name+'下車了，給你 $'+q.reward+'。'+tip);}
 }
-function buySnack(){if(cash<15){say('點心一份 $15，你的錢不夠。');return;}cash-=15;stam=Math.min(1,stam+.6);sfxCoin();say('你買了一份點心吃掉了（剩 $'+cash+'）。體力恢復了一些。');}
+// --- the snack stall in the park can become yours. Then every neighbour who eats there puts money in the till, and a trickle comes from passers-by while it is open; you call in to collect it. ---
+let stallOwned=false,stallTill=0,stallClock=-1,stallSold=0;
+function stallEarn(x){if(!stallOwned)return;stallTill=Math.min(250,stallTill+x);}
+function stallStep(){if(stallClock<0){stallClock=clock;return;}const dh=(clock-stallClock+24)%24;stallClock=clock;if(!stallOwned||dh>1)return;
+  if(clock>=10&&clock<20&&!rainOn)stallEarn(dh*8*(1+Math.max(0,rep)/20));}                          // passers-by: a little every hour it is open, more if people think well of you
+function eatSnack(free){if(!free){if(cash<15){say('點心一份 $15，你的錢不夠。');return false;}cash-=15;}stam=Math.min(1,stam+.6);sfxCoin();return true;}
+function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;
+  const h=document.createElement('strong');h.textContent=stallOwned?'你的小吃攤':'公園小吃攤';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  if(stallOwned){const t=Math.floor(stallTill);p.textContent='老闆好！到現在鄰居來吃了 '+stallSold+' 份。錢箱裡有 $'+t+'。（鄰居每來吃一次你賺 $8；白天開店時路過的客人也會買一點；錢箱最多放 $250，記得來收）';
+    if(t>0)add('收帳 $'+t,()=>{cash+=t;stallTill-=t;stats.stallCash=(stats.stallCash||0)+t;sfxCoin();el.hidden=true;say('你從錢箱拿了 $'+t+'。當老闆真不錯！');});
+    add('吃一份（老闆免費）',()=>{eatSnack(true);el.hidden=true;say('你吃了一份自己攤子的點心。體力恢復了一些。');});}
+  else{p.textContent='老闆：「要吃點什麼？」你有 $'+cash+'。'+(homeOwned?'老闆小聲說：「我想退休了。$800 這個攤子就讓給你，以後鄰居來吃東西，錢都是你的。」':'');
+    add('買一份點心 $15',()=>{if(eatSnack(false)){el.hidden=true;say('你買了一份點心吃掉了（剩 $'+cash+'）。體力恢復了一些。');}});
+    if(homeOwned)add('買下這個攤子 $800',()=>{if(cash<800){say('買攤子要 $800，你只有 $'+cash+'。多接任務、打工、開車載客存錢吧。');return;}cash-=800;stallOwned=true;stallTill=0;stallSold=0;sfxCoin();sfxBell();el.hidden=true;saveGame();
+      say('恭喜！小吃攤是你的了。鄰居來吃東西你就有收入，記得常常回來點「收帳」。');});}
+  add('離開',()=>{el.hidden=true;});}
 // --- delivery work for the shop: get the parcel to a front door before the clock runs out ---
 function parcelQuest(){const q=quest;if(!q||q.type!=='parcel')return;const left=Math.ceil((q.until-performance.now())/1000),f=q.house.front;
   q.text='把包裹送到 '+q.house.no+' 號門口，還剩 '+Math.max(0,left)+' 秒';

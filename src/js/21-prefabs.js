@@ -262,7 +262,7 @@ PREFAB.stall=o=>{const mk=o&&o.market;
   cyl(.2,.2,.14,M.steel,-.75,1.02,-.7,14);cyl(.22,.22,.03,M.steel,-.75,1.1,-.7,14);box(.5,.02,.36,M.walnut,.2,.96,-.72);[0,1,2].forEach(k=>cyl(.05,.05,.04,M.terracotta,.05+k*.15,.99,-.72,10));   // a steaming pot and a board of snacks
   if(mk){for(let i=0;i<5;i++){const L=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),lanternMat);L.position.set(-1.1+i*.55,2.05,.28);L.scale.y=1.25;cur.add(L);}}   // a string of paper lanterns: lit when the night market is open
   [-.5,0,.5].forEach((x,i)=>cyl(.12,.1,.1,[M.brass,M.ceramic,M.terracotta][i],x,1,-.6,14));
-  const till=box(.3,.2,.25,M.black,.85,1.05,-.6,{r:.02});till.userData=mk?{tip:mk===1?'點一下：夜市烤玉米（$12，開張時才賣）':'點一下：夜市珍珠奶茶（$18，開張時才賣）',act:()=>marketBuy(mk)}:{tip:'點一下：買點心（$15）',act:buySnack};interact.push(till);
+  const till=box(.3,.2,.25,M.black,.85,1.05,-.6,{r:.02});till.userData=mk?{tip:mk===1?'點一下：夜市烤玉米（$12，開張時才賣）':'點一下：夜市珍珠奶茶（$18，開張時才賣）',act:()=>marketBuy(mk)}:{tip:'點一下：小吃攤（買點心／當老闆）',act:buySnack};interact.push(till);
   const seat=x=>{cyl(.17,.17,.05,M.walnut,x,.5,.25,16);cyl(.03,.04,.5,M.steel,x,.25,.25,8);
     return{type:'eat',ap:[x,.95],an:[x,.58,.25],yaw:Math.PI,pose:'eat',label:mk?'在夜市吃東西':'在小吃攤吃東西',pub:true,market:!!mk};};
   return{solid:[[-1.15,1.15,-1,-.2],[-.7,-.3,.05,.45],[.3,.7,.05,.45]],boxes:[[-1.1,1.1,0,.95,-.95,-.25],[-1.3,1.3,2.25,2.35,-1.2,.3]],spots:[seat(-.5),seat(.5)]};
