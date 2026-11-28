@@ -93,7 +93,21 @@ let buddy=null,buddyT=0,buddySay=0,walks=0;
 function askWalk(n){if(buddy){showTalk(n,'你不是已經跟'+buddy.o.name+'在散步了嗎？');return;}
   if(n.mood<.4||n.goal.id==='work'||n.goal.id==='sleep'){showTalk(n,'現在不太方便，下次吧。');return;}
   if(rainOn&&!n.brolly){showTalk(n,'下雨耶，我沒帶傘。等雨停再去好不好？');return;}
-  buddy=n;buddyT=100;buddySay=6;n.resume=null;setGoal(n,'hang');showTalk(n,'好啊！走吧，你帶路。',[['走吧',closeTalk]]);say(n.o.name+'要跟你一起散步。他會跟著你走，大約一分半鐘。走到不同的地方，他會聊不同的事。');}
+  buddy=n;buddyCome=false;buddyT=100;buddySay=6;n.resume=null;setGoal(n,'hang');showTalk(n,'好啊！走吧，你帶路。',[['走吧',closeTalk]]);say(n.o.name+'要跟你一起散步。他會跟著你走，大約一分半鐘。走到不同的地方，他會聊不同的事。');}
+// --- phone a friend: anyone who likes you well enough (2 or more) will come and find you for a walk, wherever they are — unless they are at work, asleep, or it is pouring and they have no umbrella ---
+let buddyCome=false;
+function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&n.home>=0&&n.like>=2);}
+function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📱 打電話';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};const F=phoneFriends();
+  p.textContent=line||(F.length?'要打給誰？（好感 2 以上的朋友才有留電話）':'你的通訊錄是空的。多跟鄰居聊天、幫忙、請喝飲料，變成朋友（好感 2 以上）他們就會留電話給你。');
+  for(const n of F.slice(0,7))add(n.o.name+(n.hidden?'（上班中）':n.lie?'（睡覺中）':'')+' ♥'.repeat(Math.min(3,Math.floor(n.like/1.6))),()=>{sfxBell();
+    if(buddy){phoneMenu(buddy===n?n.o.name+'：「我不是正在你旁邊嗎？哈哈。」':n.o.name+'：「你不是跟'+buddy.o.name+'在一起嗎？下次再約我。」');return;}
+    if(n.hidden){phoneMenu('嘟——嘟——沒人接。'+n.o.name+'還在上班，下班再打。');return;}
+    if(n.lie||n.goal.id==='sleep'){n.like=Math.max(-5,n.like-.1);phoneMenu(n.o.name+'：「嗯…我在睡覺…明天再說好嗎…」（吵到他了）');return;}
+    if(n.mood<.4){phoneMenu(n.o.name+'：「我現在心情不太好，改天吧。」');return;}
+    if(rainOn&&!n.brolly){phoneMenu(n.o.name+'：「外面在下'+(seasonIdx===3?'雪':'雨')+'，我沒有傘。等停了再約！」');return;}
+    buddy=n;buddyCome=true;buddyT=150;buddySay=999;n.resume=null;n.react=null;setGoal(n,'hang');stats.calls=(stats.calls||0)+1;el.hidden=true;say('📱 '+n.o.name+'：「好啊，你在哪？我過去找你！」他會走過來，然後陪你散步。');});
+  add('掛斷',()=>{el.hidden=true;});}
 function buddyLine(n){const z=pos.z,x=pos.x;
   if(onPier(x,z))return'站在碼頭上，好像走在海上一樣。';if(z<-6)return['海風好舒服。','你看，海鷗！','沙子跑進鞋子裡了，哈哈。'][Math.floor(Math.random()*3)];
   if(marketOn&&z<0&&x>20)return'夜市的烤玉米好香，要不要買一根？';if(fwOn)return'煙火好漂亮，跟你一起看真好。';
@@ -103,7 +117,8 @@ function buddyLine(n){const z=pos.z,x=pos.x;
 function buddyStep(dt){const n=buddy;if(!n)return;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);buddyT-=dt;buddySay-=dt;
   const end=(line,ok)=>{buddy=null;n.react={say:line,t:3,pose:ok?'wave':null};n.cool={};if(ok){walks++;n.like=Math.min(5,n.like+.4);n.mood=Math.min(1,n.mood+.15);addRep(0);say('散步結束。'+n.o.name+'更喜歡你了。');}};
   if(n.hidden||n.lie||n.goal.id!=='hang'){buddy=null;return;}
-  if(ride||onBus){end('你要坐車啊？那我先回去了，下次再走。',buddyT<60);return;}if(d>28){end('',false);say(n.o.name+'跟不上你，自己先回去了。');return;}
+  if(buddyCome){if(d<5){buddyCome=false;buddyT=100;buddySay=5;n.react={say:'嗨！我來了。走吧！',t:2.2,pose:'wave'};say(n.o.name+'到了！他會跟著你散步，大約一分半鐘。');}else if(buddyT<=0){end('',false);say(n.o.name+'找不到你，先回去了。');return;}}   // phoned: still on the way over
+  if(ride||onBus){end('你要坐車啊？那我先回去了，下次再走。',buddyT<60);return;}if(d>28&&!buddyCome){end('',false);say(n.o.name+'跟不上你，自己先回去了。');return;}
   if(rainOn&&!n.brolly){end('下雨了！我先回家，改天再約。',buddyT<60);return;}
   if(buddyT<=0){end('今天謝謝你陪我，下次再約！',true);return;}
   if(d<4.5&&!n.react){n.need.fun=Math.min(1,n.need.fun+.012*dt*4);n.need.fit=Math.min(1,n.need.fit+.008*dt*4);if(buddySay<=0){buddySay=rnd(11,17);n.react={say:buddyLine(n),t:3.2,pose:null};n.like=Math.min(5,n.like+.05);}}}
@@ -215,6 +230,7 @@ $('bGuide').onclick=showGuide;
 // --- the full list of keys, grouped by what you are doing ---
 const KEYS=[['走路','W A S D 走、Shift 跑、空白鍵 跳、V 換第一／第三人稱、滑鼠轉頭、Esc 放開滑鼠'],
   ['手上的東西','E 撿起／放下、點畫面 丟出去、1 手電筒、2 雨傘、3 喝飲料、4 滑板、5 風箏（要有風）、M 手機地圖'],
+  ['手機','M 看地圖；Y 打電話給朋友（好感 2 以上），約他過來陪你散步'],
   ['表情動作','C 蹲下（走得慢又安靜，小橘不會怕你，蹲著摸牠更快變熟）、X 揮手（附近的人會回應）、J 跳舞（愛玩的人會跟你一起跳，動一下就停）'],
   ['坐和睡','Q 坐下／站起來、Z 躺下睡覺（時間會快轉）'],
   ['車子、機車、腳踏車、小船','F 上下車（船要靠岸才能下）、W 油門、S 煞車倒車、A D 轉彎、H 喇叭、R 收音機（只有車）、空白鍵 手煞車（車和機車，轉彎變急）'],
