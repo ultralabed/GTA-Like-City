@@ -89,6 +89,15 @@ function seasonStep(){const k=seasonOf();if(k===seasonIdx)return;const first=sea
   leafM.forEach((m,i)=>m.color.setHex(S.leaf[i]));M.grass.color.setRGB(S.grass[0],S.grass[1],S.grass[2]);if(groundFx)groundFx.tufts.material.color.setRGB(S.grass[0],S.grass[1],S.grass[2]);
   for(const H of houses){const m=H.mats.roof;if(!m.userData.base)m.userData.base=m.color.clone();m.color.copy(m.userData.base).lerp(snowC,S.roof);}
   envDirty=true;if(!first)say('🍃 '+S.line);}
+// a snowman in the park: someone builds it once enough snow has settled, and it melts with the snow
+const snowman=(function(){const g=new THREE.Group(),w=new THREE.MeshStandardMaterial({color:0xf6f8fb,roughness:.9}),k=new THREE.MeshStandardMaterial({color:0x26272c,roughness:.8}),sp=(r,y,m,x,z)=>{const b=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),m);b.position.set(x||0,y,z||0);b.castShadow=true;g.add(b);return b;};
+  sp(.42,.36,w);sp(.3,.92,w);sp(.21,1.36,w);[-1,1].forEach(q=>sp(.025,1.41,k,q*.075,.185));[.62,.86,1.08].forEach(y=>sp(.028,y+.06,k,0,y<.9?.36:.29));
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(.035,.18,8),new THREE.MeshStandardMaterial({color:0xe8842e,roughness:.7}));nose.rotation.x=Math.PI/2;nose.position.set(0,1.35,.27);g.add(nose);
+  [-1,1].forEach(q=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(.012,.016,.5,5),new THREE.MeshStandardMaterial({color:0x5a3d28,roughness:.9}));a.position.set(q*.42,1.0,0);a.rotation.z=q*-1.1;g.add(a);});
+  const sc=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,6,14),new THREE.MeshStandardMaterial({color:0xc4553b,roughness:.8}));sc.rotation.x=Math.PI/2;sc.position.y=1.17;g.add(sc);
+  g.position.set(21.6,0,20.6);g.rotation.y=.4;g.scale.setScalar(.01);g.visible=false;scene.add(g);return{g,k:0,told:false};})();
+function snowmanStep(dt){const want=seasonIdx===3&&snowCover>.55?1:snowCover>.2&&snowman.k>0?snowman.k:0;snowman.k+=Math.max(-dt*.06,Math.min(dt*.25,want-snowman.k));const g=snowman.g;g.visible=snowman.k>.02;if(g.visible)g.scale.set(1,Math.max(.02,snowman.k),1);
+  if(snowman.k>.95&&!snowman.told&&Math.hypot(pos.x-21.6,pos.z-20.6)<40){snowman.told=true;say('⛄ 公園裡有人堆了一個雪人！');}if(snowman.k<.05)snowman.told=false;}
 // --- shooting stars: on clear nights one streaks across the sky now and then. Looking at one lifts your spirits a little ---
 const meteor=new THREE.Mesh(new THREE.BoxGeometry(1,.6,.6),new THREE.MeshBasicMaterial({color:new THREE.Color(3,3,2.4),fog:false}));meteor.visible=false;meteor.frustumCulled=false;scene.add(meteor);
 let meteorT=9,meteorNext=25,meteorSeen=0;const meteorA=new THREE.Vector3(),meteorV=new THREE.Vector3();
@@ -116,7 +125,7 @@ function splashStep(dt){
     if(!toldSplash){toldSplash=true;say('嘩啦！你衝過水坑，水往兩邊噴。'+(hit?'':'旁邊有人的話會被濺濕，他會不高興。'));}
     return;}}
 function updateWeather(dt){
-  splashStep(dt);bowStep(dt);fwStep(dt);meteorStep(dt);seasonStep();windStep(dt);marketStep();
+  splashStep(dt);bowStep(dt);fwStep(dt);meteorStep(dt);seasonStep();snowmanStep(dt);windStep(dt);marketStep();
   wet+=((rain>.5?1:0)-wet)*(1-Math.exp(-dt*(rain>.5?.05:.012)));
   puddles.visible=wet>.04;puddleMat.opacity=Math.min(.8,wet);if(puddles.visible)puddleMat.emissive.copy(skyU.cHor.value).multiplyScalar(.5);   // a puddle is a little mirror: it shows the colour of the sky
   if(wet>.5)toldDry=false;else if(!toldDry&&wet<.06&&rain<.1){toldDry=true;say('地上的水坑乾了：水變成看不見的水蒸氣，飄到空氣裡去了。');}

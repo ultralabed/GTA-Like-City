@@ -89,6 +89,9 @@ function makePerson(o){
   const styleG={};if(o.sep){for(const st of['shirt','hoodie','jacket']){const g=jt(J.spine,0,0,0);dress(st,g);g.visible=false;styleG[st]=g;}}else dress(style,J.spine);   // your own character carries all three, and the wardrobe shows one
   if(!o.sep&&rv(8)<.2&&style!=='apron'&&style!=='uniform'){const pk=mat([0x3a6ea5,0xb5533a,0x4a7a4a,0x6a4a8a][Math.floor(rv(9)*3.99)]);mk(bx(.2,.27,.1),pk,J.spine,0,.3,-.165);mk(bx(.14,.1,.03),deep,J.spine,0,.24,-.225);[-1,1].forEach(k=>{for(const y of[.2,.32,.44])mk(bx(.028,.13,.008),pk,J.spine,k*.085*wide,y,zf(y)+.003);});}   // a backpack and its straps
   J.neck=jt(J.spine,0,.52,0);mk(cyl(.042,.05,.11,10),skin,J.neck,0,.035,0);
+  // a scarf, only worn out of doors in winter: a ring round the neck and one end hanging down the front
+  const scarf=jt(J.neck,0,0,0);{const sc=mat([0xc4553b,0x2f6f8a,0xe0a030,0x6a4a8a,0x3f8a5a,0xd9d3c8][Math.floor(rv(11)*5.99)]);const r=mk(new THREE.TorusGeometry(.058,.026,6,12),sc,scarf,0,.035,.004);r.rotation.x=Math.PI/2;r.scale.set(1.05,1,.95);
+    mk(bx(.055,.2,.022),sc,scarf,.035,-.07,.075).rotation.z=.1;if(!o.sep)weld(scarf);scarf.visible=false;}
   // the head: skull and jaw, ears, a nose, eyes with whites and coloured irises, eyebrows, lips
   const head=jt(J.neck,0,.07,0);
   mk(sph(.1,16,12),skin,head,0,.108,-.005).scale.set(.93,1.08,1.02);
@@ -139,7 +142,7 @@ function makePerson(o){
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1.75,8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=-.02;body.add(hit);
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('tags').appendChild(tag);
   mats.pale=pale;mats.deep=deep;
-  const n={o,root,J,head,body,lids,faces,face:'n',tbag,styleG,blinkT:1+Math.random()*4,lookC:0,book,tag,stand:.92*s,pos:new THREE.Vector3(),y:.92*s,yaw:0,vx:0,vz:0,path:[],act:null,phase:'at',from:null,
+  const n={o,root,J,head,body,lids,faces,face:'n',tbag,styleG,scarf,blinkT:1+Math.random()*4,lookC:0,book,tag,stand:.92*s,pos:new THREE.Vector3(),y:.92*s,yaw:0,vx:0,vz:0,path:[],act:null,phase:'at',from:null,
     hidden:false,lie:false,sit:false,ph:0,wait:0,kickCd:0,repath:0,settle:9,cur:{},tagText:'',
     need:{energy:.6,fun:.3,fit:.5,calm:.55,care:.6,food:.6},cool:{},mood:.75,goal:null,resume:null,want:null,react:null,calmAt:0,
     poked:0,pokeAt:-99,hits:0,hitAt:-99,tvOffs:0,tvOffAt:-99,said:false};
