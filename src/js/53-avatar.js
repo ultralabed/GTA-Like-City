@@ -86,7 +86,9 @@ function thirdCam(dt,t){
   if(held){held.p.set(pos.x+Math.sin(meYaw)*.42,y+.18,pos.z+Math.cos(meYaw)*.42);held.v.set(vel.x,0,vel.z);held.mesh.position.copy(held.p);}   // the ball goes in your hands, not in front of the camera
 }
 // --- clothes: click any wardrobe to change ---
-const OUTFITS=[['黃上衣、藍褲子',0xf2c23d,0x2b3a67,0xffffff],['紅外套、黑褲子',0xc4553b,0x1c1c22,0x202024],['綠 T 恤、卡其褲',0x3f8a5a,0xc9b48a,0x5a3a26],['白襯衫、灰褲子',0xf2efe8,0x6a6a72,0x2a2420],['紫色運動服',0x7a4ab0,0x7a4ab0,0xf4f0e8]];
+const OUTFITS=[['黃色 T 恤、藍褲子',0xf2c23d,0x2b3a67,0xffffff,'tee'],['紅外套、黑褲子',0xc4553b,0x1c1c22,0x202024,'jacket'],['綠 T 恤、卡其褲',0x3f8a5a,0xc9b48a,0x5a3a26,'tee'],['白襯衫、灰褲子',0xf2efe8,0x6a6a72,0x2a2420,'shirt'],['紫色帽 T 運動服',0x7a4ab0,0x7a4ab0,0xf4f0e8,'hoodie'],['藍格子襯衫、牛仔褲',0x4f7fb8,0x34486a,0x8a5a34,'shirt'],['灰色帽 T、黑褲子',0x8d9098,0x232328,0xf2f2f2,'hoodie'],['卡其外套、深藍褲子',0xb89a66,0x2a3350,0x3a2a1c,'jacket']];
 let outfit=0;
-function wear(i){outfit=i%OUTFITS.length;const O=OUTFITS[outfit];me.mats.top.color.set(O[1]);me.mats.bot.color.set(O[2]);me.mats.shoe.color.set(O[3]);}
+function wear(i){outfit=i%OUTFITS.length;const O=OUTFITS[outfit],Q=me.mats;Q.top.color.set(O[1]);Q.bot.color.set(O[2]);Q.shoe.color.set(O[3]);Q.pale.color.set(O[1]).lerp(wearWhite,.55);Q.deep.color.set(O[1]).multiplyScalar(.62);
+  for(const q of[me].concat(rides.map(r=>r.rig).filter(Boolean)))for(const k in q.styleG)q.styleG[k].visible=k===O[4];}   // collar and buttons, hood, or open jacket: whichever goes with this outfit, on foot and on a bike alike
+const wearWhite=new THREE.Color(0xffffff);
 function nextOutfit(){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;wear(outfit+1);say('你換上了：'+OUTFITS[outfit][0]+'。'+(third?'':'按 V 可以看看自己。'));}

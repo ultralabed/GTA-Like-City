@@ -77,13 +77,16 @@ function makePerson(o){
   mk(new THREE.LatheGeometry(prof.map(q=>new THREE.Vector2(q[0]*wide,q[1])),16),top,J.spine,0,0,0).scale.set(1.12,1,.72);
   // what they wear on top. The name picks it, so each person always dresses their own way; the patrolman and the shopkeeper wear what the job needs.
   const zf=y=>{let k=0;while(k<prof.length-2&&prof[k+1][1]<y)k++;const A=prof[k],B=prof[k+1],u=Math.max(0,Math.min(1,(y-A[1])/(B[1]-A[1])));return(A[0]+(B[0]-A[0])*u)*wide*.72;};   // how far forward the chest is at height y
-  const tcol=new THREE.Color(o.top),pale=mat(tcol.clone().lerp(new THREE.Color(0xffffff),.55).getHex()),deep=mat(tcol.clone().multiplyScalar(.62).getHex()),dark=mat(0x26272c),gold=mat(0xd9b24a);
+  const tcol=new THREE.Color(o.top),pale=sm.pale||mat(tcol.clone().lerp(new THREE.Color(0xffffff),.55).getHex()),deep=sm.deep||mat(tcol.clone().multiplyScalar(.62).getHex()),dark=mat(0x26272c),gold=mat(0xd9b24a);
   const style=o.sep?'tee':/巡邏/.test(o.name)?'uniform':o.job?'apron':['tee','shirt','hoodie','jacket','shirt','tee'][Math.floor(rv(5)*5.99)];
-  if(style==='shirt'){[-1,1].forEach(k=>{mk(bx(.075,.03,.03),pale,J.spine,k*.04,.512,.06).rotation.z=k*.55;});for(const y of[.14,.22,.3,.38,.45])mk(sph(.008,6,4),pale,J.spine,0,y,zf(y)+.004);mk(bx(.07,.06,.008),deep,J.spine,.075*wide,.36,zf(.36)-.004);}   // collar, buttons, a breast pocket
-  else if(style==='hoodie'){mk(sph(1,10,8),top,J.spine,0,.5,-.075).scale.set(.115,.075,.075);mk(bx(.19,.085,.012),deep,J.spine,0,.11,zf(.11)+.002);[-1,1].forEach(k=>mk(cyl(.004,.004,.13,5),pale,J.spine,k*.03,.43,zf(.43)+.006));}   // hood, pouch pocket, drawstrings
-  else if(style==='jacket'){for(const y of[.1,.19,.28,.37,.45])mk(bx(.075-.02*(y>.4?1:0),.1,.01),pale,J.spine,0,y,zf(y)+.001);[-1,1].forEach(k=>{mk(bx(.05,.12,.012),deep,J.spine,k*.055,.43,zf(.43)+.004).rotation.z=k*-.3;});mk(cyl(.128*wide,.13*wide,.03,16),deep,J.spine,0,.03,0).scale.set(1.14,1,.75);}   // an open jacket over a pale shirt, with lapels and a hem
-  else if(style==='apron'){const cream=mat(0xf1e6cf);for(const y of[-.02,.08,.18,.28,.36])mk(bx(.25,.11,.012),cream,J.spine,0,y,zf(Math.max(0,y))+.006);[-1,1].forEach(k=>mk(bx(.02,.18,.01),cream,J.spine,k*.07,.46,zf(.46)+.004).rotation.z=k*.35);mk(bx(.11,.07,.008),mat(0xd9c9a8),J.spine,0,.12,zf(.12)+.014);}   // a shop apron with a pocket
-  else if(style==='uniform'){mk(bx(.035,.04,.008),gold,J.spine,.075*wide,.39,zf(.39)+.002);[-1,1].forEach(k=>{mk(bx(.075,.03,.03),top,J.spine,k*.04,.512,.06).rotation.z=k*.55;mk(bx(.07,.014,.05),dark,J.spine,k*.15*wide,.492,0);});for(const y of[.16,.26,.36,.45])mk(sph(.008,6,4),gold,J.spine,0,y,zf(y)+.004);}   // badge, collar, shoulder tabs, brass buttons
+  const dress=(st,par)=>{
+    if(st==='shirt'){[-1,1].forEach(k=>{mk(bx(.075,.03,.03),pale,par,k*.04,.512,.06).rotation.z=k*.55;});for(const y of[.14,.22,.3,.38,.45])mk(sph(.008,6,4),pale,par,0,y,zf(y)+.004);mk(bx(.07,.06,.008),deep,par,.075*wide,.36,zf(.36)-.004);}   // collar, buttons, a breast pocket
+    else if(st==='hoodie'){mk(sph(1,10,8),top,par,0,.5,-.075).scale.set(.115,.075,.075);mk(bx(.19,.085,.012),deep,par,0,.11,zf(.11)+.002);[-1,1].forEach(k=>mk(cyl(.004,.004,.13,5),pale,par,k*.03,.43,zf(.43)+.006));}   // hood, pouch pocket, drawstrings
+    else if(st==='jacket'){for(const y of[.1,.19,.28,.37,.45])mk(bx(.075-.02*(y>.4?1:0),.1,.01),pale,par,0,y,zf(y)+.001);[-1,1].forEach(k=>{mk(bx(.05,.12,.012),deep,par,k*.055,.43,zf(.43)+.004).rotation.z=k*-.3;});mk(cyl(.128*wide,.13*wide,.03,16),deep,par,0,.03,0).scale.set(1.14,1,.75);}   // an open jacket over a pale shirt, with lapels and a hem
+    else if(st==='apron'){const cream=mat(0xf1e6cf);for(const y of[-.02,.08,.18,.28,.36])mk(bx(.25,.11,.012),cream,par,0,y,zf(Math.max(0,y))+.006);[-1,1].forEach(k=>mk(bx(.02,.18,.01),cream,par,k*.07,.46,zf(.46)+.004).rotation.z=k*.35);mk(bx(.11,.07,.008),mat(0xd9c9a8),par,0,.12,zf(.12)+.014);}   // a shop apron with a pocket
+    else if(st==='uniform'){mk(bx(.035,.04,.008),gold,par,.075*wide,.39,zf(.39)+.002);[-1,1].forEach(k=>{mk(bx(.075,.03,.03),top,par,k*.04,.512,.06).rotation.z=k*.55;mk(bx(.07,.014,.05),dark,par,k*.15*wide,.492,0);});for(const y of[.16,.26,.36,.45])mk(sph(.008,6,4),gold,par,0,y,zf(y)+.004);}   // badge, collar, shoulder tabs, brass buttons
+  };
+  const styleG={};if(o.sep){for(const st of['shirt','hoodie','jacket']){const g=jt(J.spine,0,0,0);dress(st,g);g.visible=false;styleG[st]=g;}}else dress(style,J.spine);   // your own character carries all three, and the wardrobe shows one
   if(!o.sep&&rv(8)<.2&&style!=='apron'&&style!=='uniform'){const pk=mat([0x3a6ea5,0xb5533a,0x4a7a4a,0x6a4a8a][Math.floor(rv(9)*3.99)]);mk(bx(.2,.27,.1),pk,J.spine,0,.3,-.165);mk(bx(.14,.1,.03),deep,J.spine,0,.24,-.225);[-1,1].forEach(k=>{for(const y of[.2,.32,.44])mk(bx(.028,.13,.008),pk,J.spine,k*.085*wide,y,zf(y)+.003);});}   // a backpack and its straps
   J.neck=jt(J.spine,0,.52,0);mk(cyl(.042,.05,.11,10),skin,J.neck,0,.035,0);
   // the head: skull and jaw, ears, a nose, eyes with whites and coloured irises, eyebrows, lips
@@ -135,7 +138,8 @@ function makePerson(o){
   const tbag=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),trashBagMat);tbag.scale.set(1,1.3,1);tbag.position.set(0,-.46,.03);tbag.castShadow=true;tbag.visible=false;J.er.add(tbag);   // the blue rubbish bag carried out to the truck
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1.75,8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=-.02;body.add(hit);
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('tags').appendChild(tag);
-  const n={o,root,J,head,body,lids,faces,face:'n',tbag,blinkT:1+Math.random()*4,lookC:0,book,tag,stand:.92*s,pos:new THREE.Vector3(),y:.92*s,yaw:0,vx:0,vz:0,path:[],act:null,phase:'at',from:null,
+  mats.pale=pale;mats.deep=deep;
+  const n={o,root,J,head,body,lids,faces,face:'n',tbag,styleG,blinkT:1+Math.random()*4,lookC:0,book,tag,stand:.92*s,pos:new THREE.Vector3(),y:.92*s,yaw:0,vx:0,vz:0,path:[],act:null,phase:'at',from:null,
     hidden:false,lie:false,sit:false,ph:0,wait:0,kickCd:0,repath:0,settle:9,cur:{},tagText:'',
     need:{energy:.6,fun:.3,fit:.5,calm:.55,care:.6,food:.6},cool:{},mood:.75,goal:null,resume:null,want:null,react:null,calmAt:0,
     poked:0,pokeAt:-99,hits:0,hitAt:-99,tvOffs:0,tvOffAt:-99,said:false};
