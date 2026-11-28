@@ -80,6 +80,14 @@ const bowC=document.createElement('canvas');bowC.width=512;bowC.height=256;
 const bowMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(bowC),transparent:true,opacity:0,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
 const bow=new THREE.Mesh(new THREE.PlaneGeometry(360,180),bowMat);bow.visible=false;bow.frustumCulled=false;scene.add(bow);
 let bowK=0,toldBow=false;
+// --- the seasons: every three days the street changes its colours. Spring has blossom, summer is green, autumn turns gold and red, winter frosts the roofs and trees. ---
+const SEASONS=[{n:'春',leaf:[0x7fc46a,0xf3a9c6,0x66b05a],grass:[1,1.04,.96],roof:0,line:'春天到了：有些樹開滿粉紅色的花。'},{n:'夏',leaf:[0x55a04c,0x6cb354,0x458a43],grass:[1,1,1],roof:0,line:'夏天到了：到處綠油油的。'},
+  {n:'秋',leaf:[0xd9772b,0xe0a030,0xb8472a],grass:[1.12,1.0,.72],roof:0,line:'秋天到了：樹葉變成金黃色和紅色。'},{n:'冬',leaf:[0xdfe8ee,0xc9d6dd,0xeef3f6],grass:[1.3,1.42,1.5],roof:.5,line:'冬天到了：樹和屋頂都結了一層白白的霜。'}];
+let seasonIdx=-1;const seasonOf=()=>Math.floor(day/3)%4,snowC=new THREE.Color(0xf4f7fa);
+function seasonStep(){const k=seasonOf();if(k===seasonIdx)return;const first=seasonIdx<0,S=SEASONS[k];seasonIdx=k;seasonLabel=S.n+' · ';
+  leafM.forEach((m,i)=>m.color.setHex(S.leaf[i]));M.grass.color.setRGB(S.grass[0],S.grass[1],S.grass[2]);if(groundFx)groundFx.tufts.material.color.setRGB(S.grass[0],S.grass[1],S.grass[2]);
+  for(const H of houses){const m=H.mats.roof;if(!m.userData.base)m.userData.base=m.color.clone();m.color.copy(m.userData.base).lerp(snowC,S.roof);}
+  envDirty=true;if(!first)say('🍃 '+S.line);}
 // --- shooting stars: on clear nights one streaks across the sky now and then. Looking at one lifts your spirits a little ---
 const meteor=new THREE.Mesh(new THREE.BoxGeometry(1,.6,.6),new THREE.MeshBasicMaterial({color:new THREE.Color(3,3,2.4),fog:false}));meteor.visible=false;meteor.frustumCulled=false;scene.add(meteor);
 let meteorT=9,meteorNext=25,meteorSeen=0;const meteorA=new THREE.Vector3(),meteorV=new THREE.Vector3();
@@ -107,7 +115,7 @@ function splashStep(dt){
     if(!toldSplash){toldSplash=true;say('嘩啦！你衝過水坑，水往兩邊噴。'+(hit?'':'旁邊有人的話會被濺濕，他會不高興。'));}
     return;}}
 function updateWeather(dt){
-  splashStep(dt);bowStep(dt);fwStep(dt);meteorStep(dt);windStep(dt);marketStep();
+  splashStep(dt);bowStep(dt);fwStep(dt);meteorStep(dt);seasonStep();windStep(dt);marketStep();
   wet+=((rain>.5?1:0)-wet)*(1-Math.exp(-dt*(rain>.5?.05:.012)));
   puddles.visible=wet>.04;puddleMat.opacity=Math.min(.8,wet);if(puddles.visible)puddleMat.emissive.copy(skyU.cHor.value).multiplyScalar(.5);   // a puddle is a little mirror: it shows the colour of the sky
   if(wet>.5)toldDry=false;else if(!toldDry&&wet<.06&&rain<.1){toldDry=true;say('地上的水坑乾了：水變成看不見的水蒸氣，飄到空氣裡去了。');}
