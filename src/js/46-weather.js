@@ -25,7 +25,8 @@ function setWeather(k){if(k===wx)return;const was=wx;wx=k;storm=k==='storm';fogO
   $('bRain').textContent='天氣：'+WX[k];rainT=rnd(120,260);planWx();
   const wet=k==='rain'||k==='storm';
   if(wet!==rainOn){rainOn=wet;if(wet)for(const n of people)if(!n.hidden&&!roomAt(n.pos.x,n.pos.z))notify(n,'rain');}
-  say(k==='rain'?'下雨了：在外面的人會嚇一跳，放下手邊的事，跑回家。':k==='storm'?'雷雨來了：雨很大，天空還會閃電打雷。':k==='fog'?'起霧了：空氣裡有很多很小的水滴，遠的東西變得白白的看不清楚。':was==='fog'?'霧散了。':'雨停了。');}
+  const sn=typeof seasonIdx==='number'&&seasonIdx===3;
+  say(k==='rain'?(sn?'下雪了！雪花慢慢飄下來，地上和屋頂會越積越白。在外面的人會趕快回家。':'下雨了：在外面的人會嚇一跳，放下手邊的事，跑回家。'):k==='storm'?(sn?'下大雪了！雪下得又多又密。':'雷雨來了：雨很大，天空還會閃電打雷。'):k==='fog'?'起霧了：空氣裡有很多很小的水滴，遠的東西變得白白的看不清楚。':was==='fog'?'霧散了。':sn?'雪停了。地上的雪會慢慢融化。':'雨停了。');}
 let nextWx=null;
 function planWx(){const r=Math.random(),early=clock>4&&clock<9;nextWx=wx!=='sun'?(wx==='rain'&&r<.3?'storm':'sun'):r<(early?.45:.12)?'fog':r<.6?'rain':r<.75?'storm':'sun';}
 function forecast(){if(!nextWx)planWx();const m=Math.max(1,Math.round(rainT/60));return'現在'+WX[wx]+'，'+(nextWx===wx?'接下來幾分鐘都一樣':'大約 '+m+' 分鐘後轉'+WX[nextWx])+(windS>5?'；風很大':windS>2.6?'；有風，可以放風箏':'')+'。';}
@@ -83,7 +84,7 @@ let bowK=0,toldBow=false;
 // --- the seasons: every three days the street changes its colours. Spring has blossom, summer is green, autumn turns gold and red, winter frosts the roofs and trees. ---
 const SEASONS=[{n:'春',leaf:[0x7fc46a,0xf3a9c6,0x66b05a],grass:[1,1.04,.96],roof:0,line:'春天到了：有些樹開滿粉紅色的花。'},{n:'夏',leaf:[0x55a04c,0x6cb354,0x458a43],grass:[1,1,1],roof:0,line:'夏天到了：到處綠油油的。'},
   {n:'秋',leaf:[0xd9772b,0xe0a030,0xb8472a],grass:[1.12,1.0,.72],roof:0,line:'秋天到了：樹葉變成金黃色和紅色。'},{n:'冬',leaf:[0xdfe8ee,0xc9d6dd,0xeef3f6],grass:[1.3,1.42,1.5],roof:.5,line:'冬天到了：樹和屋頂都結了一層白白的霜。'}];
-let seasonIdx=-1;const seasonOf=()=>Math.floor(day/3)%4,snowC=new THREE.Color(0xf4f7fa);
+let seasonIdx=-1,snowCover=0,snowShown=0;const seasonOf=()=>Math.floor(day/3)%4,snowC=new THREE.Color(0xf4f7fa);
 function seasonStep(){const k=seasonOf();if(k===seasonIdx)return;const first=seasonIdx<0,S=SEASONS[k];seasonIdx=k;seasonLabel=S.n+' · ';
   leafM.forEach((m,i)=>m.color.setHex(S.leaf[i]));M.grass.color.setRGB(S.grass[0],S.grass[1],S.grass[2]);if(groundFx)groundFx.tufts.material.color.setRGB(S.grass[0],S.grass[1],S.grass[2]);
   for(const H of houses){const m=H.mats.roof;if(!m.userData.base)m.userData.base=m.color.clone();m.color.copy(m.userData.base).lerp(snowC,S.roof);}
@@ -123,14 +124,16 @@ function updateWeather(dt){
   mist+=((fogOn?1:0)-mist)*(1-Math.exp(-dt*.5));
   flash*=Math.exp(-dt*10);if(flash2>0){flash2-=dt;if(flash2<=0)flash=.8;}          // a flash flickers twice
   if(boltShow>0){boltShow-=dt;if(boltShow<=0)bolt.visible=false;}
-  if(storm&&rain>.5){boltT-=dt;if(boltT<=0){boltT=rnd(7,18);strike();}}
+  const snow=seasonIdx===3;                                                // in winter what falls is snow: slow, white, no thunder, and it settles
+  if(storm&&rain>.5&&!snow){boltT-=dt;if(boltT<=0){boltT=rnd(7,18);strike();}}
+  snowCover=Math.max(0,Math.min(1,snowCover+(snow&&rain>.3?dt*.012*rain:-dt*(snow?.004:.05))));{const e=snowCover*.62*(1-dark*.82);if(Math.abs(e-snowShown)>.01||(!e&&snowShown)){snowShown=e;M.grass.emissive.setRGB(e,e*1.03,e*1.08);M.sand.emissive.setRGB(e*.5,e*.52,e*.55);if(groundFx)groundFx.tufts.material.emissive.setRGB(e*.8,e*.83,e*.87);for(const H of houses)H.mats.roof.emissive.setRGB(e*.9,e*.93,e*.97);for(const m of leafM)m.emissive.setRGB(e*.35,e*.36,e*.38);}}
   rain+=((rainOn?1:0)-rain)*(1-Math.exp(-dt*.8));
   {const w=Math.max(rain,wet);M.asphalt.roughness=.85-.5*w;M.concrete.roughness=.9-.4*w;}               // wet ground shines
   rainPts.visible=rain>.03;if(!rainPts.visible)return;
-  rainPts.material.opacity=.4*rain;rainPts.position.set(pos.x,0,pos.z);
-  const wx2=windX*.045,wz2=windZ*.045;
-  for(let i=0;i<RN;i++){const k=i*6;let x=rPos[k]+windX*dt*.6,y=rPos[k+1]-15*dt,z=rPos[k+2]+windZ*dt*.6;if(x>16||x<-16||z>16||z<-16){x=rnd(-16,16);z=rnd(-16,16);}
+  rainPts.material.opacity=(snow?.95:.4)*rain;rainPts.material.color.setHex(snow?0xffffff:0xbfd4e6);rainPts.position.set(pos.x,0,pos.z);
+  const wx2=snow?.02:windX*.045,wz2=snow?.02:windZ*.045,fall=snow?1.9:15,len=snow?.07:.45,tt=performance.now()*.001;
+  for(let i=0;i<RN;i++){const k=i*6;let x=rPos[k]+windX*dt*.6+(snow?Math.sin(tt*1.3+i)*dt*.5:0),y=rPos[k+1]-fall*dt*(snow?.7+(i%5)*.15:1),z=rPos[k+2]+windZ*dt*.6+(snow?Math.cos(tt*1.1+i*1.7)*dt*.5:0);if(x>16||x<-16||z>16||z<-16){x=rnd(-16,16);z=rnd(-16,16);}
     if(y<0||(use.umbrella&&!ride&&y<2.4&&Math.hypot(x,z)<1.15)||(y<RH+.3&&roomAt(pos.x+x,pos.z+z))){x=rnd(-16,16);y=rnd(8,12);z=rnd(-16,16);}   // your umbrella and the roofs keep the rain out
-    rPos[k]=x;rPos[k+1]=y;rPos[k+2]=z;rPos[k+3]=x+.03+wx2;rPos[k+4]=y+.45;rPos[k+5]=z+wz2;}
+    rPos[k]=x;rPos[k+1]=y;rPos[k+2]=z;rPos[k+3]=x+.03+wx2;rPos[k+4]=y+len;rPos[k+5]=z+wz2;}
   rGeo.attributes.position.needsUpdate=true;
 }

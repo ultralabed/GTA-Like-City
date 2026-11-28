@@ -118,7 +118,7 @@ function brain(n,dt){
 function progress(n){const g=n.goal,G=GOALS[g.id];
   return g.id==='work'?-1:g.id==='sleep'?n.need.energy:Math.max(g.elapsed/G.dur,G.kicks?g.kicks/G.kicks:0);}
 // interruptions. The reaction depends on what happened, who they are, their mood, and how many times it has happened.
-function react(n,say,t,pose,after){n.react={say,t,pose,after};}
+function react(n,say,t,pose,after){if(seasonIdx===3&&say)say=say.replace('下雨了','下雪了');n.react={say,t,pose,after};}   // in winter what is falling is snow
 function notify(n,type,b){
   if(n.hidden||!n.goal)return;
   if(talkN===n&&type!=='greet')closeTalk();

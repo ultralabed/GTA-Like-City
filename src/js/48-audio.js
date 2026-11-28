@@ -35,7 +35,7 @@ function sfxJingle(x,z){const v=.13*hear(x,z,40);[659,784,880,784,659,523].forEa
 function sfxBump(){noise(.18,140,.8,.4);tone(60,.2,.3,'sine',.5);}
 function updateAudio(){
   if(!AC)return;const t=AC.currentTime;
-  rainG.gain.setTargetAtTime(soundOn?rain*(roomAt(pos.x,pos.z)?.04:.15):0,t,.3);
+  rainG.gain.setTargetAtTime(soundOn?rain*(seasonIdx===3?.12:1)*(roomAt(pos.x,pos.z)?.04:.15):0,t,.3);   // snow falls almost silently
   {const inside=!!roomAt(pos.x,pos.z),near=Math.max(0,Math.min(1,(8-(pos.z-WORLD.shore))/14)),swell=.55+.45*Math.sin(t*.55)+.2*Math.sin(t*1.3);         // waves: louder the nearer the water, in slow swells
     seaG.gain.setTargetAtTime(soundOn?near*near*.16*swell*(inside?.2:1):0,t,.5);
     if(soundOn&&!inside&&rain<.3){                                                  // crickets after dark, birds in the early morning; both away from the middle of the road noise
