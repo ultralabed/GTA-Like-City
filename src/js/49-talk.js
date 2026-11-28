@@ -18,18 +18,21 @@ function ticket(){const amt=Math.min(cash,40*heat),h=heat;heat=0;cash-=amt;sfxBu
   say('🚨 巡邏員下車開了一張罰單（'+'★'.repeat(h)+'）：'+(amt?'罰款 $'+amt+'。':'你身上沒錢，這次先警告。')+'「開車請遵守規則。」');}
 function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   if(!c.on){if(heat>=2&&r&&r.S.tank&&onAnyRoad(r.x,r.z)&&!(quest&&quest.type==='race')&&now-c.offAt>20000){const S=WORLD.street,back=Math.cos(r.h)*Math.sign(r.v||1)>=0?-1:1;
-      c.x=cl(r.x+back*46,-100,100);c.z=(S.z0+S.z1)/2;c.h=back<0?0:Math.PI;c.v=7;c.on=true;c.g.visible=true;c.lost=0;c.stopT=0;c.doneT=0;c.sir=0;say('🚨 巡邏車追來了！把車停下來，讓巡邏員開單（越多顆星罰越多）。想跑也可以，但要甩掉它很久。');}
+      c.x=cl(r.x+back*46,-100,100);c.z=(S.z0+S.z1)/2;c.h=back<0?0:Math.PI;c.v=7;c.on=true;c.g.visible=true;c.lost=0;c.stopT=0;c.doneT=0;c.sir=0;say('🚨 巡邏車追來了！把車停下來，讓巡邏員開單（越多顆星罰越多）。想跑也可以：它只走馬路，開上草地、沙灘或開船離它遠一點，撐 9 秒就甩掉了。');}
     return;}
   const fl=Math.floor(t*5)%2;c.red.color.setRGB(fl?4:.2,.03,.03);c.blue.color.setRGB(.03,.06,fl?.2:4);
   if(c.doneT>0){c.doneT-=dt;c.v=Math.max(0,c.v-10*dt);if(c.doneT<=0){c.on=false;c.g.visible=false;c.offAt=now;}return;}
   const tx=r?r.x:pos.x,tz=r?r.z:pos.z,dx=tx-c.x,dz=tz-c.z,d=Math.hypot(dx,dz),pv=r?Math.abs(r.v):Math.hypot(vel.x,vel.z);
   c.h+=cl(angDiff(Math.atan2(-dz,dx),c.h),-2.4*dt,2.4*dt);
-  const top=(r?r.S.max:5)*1.06+.6,vt=d>13?top:d>7.5?Math.min(top,pv+2):0;c.v+=cl(vt-c.v,-16*dt,5.5*dt);
+  const top=(r?r.S.max:5)*1.06+.6,vt0=d>13?top:d>7.5?Math.min(top,pv+2):0;let vt=vt0;
+  {const fx=Math.cos(c.h),fz=-Math.sin(c.h);for(const k of cars){if(!k.on)continue;const ax=k.x-c.x,az=k.z-c.z,f=ax*fx+az*fz;if(f>0&&f<7+c.v*c.v/16&&Math.abs(-ax*fz+az*fx)<1.7)vt=Math.min(vt,k.v*.9+Math.sqrt(Math.max(0,20*(f-5.8))));}}   // it does not drive through the traffic: it slows behind whatever is in front
+  c.v+=cl(vt-c.v,-16*dt,5.5*dt);
   const nx=c.x+Math.cos(c.h)*c.v*dt,nz=c.z-Math.sin(c.h)*c.v*dt;if(onAnyRoad(nx,nz)||!onAnyRoad(c.x,c.z)){c.x=nx;c.z=nz;}else c.v=Math.max(0,c.v-20*dt);   // it keeps to the roads
   c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;spinWheels(c,c.v,dt,0);carLights(c,false);
   c.sir-=dt;if(c.sir<=0){c.sir=.9;const v=.07*hear(c.x,c.z,70);tone(740,.42,v,'square');setTimeout(()=>tone(587,.42,v,'square'),450);}
   if(d<10&&pv<1){c.stopT+=dt;if(c.stopT>1.1&&c.v<.5)ticket();}else c.stopT=0;
-  c.lost=d>70?c.lost+dt:0;if(heat===0||c.lost>9){if(heat)say('你甩掉巡邏車了。不過星星還在，再被看到違規它會再來。');c.on=false;c.g.visible=false;c.offAt=now;}}
+  c.lost=d>(onAnyRoad(tx,tz)?60:24)?c.lost+dt:0;if(heat===0||c.lost>9){                           // on the road it sees you from far off; off the road (lawns, beach, sea) you only need to get 24 m clear
+if(heat)say('你甩掉巡邏車了。不過星星還在，再被看到違規它會再來。');c.on=false;c.g.visible=false;c.offAt=now;}}
 const SAVE_KEY='sunset-street-save-1';
 function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,stam,bag,x:pos.x,z:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>[r.x,r.z,r.h,r.fuel]),third,outfit,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,stallOwned,stallTill,stallSold,decorOwn,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d.cash!=='number')return false;
