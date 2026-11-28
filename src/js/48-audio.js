@@ -100,7 +100,7 @@ function playStep(T,n,t,d){
 // which tune fits where you are and what is going on
 function musicScene(){
   if(heat>0)return'chase';
-  if(ride&&ride.kind==='car')return RADIO[radioIdx];
+  if(ride&&ride.kind==='car')return RADIO[radioIdx]==='news'?'':RADIO[radioIdx];
   if(onBus)return'drive';
   const r=roomAt(pos.x,pos.z);
   if(r)return r.id==='shop'?'shop':'home';

@@ -124,8 +124,31 @@ function helpStep(){if(rep<6||helpDay===day||onBus||talkN||quest&&quest.type==='
   if(dry){car.fuel=Math.max(car.fuel,.3);n.react={say:'沒油了？我家剛好有一桶，先加給你！',t:3.5,pose:'wave'};say('🤝 '+n.o.name+'看到你的車沒油，提了一桶油幫你加到 30%。你的名聲好，大家都願意幫你。');}
   else if(soak){bag.umbrella=true;n.react={say:'下這麼大的雨怎麼沒帶傘！這把給你。',t:3.5,pose:'wave'};say('🤝 '+n.o.name+'送你一把雨傘（按 2 撐開）。你的名聲好，大家都願意幫你。');}
   else{drinks++;n.react={say:'你看起來好累，這罐給你喝。',t:3.5,pose:'wave'};say('🤝 '+n.o.name+'看你很累，請你一罐飲料。你的名聲好，大家都願意幫你。');}}
+// --- the news station on the car radio: weather, what is on tonight, and the things that have happened on the street — including what you did ---
+let newsAt=0,newsNo=0;
+function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
+  L.push('氣象：'+forecast());L.push('現在是'+S.n+'天，再過 '+(3-day%3)+' 天換季。'+(seasonIdx===3?'天氣冷，出門記得圍圍巾；下雨的話會變成下雪。':seasonIdx===2?'公園的樹葉正漂亮，適合去走走。':seasonIdx===0?'花開了，公園有蝴蝶。':'天氣熱，冰淇淋車下午會來。'));
+  L.push(d===5||d===6||d===0?(clock<18?'今天晚上 6 點到 10 點，海邊碼頭旁有夜市，賣烤玉米和珍珠奶茶。':clock<22?'夜市現在開著！在海邊碼頭旁邊。':'今天的夜市收攤了。'):'夜市在週五、週六、週日晚上才有，今天沒有。');
+  L.push(clock<18.5?'清潔隊提醒：今天傍晚 6 點半垃圾車會來，請把垃圾拿到大馬路的路邊。':'今天的垃圾車已經來過了，明天傍晚再來。');
+  L.push('交通：街上限速 40，請靠右行駛；路邊常有一位騎腳踏車的阿姨，請禮讓。');
+  if(heat>0)L.push('快訊：巡邏員正在找一位違規的駕駛，身上有 '+heat+' 顆星。請這位駕駛把車停好。');
+  if(stats.tickets)L.push('路況：巡邏車到現在開出了 '+stats.tickets+' 張罰單。開車請守規矩。');
+  if(stallOwned)L.push('地方新聞：公園小吃攤換了新老闆，到現在鄰居來吃了 '+stallSold+' 份，生意不錯。');else if(homeOwned)L.push('地方新聞：聽說公園小吃攤的老闆想退休，正在找人接手。');
+  if(homeOwned)L.push('14 號搬來了新鄰居，歡迎！');else L.push('14 號的房子還在賣，$500。');
+  if(stats.done.garden)L.push('公園新種的三塊花圃很受歡迎，每天都有人去看花。謝謝那位種花的鄰居。');
+  if(stats.done.beach)L.push('沙灘上的垃圾被熱心的鄰居撿乾淨了，海龜很開心。');
+  if(stats.tower)L.push('燈塔島的燈塔頂可以上去看風景，還有一支望遠鏡。');
+  if(stats.moves)L.push('最近有人開著貨車幫鄰居搬家，已經搬了 '+stats.moves+' 趟。');
+  if(fares>=2)L.push('街上多了一位熱心載人的駕駛，已經載了 '+fares+' 位鄰居。');
+  if(stats.trash)L.push('清潔隊表揚：倒垃圾很準時的鄰居，謝謝配合。');
+  if(rep>=6)L.push('好人好事：有一位鄰居名聲很好（+'+rep+'），大家都說他熱心。有困難的時候，街坊會主動幫他。');else if(rep<=-3)L.push('居民反映：最近有人在街上不太守規矩，請多注意。');
+  if(snowCover>.5)L.push('外面積雪了，公園有人堆了雪人。開車請小心。');
+  if(carDirt>.7)L.push('生活小提醒：車子髒了載客會被嫌，加油站洗車只要 $8。');
+  return L;}
+function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
+  const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();shellStep(.25);buddyStep(.25);citizenStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();shellStep(.25);buddyStep(.25);citizenStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus)stats.walk+=d;}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
