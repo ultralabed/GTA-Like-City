@@ -512,7 +512,9 @@ function playerStep(dt,f,s){
   const g=Math.max(1.4,GMODES[gIdx][0]);                                    // jumping uses the same gravity as the balls (never quite zero, or you would float away)
   if(jumpY>0||jumpV>0){jumpV-=g*dt;jumpY+=jumpV*dt;const top=roomAt(pos.x,pos.z)?RH-1.78:7;
     if(jumpY>top){jumpY=top;jumpV=Math.min(0,jumpV);}if(jumpY<=0){jumpY=0;jumpV=0;}}
-  for(const r of rides)if(r.kind==='car')carLights(r,ride===r&&f<-.1);
+  for(const r of rides)if(r.kind==='car'){carLights(r,ride===r&&f<-.1);
+    if(ride===r){const now=performance.now(),tn=Math.abs(r.st||0)>.5&&Math.abs(r.v)>.8&&Math.abs(r.v)<10;if(tn){r.blDir=r.st>0?-1:1;r.blAt=now;}       // your own indicators come on by themselves in a slow turn, and stay on a moment after
+      carBlink(r,crash?2:now-(r.blAt||-1e9)<900?r.blDir:0);}else carBlink(r,0);}
   if(onBus){busStep(dt);if(onBus)return true;}
   if(ride){rideStep(dt,f,s);return true;}
   if(seat&&seat.lie&&clock>=7&&clock<7.3){standUp();return false;}        // morning: wake up

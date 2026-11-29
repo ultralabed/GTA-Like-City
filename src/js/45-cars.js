@@ -67,6 +67,8 @@ function carMesh(col,kind){                                              // a ca
   const ex=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.14,8),carChrome);ex.rotation.z=Math.PI/2;ex.position.set(-2.1,.3,-.55);tmp.add(ex);
   const headMat=new THREE.MeshBasicMaterial({color:0x222222}),tailMat=new THREE.MeshBasicMaterial({color:0x330000});
   [-.62,.62].forEach(z=>{box(.09,.13,.36,headMat,2.07,.74,z,{r:.04});box(.07,.12,.42,tailMat,-2.105,.8,z,{r:.03});});
+  const blL=new THREE.MeshBasicMaterial({color:0x4a2c06}),blR=new THREE.MeshBasicMaterial({color:0x4a2c06});                 // turn signals: an amber lamp at each corner, the left pair and the right pair each with a material of their own
+  [[-1,blL],[1,blR]].forEach(q=>{box(.07,.1,.09,q[1],2.055,.74,q[0]*.845,{r:.03});box(.06,.1,.08,q[1],-2.1,.8,q[0]*.875,{r:.025});});
   cur=g;fuse(tmp,g);
   // the driver: head, shoulders and two arms on the wheel. Hidden until someone is actually driving.
   const rider=new THREE.Group();g.add(rider);{const t2=new THREE.Group();cur=t2;const k=drvN++,sk=drvSkin[k%3],tp=drvTop[k%6];
@@ -82,8 +84,11 @@ function carMesh(col,kind){                                              // a ca
   const wheels=[[-1.35,-.82],[-1.35,.82],[1.35,-.82],[1.35,.82]].map(p=>{const w=wheel(.33,.22,p[0],p[1]);w.front=p[0]>0;return w;});
   const beam=new THREE.Mesh(new THREE.PlaneGeometry(9,5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(glowC),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,color:0xffe2b0,opacity:0}));
   beam.rotation.x=-Math.PI/2;beam.position.set(5.6,.02,0);g.add(beam);                       // pool of light on the road at night
-  cur=scene;return{g,wheels,headMat,tailMat,beam,paint,rider,seatX:sx,roofY:K.roof+.065,roofX:(K.f1+K.r1)/2};
+  cur=scene;return{g,wheels,headMat,tailMat,blL,blR,beam,paint,rider,seatX:sx,roofY:K.roof+.065,roofX:(K.f1+K.r1)/2};
 }
+// which way a car is indicating: -1 left, 1 right, 2 both (hazards), 0 off. The lamps flash together about three times in two seconds.
+function carBlink(c,dir){if(!c.blL)return;const on=dir&&Math.floor(performance.now()/340)%2===0,L=on&&(dir===-1||dir===2),R=on&&(dir===1||dir===2);
+  if(c.blOn!==(L?1:0)+(R?2:0)){c.blOn=(L?1:0)+(R?2:0);c.blL.color.setRGB(L?5:.29,L?2.1:.17,L?.1:.02);c.blR.color.setRGB(R?5:.29,R?2.1:.17,R?.1:.02);}}
 function carLights(c,braking){const k=Math.max(0,Math.min(1,(dark-.2)/.4));
   c.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);c.tailMat.color.setRGB(.35+k*3+(braking?3:0),.02,.02);c.beam.material.opacity=k*.55;}
 [0xc4553b,0x1f6a6e,0xe9e2d6,0x3b4a7a,0x7a2c5a,0x2a2c32].forEach((col,i)=>{
@@ -293,6 +298,10 @@ function updateCars(dt){
     const hx=Math.abs(fx)*c.hl+Math.abs(fz)*c.hw+.05,hz=Math.abs(fz)*c.hl+Math.abs(fx)*c.hw;
     c.box[0]=c.x-hx;c.box[1]=c.x+hx;c.box[2]=c.z-hz;c.box[3]=c.z+hz;
     carLights(c,want<c.v-.5);
+    {let bd=0;const nx=c.route[c.wi+1];                                                                                         // indicate before and through a bend, when pulling in to stop, and flash both after a bump
+      if(c.hold>0)bd=2;else if((c.bus||c.taxi||c.van||c.valet)&&(c.dwell>0||(!c.served&&(c.stopX-c.x)*c.busDir<14&&(c.stopX-c.x)*c.busDir>-1)))bd=1;
+      else if(nx&&tp){const sx2=nx[0]-tp[0],sz2=nx[1]-tp[1],L2=Math.hypot(sx2,sz2)||1,cr=(sx2*fz-sz2*fx)/L2;if(Math.abs(cr)>.2&&Math.hypot(tp[0]-c.x,tp[1]-c.z)<16)bd=cr>0?-1:1;}
+      carBlink(c,bd);}
     const stopd=((c.bus||c.van)&&c.dwell>0||c.truck)&&Math.hypot(c.x-pos.x,c.z-pos.z)<28;                     // a bus at its stop shows which line it is
     c.tag.hidden=c.honk<=0&&!stopd;
     {const txt=c.honk>0?'叭叭！':c.truck?'♪ 垃圾車 · 請把垃圾拿出來':c.van?'🍦 冰淇淋車 · 一支 $10':c.line?(c.served2?'南線 · 第二條馬路站':'南線 · 往第二條馬路 →'):c.busDir>0?'公車 · 往東 →':'公車 · ← 往西';if(!c.tag.hidden&&c.tag.textContent!==txt)c.tag.textContent=txt;}
