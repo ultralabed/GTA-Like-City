@@ -40,6 +40,8 @@ function updateCyclist(dt,t){const c=cyclist,S=WORLD.street,z=c.dir>0?S.z1-.5:S.
 function riderStep(dt,t){const r=ride;if(!r||!r.rig)return;const p=r.rig,Q=r.rigQ,J=p.J;
   if(r.kind==='bike'){p.ph+=r.v*dt*2.4;const w=Math.sin(p.ph),c=Math.cos(p.ph);J.hl.rotation.x=Q.h+w*.32;J.kl.rotation.x=Q.k-w*.3+c*.12;J.hr.rotation.x=Q.h-w*.32;J.kr.rotation.x=Q.k+w*.3-c*.12;}   // pedalling
   J.neck.rotation.set(Q.nx,0,0);const lean=r.kind==='boat'?0:(r.g.rotation.x||0);J.spine.rotation.set(Q.sx,0,0);
+  if(r.kind==='car'){const k=Math.abs(r.v)>.3?(r.st||0):0;p.stS=(p.stS||0)+(k-(p.stS||0))*(1-Math.exp(-dt*7));const w=p.stS;       // turning the wheel: one hand goes up, the other down, and you look into the bend
+    J.al.rotation.x=Q.a+w*.32;J.ar.rotation.x=Q.a-w*.32;J.el.rotation.x=Q.e-w*.18;J.er.rotation.x=Q.e+w*.18;J.neck.rotation.y=w*.4;}
   p.blinkT-=dt;if(p.blinkT<-.12)p.blinkT=2.2+Math.random()*4;p.lids.visible=p.blinkT<0;}
 
 const meQ=new THREE.Quaternion();
@@ -120,5 +122,5 @@ function wear(i){outfit=i%OUTFITS.length;const O=OUTFITS[outfit],Q=me.mats;Q.top
 const wearWhite=new THREE.Color(0xffffff);
 const HAIRS=['短短的平頭','短髮齊瀏海','短髮旁分','長直髮','馬尾','包頭'],HAIRCOL=[[0x3a2a1c,'深棕色'],[0x16120f,'黑色'],[0x8a5a2c,'淺棕色'],[0xc9a24a,'金色'],[0x9a3b2a,'紅棕色'],[0x9aa0a8,'灰色']];let hairIdx=1,hairCol=0;
 function setHair(i,c){hairIdx=((i%6)+6)%6;hairCol=((c%6)+6)%6;me.mats.hair.color.setHex(HAIRCOL[hairCol][0]);for(const q of[me].concat(rides.map(r=>r.rig).filter(Boolean)))q.hairG.forEach((g,k)=>{g.visible=k===hairIdx;});}
-function nextHair(){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;let i=hairIdx+1,c=hairCol;if(i>=6){i=0;c++;}setHair(i,c);say('你換了髮型：'+HAIRCOL[hairCol][1]+'的'+HAIRS[hairIdx]+'。'+(third?'':'按 V 可以看看自己。')+'（六種髮型輪完會換下一種髮色）');}
+function nextHair(){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;stats.hair=(stats.hair||0)+1;let i=hairIdx+1,c=hairCol;if(i>=6){i=0;c++;}setHair(i,c);say('你換了髮型：'+HAIRCOL[hairCol][1]+'的'+HAIRS[hairIdx]+'。'+(third?'':'按 V 可以看看自己。')+'（六種髮型輪完會換下一種髮色）');}
 function nextOutfit(){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;let k=outfit;do{k=(k+1)%OUTFITS.length;}while(k>=WEAR_FREE&&!wearOwned.includes(k-WEAR_FREE));wear(k);say('你換上了：'+OUTFITS[outfit][0]+'。'+(third?'':'按 V 可以看看自己。'));}
