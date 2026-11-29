@@ -27,6 +27,26 @@ document.addEventListener('mousemove',e=>{if(locked){const q=.0022*lookK();yaw-=
 function clampPitch(){pitch=Math.max(-1.35,Math.min(1.35,pitch));}
 const ray=new THREE.Raycaster();ray.far=4.5;const ndc=new THREE.Vector2();let hoverNdc={x:0,y:0};
 function pick(x,y){ndc.set(x,y);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(interact,false);for(const i of h){const n=i.object.userData.npc;if(!n||!n.hidden)return i.object;}return null;}
+// --- a game controller (standard layout). Left stick walks or steers, right stick looks, the triggers are the pedals when you drive.
+//     Buttons press the same keys the keyboard would, so everything the keyboard can do keeps working. ---
+const pad={x:0,y:0,run:false,on:false,liveAt:-1e9,prev:[],focus:0};
+const PAD_KEYS={0:'Space',1:'KeyC',2:'KeyF',3:'KeyY',4:'KeyH',8:'KeyM',9:'KeyG',11:'KeyE',12:'KeyV',13:'KeyQ',14:'KeyR',15:'KeyT'};
+const padLive=()=>performance.now()-pad.liveAt<6000;
+function padStep(dt){const list=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const g of list)if(g&&g.connected!==false&&g.axes&&g.axes.length>=2){gp=g;break;}
+  if(!gp){if(pad.on){pad.on=false;pad.x=pad.y=0;pad.run=false;}return;}
+  const dz=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82,b=i=>{const q=gp.buttons[i];return q?(q.value||(q.pressed?1:0)):0;};
+  const lx=dz(gp.axes[0]||0),ly=dz(gp.axes[1]||0),rx=dz(gp.axes[2]||0),ry=dz(gp.axes[3]||0);
+  if(lx||ly||rx||ry||gp.buttons.some(q=>q&&q.pressed))pad.liveAt=performance.now();
+  if(!pad.on){pad.on=true;say('🎮 手把接上了：左搖桿走路／轉方向盤，右搖桿轉視角，RT 油門、LT 煞車，A 跳、X 上下車、RB 跑步。（設定 →「操作說明」有全部按鈕）');}
+  pad.x=lx;pad.y=Math.max(-1,Math.min(1,-ly+(ride?b(7)-b(6):0)));pad.run=b(5)>.5||b(10)>.5;
+  yaw-=rx*2.4*dt*lookK();pitch-=ry*1.8*dt*lookK();clampPitch();
+  const talk=$('talk'),menu=!talk.hidden,edge=i=>b(i)>.5&&!pad.prev[i];
+  if(menu){const bs=[...talk.querySelectorAll('button')];                                   // a dialogue is open: the d-pad moves along its buttons and A presses one
+    if(bs.length){if(edge(13)||edge(15))pad.focus=(pad.focus+1)%bs.length;if(edge(12)||edge(14))pad.focus=(pad.focus+bs.length-1)%bs.length;pad.focus=Math.min(pad.focus,bs.length-1);
+      bs.forEach((q,i)=>{q.style.outline=i===pad.focus&&padLive()?'2px solid #ffd77a':'';});if(edge(0)){const q=bs[pad.focus];pad.focus=0;q.click();}if(edge(1))bs[bs.length-1].click();}}
+  else{pad.focus=0;if(!ride&&edge(7))tryInteract(0,0);                                                                         // on foot the right trigger 'clicks' whatever the crosshair is on
+    for(const i in PAD_KEYS){const d=b(i)>.5;if(d!==!!pad.prev[i])dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:PAD_KEYS[i],bubbles:true}));}}
+  for(let i=0;i<16;i++)pad.prev[i]=b(i)>.5;}
 function tryInteract(x,y){const o=pick(x,y);if(o){o.userData.act();return true;}return false;}
 function toNdc(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height*2-1)};}
 canvas.addEventListener('pointerdown',e=>{
