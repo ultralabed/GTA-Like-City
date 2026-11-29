@@ -81,6 +81,16 @@ const bowC=document.createElement('canvas');bowC.width=512;bowC.height=256;
 const bowMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(bowC),transparent:true,opacity:0,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
 const bow=new THREE.Mesh(new THREE.PlaneGeometry(360,180),bowMat);bow.visible=false;bow.frustumCulled=false;scene.add(bow);
 let bowK=0,toldBow=false;
+// --- clouds: soft heaps that drift with the wind high over the town. White by day, lit pink and gold at sunset, dark at night; more of them, and greyer, when it rains. ---
+const clouds=(function(){const NC=16,per=6,N=NC*per,mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,fog:false}),im=new THREE.InstancedMesh(lumpG[0],mat,N),d=new THREE.Object3D(),list=[];let sd=4242;const rr=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
+  for(let c=0;c<NC;c++){const a=rr()*6.283,R=90+rr()*250,cx=Math.cos(a)*R,cz=Math.sin(a)*R,cy=68+rr()*40,big=.8+rr()*.9,blobs=[];
+    for(let k=0;k<per;k++){const r=(11+rr()*11)*big;blobs.push([(k-(per-1)/2)*11*big+rr()*5,rr()*3-(Math.abs(k-(per-1)/2))*1.2,(rr()-.5)*12*big,r,rr()*6]);}list.push({x:cx,z:cz,y:cy,blobs});}
+  im.frustumCulled=false;im.castShadow=false;im.receiveShadow=false;im.renderOrder=-1;scene.add(im);return{im,mat,list,d,NC,per};})();
+function cloudStep(dt){const C=clouds,d=C.d,sp=.6+windS*.5,wn=Math.hypot(windX,windZ)||1,vx=(windX/wn||1)*sp,vz=(windZ/wn||0)*sp;let i=0;
+  for(const c of C.list){c.x+=vx*dt;c.z+=vz*dt;if(c.x-pos.x>360)c.x-=720;else if(c.x-pos.x<-360)c.x+=720;if(c.z-pos.z>360)c.z-=720;else if(c.z-pos.z<-360)c.z+=720;
+    for(const b of c.blobs){d.position.set(c.x+b[0],c.y+b[1],c.z+b[2]);d.rotation.set(0,b[4],0);d.scale.set(b[3],b[3]*.42,b[3]*.8);d.updateMatrix();C.im.setMatrixAt(i++,d.matrix);}}
+  C.im.instanceMatrix.needsUpdate=true;C.im.count=Math.round(C.NC*(.7+.3*Math.max(rain,mist*.6)))*C.per;C.im.visible=mist<.85;
+  const day=1-dark,g=1-.5*rain,h=skyU.cHor.value;C.mat.color.setRGB((.1+.9*day)*g,(.11+.89*day)*g,(.16+.84*day)*g);C.mat.emissive.setRGB(h.r*.32*(1-.6*rain),h.g*.3*(1-.6*rain),h.b*.3*(1-.6*rain));}
 // --- the seasons: every three days the street changes its colours. Spring has blossom, summer is green, autumn turns gold and red, winter frosts the roofs and trees. ---
 const SEASONS=[{n:'春',leaf:[0x7fc46a,0xf3a9c6,0x66b05a],grass:[1,1.04,.96],roof:0,line:'春天到了：有些樹開滿粉紅色的花。'},{n:'夏',leaf:[0x55a04c,0x6cb354,0x458a43],grass:[1,1,1],roof:0,line:'夏天到了：到處綠油油的。'},
   {n:'秋',leaf:[0xd9772b,0xe0a030,0xb8472a],grass:[1.12,1.0,.72],roof:0,line:'秋天到了：樹葉變成金黃色和紅色。'},{n:'冬',leaf:[0xdfe8ee,0xc9d6dd,0xeef3f6],grass:[1.3,1.42,1.5],roof:.5,line:'冬天到了：樹和屋頂都結了一層白白的霜。'}];
@@ -125,7 +135,7 @@ function splashStep(dt){
     if(!toldSplash){toldSplash=true;say('嘩啦！你衝過水坑，水往兩邊噴。'+(hit?'':'旁邊有人的話會被濺濕，他會不高興。'));}
     return;}}
 function updateWeather(dt){
-  splashStep(dt);bowStep(dt);fwStep(dt);meteorStep(dt);seasonStep();snowmanStep(dt);windStep(dt);marketStep();
+  splashStep(dt);cloudStep(dt);bowStep(dt);fwStep(dt);meteorStep(dt);seasonStep();snowmanStep(dt);windStep(dt);marketStep();
   wet+=((rain>.5?1:0)-wet)*(1-Math.exp(-dt*(rain>.5?.05:.012)));
   puddles.visible=wet>.04;puddleMat.opacity=Math.min(.8,wet);if(puddles.visible)puddleMat.emissive.copy(skyU.cHor.value).multiplyScalar(.5);   // a puddle is a little mirror: it shows the colour of the sky
   if(wet>.5)toldDry=false;else if(!toldDry&&wet<.06&&rain<.1){toldDry=true;say('地上的水坑乾了：水變成看不見的水蒸氣，飄到空氣裡去了。');}
