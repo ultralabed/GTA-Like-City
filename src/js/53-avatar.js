@@ -55,9 +55,10 @@ function thirdCam(dt,t){
   riderStep(dt,t);
   deck.visible=third&&boarding();if(deck.visible){deck.position.set(pos.x,jumpY,pos.z);deck.rotation.y=meYaw-Math.PI/2;}
   const on=third&&!ride&&!onBus&&!aloft;me.root.visible=on;hand.visible=!on;
-  if(!on)return;
+  if(!on&&!(mirrorOn&&!ride&&!onBus&&!aloft))return;                             // in first person your body is only worked out while a mirror can see it
+  if(!third)meYaw=yaw+Math.PI;
   const sp=Math.hypot(vel.x,vel.z),moving=sp>.3&&!seat;
-  if(moving)meYaw+=angDiff(Math.atan2(vel.x,vel.z),meYaw)*(1-Math.exp(-dt*10));      // turn to face the way you walk
+  if(moving&&third)meYaw+=angDiff(Math.atan2(vel.x,vel.z),meYaw)*(1-Math.exp(-dt*10));      // turn to face the way you walk
   const wd=waterDepth();
   let name='idle',y=me.stand+jumpY-wd,lieQ2=null,hy=1.55+jumpY-wd*.75;
   if(seat){const A=seat.A;name=A.pose;y=A.an[1];meYaw=A.yaw||0;hy=A.an[1]+.55;if(seat.lie)lieQ2=A.q;}
@@ -76,6 +77,7 @@ function thirdCam(dt,t){
   liveBody(me,t,dt,name==='walk',0,!!lieQ2,emote?'h':heat?'u':'n');me.scarf.visible=seasonIdx===3&&!roomAt(pos.x,pos.z);
   me.root.position.set(pos.x,y+c.yo,pos.z);me.root.quaternion.slerp(lieQ2||meQ.setFromAxisAngle(up3,meYaw),1-Math.exp(-dt*8));
   me.um.visible=use.umbrella;
+  if(!third)return;
   // the camera sits behind and a little above, as far back as it can get without going through a wall
   const cp=Math.cos(pitch),bx=Math.sin(yaw)*cp,by=-Math.sin(pitch),bz=Math.cos(yaw)*cp,far=3.4,indoors=!!roomAt(pos.x,pos.z);
   let dist=far;
@@ -84,6 +86,27 @@ function thirdCam(dt,t){
   if(seat)dist=Math.max(dist,1.9);                                           // the seat itself would count as a wall: stay back and look over it
   camera.position.set(pos.x+bx*dist,Math.min(hy+by*dist+lift,indoors?RH-.15:99),pos.z+bz*dist);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
   if(held){held.p.set(pos.x+Math.sin(meYaw)*.42,y+.18,pos.z+Math.cos(meYaw)*.42);held.v.set(vel.x,0,vel.z);held.mesh.position.copy(held.p);}   // the ball goes in your hands, not in front of the camera
+}
+// --- the wardrobe mirror: a second little camera sits where your eye would be on the other side of the glass and looks back into the room through the mirror's outline ---
+const mirCam=new THREE.PerspectiveCamera();mirCam.matrixAutoUpdate=false;mirCam.matrixWorldAutoUpdate=false;let mirrorOn=false,mirrorInit=false,mirrorDraws=0;
+const mE=new THREE.Vector3(),mX=new THREE.Vector3(),mZ=new THREE.Vector3(),mF=new THREE.Vector3();
+function mirrorStep(){
+  if(!mirrorInit){mirrorInit=true;const o=renderer.getRenderTarget(),cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();renderer.setRenderTarget(mirrorRT);renderer.setClearColor(0x8f9ba6,1);renderer.clear();renderer.setClearColor(cc,ca);renderer.setRenderTarget(o);}
+  mirrorOn=false;const E=camera.position;let best=null,bd=30;
+  for(const m of mirrors){if(!m.c){if(frame<3)return;m.mesh.updateWorldMatrix(true,false);m.c=m.mesh.getWorldPosition(new THREE.Vector3());m.n=new THREE.Vector3(0,0,1).transformDirection(m.mesh.matrixWorld);}
+    const dx=m.c.x-E.x,dz=m.c.z-E.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=m;}}
+  if(!best)return;
+  const c=best.c,n=best.n,d=(E.x-c.x)*n.x+(E.y-c.y)*n.y+(E.z-c.z)*n.z;if(d<.1)return;                        // behind it, or with your nose on the glass
+  camera.getWorldDirection(mF);if(mF.x*(c.x-E.x)+mF.y*(c.y-E.y)+mF.z*(c.z-E.z)<0)return;                      // it is behind you
+  mirrorOn=true;if(frame%2)return;
+  mE.copy(E).addScaledVector(n,-2*d);mZ.copy(n).negate();mX.crossVectors(up3,mZ).normalize();
+  mirCam.matrixWorld.makeBasis(mX,up3,mZ).setPosition(mE);mirCam.matrix.copy(mirCam.matrixWorld);mirCam.matrixWorldInverse.copy(mirCam.matrixWorld).invert();
+  const vx=(c.x-mE.x)*mX.x+(c.z-mE.z)*mX.z,vy=c.y-mE.y,nr=d+.01,k=nr/d;                                      // the window to look through is the mirror itself; nothing nearer than the glass is drawn
+  mirCam.projectionMatrix.makePerspective((vx-best.hw)*k,(vx+best.hw)*k,(vy+best.hh)*k,(vy-best.hh)*k,nr,80);mirCam.projectionMatrixInverse.copy(mirCam.projectionMatrix).invert();
+  const rv=me.root.visible,hv=hand.visible,au=renderer.shadowMap.autoUpdate,o=renderer.getRenderTarget();
+  me.root.visible=!ride&&!onBus&&!aloft;hand.visible=false;best.mesh.visible=false;renderer.shadowMap.autoUpdate=false;
+  renderer.setRenderTarget(mirrorRT);renderer.render(scene,mirCam);renderer.setRenderTarget(o);
+  me.root.visible=rv;hand.visible=hv;best.mesh.visible=true;renderer.shadowMap.autoUpdate=au;mirrorDraws++;
 }
 // --- clothes: click any wardrobe to change ---
 const OUTFITS=[['黃色 T 恤、藍褲子',0xf2c23d,0x2b3a67,0xffffff,'tee'],['紅外套、黑褲子',0xc4553b,0x1c1c22,0x202024,'jacket'],['綠 T 恤、卡其褲',0x3f8a5a,0xc9b48a,0x5a3a26,'tee'],['白襯衫、灰褲子',0xf2efe8,0x6a6a72,0x2a2420,'shirt'],['紫色帽 T 運動服',0x7a4ab0,0x7a4ab0,0xf4f0e8,'hoodie'],['藍格子襯衫、牛仔褲',0x4f7fb8,0x34486a,0x8a5a34,'shirt'],['灰色帽 T、黑褲子',0x8d9098,0x232328,0xf2f2f2,'hoodie'],['卡其外套、深藍褲子',0xb89a66,0x2a3350,0x3a2a1c,'jacket']];

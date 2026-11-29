@@ -130,10 +130,14 @@ PREFAB.bed=()=>{
   return{solid:[[-.81,.81,-1.04,1.1]],boxes:[[-.8,.8,0,.47,-1.03,1.03],[-.8,.8,0,1.07,1.02,1.1]],spots:[lie(-.36),lie(.36)]};
 };
 
+// a real mirror: one small picture of the room, drawn from behind the glass, shared by every wardrobe (only the one you stand at is kept fresh)
+const mirrorHDR=renderer.capabilities.isWebGL2&&(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float'));   // keep the bright parts bright instead of clipping them to white
+const mirrors=[],mirrorRT=new THREE.WebGLRenderTarget(256,768,mirrorHDR?{samples:4,type:THREE.HalfFloatType}:{samples:4});if(!mirrorHDR)mirrorRT.texture.encoding=THREE.sRGBEncoding;
+const mirrorMat=new THREE.MeshBasicMaterial({map:mirrorRT.texture,color:0xe4eaee});
 // wardrobe. Stands against a wall; the doors face -z.
 PREFAB.wardrobe=()=>{
   box(1.4,2.1,.55,M.walnut,0,1.05,-.275,{r:.012});
-  [-.35,.35].forEach(x=>{const dr=box(.66,1.98,.02,M.trim,x,1.06,-.56);dr.userData=x<0?{tip:'點一下：換衣服（左邊這扇門）',act:nextOutfit}:{tip:'點一下：換髮型（右邊這扇門有鏡子）',act:nextHair};interact.push(dr);if(x>0)box(.42,1.2,.012,M.glass,x,1.2,-.575,{shadow:false});cyl(.012,.012,.3,M.brass,x<0?x+.27:x-.27,1.05,-.585,10);});
+  [-.35,.35].forEach(x=>{const dr=box(.66,1.98,.02,M.trim,x,1.06,-.56);dr.userData=x>0?{tip:'點一下：換衣服（左邊這扇門）',act:nextOutfit}:{tip:'點一下：換髮型（右邊這扇門有鏡子）',act:nextHair};interact.push(dr);if(x<0){box(.5,1.54,.006,M.steel,x,1.12,-.572,{shadow:false});const mg=new THREE.PlaneGeometry(.46,1.5),uv=mg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));const mm=new THREE.Mesh(mg,mirrorMat);mm.position.set(x,1.12,-.5756);mm.rotation.y=Math.PI;mm.userData={tip:'點一下：換髮型（鏡子裡是你自己）',act:nextHair};cur.add(mm);interact.push(mm);mirrors.push({mesh:mm,hw:.23,hh:.75});}cyl(.012,.012,.3,M.brass,x<0?x+.27:x-.27,1.05,-.585,10);});
   return{solid:[[-.72,.72,-.58,0]],boxes:[[-.7,.7,0,2.1,-.55,0]]};
 };
 
