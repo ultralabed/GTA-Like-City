@@ -106,7 +106,7 @@ function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidd
     if(n.lie||n.goal.id==='sleep'){n.like=Math.max(-5,n.like-.1);phoneMenu(n.o.name+'：「嗯…我在睡覺…明天再說好嗎…」（吵到他了）');return;}
     if(n.mood<.4){phoneMenu(n.o.name+'：「我現在心情不太好，改天吧。」');return;}
     if(rainOn&&!n.brolly){phoneMenu(n.o.name+'：「外面在下'+(seasonIdx===3?'雪':'雨')+'，我沒有傘。等停了再約！」');return;}
-    buddy=n;buddyCome=true;buddyT=150;buddySay=999;n.resume=null;n.react=null;setGoal(n,'hang');stats.calls=(stats.calls||0)+1;el.hidden=true;say('📱 '+n.o.name+'：「好啊，你在哪？我過去找你！」他會走過來，然後陪你散步。');});
+    buddy=n;buddyCome=true;buddyT=240;buddySay=999;n.resume=null;n.react=null;setGoal(n,'hang');stats.calls=(stats.calls||0)+1;el.hidden=true;say('📱 '+n.o.name+'：「好啊，你在哪？我過去找你！」他會走過來，然後陪你散步。');});
   add('掛斷',()=>{el.hidden=true;});}
 function buddyLine(n){const z=pos.z,x=pos.x;
   if(onPier(x,z))return'站在碼頭上，好像走在海上一樣。';if(z<-6)return['海風好舒服。','你看，海鷗！','沙子跑進鞋子裡了，哈哈。'][Math.floor(Math.random()*3)];
@@ -139,6 +139,26 @@ function helpStep(){if(rep<6||helpDay===day||onBus||talkN||quest&&quest.type==='
   if(dry){car.fuel=Math.max(car.fuel,.3);n.react={say:'沒油了？我家剛好有一桶，先加給你！',t:3.5,pose:'wave'};say('🤝 '+n.o.name+'看到你的車沒油，提了一桶油幫你加到 30%。你的名聲好，大家都願意幫你。');}
   else if(soak){bag.umbrella=true;n.react={say:'下這麼大的雨怎麼沒帶傘！這把給你。',t:3.5,pose:'wave'};say('🤝 '+n.o.name+'送你一把雨傘（按 2 撐開）。你的名聲好，大家都願意幫你。');}
   else{drinks++;n.react={say:'你看起來好累，這罐給你喝。',t:3.5,pose:'wave'};say('🤝 '+n.o.name+'看你很累，請你一罐飲料。你的名聲好，大家都願意幫你。');}}
+// --- friends ring you too: now and then someone who likes you a lot asks you to come and join them. Turn up within two and a half minutes and you both feel better for it. ---
+let invite=null,inviteAt=0;
+function inviteWhy(n){const g=n.goal.id,r=roomAt(n.pos.x,n.pos.z);
+  if(g==='eatout')return['我在吃東西，這裡的'+(marketOn?'烤玉米':'點心')+'好好吃，你要不要也來？','來了！坐下來一起吃。'];if(g==='fish')return['我在海邊釣魚，今天魚很多，快來看！','噓——魚快上鉤了。你看！'];
+  if(g==='flowers')return['公園的花開得好漂亮，你一定要來看。','你看這朵！是不是很美？'];if(g==='kite')return['風好大，我在放風箏，快來！','你看飛多高！'];if(g==='picnic')return['我們在野餐，還有多的三明治，過來吧。','來，這個給你吃。'];
+  if(g==='watch')return['煙火要開始了，我在海邊幫你留了位置！','這裡這裡！快看！'];if(g==='bench'||g==='stroll')return['我在外面坐著吹風，沒事的話過來聊聊天？','你來啦，坐。'];
+  if(r)return['我在家'+(g==='tv'?'看電視，這個節目好好笑':g==='read'?'看書，看到一段想跟你說':g==='dance'?'跳舞，一個人跳好無聊':'，有點無聊')+'，你要不要過來？門沒鎖。','你來了！快進來。'];
+  return['我在外面，你有空嗎？過來找我聊聊。','嗨！真的來了。'];}
+function inviteStep(){const now=performance.now()/1000;
+  if(invite){const n=invite.n,d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);
+    if(n.hidden||n.lie){invite=null;return;}
+    if(d<2.6&&!ride&&!onBus){invite=null;inviteAt=now+rnd(200,330);n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);stam=1;stats.visits=(stats.visits||0)+1;addRep(0);sfxBell();n.react={say:invite0[1],t:3.2,pose:'wave',talk:true};
+      say('你去找'+n.o.name+'了，他很開心（好感 +0.5）。你們聊了一會兒，你也覺得精神都來了（體力全滿）。');return;}
+    if(now>invite.until){invite=null;inviteAt=now+rnd(160,260);n.like=Math.max(-5,n.like-.1);say(n.o.name+'等不到你，傳訊息說：「沒關係，下次吧。」');}
+    return;}
+  if(now<inviteAt||quest||buddy||ride||onBus||aloft||(seat&&seat.lie)||talkN||!$('talk').hidden)return;inviteAt=now+30;
+  const F=people.filter(n=>!n.guard&&!n.visitor&&n.home>=0&&n.like>=3&&!n.hidden&&!n.lie&&!n.react&&n.goal.id!=='work'&&n.goal.id!=='sleep'&&n.goal.id!=='trash'&&n.mood>.5&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>12);
+  if(!F.length||Math.random()<.5)return;const n=F[Math.floor(Math.random()*F.length)];invite0=inviteWhy(n);invite={n,until:now+150};sfxBell();setTimeout(sfxBell,350);
+  say('📱 '+n.o.name+'打電話來：「'+invite0[0]+'」（兩分半鐘內走到他旁邊；小雷達的橘點是他）');}
+let invite0=['',''];
 // --- the news station on the car radio: weather, what is on tonight, and the things that have happened on the street — including what you did ---
 let newsAt=0,newsNo=0;
 function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
@@ -163,7 +183,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();shellStep(.25);buddyStep(.25);citizenStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);buddyStep(.25);citizenStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus)stats.walk+=d;}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
