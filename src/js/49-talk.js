@@ -237,6 +237,7 @@ const getGuide=()=>[
   [()=>stats.done.lunch&&!stats.done.bottle,'回商店櫃台接第四個故事「漂流瓶」，要開船（$200）。'],
   [()=>stats.done.bottle&&!stats.done.garden,'回商店櫃台接第五個故事「公園花圃」，種好的花會一直留著（$130）。'],
   [()=>stats.done.garden&&!stats.done.meteor,'回商店櫃台接第六個故事「流星之夜」，要等天黑、開船去燈塔島（$180）。'],
+  [()=>stats.done.meteor&&!stats.done.bigday,'回商店櫃台接第七個故事「大日子」：幫要去面試的阿德打氣（$160）。'],
   [()=>busTrips+taxiTrips<1,'在公車站等公車停下來按 F 搭車（$5），或在大馬路邊按 T 招計程車。'],
   [()=>fishCount<1,'走到海邊或碼頭上按 G 釣魚，釣到的魚可以拿去商店賣。'],
   [()=>!isleSeen,'小船停在碼頭旁邊。開船往西北邊去，有一座燈塔島可以上去。'],
@@ -399,7 +400,14 @@ const STORIES=[
       {at:[20.2,-22.6],r:2.4,col:0x30343c,big:1.2,text:'流星之夜 1/3：走到碼頭盡頭，拿小芳的相機',done:'你拿到相機了。開船去西北邊的燈塔島，等天黑。'},
       {at:[-52.5,-47],col:0xfff2a8,big:1.6,when:()=>dark>.75,fx:()=>meteorNow(true),wait:'流星之夜 2/3：你到燈塔島了，但是天還太亮。等到晚上 8 點以後（可以在島上坐著等，或回家睡到晚上）',text:'流星之夜 2/3：天黑以後，開船到燈塔島，上島拍流星',done:'咻——！一顆好亮的流星劃過天空，你按下快門。拍到了！'},
       {at:[20.2,-22.6],r:2.4,col:0x30343c,big:1.2,text:'流星之夜 3/3：把船開回碼頭，下船走到碼頭盡頭',done:'你回到碼頭了。去找'+w.o.name+'，給他看照片。'}],
-    ask:'你看，我拍到流星了',thanks:'哇——！真的是流星！尾巴好長！我要把這張貼在房間牆上。謝謝你半夜還跑那麼遠！',cheer:()=>'是流星耶！好亮！',end:w=>w.o.name+'抱著照片跳來跳去。'}];
+    ask:'你看，我拍到流星了',thanks:'哇——！真的是流星！尾巴好長！我要把這張貼在房間牆上。謝謝你半夜還跑那麼遠！',cheer:()=>'是流星耶！好亮！',end:w=>w.o.name+'抱著照片跳來跳去。'},
+  {id:'bigday',menu:'小芳：阿德明天要面試…',reward:160,who:()=>people.find(n=>n.o.name==='阿德'),name:'大日子',
+    intro:w=>w.o.name+'明天要去城裡面試新工作，他好緊張，昨天晚上都睡不著。我想幫他打打氣！我在店裡的衣服區幫他留了一件帥氣的西裝外套，你可以幫我拿給他嗎？再到第二條馬路的咖啡攤，買一杯熱咖啡讓他提神。兩樣都放在他家門口（13 號），然後跟他說一聲。做完我給你 $160。',
+    steps:w=>{const H=houses[w.home],f=H.front;return[
+      {at:[31.9,18.7],col:0x1f2a44,big:1.2,when:()=>shopOpen(),wait:'大日子 1/3：商店現在沒開（小芳早上 9 點到晚上 8 點在），等開門再進去拿外套',text:'大日子 1/3：走進夕陽商店，到牆邊的衣服區拿小芳留的西裝外套',done:'你從衣架上拿下一件用袋子包好的西裝外套，上面貼著紙條：「給'+w.o.name+'，加油！」'},
+      {at:[58.3,33.9],r:3.4,col:0x6b4a2f,big:1,text:'大日子 2/3：到第二條馬路的咖啡攤，拿一杯熱咖啡（小芳已經付過錢了）',done:'咖啡攤老闆把熱咖啡裝好：「是給'+w.o.name+'的吧？幫我跟他說加油！」'},
+      {at:[f.x+f.dx*.9,f.z+f.dz*.9],col:0x1f2a44,big:1.4,text:'大日子 3/3：把外套和咖啡放在 '+H.no+' 號門口',done:'你把外套掛在門把上，咖啡放在旁邊。現在去找'+w.o.name+'，跟他說話！'}];},
+    ask:'門口有東西要給你，面試加油',thanks:'這件外套…還有咖啡？大家都在幫我加油啊。我本來好緊張，現在覺得一定可以！謝謝你，也幫我謝謝小芳。',cheer:w=>w.o.name+'，面試加油！',end:w=>w.o.name+'把外套穿起來，站得直直的。'}];
 // --- the park flower beds: they grow as you plant them in the 'garden' story, and then stay for good ---
 const GARDEN=[[16.6,22.6,0xff6f91,'粉紅色的花'],[26.3,19.9,0xffd24a,'黃色的花'],[17.5,17.5,0xb48cff,'紫色的花']],gardenBeds=[];
 {const soil=new THREE.MeshStandardMaterial({color:0x5a3d28,roughness:1}),stemM=new THREE.MeshStandardMaterial({color:0x3f8f45,roughness:.8}),stemG=new THREE.CylinderGeometry(.015,.02,.3,5),headG=new THREE.SphereGeometry(.07,7,5),d=new THREE.Object3D();
