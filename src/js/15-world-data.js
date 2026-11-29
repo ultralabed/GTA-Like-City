@@ -127,7 +127,13 @@ const WORLD={
     {no:14,tpl:'cottage',x:-31.5,z:19,flip:true,ext:0xf3ead8,accent:0x2f6f8a,roof:0x3a3f4a,door:0xf2c23d,balls:'few',forSale:true,people:[],
       extra:[{type:'spot',kind:'guest',x:2.2,z:-.2,yaw:-Math.PI/2,pose:'window',pub:true,label:'在你家作客'},{type:'spot',kind:'guest',x:1.5,z:-1.4,yaw:-Math.PI/2,pose:'window',pub:true,label:'在你家作客'},
         {type:'plant',x:2.1,z:-2.05,decor:'plant'},{type:'art',x:.95,z:2.5,seed:4,decor:'art'},{type:'tank',x:.4,z:2.15,rot:2,decor:'tank'}]},   // things you can buy for it; hidden until you do   // empty: you can buy this one
-    {no:8,tpl:'shop',x:34.5,z:19.6,flip:true,ext:0xffd9a8,accent:0x1c4a50,roof:0x7a2c2c,door:0x1f6a6e,balls:'few',people:[]}
+    {no:8,tpl:'shop',x:34.5,z:19.6,flip:true,ext:0xffd9a8,accent:0x1c4a50,roof:0x7a2c2c,door:0x1f6a6e,balls:'few',people:[]},
+    // two more homes further down the side street (they stand where two of the far-off apartment blocks used to be)
+    {no:13,tpl:'cottage',x:61.5,z:39.5,turn:3,ext:0xdfe6d2,accent:0x6a3a2a,roof:0x34302c,door:0xc4553b,balls:'few',people:[
+      person('阿德',1.77,0xc48f66,0x1a1410,0x3f6f5a,0x2c2c34,0x1a1a1a,false,[8,17],[23,7],.6,.5,{energy:1,food:1.1,fun:1,fit:1.1,calm:1,care:.9}),
+      person('淑芬',1.59,0xefc9ac,0x3a2218,0xb48cff,0x3a4466,0xf2efe8,true,[10,17],[22,7],.8,.6,{energy:1,food:1,fun:1.1,fit:.8,calm:1.3,care:1.2})]},
+    {no:15,tpl:'cottage',x:43.6,z:60,turn:1,ext:0xe8d8c6,accent:0x2f5f6a,roof:0x3a2f33,door:0x3f8a5a,balls:'few',people:[
+      person('小雨',1.64,0xf1ccb2,0x2a1810,0xf2c23d,0x34486a,0xffffff,true,[9,16],[23,8],.6,.8,{energy:1,food:1,fun:1.3,fit:1.1,calm:.8,care:.9})]}
   ],
   // people who do not live here: they walk in from one end of the street, do something, and walk out the other end
   visitors:[
@@ -140,8 +146,8 @@ const WORLD={
   balls:[{kind:'basket',x:19.2,z:20.6}],                             // balls lying around outside
   outdoor:[
     // big buildings along the side street (you cannot go inside these)
-    {type:'block',x:43.6,z:60,w:5.6,d:14,h:9,col:0xb9a48c},
-    {type:'block',x:62.3,z:40.5,w:7,d:12,h:8,col:0xd4c2a0},{type:'block',x:62.3,z:55.5,w:7,d:14,h:17,col:0x7f8aa8},{type:'block',x:62.3,z:69,w:7,d:9,h:6,col:0xb07a6a},
+    
+    {type:'block',x:62.3,z:55.5,w:7,d:14,h:17,col:0x7f8aa8},{type:'block',x:62.3,z:69,w:7,d:9,h:6,col:0xb07a6a},
     {type:'streetLamp',x:48.2,z:22,rot:1},{type:'streetLamp',x:48.2,z:40,rot:1},{type:'streetLamp',x:56.8,z:31,rot:3},{type:'streetLamp',x:56.8,z:52,rot:3},
     // trees
     {type:'tree',x:-15.6,z:3.4},{type:'tree',x:-8.4,z:3.5,s:.85},{type:'tree',x:4.6,z:3.4,s:.9},{type:'tree',x:18.6,z:3.4},{type:'tree',x:36.6,z:2.8,s:1.15},{type:'tree',x:-35.8,z:-2.5,s:1.1},{type:'tree',x:40.5,z:-3,s:.9},
