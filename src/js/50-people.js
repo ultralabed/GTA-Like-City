@@ -57,6 +57,14 @@ function weld(g){const parts=g.userData.parts;if(!parts)return;let n=0;
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('color',new THREE.BufferAttribute(C,3));
   const me=new THREE.Mesh(geo,bodyMat);me.castShadow=true;me.receiveShadow=true;g.add(me);delete g.userData.parts;}
 const trashBagMat=new THREE.MeshStandardMaterial({color:0x3f86b8,roughness:.5});
+// a head as one skin: rings from chin to crown, each with its own half-width, how far the face comes forward and how far the back of the skull goes
+const HEAD_RINGS=[[-.024,0,.012,-.012],[-.02,.028,.045,.02],[-.008,.05,.07,.045],[.012,.064,.084,.06],[.04,.074,.09,.085],[.07,.083,.093,.1],[.1,.092,.097,.106],[.13,.093,.096,.106],[.16,.086,.088,.098],[.188,.068,.068,.08],[.206,.042,.04,.05],[.216,0,-.005,.005]],headGeos={};
+function headGeo(jaw){if(headGeos[jaw])return headGeos[jaw];const seg=20,pos=[],idx=[],R=HEAD_RINGS;
+  R.forEach((r,i)=>{const w=r[1]*(i<5?jaw:1);for(let s=0;s<=seg;s++){const a=Math.PI+s/seg*Math.PI*2,cs=Math.cos(a);pos.push(w*Math.sin(a),r[0],w?(cs>0?r[2]:r[3])*cs:r[2]);}});
+  for(let i=0;i<R.length-1;i++)for(let s=0;s<seg;s++){const a=i*(seg+1)+s,b=a+seg+1;idx.push(a,a+1,b,b,a+1,b+1);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  const nm=g.attributes.normal;for(let i=0;i<R.length;i++){const a=i*(seg+1),b=a+seg,x=(nm.getX(a)+nm.getX(b))/2,y=(nm.getY(a)+nm.getY(b))/2,z=(nm.getZ(a)+nm.getZ(b))/2,l=Math.hypot(x,y,z)||1;nm.setXYZ(a,x/l,y/l,z/l);nm.setXYZ(b,x/l,y/l,z/l);}   // no crease where the ring closes at the back
+  return headGeos[jaw]=g;}
 function makePerson(o){
   const s=o.h/1.75,root=new THREE.Group(),body=new THREE.Group();body.scale.setScalar(s);root.add(body);dyn.add(root);
   const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
@@ -94,8 +102,7 @@ function makePerson(o){
     mk(bx(.055,.2,.022),sc,scarf,.035,-.07,.075).rotation.z=.1;if(!o.sep)weld(scarf);scarf.visible=false;}
   // the head: skull and jaw, ears, a nose, eyes with whites and coloured irises, eyebrows, lips
   const head=jt(J.neck,0,.07,0);
-  mk(sph(.1,16,12),skin,head,0,.108,-.005).scale.set(.93,1.08,1.02);
-  mk(sph(.08,14,10),skin,head,0,.052,.012).scale.set(fem?.86:.96,.95,.98);
+  mk(headGeo(fem?.9:1),skin,head,0,0,0);   // one smooth skull-and-jaw shape (two overlapping balls left a wavy seam across the cheeks)
   [-1,1].forEach(k=>{mk(sph(.022,8,6),skin,head,k*.092,.098,-.008).scale.set(.45,1,.7);
     mk(sph(.0115,10,8),eyeW,head,k*.035,.113,.0855).scale.set(1.3,.72,.7);
     mk(sph(.0074,8,6),iris,head,k*.035,.113,.0922).scale.set(1,1,.5);
@@ -116,14 +123,15 @@ function makePerson(o){
   // eyelids: a separate piece so the eyes can blink (and stay shut while asleep)
   const lids=jt(head,0,0,0);[-1,1].forEach(k=>mk(sph(.0128,10,8),skin,lids,k*.035,.1135,.086).scale.set(1.32,.78,.76));if(!o.sep)weld(lids);lids.visible=false;
   // hair: a cap over the skull plus a style
-  const cap=(th,x)=>{const hc=mk(new THREE.SphereGeometry(.108,16,10,0,Math.PI*2,0,th),hair,head,0,.112,-.012);hc.rotation.x=x;hc.scale.set(.96,1.1,1.04);};
-  const hs=rv(2);
-  if(fem){cap(1.4,-.55);[-1,1].forEach(k=>mk(sph(1,8,8),hair,head,k*.086,.06,-.012).scale.set(.028,.105,.06));
-    if(hs<.4){mk(sph(1,12,10),hair,head,0,.02,-.07).scale.set(.1,.2,.062);}                                         // long and straight
-    else if(hs<.7){mk(sph(.045,10,8),hair,head,0,.15,-.112);mk(cyl(.03,.012,.2,8),hair,head,0,.04,-.135).rotation.x=.25;}       // ponytail
-    else{mk(sph(1,12,10),hair,head,0,.075,-.04).scale.set(.108,.1,.09);mk(sph(.05,10,8),hair,head,0,.21,-.06);}}     // bob with a bun
-  else if(old&&hs>.5){cap(.85,-.95);[-1,1].forEach(k=>mk(sph(1,8,8),hair,head,k*.088,.1,-.03).scale.set(.022,.055,.07));}   // thinning on top
-  else{cap(hs<.3?1.25:1.38,-.42);if(hs>=.3)mk(sph(1,10,8),hair,head,hs>.75?.025:0,.196,.045).scale.set(.085,.03,.06);}       // short, with or without a fringe
+  const hairDo=(k,par)=>{const cap=(th,x)=>{const hc=mk(new THREE.SphereGeometry(.108,16,10,0,Math.PI*2,0,th),hair,par,0,.112,-.012);hc.rotation.x=x;hc.scale.set(.96,1.1,1.04);},side=()=>[-1,1].forEach(q=>mk(sph(1,8,8),hair,par,q*.086,.06,-.012).scale.set(.028,.105,.06));
+    if(k===0)cap(1.25,-.42);                                                                                         // cropped short
+    else if(k===1||k===2){cap(1.38,-.42);const f=mk(sph(1,10,8),hair,par,k===2?.022:0,.176,.07);f.scale.set(k===2?.07:.082,.026,.04);f.rotation.x=.55;f.rotation.z=k===2?-.28:0;}       // short with a fringe, straight or swept to one side
+    else if(k===3){cap(1.4,-.55);side();mk(sph(1,12,10),hair,par,0,.02,-.07).scale.set(.1,.2,.062);}                       // long and straight
+    else if(k===4){cap(1.4,-.55);side();mk(sph(.045,10,8),hair,par,0,.15,-.112);mk(cyl(.03,.012,.2,8),hair,par,0,.04,-.135).rotation.x=.25;}   // ponytail
+    else if(k===5){cap(1.4,-.55);side();mk(sph(1,12,10),hair,par,0,.075,-.04).scale.set(.108,.1,.09);mk(sph(.05,10,8),hair,par,0,.21,-.06);}   // bob with a bun
+    else{cap(.85,-.95);[-1,1].forEach(q=>mk(sph(1,8,8),hair,par,q*.083,.1,-.035).scale.set(.016,.05,.065));}};             // thinning on top
+  const hs=rv(2),hk=fem?(hs<.4?3:hs<.7?4:5):old&&hs>.5?6:hs<.3?0:hs>.75?2:1,hairG=[];
+  if(o.sep){for(let k=0;k<6;k++){const g=jt(head,0,0,0);hairDo(k,g);g.visible=k===1;hairG.push(g);}}else hairDo(hk,head);     // your own character carries six cuts; the wardrobe mirror shows one
   if(/巡邏/.test(o.name)||(!o.sep&&!fem&&rv(7)<.24)){const cm=/巡邏/.test(o.name)?mat(0x1f2a44):mat(new THREE.Color(o.bottom).lerp(new THREE.Color(0x888888),.25).getHex());   // a cap: the patrolman's is navy with a badge
     const dm=mk(new THREE.SphereGeometry(.113,14,7,0,Math.PI*2,0,1.25),cm,head,0,.128,-.006);dm.scale.set(.98,1,1.04);mk(bx(.13,.012,.09),cm,head,0,.172,.118).rotation.x=.18;if(/巡邏/.test(o.name))mk(bx(.03,.03,.008),mat(0xd9b24a),head,0,.2,.105);}
   ['l','r'].forEach((n,i)=>{const k=i?-1:1;
@@ -142,7 +150,7 @@ function makePerson(o){
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1.75,8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=-.02;body.add(hit);
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('tags').appendChild(tag);
   mats.pale=pale;mats.deep=deep;
-  const n={o,root,J,head,body,lids,faces,face:'n',tbag,styleG,scarf,blinkT:1+Math.random()*4,lookC:0,book,tag,stand:.92*s,pos:new THREE.Vector3(),y:.92*s,yaw:0,vx:0,vz:0,path:[],act:null,phase:'at',from:null,
+  const n={o,root,J,head,body,lids,faces,face:'n',tbag,styleG,hairG,scarf,blinkT:1+Math.random()*4,lookC:0,book,tag,stand:.92*s,pos:new THREE.Vector3(),y:.92*s,yaw:0,vx:0,vz:0,path:[],act:null,phase:'at',from:null,
     hidden:false,lie:false,sit:false,ph:0,wait:0,kickCd:0,repath:0,settle:9,cur:{},tagText:'',
     need:{energy:.6,fun:.3,fit:.5,calm:.55,care:.6,food:.6},cool:{},mood:.75,goal:null,resume:null,want:null,react:null,calmAt:0,
     poked:0,pokeAt:-99,hits:0,hitAt:-99,tvOffs:0,tvOffAt:-99,said:false};

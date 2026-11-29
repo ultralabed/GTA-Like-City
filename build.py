@@ -16,3 +16,23 @@ head = ('<!doctype html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\
         '<style>body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>\n</head>\n<body>\n')
 open('index.html', 'w', encoding='utf8').write(head + room + '</body>\n</html>\n')
 print('built room.html and index.html from', len(glob.glob('src/js/*.js')), 'script files')
+# A slip like a stray bracket stops the whole game from starting, so check that the script at least parses (needs node; skipped without it).
+import shutil, subprocess, sys, tempfile, os
+if shutil.which('node'):
+    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf8') as f:
+        f.write('(function(){\n' + js + '})();\n'); tmp = f.name
+    r = subprocess.run(['node', '--check', tmp], capture_output=True, text=True); os.unlink(tmp)
+    if r.returncode:
+        lines = (r.stderr or '').strip().split('\n'); n = 0
+        try: n = int(lines[0].rsplit(':', 1)[1]) - 1          # line in the glued script (one line of wrapper before it)
+        except Exception: pass
+        where = ''
+        if n:
+            at = 0
+            for fn in sorted(glob.glob('src/js/*.js')):
+                c = open(fn, encoding='utf8').read().count('\n') + 1
+                if n <= at + c: where = ' -> ' + fn + ' line ' + str(n - at); break
+                at += c
+        print('SYNTAX ERROR' + where + '\n' + '\n'.join(lines[:6])); sys.exit(1)
+    print('syntax ok')
+

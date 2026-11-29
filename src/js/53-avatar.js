@@ -91,4 +91,7 @@ let outfit=0;
 function wear(i){outfit=i%OUTFITS.length;const O=OUTFITS[outfit],Q=me.mats;Q.top.color.set(O[1]);Q.bot.color.set(O[2]);Q.shoe.color.set(O[3]);Q.pale.color.set(O[1]).lerp(wearWhite,.55);Q.deep.color.set(O[1]).multiplyScalar(.62);
   for(const q of[me].concat(rides.map(r=>r.rig).filter(Boolean)))for(const k in q.styleG)q.styleG[k].visible=k===O[4];}   // collar and buttons, hood, or open jacket: whichever goes with this outfit, on foot and on a bike alike
 const wearWhite=new THREE.Color(0xffffff);
+const HAIRS=['短短的平頭','短髮齊瀏海','短髮旁分','長直髮','馬尾','包頭'],HAIRCOL=[[0x3a2a1c,'深棕色'],[0x16120f,'黑色'],[0x8a5a2c,'淺棕色'],[0xc9a24a,'金色'],[0x9a3b2a,'紅棕色'],[0x9aa0a8,'灰色']];let hairIdx=1,hairCol=0;
+function setHair(i,c){hairIdx=((i%6)+6)%6;hairCol=((c%6)+6)%6;me.mats.hair.color.setHex(HAIRCOL[hairCol][0]);for(const q of[me].concat(rides.map(r=>r.rig).filter(Boolean)))q.hairG.forEach((g,k)=>{g.visible=k===hairIdx;});}
+function nextHair(){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;let i=hairIdx+1,c=hairCol;if(i>=6){i=0;c++;}setHair(i,c);say('你換了髮型：'+HAIRCOL[hairCol][1]+'的'+HAIRS[hairIdx]+'。'+(third?'':'按 V 可以看看自己。')+'（六種髮型輪完會換下一種髮色）');}
 function nextOutfit(){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;wear(outfit+1);say('你換上了：'+OUTFITS[outfit][0]+'。'+(third?'':'按 V 可以看看自己。'));}
