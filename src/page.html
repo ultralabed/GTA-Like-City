@@ -97,7 +97,7 @@ body.photo .hud,body.photo #tags,body.photo #cross,body.photo #tip,body.photo .a
 .photoend:hover,.photoend:focus-visible{opacity:1}
 .quest{color:var(--text);border-color:var(--sun)}
 .talk{position:absolute;left:50%;bottom:calc(86px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);width:min(calc(100% - 32px),26rem);pointer-events:auto;
-  background:var(--glass);border:1px solid var(--sun);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  background:var(--glass);border:1px solid var(--sun);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);max-height:calc(100% - 104px - env(safe-area-inset-bottom, 0px));overflow-y:auto;box-sizing:border-box}
 .talk strong{flex:1 0 100%;font:700 14px/1.2 var(--display)}
 .talk p{flex:1 0 100%;margin:0;font-size:14px;line-height:1.5}
 .talk button{font:600 13px/1 var(--body);color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line);padding:10px 13px;border-radius:999px;cursor:pointer}
