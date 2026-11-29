@@ -72,6 +72,7 @@ const TEMPLATES={
           {type:'rack',x:-.6,z:.3},{type:'rack',x:1.4,z:1.2},
           {type:'lampCorner',x:2.5,z:-2.5},
           {type:'art',x:-1,z:-3,seed:0,rot:2},
+          {type:'clothesRail',x:3.25,z:.9},                               // outfits you can buy
           {type:'item',kind:'umbrella',x:-2.9,z:2.6}
         ]}
     ],

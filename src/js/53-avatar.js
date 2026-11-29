@@ -109,7 +109,9 @@ function mirrorStep(){
   me.root.visible=rv;hand.visible=hv;best.mesh.visible=true;renderer.shadowMap.autoUpdate=au;mirrorDraws++;
 }
 // --- clothes: click any wardrobe to change ---
-const OUTFITS=[['黃色 T 恤、藍褲子',0xf2c23d,0x2b3a67,0xffffff,'tee'],['紅外套、黑褲子',0xc4553b,0x1c1c22,0x202024,'jacket'],['綠 T 恤、卡其褲',0x3f8a5a,0xc9b48a,0x5a3a26,'tee'],['白襯衫、灰褲子',0xf2efe8,0x6a6a72,0x2a2420,'shirt'],['紫色帽 T 運動服',0x7a4ab0,0x7a4ab0,0xf4f0e8,'hoodie'],['藍格子襯衫、牛仔褲',0x4f7fb8,0x34486a,0x8a5a34,'shirt'],['灰色帽 T、黑褲子',0x8d9098,0x232328,0xf2f2f2,'hoodie'],['卡其外套、深藍褲子',0xb89a66,0x2a3350,0x3a2a1c,'jacket']];
+const OUTFITS=[['黃色 T 恤、藍褲子',0xf2c23d,0x2b3a67,0xffffff,'tee'],['紅外套、黑褲子',0xc4553b,0x1c1c22,0x202024,'jacket'],['綠 T 恤、卡其褲',0x3f8a5a,0xc9b48a,0x5a3a26,'tee'],['白襯衫、灰褲子',0xf2efe8,0x6a6a72,0x2a2420,'shirt'],['紫色帽 T 運動服',0x7a4ab0,0x7a4ab0,0xf4f0e8,'hoodie'],['藍格子襯衫、牛仔褲',0x4f7fb8,0x34486a,0x8a5a34,'shirt'],['灰色帽 T、黑褲子',0x8d9098,0x232328,0xf2f2f2,'hoodie'],['卡其外套、深藍褲子',0xb89a66,0x2a3350,0x3a2a1c,'jacket']].concat(SHOP_WEAR.map(W=>W.slice(0,5)));   // the last five have to be bought at the shop
+const WEAR_FREE=OUTFITS.length-SHOP_WEAR.length;let wearOwned=[];                       // which of the shop's outfits (0..4) are yours
+function railSync(){for(const r of wearRail)r.g.position.y=wearOwned.includes(r.i)?-9:0;}
 let outfit=0;
 function wear(i){outfit=i%OUTFITS.length;const O=OUTFITS[outfit],Q=me.mats;Q.top.color.set(O[1]);Q.bot.color.set(O[2]);Q.shoe.color.set(O[3]);Q.pale.color.set(O[1]).lerp(wearWhite,.55);Q.deep.color.set(O[1]).multiplyScalar(.62);
   for(const q of[me].concat(rides.map(r=>r.rig).filter(Boolean)))for(const k in q.styleG)q.styleG[k].visible=k===O[4];}   // collar and buttons, hood, or open jacket: whichever goes with this outfit, on foot and on a bike alike
@@ -117,4 +119,4 @@ const wearWhite=new THREE.Color(0xffffff);
 const HAIRS=['短短的平頭','短髮齊瀏海','短髮旁分','長直髮','馬尾','包頭'],HAIRCOL=[[0x3a2a1c,'深棕色'],[0x16120f,'黑色'],[0x8a5a2c,'淺棕色'],[0xc9a24a,'金色'],[0x9a3b2a,'紅棕色'],[0x9aa0a8,'灰色']];let hairIdx=1,hairCol=0;
 function setHair(i,c){hairIdx=((i%6)+6)%6;hairCol=((c%6)+6)%6;me.mats.hair.color.setHex(HAIRCOL[hairCol][0]);for(const q of[me].concat(rides.map(r=>r.rig).filter(Boolean)))q.hairG.forEach((g,k)=>{g.visible=k===hairIdx;});}
 function nextHair(){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;let i=hairIdx+1,c=hairCol;if(i>=6){i=0;c++;}setHair(i,c);say('你換了髮型：'+HAIRCOL[hairCol][1]+'的'+HAIRS[hairIdx]+'。'+(third?'':'按 V 可以看看自己。')+'（六種髮型輪完會換下一種髮色）');}
-function nextOutfit(){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;wear(outfit+1);say('你換上了：'+OUTFITS[outfit][0]+'。'+(third?'':'按 V 可以看看自己。'));}
+function nextOutfit(){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;let k=outfit;do{k=(k+1)%OUTFITS.length;}while(k>=WEAR_FREE&&!wearOwned.includes(k-WEAR_FREE));wear(k);say('你換上了：'+OUTFITS[outfit][0]+'。'+(third?'':'按 V 可以看看自己。'));}

@@ -158,6 +158,21 @@ PREFAB.counter=()=>{
     spots:[{type:'serve',ap:[0,-.8],yaw:0,pose:'window',label:'顧店'}]};
 };
 // a low double-sided shelf of goods. People stand in front of it to look.
+// clothes for sale in the shop: a rail of outfits on hangers. Each is one you do not own yet; bought ones leave the rail. [name, top, trousers, shoes, cut, price]
+const SHOP_WEAR=[['薄荷綠 T 恤、黑褲子',0x8fd6b8,0x232328,0xffffff,'tee',45],['橘色花襯衫、白褲子',0xf08a3c,0xf2efe8,0x8a5a34,'shirt',70],['粉紅帽 T、白褲子',0xf2a0b8,0xf4f0e8,0xffffff,'hoodie',80],['黑色皮外套、牛仔褲',0x1c1c20,0x34486a,0x1a1a1a,'jacket',120],['海軍藍西裝外套、灰褲子',0x1f2a44,0x8a8d94,0x2a2420,'jacket',150]],wearRail=[];
+PREFAB.clothesRail=()=>{                                                    // stands against a wall; the clothes face -x
+  [-.95,.95].forEach(z=>{cyl(.02,.02,1.7,M.steel,0,.85,z,10);box(.36,.03,.06,M.steel,0,.015,z);});cyl(.014,.014,1.9,M.steel,0,1.68,0,10).rotation.x=Math.PI/2;
+  cardAt(.9,.2,cardMat(.9,.2,(g,W,H)=>{g.fillStyle='#1c4a50';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='bold '+(H*.56)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('衣服區 · 點衣服看價錢',W/2,H/2,W*.92);},{px:512}),-.02,1.9,0,-Math.PI/2);
+  SHOP_WEAR.forEach((W,i)=>{const g=new THREE.Group();g.userData.dyn=true;g.position.set(0,0,-.68+i*.34);cur.add(g);
+    const top=new THREE.MeshStandardMaterial({color:W[1],roughness:.85}),bot=new THREE.MeshStandardMaterial({color:W[2],roughness:.85}),ud={tip:'點一下：看看這套衣服（'+W[0]+'）',act:()=>clothesMenu()};
+    const part=(w,h,d,m,x,y,z,rx)=>{const q=new THREE.Mesh(THREE.RoundedBoxGeometry?new THREE.RoundedBoxGeometry(w,h,d,1,.012):new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.rotation.x=rx||0;q.castShadow=true;q.userData=ud;g.add(q);interact.push(q);return q;};
+    part(.05,.5,.27,top,0,1.3,0);part(.045,.4,.085,top,0,1.33,-.165,.22);part(.045,.4,.085,top,0,1.33,.165,-.22);        // body and two sleeves
+    if(W[4]==='hoodie')part(.07,.14,.2,top,.015,1.5,0);else if(W[4]!=='tee')part(.056,.06,.16,W[4]==='jacket'?bot:top,-.003,1.53,0);   // a hood, or a collar
+    part(.045,.66,.115,bot,0,.7,-.062);part(.045,.66,.115,bot,0,.7,.062);part(.047,.07,.25,bot,0,1.04,0);                  // trousers under it
+    const hk=new THREE.Mesh(new THREE.TorusGeometry(.03,.005,5,10,Math.PI*1.4),M.steel);hk.position.set(0,1.645,0);hk.rotation.y=Math.PI/2;hk.rotation.z=-.6;g.add(hk);
+    wearRail.push({i,g});});
+  return{solid:[[-.2,.2,-1,1]],boxes:[[-.18,.18,0,1.7,-.98,.98]]};
+};
 PREFAB.rack=()=>{
   box(1.6,1.2,.5,M.trim,0,.6,0);
   const goods=[];for(let s=0;s<3;s++)for(let i=0;i<7;i++)[-1,1].forEach(k=>goods.push([.16,rnd(.14,.24),.14,-.66+i*.22,.2+s*.4,k*.2,bookCols[Math.floor(rnd(0,8))]]));boxBatch(goods);
