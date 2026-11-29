@@ -30,7 +30,7 @@ function wheel(r,wide,x,z){
 }
 function spinWheels(c,v,dt,steer){for(const w of c.wheels){w.rotation.y-=v*dt/w.r;if(w.front)w.hold.rotation.y+=((steer||0)*.45-w.hold.rotation.y)*Math.min(1,dt*10);}}
 const carGlass=new THREE.MeshStandardMaterial({color:0x1a2230,roughness:.15,metalness:.6}),carWin=new THREE.MeshStandardMaterial({color:0x18222c,roughness:.06,metalness:.25,transparent:true,opacity:.6}),carSeat=new THREE.MeshStandardMaterial({color:0x34312f,roughness:.9}),
-  drvSkin=[0xe8b996,0xc9966e,0xd2a27c].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.85})),drvTop=[0x2f6f8a,0xc4553b,0x4a6b3a,0x7a4fd0,0xd9a441,0x3a3f4a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.85})),drvHair=new THREE.MeshStandardMaterial({color:0x2a1c14,roughness:.9});let drvN=0,carTyre=new THREE.MeshStandardMaterial({color:0x111114,roughness:.9});
+  drvSkin=[0xe8b996,0xc9966e,0xd2a27c].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.85})),drvTop=[0x2f6f8a,0xc4553b,0x4a6b3a,0x7a4fd0,0xd9a441,0x3a3f4a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.85})),drvHairs=[0x2a1c14,0x15110f,0x6a4a2c,0x8d8d90].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9})),drvEyeW=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.5}),drvHair=new THREE.MeshStandardMaterial({color:0x2a1c14,roughness:.9});let drvN=0,carTyre=new THREE.MeshStandardMaterial({color:0x111114,roughness:.9});
 // Four body styles share one recipe. Each is described by where its cabin starts and ends and how tall it is.
 const CAR_KIND={sedan:{f0:1.0,f1:.36,r1:-.98,r0:-1.56,roof:1.4},hatch:{f0:1.0,f1:.4,r1:-1.5,r0:-1.9,roof:1.42},pickup:{f0:1.0,f1:.4,r1:-.36,r0:-.5,roof:1.44,bed:true},van:{f0:1.72,f1:1.34,r1:-1.9,r0:-1.98,roof:1.86,van:true}};
 function carMesh(col,kind){                                              // a car facing +x, built around its own middle
@@ -69,8 +69,13 @@ function carMesh(col,kind){                                              // a ca
   cur=g;fuse(tmp,g);
   // the driver: head, shoulders and two arms on the wheel. Hidden until someone is actually driving.
   const rider=new THREE.Group();g.add(rider);{const t2=new THREE.Group();cur=t2;const k=drvN++,sk=drvSkin[k%3],tp=drvTop[k%6];
-    box(.22,.42,.4,tp,sx+.15,1.02,-.36,{r:.07});const hd=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),sk);hd.position.set(sx+.19,1.285,-.36);hd.scale.set(.95,1.08,.95);t2.add(hd);
-    const hr=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8,0,Math.PI*2,0,1.5),drvHair);hr.position.set(sx+.18,1.292,-.36);hr.rotation.z=.35;hr.scale.set(1,1.06,1);t2.add(hr);
+    box(.22,.42,.4,tp,sx+.15,1.02,-.36,{r:.07});
+    {const hx=sx+.19,hy=1.185,hz=-.36,hm=drvHairs[k%4],put=(geo,mat,lx,ly,lz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(hx+lz,hy+ly,hz-lx);m.rotation.y=Math.PI/2;t2.add(m);return m;};   // a proper head facing forwards: lx,ly,lz are in the head's own space (z out of the face)
+      put(headGeo(1).clone(),sk,0,0,0);put(new THREE.CylinderGeometry(.04,.046,.1,8),sk,0,-.04,-.005);put(new THREE.SphereGeometry(.013,6,5),sk,0,.086,.1).scale.set(1,1.5,1);
+      [-1,1].forEach(q=>{put(new THREE.SphereGeometry(.011,6,5),drvEyeW,q*.035,.113,.0855).scale.set(1.3,.72,.7);put(new THREE.SphereGeometry(.0065,6,5),carTrim,q*.035,.113,.093).scale.set(1,1,.5);});
+      const cap=put(new THREE.SphereGeometry(.108,12,8,0,Math.PI*2,0,k%3===2?1.22:1.38),hm,0,.112,-.012);cap.rotateX(k%3===1?-.55:-.42);cap.scale.set(.96,1.1,1.04);
+      if(k%3===1){put(new THREE.SphereGeometry(1,10,8),hm,0,.02,-.07).scale.set(.1,.2,.062);[-1,1].forEach(q=>put(new THREE.SphereGeometry(1,8,6),hm,q*.086,.06,-.012).scale.set(.028,.105,.06));}   // every third driver has long hair
+      else if(k%3===0)put(new THREE.SphereGeometry(1,8,6),hm,0,.176,.07).scale.set(.082,.026,.04);}                                                      // or a fringe
     for(const z of[-.5,-.22]){box(.4,.07,.07,tp,sx+.4,1.07,z,{r:.03,rz:-.12});box(.07,.06,.07,sk,sx+.62,1.05,z+(z<-.4?.04:-.04),{r:.025});}
     cur=g;fuse(t2,rider);}rider.visible=false;
   const wheels=[[-1.35,-.82],[-1.35,.82],[1.35,-.82],[1.35,.82]].map(p=>{const w=wheel(.33,.22,p[0],p[1]);w.front=p[0]>0;return w;});

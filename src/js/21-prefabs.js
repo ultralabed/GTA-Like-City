@@ -329,3 +329,11 @@ PREFAB.hoop=()=>{
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.26,.02,8,24),M.coral);ring.rotation.x=Math.PI/2;ring.position.set(0,2.62,.42);ring.castShadow=true;cur.add(ring);
   return{solid:[[-.15,.15,-.5,-.2]],boxes:[[-.65,.65,2.55,3.45,.07,.13],[-.1,.1,0,2.9,-.45,-.25]],marks:[{kind:'hoop',x:0,z:.42,y:2.62}]};
 };
+// a head as one skin: rings from chin to crown, each with its own half-width, how far the face comes forward and how far the back of the skull goes
+const HEAD_RINGS=[[-.024,0,.012,-.012],[-.02,.028,.045,.02],[-.008,.05,.07,.045],[.012,.064,.084,.06],[.04,.074,.09,.085],[.07,.083,.093,.1],[.1,.092,.097,.106],[.13,.093,.096,.106],[.16,.086,.088,.098],[.188,.068,.068,.08],[.206,.042,.04,.05],[.216,0,-.005,.005]],headGeos={};
+function headGeo(jaw){if(headGeos[jaw])return headGeos[jaw];const seg=20,pos=[],idx=[],R=HEAD_RINGS;
+  R.forEach((r,i)=>{const w=r[1]*(i<5?jaw:1);for(let s=0;s<=seg;s++){const a=Math.PI+s/seg*Math.PI*2,cs=Math.cos(a);pos.push(w*Math.sin(a),r[0],w?(cs>0?r[2]:r[3])*cs:r[2]);}});
+  for(let i=0;i<R.length-1;i++)for(let s=0;s<seg;s++){const a=i*(seg+1)+s,b=a+seg+1;idx.push(a,a+1,b,b,a+1,b+1);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  const nm=g.attributes.normal;for(let i=0;i<R.length;i++){const a=i*(seg+1),b=a+seg,x=(nm.getX(a)+nm.getX(b))/2,y=(nm.getY(a)+nm.getY(b))/2,z=(nm.getZ(a)+nm.getZ(b))/2,l=Math.hypot(x,y,z)||1;nm.setXYZ(a,x/l,y/l,z/l);nm.setXYZ(b,x/l,y/l,z/l);}   // no crease where the ring closes at the back
+  return headGeos[jaw]=g;}
