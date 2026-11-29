@@ -50,7 +50,8 @@ const TEMPLATES={
           {type:'lampCorner',x:1.3,z:1.35},
           {type:'plant',x:-1.55,z:-1.55},
           {type:'art',x:.9,z:2,seed:1},
-          {type:'spot',kind:'window',x:-.4,z:-1.5,yaw:Math.PI,pose:'window',label:'看海'}
+          {type:'spot',kind:'window',x:-.4,z:-1.5,yaw:Math.PI,pose:'window',label:'看海'},
+          {type:'spot',kind:'bedside',x:.3,z:1.05,yaw:Math.PI,pose:'idle',pub:true,label:'探病'}       // where a visitor stands when someone in this bed is ill
         ]}
     ],
     balls:[                                                         // 'all' houses get every ball, 'few' get the first two

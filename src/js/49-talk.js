@@ -59,7 +59,8 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
 // --- three small goals a day, picked fresh each morning ---
 let waves=0;
 const DAILY=[['fish','釣到 2 條魚',()=>fishCount,2],['walk','走路 400 公尺',()=>stats.walk,400],['drive','開車或騎車 800 公尺',()=>stats.drive,800],['hoop','投進 2 球',()=>baskets,2],
-  ['job','完成 2 個任務',()=>stats.jobs,2],['bus','搭 1 次公車或計程車',()=>busTrips+taxiTrips,1],['cab','開車載 1 位客人',()=>fares,1],['wave','跟 4 個人揮手打招呼',()=>waves,4],['shell','在沙灘撿 3 個貝殼',()=>shells,3],['earn','賺到 $100',()=>stats.earned,100]];
+  ['job','完成 2 個任務',()=>stats.jobs,2],['bus','搭 1 次公車或計程車',()=>busTrips+taxiTrips,1],['cab','開車載 1 位客人',()=>fares,1],['wave','跟 4 個人揮手打招呼',()=>waves,4],['shell','在沙灘撿 3 個貝殼',()=>shells,3],['earn','賺到 $100',()=>stats.earned,100],
+  ['swim','在深水游泳 60 公尺',()=>stats.swim||0,60],['way','用導航標記走到 1 個地方',()=>stats.way||0,1]];
 let daily={day:-1,list:[]};
 function dailyStep(){
   if(daily.day!==day){const oldSnap=daily.snap;const pool=DAILY.slice().sort(()=>Math.random()-.5).slice(0,3);daily={day,list:pool.map(D=>({id:D[0],base:D[2](),done:false}))};
@@ -106,6 +107,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(heat>0)add('⚠ 巡邏員在找你（'+'★'.repeat(heat)+'）：乖乖的一陣子，星星就會消失。');
   if(r.fuel<.2)add('⛽ 你的車快沒油了：開到加油機旁邊加油。',pump);
   if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
+  for(const d of daily.list){const D=DAILY.find(q=>q[0]===d.id);if(!D)continue;const now=Math.min(D[3],Math.max(0,D[2]()-d.base));add((d.done?'✅ 今日挑戰（完成了）：':'🎯 今日挑戰（$40）：')+D[1]+(d.done?'':'　目前 '+(D[3]>=50?Math.round(now):Math.floor(now))+' / '+D[3]));}
   if(sickWho){const H=houses[sickWho.home],f=H.front;if(bag.soup)add('🤒 把熱湯送到 '+H.no+' 號，給感冒的'+sickWho.o.name+'（走進去，點床上的他）。',f?[f.x,f.z,H.no+' 號門口']:null);else add('🤒 '+sickWho.o.name+'感冒在家（'+H.no+' 號）：到公園的小吃攤買一碗熱湯（$15）去探望他。',[23.5,14.6,'公園的小吃攤']);}
   if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)add('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。',shop);
     if(paperDay!==day)add('📰 送報紙（每家 $12，今天還沒送）：到商店櫃台接。',shop);
@@ -212,7 +214,7 @@ function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
   dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);buddyStep(.25);citizenStep();
-  if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus)stats.walk+=d;}}stLast=[pos.x,pos.z];
+  if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
 function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;

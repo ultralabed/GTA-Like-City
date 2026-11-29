@@ -63,7 +63,7 @@ function wpRoute(to){const P=[pos.x,pos.z],T=to||[waypoint.x,waypoint.z],S=WORLD
   let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
   return D<22||L>D*1.7||T[1]<WORLD.shore?{pts:[P,T],L:D}:{pts,L};}
 function waypointStep(){if(!waypoint)return;wpBeam.material.opacity=.5+.14*Math.sin(performance.now()/300);
-  if(Math.hypot(waypoint.x-pos.x,waypoint.z-pos.z)<(ride?7:4.5)){const n=waypoint.name;waypoint=null;wpBeam.visible=false;sfxCoin();say('📍 到了：'+n+'。');}}
+  if(Math.hypot(waypoint.x-pos.x,waypoint.z-pos.z)<(ride?7:4.5)){const n=waypoint.name;waypoint=null;wpBeam.visible=false;sfxCoin();stats.way=(stats.way||0)+1;say('📍 到了：'+n+'。');}}
 $('mapc').addEventListener('pointerdown',e=>{const c=$('mapc'),b=c.getBoundingClientRect(),x=BB.x0+(e.clientX-b.left)/b.width*(BB.x1-BB.x0),z=BB.z0+(e.clientY-b.top)/b.height*(BB.z1-BB.z0);e.stopPropagation();e.preventDefault();
   if(waypoint&&Math.hypot(waypoint.x-x,waypoint.z-z)<8)setWaypoint(null);else setWaypoint(x,z);});
 // The same drawing serves two maps: the phone map (the whole town, north up) and the little round radar
