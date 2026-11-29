@@ -94,10 +94,10 @@ let groundFx=null;
   const pts=[],fl=[];for(let i=0;i<22000&&pts.length<6500;i++){const east=rr()<.22,x=east?r2(40.5,67):r2(-38,45),z=east?r2(15.2,74):(rr()<.5?r2(-5.5,3.8):r2(15.2,26));if(onLawn(x,z)){pts.push([x,z]);if(rr()<.05)fl.push([x+r2(-.2,.2),z+r2(-.2,.2)]);}}
   const tufts=new THREE.InstancedMesh(tg,new THREE.MeshStandardMaterial({roughness:1,side:THREE.DoubleSide}),pts.length),d=new THREE.Object3D(),col=new THREE.Color();
   pts.forEach((q,i)=>{d.position.set(q[0],-.03,q[1]);d.rotation.y=rr()*6.28;const s=r2(.8,1.5);d.scale.set(s,s*r2(.8,1.5),s);d.updateMatrix();tufts.setMatrixAt(i,d.matrix);col.setHSL(r2(.25,.32),r2(.42,.6),r2(.42,.58));tufts.setColorAt(i,col);});
-  tufts.receiveShadow=true;tufts.frustumCulled=false;scene.add(tufts);
+  tufts.receiveShadow=true;tufts.frustumCulled=false;sway(tufts.material,true);scene.add(tufts);
   const fg=new THREE.SphereGeometry(.035,6,4),flowers=new THREE.InstancedMesh(fg,new THREE.MeshStandardMaterial({roughness:.7}),fl.length),FC=[0xffffff,0xffe066,0xff9ec4,0xb7a3ff];
   fl.forEach((q,i)=>{d.position.set(q[0],r2(.06,.12),q[1]);d.rotation.set(0,0,0);d.scale.set(1,.6,1);d.updateMatrix();flowers.setMatrixAt(i,d.matrix);col.setHex(FC[Math.floor(rr()*4)]);flowers.setColorAt(i,col);});
-  flowers.frustumCulled=false;scene.add(flowers);groundFx={tufts,flowers,nT:pts.length,nF:fl.length};
+  flowers.frustumCulled=false;sway(flowers.material,true);scene.add(flowers);groundFx={tufts,flowers,nT:pts.length,nF:fl.length};
   // the road: a kerb line each side, manhole covers, drain grates, darker patches where it was mended
   const prev=cur;cur=scene;
   const kerb=new THREE.MeshStandardMaterial({color:0x8d8a84,roughness:.9,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});

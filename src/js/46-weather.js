@@ -52,6 +52,7 @@ let windX=0,windZ=0,windS=0,windDir=rnd(0,6.28),windGoal=1,windT=0,windForce=-1,
 function windStep(dt){windT-=dt;if(windT<=0){windT=rnd(15,40);windGoal=storm?rnd(7,11):rainOn?rnd(3,6):Math.random()<.2?rnd(4,6.5):rnd(0,2.2);windDir+=rnd(-.8,.8);}
   const goal=windForce>=0?windForce:windGoal;windS+=(goal-windS)*(1-Math.exp(-dt*.3));const gust=1+.25*Math.sin(carClock*.7)+.12*Math.sin(carClock*2.3);
   windX=Math.cos(windDir)*windS*gust;windZ=Math.sin(windDir)*windS*gust;
+  windU.t.value+=dt*(1+windS*.12);windU.amp.value=(.3+windS*.28)*gust;windU.dir.value.set(Math.cos(windDir),Math.sin(windDir));                 // grass and leaves sway with the same wind the flag and kite feel
   {const amp=Math.min(.16,.006+windS*.014),cx=Math.cos(windDir),sz=Math.sin(windDir),t2=carClock;                 // trees lean a little downwind and rock; more in a blow
     for(const T of treeTops){if(!T.g.parent.visible)continue;const w=Math.sin(t2*(1.1+windS*.12)*T.k+T.ph)*amp+amp*.6;T.g.rotation.z=-cx*w;T.g.rotation.x=sz*w;}}
   if(isleBeam){const on=dark>.45?1:0;isleBeam.visible=!!on;isleBeam.rotation.y=carClock*.5;isleLamp.material.color.setRGB(.33+on*8,.29+on*7,.19+on*4);}   // the lighthouse turns its beam at night
