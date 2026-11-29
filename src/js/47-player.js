@@ -234,6 +234,7 @@ function crashStep(dt){const k=crash;if(!k)return;const c=k.c;if(!c.on){crash=nu
       else{say('你跟對方說對不起，賠了 $'+pay+' 修車費。對方說：「沒關係，下次開慢一點。」然後開走了。');crashSeen(k.x,k.z,'paid');}}}
   else k.stopT=0;
   if(crash&&(d>38||k.t>25)){c.hold=0;crash=null;stats.hitRun=(stats.hitRun||0)+1;const seen=crashSeen(k.x,k.z,'ran');addRep(-2);say('你撞了別人的車就跑掉，這是「肇事逃逸」！名聲 -2，巡邏員會來找你。'+(seen?'旁邊有 '+seen+' 個鄰居看到了，他們會比較不喜歡你。':'')+'★'.repeat(heat));}}
+let cabin=false,cabLook=0;                                                    // the view from inside your own car (V while driving)
 function rideHit(r,x,z,h){hitCar=null;
   const fx=Math.cos(h),fz=-Math.sin(h),R=r.S.R;
   if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
@@ -297,8 +298,10 @@ function rideStep(dt,f,s){
   if(r.kind!=='car')r.g.rotation.x+=(-st*Math.min(1,Math.abs(r.v)/S.max)*.38*Math.sign(r.v||1)-r.g.rotation.x)*(1-Math.exp(-dt*6));   // lean into the turn
   // the camera follows behind and above
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);
-  camGoal.set(r.x-fx*S.back,S.up,r.z-fz*S.back);camera.position.lerp(camGoal,1-Math.exp(-dt*5));
-  camera.lookAt(r.x+fx*2.5,1.1,r.z+fz*2.5);
+  if(cabin&&r.kind==='car'&&r.rig){const ex=(r.seatX||0)+.2,ey=r.rig.root.position.y+.74;hand.visible=false;r.g.updateMatrixWorld(true);      // sitting in the driver's seat, looking down the bonnet (and a little into each bend)
+    cabLook+=(-st*Math.min(1,Math.abs(r.v)/3)-cabLook)*(1-Math.exp(-dt*5));camera.position.copy(r.g.localToWorld(camGoal.set(ex,ey,-.36)));camera.lookAt(r.g.localToWorld(camGoal.set(ex+6,ey-1.15,-.36+cabLook*2.2)));}
+  else{camGoal.set(r.x-fx*S.back,S.up,r.z-fz*S.back);camera.position.lerp(camGoal,1-Math.exp(-dt*5));
+  camera.lookAt(r.x+fx*2.5,1.1,r.z+fz*2.5);}
   yaw=Math.atan2(-fx,-fz);
 }
 // --- fishing: stand at the water's edge, cast, wait for a bite, then pull in time ---
@@ -540,7 +543,7 @@ function updateActs(){
     if(!seat&&waterDepth()<.5)list.push('jump');
     if(nearTower())list.push('climb');
     if(!seat&&!buddy&&phoneFriends().length)list.push('call');
-    if(!seat)list.push('run','crouch');
+    if(!seat&&waterDepth()<.3)list.push('run','crouch');
     if(!seat&&nearFolk(4).length)list.push('wave','dance');
     if(fish||atShore())list.push('fish');}
   const what=it?ITEM[it.item].name:nb?nb.name:held?held.name:'';

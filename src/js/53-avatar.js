@@ -5,11 +5,13 @@ interact.pop();me.tag.remove();me.root.visible=false;                       // n
 let third=false,meYaw=0;
 // the you that sits on the bicycle, the motorbike and the boat: the same body as on foot, in the same clothes, bent into a riding pose
 const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},moto:{x:-.37,y:.99,sx:.3,a:-1.2,e:-.15,h:-1.3,k:1.25,nx:-.22},boat:{x:-.5,y:.64,sx:.02,a:-.35,e:-.6,h:-1.5,k:1.45,nx:0},
-  car:{x:.24,y:.56,z:-.36,sx:-.14,a:-1.0,e:-.62,h:-1.42,k:.85,nx:.1}};   // in the driver's seat: leaning back a little, both hands out to the wheel (x is measured from the seat back)
+  car:{x:.24,y:.56,z:-.36,sx:-.14,a:-1.11,az:-.07,e:-.75,h:-1.42,k:.85,nx:.1}};   // in the driver's seat: leaning back a little, both hands out to the wheel (x is measured from the seat back)
+const myWin=carWin.clone();
 function rigRide(r){const Q=RIDE_POSE[r.kind];if(!r.rider||!Q)return;while(r.rider.children.length)r.rider.remove(r.rider.children[0]);
   const p=makePerson({name:'你',h:1.72,skin:0xe8b996,hair:0x3a2a1c,top:0xf2c23d,bottom:0x2b3a67,shoe:0xffffff,long:false,sep:true,mats:me.mats});interact.pop();p.tag.remove();
+  if(r.kind==='car')r.g.traverse(m=>{if(m.isMesh&&m.material===carWin)m.material=myWin;});
   r.rider.add(p.root);p.root.position.set((r.seatX||0)+Q.x,Q.y+(r.roofY?Math.min(.12,Math.max(0,(r.roofY-1.465)*.3)):0),Q.z||0);p.root.rotation.y=Math.PI/2;p.ph=0;r.rig=p;r.rigQ=Q;
-  const J=p.J;J.spine.rotation.x=Q.sx;J.neck.rotation.x=Q.nx;J.al.rotation.set(Q.a,0,.1);J.ar.rotation.set(Q.a,0,-.1);J.el.rotation.x=J.er.rotation.x=Q.e;J.hl.rotation.x=J.hr.rotation.x=Q.h;J.kl.rotation.x=J.kr.rotation.x=Q.k;}
+  const J=p.J;J.spine.rotation.x=Q.sx;J.neck.rotation.x=Q.nx;{const az=Q.az==null?.1:Q.az;J.al.rotation.set(Q.a,0,az);J.ar.rotation.set(Q.a,0,-az);}J.el.rotation.x=J.er.rotation.x=Q.e;J.hl.rotation.x=J.hr.rotation.x=Q.h;J.kl.rotation.x=J.kr.rotation.x=Q.k;}
 rides.forEach(rigRide);
 // the driver you see through your own car's windows is you: same skin, hair and whatever top you are wearing
 function dressDriver(){const r=rides[0];if(!r.rider)return;for(const m of r.rider.children){if(!m.isMesh)continue;m.material=drvSkin.includes(m.material)||m.material===me.mats.skin?me.mats.skin:drvTop.includes(m.material)||m.material===me.mats.top?me.mats.top:me.mats.hair;}}
@@ -18,7 +20,7 @@ dressDriver();
 const cyclist=(function(){const m=bikeMesh(false),Q=RIDE_POSE.bike;while(m.rider.children.length)m.rider.remove(m.rider.children[0]);
   const p=makePerson({name:'騎車的阿姨',h:1.62,skin:0xd9a67e,hair:0x2a1c14,top:0xe94f37,bottom:0x35508a,shoe:0xf2f2f2,long:true});interact.pop();p.tag.remove();
   m.rider.add(p.root);p.root.position.set(Q.x,Q.y-.05,0);p.root.rotation.y=Math.PI/2;m.rider.visible=true;
-  const J=p.J;J.spine.rotation.x=Q.sx*.7;J.neck.rotation.x=Q.nx*.7;J.al.rotation.set(Q.a,0,.1);J.ar.rotation.set(Q.a,0,-.1);J.el.rotation.x=J.er.rotation.x=Q.e;
+  const J=p.J;J.spine.rotation.x=Q.sx*.7;J.neck.rotation.x=Q.nx*.7;{const az=Q.az==null?.1:Q.az;J.al.rotation.set(Q.a,0,az);J.ar.rotation.set(Q.a,0,-az);}J.el.rotation.x=J.er.rotation.x=Q.e;
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('tags').appendChild(tag);
   return{m,p,tag,x:-60,dir:1,v:0,ph:0,bell:0,wait:0,ouch:0,why:''};})();
 function updateCyclist(dt,t){const c=cyclist,S=WORLD.street,z=c.dir>0?S.z1-.5:S.z0+.5,show=dark<.75&&rain<.3;c.bell-=dt;
@@ -40,8 +42,9 @@ function updateCyclist(dt,t){const c=cyclist,S=WORLD.street,z=c.dir>0?S.z1-.5:S.
 function riderStep(dt,t){const r=ride;if(!r||!r.rig)return;const p=r.rig,Q=r.rigQ,J=p.J;
   if(r.kind==='bike'){p.ph+=r.v*dt*2.4;const w=Math.sin(p.ph),c=Math.cos(p.ph);J.hl.rotation.x=Q.h+w*.32;J.kl.rotation.x=Q.k-w*.3+c*.12;J.hr.rotation.x=Q.h-w*.32;J.kr.rotation.x=Q.k+w*.3-c*.12;}   // pedalling
   J.neck.rotation.set(Q.nx,0,0);const lean=r.kind==='boat'?0:(r.g.rotation.x||0);J.spine.rotation.set(Q.sx,0,0);
+  p.head.visible=!(cabin&&r.kind==='car');                                    // from the driver's seat your own head would be in the way
   if(r.kind==='car'){const k=Math.abs(r.v)>.3?(r.st||0):0;p.stS=(p.stS||0)+(k-(p.stS||0))*(1-Math.exp(-dt*7));const w=p.stS;       // turning the wheel: one hand goes up, the other down, and you look into the bend
-    J.al.rotation.x=Q.a+w*.32;J.ar.rotation.x=Q.a-w*.32;J.el.rotation.x=Q.e-w*.18;J.er.rotation.x=Q.e+w*.18;J.neck.rotation.y=w*.4;}
+    J.al.rotation.x=Q.a+w*.2;J.ar.rotation.x=Q.a-w*.2;J.el.rotation.x=Q.e-w*.12;J.er.rotation.x=Q.e+w*.12;J.neck.rotation.y=w*.4;}
   p.blinkT-=dt;if(p.blinkT<-.12)p.blinkT=2.2+Math.random()*4;p.lids.visible=p.blinkT<0;}
 
 const meQ=new THREE.Quaternion(),swimQ=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),1.3);
@@ -50,8 +53,9 @@ function camBlocked(x,z){if(!inWorld(x,z,.2)&&!inSea(x,z))return true;
   for(const d of doors){const c=doorArea(d);if(x>c[0]-.1&&x<c[1]+.1&&z>c[2]-.1&&z<c[3]+.1)return true;}
   return false;}
 function setView(on){third=on;ray.far=on?8:4.5;$('bView').textContent='視角：'+(on?'第三人稱':'第一人稱');}
-$('bView').onclick=()=>setView(!third);
-addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat)setView(!third);});
+$('bView').onclick=toggleView;
+function toggleView(){if(ride&&ride.kind==='car'){cabin=!cabin;say(cabin?'車內視角：你坐在駕駛座上往前看，看得到方向盤和自己的手。再按 V 換回車外。':'車外視角：鏡頭回到車子後面。');}else setView(!third);}
+addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat)toggleView();});
 const deck=new THREE.Group();deck.visible=false;scene.add(deck);
 {const d=new THREE.Mesh(new THREE.BoxGeometry(.8,.03,.22),new THREE.MeshStandardMaterial({color:0xd9623f,roughness:.6}));d.position.y=.09;d.castShadow=true;deck.add(d);
  for(const x of[-.27,.27])for(const z of[-.08,.08]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.04,10),M.black);w.rotation.x=Math.PI/2;w.position.set(x,.04,z);deck.add(w);}}
