@@ -285,7 +285,7 @@ function moveSpeed(dt,want){const wd=waterDepth();
   if(boarding()){stam=Math.max(0,Math.min(1,stam+.04*dt));return 4.6;}                              // on the skateboard: quick, and your legs get a rest
   const run=(keys.ShiftLeft||keys.ShiftRight||runLock||Math.hypot(joy.x,joy.y)>.93)&&want>.1&&stam>0&&!ride&&!seat;
   if(run&&crouch){crouch=false;actKey='';}
-  stam=Math.max(0,Math.min(1,stam+(run?-.09:seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}
+  stam=Math.max(0,Math.min(1,stam+(run?(performance.now()<buzzUntil?-.035:-.09):seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}
 function buyDrink(){if(cash<20){say('飲料一罐 $20，你的錢不夠。幫鄰居做事可以賺錢。');return;}
   cash-=20;drinks++;sfxCoin();actKey='';say('你買了一罐飲料（剩 $'+cash+'）。按右下角「喝飲料」補體力，或在聊天時請別人喝。');}
 function drinkUp(){if(!drinks)return;drinks--;stam=1;actKey='';say('咕嚕咕嚕。體力補滿了，可以繼續跑。');}
@@ -562,6 +562,8 @@ let stallOwned=false,stallTill=0,stallClock=-1,stallSold=0;
 function stallEarn(x){if(!stallOwned)return;stallTill=Math.min(250,stallTill+x);}
 function stallStep(){if(stallClock<0){stallClock=clock;return;}const dh=(clock-stallClock+24)%24;stallClock=clock;if(!stallOwned||dh>1)return;
   if(clock>=10&&clock<20&&!rainOn)stallEarn(dh*8*(1+Math.max(0,rep)/20));}                          // passers-by: a little every hour it is open, more if people think well of you
+let buzzUntil=0;
+function buyCoffee(){if(cash<12){say('咖啡一杯 $12，你的錢不夠。');return;}cash-=12;stam=1;buzzUntil=performance.now()+90000;sfxCoin();stats.coffee=(stats.coffee||0)+1;say('你買了一杯熱咖啡（$12）。好香！體力全滿，接下來 90 秒跑步不太會累。');}
 function eatSnack(free){if(!free){if(cash<15){say('點心一份 $15，你的錢不夠。');return false;}cash-=15;}stam=Math.min(1,stam+.6);sfxCoin();return true;}
 function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;
   const h=document.createElement('strong');h.textContent=stallOwned?'你的小吃攤':'公園小吃攤';const p=document.createElement('p');el.append(h,p);

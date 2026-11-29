@@ -88,7 +88,7 @@ function choose(n){
 function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(const k in n.need)n.need[k]=rnd(.25,.6);n.need.energy=1;}   // a visitor arriving: fresh, with things they feel like doing
   const was=n.goal.id;if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:.6;}n.goal=null;choose(n);
   if(ok&&was==='picnic')react(n,'吃飽了，在外面吃東西特別香。',1.8,null);
-  if(ok&&was==='eatout'&&stallOwned&&ACT[n.act]&&!ACT[n.act].market){stallEarn(8);stallSold++;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)say(n.o.name+'在你的攤子吃完了，錢箱 +$8。',true);}   // a neighbour ate at your stall
+  if(ok&&was==='eatout'&&stallOwned&&ACT[n.act]&&!ACT[n.act].market&&!ACT[n.act].cafe){stallEarn(8);stallSold++;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)say(n.o.name+'在你的攤子吃完了，錢箱 +$8。',true);}   // a neighbour ate at your stall
   else if(ok&&was==='kite')react(n,'風箏飛得好高，真過癮！',1.8,null);
   else if(ok&&was==='guest'){const k=Object.keys(decorOwn).length;n.like=Math.min(5,n.like+.3);react(n,k>=3?'你家佈置得好漂亮！我最喜歡那個金魚缸。':k?'你家越來越有樣子了！':'謝謝招待！你家還有點空，可以去商店買些擺設。',2.6,'wave');}
   else if(ok&&was==='fish')react(n,Math.random()<.7?'釣到一條魚了！':'今天魚都不咬…',1.8,null);else if(ok&&was==='hoops')react(n,'呼，投得真過癮。',1.5,null);}

@@ -253,18 +253,19 @@ PREFAB.vending=()=>{
   return{solid:[[-.52,.52,-.37,.37]],boxes:[[-.5,.5,0,1.9,-.35,.35]]};
 };
 // street-food stall with two stools. You eat facing -z (toward the stall). Click the counter to buy a snack.
-PREFAB.stall=o=>{const mk=o&&o.market;
-  box(2.2,.9,.7,mk?[M.teal,M.brass][mk-1]||M.coral:M.coral,0,.45,-.6,{r:.03});box(2.3,.05,.8,M.ceramic,0,.925,-.6);
+PREFAB.stall=o=>{const mk=o&&o.market,cafe=!!(o&&o.cafe);
+  box(2.2,.9,.7,cafe?M.walnut:mk?[M.teal,M.brass][mk-1]||M.coral:M.coral,0,.45,-.6,{r:.03});box(2.3,.05,.8,M.ceramic,0,.925,-.6);
   [-1.05,1.05].forEach(x=>cyl(.03,.03,2.3,M.steel,x,1.15,-.95,8));
-  const sc=mk?'#c4553b':'#1f6a6e',sm=stripes[sc]||(stripes[sc]=stripeMat(sc));
+  const sc=cafe?'#6b4a2f':mk?'#c4553b':'#1f6a6e',sm=stripes[sc]||(stripes[sc]=stripeMat(sc));
   const aw=box(2.6,.06,1.5,sm,0,2.3,-.45);aw.rotation.x=.12;box(2.6,.2,.03,sm,0,2.13,.3);                                    // a striped awning with a hanging front edge
-  cardAt(1.5,.34,cardMat(1.5,.34,(g,W,H)=>{g.fillStyle='#fff7e6';g.fillRect(0,0,W,H);g.strokeStyle=sc;g.lineWidth=6;g.strokeRect(3,3,W-6,H-6);g.fillStyle=sc;g.font='bold '+(H*.66)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(['小 吃 攤','烤 玉 米','珍珠奶茶'][mk||0],W/2,H*.54);},{two:true}),0,2.52,.24);
-  cyl(.2,.2,.14,M.steel,-.75,1.02,-.7,14);cyl(.22,.22,.03,M.steel,-.75,1.1,-.7,14);box(.5,.02,.36,M.walnut,.2,.96,-.72);[0,1,2].forEach(k=>cyl(.05,.05,.04,M.terracotta,.05+k*.15,.99,-.72,10));   // a steaming pot and a board of snacks
+  cardAt(1.5,.34,cardMat(1.5,.34,(g,W,H)=>{g.fillStyle='#fff7e6';g.fillRect(0,0,W,H);g.strokeStyle=sc;g.lineWidth=6;g.strokeRect(3,3,W-6,H-6);g.fillStyle=sc;g.font='bold '+(H*.66)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(cafe?'咖 啡 攤':['小 吃 攤','烤 玉 米','珍珠奶茶'][mk||0],W/2,H*.54);},{two:true}),0,2.52,.24);
+  if(cafe){box(.5,.46,.36,M.steel,-.7,1.18,-.72,{r:.03});box(.3,.06,.2,M.black,-.7,.98,-.52);cyl(.05,.05,.3,M.brass,-.86,1.56,-.72,10);[0,1,2,3].forEach(k=>cyl(.04,.032,.08,M.ceramic,-.05+k*.13,.99,-.75,10));box(.4,.3,.02,M.black,.55,1.3,-.9);}   // an espresso machine with a brass pipe, a row of cups, a little menu board
+  else{cyl(.2,.2,.14,M.steel,-.75,1.02,-.7,14);cyl(.22,.22,.03,M.steel,-.75,1.1,-.7,14);box(.5,.02,.36,M.walnut,.2,.96,-.72);[0,1,2].forEach(k=>cyl(.05,.05,.04,M.terracotta,.05+k*.15,.99,-.72,10));}   // a steaming pot and a board of snacks
   if(mk){for(let i=0;i<5;i++){const L=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),lanternMat);L.position.set(-1.1+i*.55,2.05,.28);L.scale.y=1.25;cur.add(L);}}   // a string of paper lanterns: lit when the night market is open
-  [-.5,0,.5].forEach((x,i)=>cyl(.12,.1,.1,[M.brass,M.ceramic,M.terracotta][i],x,1,-.6,14));
-  const till=box(.3,.2,.25,M.black,.85,1.05,-.6,{r:.02});till.userData=mk?{tip:mk===1?'點一下：夜市烤玉米（$12，開張時才賣）':'點一下：夜市珍珠奶茶（$18，開張時才賣）',act:()=>marketBuy(mk)}:{tip:'點一下：小吃攤（買點心／當老闆）',act:buySnack};interact.push(till);
+  if(!cafe)[-.5,0,.5].forEach((x,i)=>cyl(.12,.1,.1,[M.brass,M.ceramic,M.terracotta][i],x,1,-.6,14));
+  const till=box(.3,.2,.25,M.black,.85,1.05,-.6,{r:.02});till.userData=cafe?{tip:'點一下：買咖啡（$12，體力全滿，90 秒內跑步不太累）',act:buyCoffee}:mk?{tip:mk===1?'點一下：夜市烤玉米（$12，開張時才賣）':'點一下：夜市珍珠奶茶（$18，開張時才賣）',act:()=>marketBuy(mk)}:{tip:'點一下：小吃攤（買點心／當老闆）',act:buySnack};interact.push(till);
   const seat=x=>{cyl(.17,.17,.05,M.walnut,x,.5,.25,16);cyl(.03,.04,.5,M.steel,x,.25,.25,8);
-    return{type:'eat',ap:[x,.95],an:[x,.58,.25],yaw:Math.PI,pose:'eat',label:mk?'在夜市吃東西':'在小吃攤吃東西',pub:true,market:!!mk};};
+    return{type:'eat',ap:[x,.95],an:[x,.58,.25],yaw:Math.PI,pose:'eat',label:cafe?'在咖啡攤喝咖啡':mk?'在夜市吃東西':'在小吃攤吃東西',pub:true,market:!!mk,cafe};};
   return{solid:[[-1.15,1.15,-1,-.2],[-.7,-.3,.05,.45],[.3,.7,.05,.45]],boxes:[[-1.1,1.1,0,.95,-.95,-.25],[-1.3,1.3,2.25,2.35,-1.2,.3]],spots:[seat(-.5),seat(.5)]};
 };
 // bus stop: a sign, a little shelter and a bench. People wait in front of it (+z, toward the road).
