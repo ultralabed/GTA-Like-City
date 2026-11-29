@@ -49,6 +49,16 @@ function takeItem(it){it.taken=true;it.mesh.visible=false;
 // the phone map: the whole street from above
 let radarOn=true;
 $('bRadar').onclick=()=>{radarOn=!radarOn;$('bRadar').textContent='小地圖：'+(radarOn?'開':'關');};
+// --- your own marker (like a sat-nav pin): set it by tapping the phone map or a line of the phone's to-do list. A purple diamond on both maps,
+//     a dot on the radar's rim with the distance, and a tall purple beam in the world. It clears itself when you get there. ---
+let waypoint=null;
+const wpBeam=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,40,12,1,true),new THREE.MeshBasicMaterial({color:0xd86bff,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));wpBeam.visible=false;wpBeam.position.y=20;scene.add(wpBeam);
+function setWaypoint(x,z,name){if(x==null){if(waypoint)say('📍 導航取消了。');waypoint=null;wpBeam.visible=false;return;}
+  waypoint={x,z,name:name||'你在地圖上點的地方'};wpBeam.position.set(x,20,z);wpBeam.visible=true;sfxBell();say('📍 導航設好了：'+waypoint.name+'，離你 '+Math.round(Math.hypot(x-pos.x,z-pos.z))+' 公尺。跟著小雷達邊上的紫色點走，遠遠也看得到一道紫色的光。');}
+function waypointStep(){if(!waypoint)return;wpBeam.material.opacity=.5+.14*Math.sin(performance.now()/300);
+  if(Math.hypot(waypoint.x-pos.x,waypoint.z-pos.z)<(ride?7:4.5)){const n=waypoint.name;waypoint=null;wpBeam.visible=false;sfxCoin();say('📍 到了：'+n+'。');}}
+$('mapc').addEventListener('pointerdown',e=>{const c=$('mapc'),b=c.getBoundingClientRect(),x=BB.x0+(e.clientX-b.left)/b.width*(BB.x1-BB.x0),z=BB.z0+(e.clientY-b.top)/b.height*(BB.z1-BB.z0);e.stopPropagation();e.preventDefault();
+  if(waypoint&&Math.hypot(waypoint.x-x,waypoint.z-z)<8)setWaypoint(null);else setWaypoint(x,z);});
 // The same drawing serves two maps: the phone map (the whole town, north up) and the little round radar
 // (30 metres around you, turned so that the way you face is always up).
 function drawMap(radar){
@@ -85,9 +95,13 @@ function drawMap(radar){
   else if(quest&&quest.type==='race'){g.strokeStyle='#ffd23d';g.lineWidth=3;const c=quest.gates[quest.i];g.beginPath();g.arc(X(c[0]),Y(c[1]),k*2.6,0,7);g.stroke();}
   else if(quest&&quest.type==='story'){const a2=quest.i<quest.steps.length?quest.steps[quest.i].at:[quest.who.pos.x,quest.who.pos.z];g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(a2[0]),Y(a2[1]),k*2,0,7);g.stroke();}
   else if(quest){const n=quest.type==='letter'?quest.to:quest.from;if(!n.hidden){g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(n.pos.x),Y(n.pos.z),k*1.6,0,7);g.stroke();}}   // where your job is
+  if(waypoint){const wx=X(waypoint.x),wy=Y(waypoint.z),q=radar?Math.max(5,k*1.9):10;g.fillStyle='#d86bff';g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.moveTo(wx,wy-q);g.lineTo(wx+q*.8,wy);g.lineTo(wx,wy+q);g.lineTo(wx-q*.8,wy);g.closePath();g.fill();g.stroke();}   // your own marker: a purple diamond
   g.save();g.translate(X(pos.x),Y(pos.z));g.rotate(-yaw);g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=2;      // you: an arrow showing which way you face
   g.beginPath();g.moveTo(0,-k*1.5);g.lineTo(k*.95,k*1.1);g.lineTo(0,k*.5);g.lineTo(-k*.95,k*1.1);g.closePath();g.fill();g.stroke();g.restore();
   if(radar){g.restore();g.setTransform(1,0,0,1,0,0);const R=c.width/2;                                              // the job marker sticks to the rim when it is further away than the radar shows
+    if(waypoint){const dx=waypoint.x-pos.x,dz=waypoint.z-pos.z,L=Math.hypot(dx,dz)||1;if(L*k>R-10){const cs=Math.cos(yaw),sn=Math.sin(yaw),ux=(dx*cs-dz*sn)/L,uy=(dx*sn+dz*cs)/L;
+      g.fillStyle='#d86bff';g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.arc(R+ux*(R-9),R+uy*(R-9),7,0,7);g.fill();g.stroke();}
+      g.font='bold 17px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#111';g.fillStyle='#e9b8ff';const tx='📍 '+Math.round(L)+' 公尺';g.strokeText(tx,R,2*R-34);g.fillText(tx,R,2*R-34);}
     if(qt){const dx=qt[0]-pos.x,dz=qt[1]-pos.z,L=Math.hypot(dx,dz);if(L*k>R-10){const cs=Math.cos(yaw),sn=Math.sin(yaw),ux=(dx*cs-dz*sn)/L,uy=(dx*sn+dz*cs)/L;
       g.fillStyle='#ff9a4d';g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.arc(R+ux*(R-9),R+uy*(R-9),7,0,7);g.fill();g.stroke();}}
     g.fillStyle='#fff';g.font='bold 20px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';const cs=Math.cos(yaw),sn=Math.sin(yaw);

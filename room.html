@@ -78,6 +78,7 @@ h1 small{display:block;font-family:var(--body);font-weight:400;font-size:12px;co
 .map{position:absolute;top:calc(14px + env(safe-area-inset-top, 0px));right:max(16px, env(safe-area-inset-right, 0px));border:1px solid var(--line);border-radius:12px;overflow:hidden;
   box-shadow:0 6px 24px rgba(0,0,0,.45);pointer-events:none;line-height:0}
 .map canvas{width:min(208px,46vw);height:auto;display:block}
+#map canvas{pointer-events:auto;cursor:crosshair;touch-action:none}
 .radar{border-radius:50%;border-width:2px;top:auto;right:auto;left:max(16px, env(safe-area-inset-left, 0px));bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
 .radar canvas{width:104px;height:104px}
 .acts kbd{font:600 11px/1 var(--body);color:var(--sun);border:1px solid var(--line);border-radius:5px;padding:3px 5px}
@@ -1953,6 +1954,16 @@ function takeItem(it){it.taken=true;it.mesh.visible=false;
 // the phone map: the whole street from above
 let radarOn=true;
 $('bRadar').onclick=()=>{radarOn=!radarOn;$('bRadar').textContent='小地圖：'+(radarOn?'開':'關');};
+// --- your own marker (like a sat-nav pin): set it by tapping the phone map or a line of the phone's to-do list. A purple diamond on both maps,
+//     a dot on the radar's rim with the distance, and a tall purple beam in the world. It clears itself when you get there. ---
+let waypoint=null;
+const wpBeam=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,40,12,1,true),new THREE.MeshBasicMaterial({color:0xd86bff,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));wpBeam.visible=false;wpBeam.position.y=20;scene.add(wpBeam);
+function setWaypoint(x,z,name){if(x==null){if(waypoint)say('📍 導航取消了。');waypoint=null;wpBeam.visible=false;return;}
+  waypoint={x,z,name:name||'你在地圖上點的地方'};wpBeam.position.set(x,20,z);wpBeam.visible=true;sfxBell();say('📍 導航設好了：'+waypoint.name+'，離你 '+Math.round(Math.hypot(x-pos.x,z-pos.z))+' 公尺。跟著小雷達邊上的紫色點走，遠遠也看得到一道紫色的光。');}
+function waypointStep(){if(!waypoint)return;wpBeam.material.opacity=.5+.14*Math.sin(performance.now()/300);
+  if(Math.hypot(waypoint.x-pos.x,waypoint.z-pos.z)<(ride?7:4.5)){const n=waypoint.name;waypoint=null;wpBeam.visible=false;sfxCoin();say('📍 到了：'+n+'。');}}
+$('mapc').addEventListener('pointerdown',e=>{const c=$('mapc'),b=c.getBoundingClientRect(),x=BB.x0+(e.clientX-b.left)/b.width*(BB.x1-BB.x0),z=BB.z0+(e.clientY-b.top)/b.height*(BB.z1-BB.z0);e.stopPropagation();e.preventDefault();
+  if(waypoint&&Math.hypot(waypoint.x-x,waypoint.z-z)<8)setWaypoint(null);else setWaypoint(x,z);});
 // The same drawing serves two maps: the phone map (the whole town, north up) and the little round radar
 // (30 metres around you, turned so that the way you face is always up).
 function drawMap(radar){
@@ -1989,9 +2000,13 @@ function drawMap(radar){
   else if(quest&&quest.type==='race'){g.strokeStyle='#ffd23d';g.lineWidth=3;const c=quest.gates[quest.i];g.beginPath();g.arc(X(c[0]),Y(c[1]),k*2.6,0,7);g.stroke();}
   else if(quest&&quest.type==='story'){const a2=quest.i<quest.steps.length?quest.steps[quest.i].at:[quest.who.pos.x,quest.who.pos.z];g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(a2[0]),Y(a2[1]),k*2,0,7);g.stroke();}
   else if(quest){const n=quest.type==='letter'?quest.to:quest.from;if(!n.hidden){g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(n.pos.x),Y(n.pos.z),k*1.6,0,7);g.stroke();}}   // where your job is
+  if(waypoint){const wx=X(waypoint.x),wy=Y(waypoint.z),q=radar?Math.max(5,k*1.9):10;g.fillStyle='#d86bff';g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.moveTo(wx,wy-q);g.lineTo(wx+q*.8,wy);g.lineTo(wx,wy+q);g.lineTo(wx-q*.8,wy);g.closePath();g.fill();g.stroke();}   // your own marker: a purple diamond
   g.save();g.translate(X(pos.x),Y(pos.z));g.rotate(-yaw);g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=2;      // you: an arrow showing which way you face
   g.beginPath();g.moveTo(0,-k*1.5);g.lineTo(k*.95,k*1.1);g.lineTo(0,k*.5);g.lineTo(-k*.95,k*1.1);g.closePath();g.fill();g.stroke();g.restore();
   if(radar){g.restore();g.setTransform(1,0,0,1,0,0);const R=c.width/2;                                              // the job marker sticks to the rim when it is further away than the radar shows
+    if(waypoint){const dx=waypoint.x-pos.x,dz=waypoint.z-pos.z,L=Math.hypot(dx,dz)||1;if(L*k>R-10){const cs=Math.cos(yaw),sn=Math.sin(yaw),ux=(dx*cs-dz*sn)/L,uy=(dx*sn+dz*cs)/L;
+      g.fillStyle='#d86bff';g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.arc(R+ux*(R-9),R+uy*(R-9),7,0,7);g.fill();g.stroke();}
+      g.font='bold 17px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#111';g.fillStyle='#e9b8ff';const tx='📍 '+Math.round(L)+' 公尺';g.strokeText(tx,R,2*R-34);g.fillText(tx,R,2*R-34);}
     if(qt){const dx=qt[0]-pos.x,dz=qt[1]-pos.z,L=Math.hypot(dx,dz);if(L*k>R-10){const cs=Math.cos(yaw),sn=Math.sin(yaw),ux=(dx*cs-dz*sn)/L,uy=(dx*sn+dz*cs)/L;
       g.fillStyle='#ff9a4d';g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.arc(R+ux*(R-9),R+uy*(R-9),7,0,7);g.fill();g.stroke();}}
     g.fillStyle='#fff';g.font='bold 20px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';const cs=Math.cos(yaw),sn=Math.sin(yaw);
@@ -2688,24 +2703,26 @@ function askWalk(n){if(buddy){showTalk(n,'你不是已經跟'+buddy.o.name+'在�
 let buddyCome=false;
 function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&n.home>=0&&n.like>=2);}
 // the phone's to-do list: what you could go and do right now, worked out from the state of the game
-function todoList(){const L=[],r=rides[0];
-  if(quest)L.push('▶ 正在做：'+quest.text);
-  if(crash)L.push('⚠ 你剛撞到別人的車：把車停在旁邊 3 秒，就能道歉賠錢。');
-  if(heat>0)L.push('⚠ 巡邏員在找你（'+'★'.repeat(heat)+'）：乖乖的一陣子，星星就會消失。');
-  if(r.fuel<.2)L.push('⛽ 你的車快沒油了：開到加油機旁邊加油。');
-  if(carDmg>=.3)L.push('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。');
-  if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)L.push('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。');
-    if(paperDay!==day)L.push('📰 送報紙（每家 $12，今天還沒送）：到商店櫃台接。');
-    L.push('📦 送貨（$30 起）、幫鄰居搬家（要貨卡或廂型車）：到商店櫃台接。');L.push('🚕 開車載客：坐進你的車按 K。');}
-  if(stallOwned&&stallTill>=20)L.push('🍡 你的小吃攤收銀機裡有 $'+Math.round(stallTill)+'，可以去收。');
-  if(!homeOwned)L.push('🏠 街上有一間房子在賣（$500）：存夠錢就能買下來當自己的家。');else if(!stallOwned)L.push('🍡 公園的小吃攤可以買（$800），之後每天都會幫你賺錢。');
-  if(fishBag)L.push('🐟 你釣到的魚可以賣 $'+fishBag+'：拿到商店櫃台。');
-  const left=SHOP_WEAR.length-wearOwned.length;if(left)L.push('👕 商店衣服區還有 '+left+' 套新衣服沒買。');
-  const F=phoneFriends().filter(n=>!n.hidden&&!n.lie);if(F.length&&!buddy)L.push('📱 '+F[0].o.name+(F.length>1?'等 '+F.length+' 位朋友':'')+'現在有空，可以打電話約出來。');
-  const nb=BADGES.filter(B=>!stats.done[B[0]]).length;if(nb)L.push('🏅 還有 '+nb+' 個成就沒拿到（設定 →「我的紀錄」看得到）。');
+function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),shop=SH&&SH.front?[SH.front.x,SH.front.z,'夕陽商店門口']:null,pump=[PUMP.x,PUMP.z+1.6,'加油機'],add=(t,at)=>L.push({t,at:at||null});
+  if(quest)add('▶ 正在做：'+quest.text);
+  if(crash)add('⚠ 你剛撞到別人的車：把車停在旁邊 3 秒，就能道歉賠錢。');
+  if(heat>0)add('⚠ 巡邏員在找你（'+'★'.repeat(heat)+'）：乖乖的一陣子，星星就會消失。');
+  if(r.fuel<.2)add('⛽ 你的車快沒油了：開到加油機旁邊加油。',pump);
+  if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
+  if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)add('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。',shop);
+    if(paperDay!==day)add('📰 送報紙（每家 $12，今天還沒送）：到商店櫃台接。',shop);
+    add('📦 送貨（$30 起）、幫鄰居搬家（要貨卡或廂型車）：到商店櫃台接。',shop);add('🚕 開車載客：坐進你的車按 K。',r.away?null:[r.x,r.z,'你的車']);}
+  if(stallOwned&&stallTill>=20)add('🍡 你的小吃攤收銀機裡有 $'+Math.round(stallTill)+'，可以去收。',[23.5,14.6,'你的小吃攤']);
+  if(!homeOwned){const H=houses.find(h=>h.lot.forSale);add('🏠 街上有一間房子在賣（$500）：存夠錢就能買下來當自己的家。',H&&H.front?[H.front.x,H.front.z,H.no+' 號（在賣的房子）']:null);}
+  else if(!stallOwned)add('🍡 公園的小吃攤可以買（$800），之後每天都會幫你賺錢。',[23.5,14.6,'公園的小吃攤']);
+  if(fishBag)add('🐟 你釣到的魚可以賣 $'+fishBag+'：拿到商店櫃台。',shop);
+  const left=SHOP_WEAR.length-wearOwned.length;if(left)add('👕 商店衣服區還有 '+left+' 套新衣服沒買。',shop);
+  const F=phoneFriends().filter(n=>!n.hidden&&!n.lie);if(F.length&&!buddy)add('📱 '+F[0].o.name+(F.length>1?'等 '+F.length+' 位朋友':'')+'現在有空，可以打電話約出來。');
+  const nb=BADGES.filter(B=>!stats.done[B[0]]).length;if(nb)add('🏅 還有 '+nb+' 個成就沒拿到（設定 →「我的紀錄」看得到）。');
   return L;}
-function todoMenu(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📋 現在可以做什麼';el.appendChild(h);
-  for(const t of todoList()){const p=document.createElement('p');p.textContent=t;p.style.fontSize='13px';p.style.lineHeight='1.35';el.appendChild(p);}
+function todoMenu(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📋 現在可以做什麼（點有 📍 的那一行，會幫你帶路）';el.appendChild(h);
+  for(const it of todoList()){const p=document.createElement('p');p.textContent=it.t+(it.at?' 📍':'');p.style.fontSize='13px';p.style.lineHeight='1.35';
+    if(it.at){p.style.cursor='pointer';p.style.textDecoration='underline dotted';p.onclick=()=>{el.hidden=true;setWaypoint(it.at[0],it.at[1],it.at[2]);canvas.focus({preventScroll:true});};}el.appendChild(p);}
   const b=document.createElement('button');b.type='button';b.textContent='好';b.onclick=()=>{el.hidden=true;canvas.focus({preventScroll:true});};el.appendChild(b);stats.todo=(stats.todo||0)+1;}
 function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📱 手機';const p=document.createElement('p');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};const F=phoneFriends();
@@ -2718,6 +2735,7 @@ function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidd
     if(rainOn&&!n.brolly){phoneMenu(n.o.name+'：「外面在下'+(seasonIdx===3?'雪':'雨')+'，我沒有傘。等停了再約！」');return;}
     buddy=n;buddyCome=true;buddyT=240;buddySay=999;n.resume=null;n.react=null;setGoal(n,'hang');stats.calls=(stats.calls||0)+1;el.hidden=true;say('📱 '+n.o.name+'：「好啊，你在哪？我過去找你！」他會走過來，然後陪你散步。');});
   add('📋 現在可以做什麼？',()=>{todoMenu();});
+  if(waypoint)add('📍 取消導航（'+waypoint.name+'）',()=>{el.hidden=true;setWaypoint(null);});
   add('修車廠：把我的車開過來（$30）',()=>{sfxBell();const no=callCar();if(no){phoneMenu('修車廠：「'+no+'」');return;}el.hidden=true;say('📱 修車廠：「好，馬上開過去！」（$30）你的車會沿著大馬路開過來，停在你旁邊。');});
   add('掛斷',()=>{el.hidden=true;});}
 function buddyLine(n){const z=pos.z,x=pos.x;
@@ -4207,7 +4225,7 @@ function tick(now){
   if(v>.6&&jumpY===0){const sn2=Math.floor(bob*2/Math.PI);if(sn2!==stepNo){stepNo=sn2;sfxStep();}}
   camera.position.set(pos.x,pos.y+(reduce?0:Math.sin(bob*2)*.018*Math.min(1,v)),pos.z);
   camera.rotation.set(pitch,yaw,0);camera.position.y+=(aloft?TOWER_Y:0)+jumpY-crouchK*.72-waterDepth()+(waterDepth()>1?Math.sin(t*2.2)*.05:0);}
-  camera.updateMatrixWorld();carryHeld();thirdCam(dt,t);fishStep(dt,t);emoteStep(dt);crouchStep(dt);kiteStep(dt,t);smokeStep(dt);valetStep();crashStep(dt);dirtStep(dt);npcKiteStep(dt,t);findQuest();raceStep();starStep();if(frame%8===0)updateActs();if(use.phone&&frame%10===0)drawMap();$('radar').hidden=!radarOn||!!use.phone;if(radarOn&&!use.phone&&frame%3===0)drawMap(true);if(frame%15===0){hudStats();updateAudio();}
+  camera.updateMatrixWorld();carryHeld();thirdCam(dt,t);fishStep(dt,t);emoteStep(dt);crouchStep(dt);kiteStep(dt,t);smokeStep(dt);valetStep();crashStep(dt);waypointStep();dirtStep(dt);npcKiteStep(dt,t);findQuest();raceStep();starStep();if(frame%8===0)updateActs();if(use.phone&&frame%10===0)drawMap();$('radar').hidden=!radarOn||!!use.phone;if(radarOn&&!use.phone&&frame%3===0)drawMap(true);if(frame%15===0){hudStats();updateAudio();}
   // the people, then the physics in small fixed steps
   const p0=performance.now();
   for(const n of people)updNPC(n,dt,t);
@@ -4277,7 +4295,7 @@ $('bQual').onclick=()=>{qIdx=(qIdx+1)%3;const Q=QUAL[qIdx];$('bQual').textConten
   if(composer)composer.passes[1].enabled=Q[3];resize();};
 if(loadGame()){slider.value=clock;say('歡迎回來！已經接著上次的進度。');}
 applySwitches();applyTime();houses.forEach(H=>H.dev.tvs.forEach(d=>drawTV(d,0)));
-window.__room={set heatSet(v){heat=v;heatAt=performance.now();},todoList,todoMenu,riderStep,get crash(){return crash;},crashStep,crashWith,windU,valet,callCar,valetStep,phoneMenu,clothesMenu,wearRail,get wearOwned(){return wearOwned;},get outfit(){return outfit;},mirrors,get mirrorOn(){return mirrorOn;},get mirrorDraws(){return mirrorDraws;},setHair,nextHair,interact,pickAt:pick,buyCoffee,clouds,inviteStep,get invite(){return invite;},set inviteAtSet(v){inviteAt=v;},phoneMenu,phoneFriends,musicScene,newsLines,newsStep,nextRadio,moveQuest,moveBoxes,pcar,patrolStep,ticket,set heatSet(v){heat=v;heatAt=performance.now();},snowman,get snowCover(){return snowCover;},seasonStep,get season(){return seasonIdx;},wear,THREE,set stallOwn(v){stallOwned=v;},set stallTillSet(v){stallTill=v;},buySnack,stallStep,stallEarn,get stall(){return{own:stallOwned,till:stallTill,sold:stallSold};},trashTruck,get trashCall(){return trashCall;},set trashDay(v){trashDay=v;},set sigSet(v){sigCars=v;},cyclist,updateCyclist,seaFx,flies,updateFlies,toggleScope,get scope(){return scope;},climbTower,nearTower,get aloft(){return aloft;},smokeStep,parcelQuest,setCarKind,get carKind(){return carKind;},groundFx,makePerson,person,helpStep,set stamSet(v){stam=v;},get drinksN(){return drinks;},talkFn:talk,get wetK(){return wet;},dirtStep,showDirt,get carDirt(){return carDirt;},set carDirtSet(v){carDirt=v;},movePlant,plantSpots,colliders,shopOff,shopMenu,get rep(){return rep;},set repSet(v){rep=v;},get heat(){return heat;},utility,GOALS,lieDown,standUp,nearBed,set carDmgSet(v){carDmg=v;},set homeSet(v){homeOwned=v;},toggleCrouch,get crouch(){return crouch;},get crouchK(){return crouchK;},liftMenu,doLift,meteor,meteorNow,meteorStep,camera,STORIES,GARDEN,gardenBeds,get clock(){return clock;},set clock(v){clock=v;envDirty=true;},people,bodies,G,houses,notify,findPath,scene,M,cars,setRain,rides,marks,bag,use,addRep,offer,LOST_AT,stats,trackStats,showStats,finishQuest,refuel,atPump,PUMP,getIn,getOut,rideStep,fishing,fishStep,get carDmg(){return carDmg;},smoke,askWalk,buddyStep,buddyLine,get buddy(){return buddy;},forecast,rel,relOf,REL,keys,citizenStep,busker,updateBusker,set buskForce(v){buskForce=v;},get buskOn(){return buskOn;},parked,updateParked,snap,album,SHOTS,photo,npcKites,npcKiteStep,SHELLS,shellStep,get shells(){return shells;},kite,kiteStep,get kiteH(){return kiteH;},giftStep,gifted,iceVan,buyIce,nearVan,showGuide,FISH,fishGot,onIsle,WORLD,vendors,carUp,applyTune,tuneMenu,SEA_RACE,SEA_START,startFare,rideQuest,updateDoors,chatLines,get market(){return marketOn;},set marketForce(v){marketForce=v;},marketBuy,busAt,treeTops,cat,updateCat,CAT_AT,askFavor,set favorAt(v){favorAt=v;},get daily(){return daily;},dailyStep,get day(){return day;},set day(v){day=v;},wave,dance,emoteStep,get emote(){return emote;},gulls,updateGulls,scareGulls,decorG,decorOwn,showDecor,buyHome,get homeOwned(){return homeOwned;},doors,rideHit,STARS,starGot,starStep,inWorld,startRace,raceStep,RACE,FLAG,storyQuest,drawMap,paperQuest,saveGame,repaint,waterQuest,setGoal,ACT,updNPC,moveSpeed,toggleItem,boarding,roomAt,taxi,hail,canHail,dogQuest,updatePets,blocked,findQuest,get quest(){return quest;},set quest(v){quest=v;},setWeather,strike,puddles,puddleMat,get wind(){return{x:windX,z:windZ,s:windS};},set windForce(v){windForce=v;},physStep,get fw(){return{on:fwOn,count:fwCount,live:FW.filter(f=>f.t<2.6).length};},set fwForce(v){fwForce=v;},bow,sunDir,splashStep,vel,get wx(){return{wet,wx,rain,mist,flash,storm,bolt:bolt.visible};},updateWeather,prof,renderer,get onBus(){return onBus;},boardBus,leaveBus,nearBus,updateCars,get cash(){return cash;},set cash(v){cash=v;},get pos(){return pos;},busAt,updateCars,ROUTES,neighbourChat,rideQuest,passingHello,shopMenu,pets,get heat(){return heat;},get music(){return{trk:trkName,step:stepNo16,ac:AC&&AC.state};},talk,get q(){return{ride:ride&&ride.kind,cash,rep,drinks,stam,heat,quest:quest&&quest.text,talk:talkN&&talkN.o.name};},buyDrink,setView,nextOutfit,waterDepth,get third(){return third;},me,get fish(){return{fish,fishBag,fishCount,baskets,day};},do:{fishing,horn,lieDown,jump,pickUp,putDown,throwHeld,sitDown,standUp,getIn,getOut,toggleItem},get st(){return{held:held&&held.name,seat:seat&&seat.k,jumpY,ride:ride&&ride.kind,bag:Object.keys(bag).join('+')};},rebake:()=>{envDirty=true;envTimer=1;},userTv,userLamp,kick,ACT,colliders,pboxes,rooms,doors,go:(x,z,y)=>{pos.x=x;pos.z=z;if(y!=null)yaw=y;}};
+window.__room={setWaypoint,waypointStep,get waypoint(){return waypoint;},wpBeam,set heatSet(v){heat=v;heatAt=performance.now();},todoList,todoMenu,riderStep,get crash(){return crash;},crashStep,crashWith,windU,valet,callCar,valetStep,phoneMenu,clothesMenu,wearRail,get wearOwned(){return wearOwned;},get outfit(){return outfit;},mirrors,get mirrorOn(){return mirrorOn;},get mirrorDraws(){return mirrorDraws;},setHair,nextHair,interact,pickAt:pick,buyCoffee,clouds,inviteStep,get invite(){return invite;},set inviteAtSet(v){inviteAt=v;},phoneMenu,phoneFriends,musicScene,newsLines,newsStep,nextRadio,moveQuest,moveBoxes,pcar,patrolStep,ticket,set heatSet(v){heat=v;heatAt=performance.now();},snowman,get snowCover(){return snowCover;},seasonStep,get season(){return seasonIdx;},wear,THREE,set stallOwn(v){stallOwned=v;},set stallTillSet(v){stallTill=v;},buySnack,stallStep,stallEarn,get stall(){return{own:stallOwned,till:stallTill,sold:stallSold};},trashTruck,get trashCall(){return trashCall;},set trashDay(v){trashDay=v;},set sigSet(v){sigCars=v;},cyclist,updateCyclist,seaFx,flies,updateFlies,toggleScope,get scope(){return scope;},climbTower,nearTower,get aloft(){return aloft;},smokeStep,parcelQuest,setCarKind,get carKind(){return carKind;},groundFx,makePerson,person,helpStep,set stamSet(v){stam=v;},get drinksN(){return drinks;},talkFn:talk,get wetK(){return wet;},dirtStep,showDirt,get carDirt(){return carDirt;},set carDirtSet(v){carDirt=v;},movePlant,plantSpots,colliders,shopOff,shopMenu,get rep(){return rep;},set repSet(v){rep=v;},get heat(){return heat;},utility,GOALS,lieDown,standUp,nearBed,set carDmgSet(v){carDmg=v;},set homeSet(v){homeOwned=v;},toggleCrouch,get crouch(){return crouch;},get crouchK(){return crouchK;},liftMenu,doLift,meteor,meteorNow,meteorStep,camera,STORIES,GARDEN,gardenBeds,get clock(){return clock;},set clock(v){clock=v;envDirty=true;},people,bodies,G,houses,notify,findPath,scene,M,cars,setRain,rides,marks,bag,use,addRep,offer,LOST_AT,stats,trackStats,showStats,finishQuest,refuel,atPump,PUMP,getIn,getOut,rideStep,fishing,fishStep,get carDmg(){return carDmg;},smoke,askWalk,buddyStep,buddyLine,get buddy(){return buddy;},forecast,rel,relOf,REL,keys,citizenStep,busker,updateBusker,set buskForce(v){buskForce=v;},get buskOn(){return buskOn;},parked,updateParked,snap,album,SHOTS,photo,npcKites,npcKiteStep,SHELLS,shellStep,get shells(){return shells;},kite,kiteStep,get kiteH(){return kiteH;},giftStep,gifted,iceVan,buyIce,nearVan,showGuide,FISH,fishGot,onIsle,WORLD,vendors,carUp,applyTune,tuneMenu,SEA_RACE,SEA_START,startFare,rideQuest,updateDoors,chatLines,get market(){return marketOn;},set marketForce(v){marketForce=v;},marketBuy,busAt,treeTops,cat,updateCat,CAT_AT,askFavor,set favorAt(v){favorAt=v;},get daily(){return daily;},dailyStep,get day(){return day;},set day(v){day=v;},wave,dance,emoteStep,get emote(){return emote;},gulls,updateGulls,scareGulls,decorG,decorOwn,showDecor,buyHome,get homeOwned(){return homeOwned;},doors,rideHit,STARS,starGot,starStep,inWorld,startRace,raceStep,RACE,FLAG,storyQuest,drawMap,paperQuest,saveGame,repaint,waterQuest,setGoal,ACT,updNPC,moveSpeed,toggleItem,boarding,roomAt,taxi,hail,canHail,dogQuest,updatePets,blocked,findQuest,get quest(){return quest;},set quest(v){quest=v;},setWeather,strike,puddles,puddleMat,get wind(){return{x:windX,z:windZ,s:windS};},set windForce(v){windForce=v;},physStep,get fw(){return{on:fwOn,count:fwCount,live:FW.filter(f=>f.t<2.6).length};},set fwForce(v){fwForce=v;},bow,sunDir,splashStep,vel,get wx(){return{wet,wx,rain,mist,flash,storm,bolt:bolt.visible};},updateWeather,prof,renderer,get onBus(){return onBus;},boardBus,leaveBus,nearBus,updateCars,get cash(){return cash;},set cash(v){cash=v;},get pos(){return pos;},busAt,updateCars,ROUTES,neighbourChat,rideQuest,passingHello,shopMenu,pets,get heat(){return heat;},get music(){return{trk:trkName,step:stepNo16,ac:AC&&AC.state};},talk,get q(){return{ride:ride&&ride.kind,cash,rep,drinks,stam,heat,quest:quest&&quest.text,talk:talkN&&talkN.o.name};},buyDrink,setView,nextOutfit,waterDepth,get third(){return third;},me,get fish(){return{fish,fishBag,fishCount,baskets,day};},do:{fishing,horn,lieDown,jump,pickUp,putDown,throwHeld,sitDown,standUp,getIn,getOut,toggleItem},get st(){return{held:held&&held.name,seat:seat&&seat.k,jumpY,ride:ride&&ride.kind,bag:Object.keys(bag).join('+')};},rebake:()=>{envDirty=true;envTimer=1;},userTv,userLamp,kick,ACT,colliders,pboxes,rooms,doors,go:(x,z,y)=>{pos.x=x;pos.z=z;if(y!=null)yaw=y;}};
 requestAnimationFrame(tick);
 
 })();

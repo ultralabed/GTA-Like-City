@@ -100,24 +100,26 @@ function askWalk(n){if(buddy){showTalk(n,'你不是已經跟'+buddy.o.name+'在�
 let buddyCome=false;
 function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&n.home>=0&&n.like>=2);}
 // the phone's to-do list: what you could go and do right now, worked out from the state of the game
-function todoList(){const L=[],r=rides[0];
-  if(quest)L.push('▶ 正在做：'+quest.text);
-  if(crash)L.push('⚠ 你剛撞到別人的車：把車停在旁邊 3 秒，就能道歉賠錢。');
-  if(heat>0)L.push('⚠ 巡邏員在找你（'+'★'.repeat(heat)+'）：乖乖的一陣子，星星就會消失。');
-  if(r.fuel<.2)L.push('⛽ 你的車快沒油了：開到加油機旁邊加油。');
-  if(carDmg>=.3)L.push('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。');
-  if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)L.push('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。');
-    if(paperDay!==day)L.push('📰 送報紙（每家 $12，今天還沒送）：到商店櫃台接。');
-    L.push('📦 送貨（$30 起）、幫鄰居搬家（要貨卡或廂型車）：到商店櫃台接。');L.push('🚕 開車載客：坐進你的車按 K。');}
-  if(stallOwned&&stallTill>=20)L.push('🍡 你的小吃攤收銀機裡有 $'+Math.round(stallTill)+'，可以去收。');
-  if(!homeOwned)L.push('🏠 街上有一間房子在賣（$500）：存夠錢就能買下來當自己的家。');else if(!stallOwned)L.push('🍡 公園的小吃攤可以買（$800），之後每天都會幫你賺錢。');
-  if(fishBag)L.push('🐟 你釣到的魚可以賣 $'+fishBag+'：拿到商店櫃台。');
-  const left=SHOP_WEAR.length-wearOwned.length;if(left)L.push('👕 商店衣服區還有 '+left+' 套新衣服沒買。');
-  const F=phoneFriends().filter(n=>!n.hidden&&!n.lie);if(F.length&&!buddy)L.push('📱 '+F[0].o.name+(F.length>1?'等 '+F.length+' 位朋友':'')+'現在有空，可以打電話約出來。');
-  const nb=BADGES.filter(B=>!stats.done[B[0]]).length;if(nb)L.push('🏅 還有 '+nb+' 個成就沒拿到（設定 →「我的紀錄」看得到）。');
+function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),shop=SH&&SH.front?[SH.front.x,SH.front.z,'夕陽商店門口']:null,pump=[PUMP.x,PUMP.z+1.6,'加油機'],add=(t,at)=>L.push({t,at:at||null});
+  if(quest)add('▶ 正在做：'+quest.text);
+  if(crash)add('⚠ 你剛撞到別人的車：把車停在旁邊 3 秒，就能道歉賠錢。');
+  if(heat>0)add('⚠ 巡邏員在找你（'+'★'.repeat(heat)+'）：乖乖的一陣子，星星就會消失。');
+  if(r.fuel<.2)add('⛽ 你的車快沒油了：開到加油機旁邊加油。',pump);
+  if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
+  if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)add('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。',shop);
+    if(paperDay!==day)add('📰 送報紙（每家 $12，今天還沒送）：到商店櫃台接。',shop);
+    add('📦 送貨（$30 起）、幫鄰居搬家（要貨卡或廂型車）：到商店櫃台接。',shop);add('🚕 開車載客：坐進你的車按 K。',r.away?null:[r.x,r.z,'你的車']);}
+  if(stallOwned&&stallTill>=20)add('🍡 你的小吃攤收銀機裡有 $'+Math.round(stallTill)+'，可以去收。',[23.5,14.6,'你的小吃攤']);
+  if(!homeOwned){const H=houses.find(h=>h.lot.forSale);add('🏠 街上有一間房子在賣（$500）：存夠錢就能買下來當自己的家。',H&&H.front?[H.front.x,H.front.z,H.no+' 號（在賣的房子）']:null);}
+  else if(!stallOwned)add('🍡 公園的小吃攤可以買（$800），之後每天都會幫你賺錢。',[23.5,14.6,'公園的小吃攤']);
+  if(fishBag)add('🐟 你釣到的魚可以賣 $'+fishBag+'：拿到商店櫃台。',shop);
+  const left=SHOP_WEAR.length-wearOwned.length;if(left)add('👕 商店衣服區還有 '+left+' 套新衣服沒買。',shop);
+  const F=phoneFriends().filter(n=>!n.hidden&&!n.lie);if(F.length&&!buddy)add('📱 '+F[0].o.name+(F.length>1?'等 '+F.length+' 位朋友':'')+'現在有空，可以打電話約出來。');
+  const nb=BADGES.filter(B=>!stats.done[B[0]]).length;if(nb)add('🏅 還有 '+nb+' 個成就沒拿到（設定 →「我的紀錄」看得到）。');
   return L;}
-function todoMenu(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📋 現在可以做什麼';el.appendChild(h);
-  for(const t of todoList()){const p=document.createElement('p');p.textContent=t;p.style.fontSize='13px';p.style.lineHeight='1.35';el.appendChild(p);}
+function todoMenu(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📋 現在可以做什麼（點有 📍 的那一行，會幫你帶路）';el.appendChild(h);
+  for(const it of todoList()){const p=document.createElement('p');p.textContent=it.t+(it.at?' 📍':'');p.style.fontSize='13px';p.style.lineHeight='1.35';
+    if(it.at){p.style.cursor='pointer';p.style.textDecoration='underline dotted';p.onclick=()=>{el.hidden=true;setWaypoint(it.at[0],it.at[1],it.at[2]);canvas.focus({preventScroll:true});};}el.appendChild(p);}
   const b=document.createElement('button');b.type='button';b.textContent='好';b.onclick=()=>{el.hidden=true;canvas.focus({preventScroll:true});};el.appendChild(b);stats.todo=(stats.todo||0)+1;}
 function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📱 手機';const p=document.createElement('p');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};const F=phoneFriends();
@@ -130,6 +132,7 @@ function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidd
     if(rainOn&&!n.brolly){phoneMenu(n.o.name+'：「外面在下'+(seasonIdx===3?'雪':'雨')+'，我沒有傘。等停了再約！」');return;}
     buddy=n;buddyCome=true;buddyT=240;buddySay=999;n.resume=null;n.react=null;setGoal(n,'hang');stats.calls=(stats.calls||0)+1;el.hidden=true;say('📱 '+n.o.name+'：「好啊，你在哪？我過去找你！」他會走過來，然後陪你散步。');});
   add('📋 現在可以做什麼？',()=>{todoMenu();});
+  if(waypoint)add('📍 取消導航（'+waypoint.name+'）',()=>{el.hidden=true;setWaypoint(null);});
   add('修車廠：把我的車開過來（$30）',()=>{sfxBell();const no=callCar();if(no){phoneMenu('修車廠：「'+no+'」');return;}el.hidden=true;say('📱 修車廠：「好，馬上開過去！」（$30）你的車會沿著大馬路開過來，停在你旁邊。');});
   add('掛斷',()=>{el.hidden=true;});}
 function buddyLine(n){const z=pos.z,x=pos.x;
