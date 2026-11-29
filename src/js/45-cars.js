@@ -50,6 +50,7 @@ function carMesh(col,kind){                                              // a ca
   for(const z of[-.36,.36]){box(.13,.5,.44,carSeat,sx,1.03,z,{r:.04,rz:-.12});box(.1,.14,.24,carSeat,sx-.04,1.32,z,{r:.03});}
   for(let bx=sx-.8;bx>K.r1+.1;bx-=.85)box(.13,.46,1.2,carSeat,bx,1.0,0,{r:.04,rz:-.15});                 // as many rows of back seats as fit
   box(.5,.08,1.36,carTrim,sx+1.04,belt,0,{r:.03});
+  for(const z of[-.71,.71])box(K.f1-K.r1+.55,belt-.4,.03,carTrim,(K.f1+K.r1)/2+.18,(belt+.4)/2,z);box(K.f1-K.r1+.55,.03,1.42,carTrim,(K.f1+K.r1)/2+.18,.4,0);   // door linings and a floor, so the cabin has an inside when you look around from the driver's seat
   {const sw=new THREE.Mesh(new THREE.TorusGeometry(.15,.018,6,14),carTrim);sw.position.set(sx+.74,1.02,-.36);sw.rotation.y=Math.PI/2;sw.rotation.order='YXZ';sw.rotation.x=-.35;tmp.add(sw);}
   box(K.f1-K.r1+.08,.06,1.52,paint,(K.f1+K.r1)/2,K.roof+.035,0,{r:.025});
   const pil=(x0,y0,x1,y1,z)=>box(Math.hypot(x1-x0,y1-y0)+.04,.075,.06,paint,(x0+x1)/2,(y0+y1)/2,z,{rz:Math.atan2(y1-y0,x1-x0)});

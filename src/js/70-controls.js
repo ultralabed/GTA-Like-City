@@ -23,7 +23,10 @@ addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;});
 const lookK=()=>scope&&aloft?.3:1;                                     // looking through the telescope: turn slowly, or you could never aim it
-document.addEventListener('mousemove',e=>{if(locked){const q=.0022*lookK();yaw-=e.movementX*q;pitch-=e.movementY*q;clampPitch();}});
+// turning your head: normally that turns the view; in the driver's seat it only turns your head (the car decides which way is forwards), and it eases back by itself
+const cab={yaw:0,pitch:0,at:-1e9};
+function lookBy(dy,dp){if(ride&&cabin&&ride.kind==='car'){cab.yaw=Math.max(-2.3,Math.min(2.3,cab.yaw+dy));cab.pitch=Math.max(-.5,Math.min(.4,cab.pitch+dp));cab.at=performance.now();}else{yaw+=dy;pitch+=dp;clampPitch();}}
+document.addEventListener('mousemove',e=>{if(locked){const q=.0022*lookK();lookBy(-e.movementX*q,-e.movementY*q);}});
 function clampPitch(){pitch=Math.max(-1.35,Math.min(1.35,pitch));}
 const ray=new THREE.Raycaster();ray.far=4.5;const ndc=new THREE.Vector2();let hoverNdc={x:0,y:0};
 function pick(x,y){ndc.set(x,y);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(interact,false);for(const i of h){const n=i.object.userData.npc;if(!n||!n.hidden)return i.object;}return null;}
@@ -39,7 +42,7 @@ function padStep(dt){const list=navigator.getGamepads?navigator.getGamepads():[]
   if(lx||ly||rx||ry||gp.buttons.some(q=>q&&q.pressed))pad.liveAt=performance.now();
   if(!pad.on){pad.on=true;say('🎮 手把接上了：左搖桿走路／轉方向盤，右搖桿轉視角，RT 油門、LT 煞車，A 跳、X 上下車、RB 跑步。（設定 →「操作說明」有全部按鈕）');}
   pad.x=lx;pad.y=Math.max(-1,Math.min(1,-ly+(ride?b(7)-b(6):0)));pad.run=b(5)>.5||b(10)>.5;
-  yaw-=rx*2.4*dt*lookK();pitch-=ry*1.8*dt*lookK();clampPitch();
+  if(rx||ry)lookBy(-rx*2.4*dt*lookK(),-ry*1.8*dt*lookK());
   const talk=$('talk'),menu=!talk.hidden,edge=i=>b(i)>.5&&!pad.prev[i];
   if(menu){const bs=[...talk.querySelectorAll('button')];                                   // a dialogue is open: the d-pad moves along its buttons and A presses one
     if(bs.length){if(edge(13)||edge(15))pad.focus=(pad.focus+1)%bs.length;if(edge(12)||edge(14))pad.focus=(pad.focus+bs.length-1)%bs.length;pad.focus=Math.min(pad.focus,bs.length-1);
@@ -64,7 +67,7 @@ canvas.addEventListener('pointermove',e=>{
   if(e.pointerId===joy.id){let dx=(e.clientX-joy.ox)/48,dy=(e.clientY-joy.oy)/48;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
     joy.x=dx;joy.y=-dy;$('joy').firstElementChild.style.transform=`translate(${dx*34}px,${dy*34}px)`;}
   else if(e.pointerId===look.id){const k=e.pointerType==='touch'?.005:.004;
-    yaw-=(e.clientX-look.x)*k*lookK();pitch-=(e.clientY-look.y)*k*lookK();clampPitch();look.x=e.clientX;look.y=e.clientY;}
+    lookBy(-(e.clientX-look.x)*k*lookK(),-(e.clientY-look.y)*k*lookK());look.x=e.clientX;look.y=e.clientY;}
 });
 function up(e){
   if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;$('joy').hidden=true;$('joy').firstElementChild.style.transform='';}
