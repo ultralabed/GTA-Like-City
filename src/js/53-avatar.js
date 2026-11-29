@@ -96,7 +96,7 @@ const mirCam=new THREE.PerspectiveCamera();mirCam.matrixAutoUpdate=false;mirCam.
 const mE=new THREE.Vector3(),mX=new THREE.Vector3(),mZ=new THREE.Vector3(),mF=new THREE.Vector3();
 function mirrorStep(){
   if(!mirrorInit){mirrorInit=true;const o=renderer.getRenderTarget(),cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();renderer.setRenderTarget(mirrorRT);renderer.setClearColor(0x8f9ba6,1);renderer.clear();renderer.setClearColor(cc,ca);renderer.setRenderTarget(o);}
-  mirrorOn=false;const E=camera.position;let best=null,bd=30;
+  mirrorOn=false;const E=camera.position;let best=null,bd=49;
   for(const m of mirrors){if(!m.c){if(frame<3)return;m.mesh.updateWorldMatrix(true,false);m.c=m.mesh.getWorldPosition(new THREE.Vector3());m.n=new THREE.Vector3(0,0,1).transformDirection(m.mesh.matrixWorld);}
     const dx=m.c.x-E.x,dz=m.c.z-E.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=m;}}
   if(!best)return;
