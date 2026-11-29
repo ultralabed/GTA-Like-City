@@ -7,6 +7,13 @@ let third=false,meYaw=0;
 const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},moto:{x:-.37,y:.99,sx:.3,a:-1.2,e:-.15,h:-1.3,k:1.25,nx:-.22},boat:{x:-.5,y:.64,sx:.02,a:-.35,e:-.6,h:-1.5,k:1.45,nx:0},
   car:{x:.24,y:.56,z:-.36,sx:-.14,a:-1.11,az:-.07,e:-.75,h:-1.42,k:.85,nx:.1}};   // in the driver's seat: leaning back a little, both hands out to the wheel (x is measured from the seat back)
 const myWin=carWin.clone();
+// the rear-view mirror in your own car: a small picture of the road behind, drawn only while you sit in the driver's seat
+const rearRT=new THREE.WebGLRenderTarget(256,80,mirrorHDR?{samples:4,type:THREE.HalfFloatType}:{samples:4});if(!mirrorHDR)rearRT.texture.encoding=THREE.sRGBEncoding;
+const rearMat=new THREE.MeshBasicMaterial({map:rearRT.texture,color:0xd8dee2}),rearCam=new THREE.PerspectiveCamera(46,256/80,.3,170);let rearDraws=0;
+function rearStep(){const r=rides[0];if(!(cabin&&ride===r)||frame%3)return;const K=CAR_KIND[carKind]||CAR_KIND.sedan;r.g.updateMatrixWorld(true);
+  rearCam.position.copy(r.g.localToWorld(mE.set(K.r0-.35,1.25,0)));rearCam.lookAt(r.g.localToWorld(mE.set(K.r0-12,.9,0)));rearCam.updateMatrixWorld();
+  const au=renderer.shadowMap.autoUpdate,o=renderer.getRenderTarget(),hv=hand.visible;renderer.shadowMap.autoUpdate=false;hand.visible=false;
+  renderer.setRenderTarget(rearRT);renderer.render(scene,rearCam);renderer.setRenderTarget(o);renderer.shadowMap.autoUpdate=au;hand.visible=hv;rearDraws++;}
 // the little screen behind your own steering wheel: speed and fuel, redrawn while you are looking at it from the driver's seat
 const dashC=document.createElement('canvas');dashC.width=160;dashC.height=64;const dashG=dashC.getContext('2d'),dashT=new THREE.CanvasTexture(dashC),dashM=new THREE.MeshBasicMaterial({map:dashT});dashT.encoding=THREE.sRGBEncoding;
 function drawDash(r){const g=dashG;g.fillStyle='#0d1014';g.fillRect(0,0,160,64);g.fillStyle='#e9f3ff';g.font='bold 40px system-ui,sans-serif';g.textAlign='right';g.textBaseline='middle';g.fillText(Math.round(Math.abs(r.v)*3.6),98,27);
@@ -14,7 +21,9 @@ function drawDash(r){const g=dashG;g.fillStyle='#0d1014';g.fillRect(0,0,160,64);
 function rigRide(r){const Q=RIDE_POSE[r.kind];if(!r.rider||!Q)return;while(r.rider.children.length)r.rider.remove(r.rider.children[0]);
   const p=makePerson({name:'你',h:1.72,skin:0xe8b996,hair:0x3a2a1c,top:0xf2c23d,bottom:0x2b3a67,shoe:0xffffff,long:false,sep:true,mats:me.mats});interact.pop();p.tag.remove();
   if(r.kind==='car')r.g.traverse(m=>{if(m.isMesh&&m.material===carWin)m.material=myWin;});
-  if(r.kind==='car'){const sx=r.seatX||0,hood=new THREE.Mesh(new THREE.BoxGeometry(.16,.15,.36),carTrim),scr=new THREE.Mesh(new THREE.PlaneGeometry(.27,.108),dashM);hood.position.set(sx+.95,1.15,-.36);scr.position.set(sx+.868,1.158,-.36);scr.rotation.y=-Math.PI/2;r.g.add(hood,scr);drawDash(r);}
+  if(r.kind==='car'){const sx=r.seatX||0,hood=new THREE.Mesh(new THREE.BoxGeometry(.16,.15,.36),carTrim),scr=new THREE.Mesh(new THREE.PlaneGeometry(.27,.108),dashM);hood.position.set(sx+.95,1.15,-.36);scr.position.set(sx+.868,1.158,-.36);scr.rotation.y=-Math.PI/2;r.g.add(hood,scr);drawDash(r);
+    const mg=new THREE.PlaneGeometry(.3,.094),uv=mg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));const mir=new THREE.Mesh(mg,rearMat),back=new THREE.Mesh(new THREE.BoxGeometry(.03,.11,.32),carTrim),my=(r.roofY||1.46)-.19;   // the mirror hangs from the top of the windscreen, angled at the driver
+    mir.position.set(sx+.6,my,-.02);mir.rotation.y=-Math.PI/2-.32;back.position.set(sx+.62,my,-.015);back.rotation.y=-.32;r.g.add(back,mir);}
   r.rider.add(p.root);p.root.position.set((r.seatX||0)+Q.x,Q.y+(r.roofY?Math.min(.12,Math.max(0,(r.roofY-1.465)*.3)):0),Q.z||0);p.root.rotation.y=Math.PI/2;p.ph=0;r.rig=p;r.rigQ=Q;
   const J=p.J;J.spine.rotation.x=Q.sx;J.neck.rotation.x=Q.nx;{const az=Q.az==null?.1:Q.az;J.al.rotation.set(Q.a,0,az);J.ar.rotation.set(Q.a,0,-az);}J.el.rotation.x=J.er.rotation.x=Q.e;J.hl.rotation.x=J.hr.rotation.x=Q.h;J.kl.rotation.x=J.kr.rotation.x=Q.k;}
 rides.forEach(rigRide);
