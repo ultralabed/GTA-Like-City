@@ -50,7 +50,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['bus',()=>busTrips>=1,'搭過公車了',5],['taxi',()=>taxiTrips>=1,'搭過計程車了',5],['fish',()=>fishCount>=5,'釣魚達人：釣到 5 次',30],['hoop',()=>baskets>=3,'神射手：投進 3 球',30],
   ['stars',()=>Object.keys(starGot).length>=5,'小小探險家：找到 5 顆星星',30],
   ['style',()=>(stats.clothes||0)>=1,'愛漂亮：在商店買了第一套新衣服',10],['style5',()=>(stats.clothes||0)>=5,'衣櫃滿滿：把商店的 5 套新衣服都買回家',80],['hair',()=>(stats.hair||0)>=6,'換個造型：在鏡子前換了 6 次髮型',10],
-  ['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
+  ['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
   ['fish5',()=>Object.keys(fishGot).length>=5,'釣魚圖鑑收集一半（5 種）',40],
   ['ice',()=>iceCreams>=1,'吃到冰淇淋車的冰淇淋',5],
   ['isle',()=>isleSeen,'登上燈塔島',30],
@@ -106,6 +106,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(heat>0)add('⚠ 巡邏員在找你（'+'★'.repeat(heat)+'）：乖乖的一陣子，星星就會消失。');
   if(r.fuel<.2)add('⛽ 你的車快沒油了：開到加油機旁邊加油。',pump);
   if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
+  if(sickWho){const H=houses[sickWho.home],f=H.front;if(bag.soup)add('🤒 把熱湯送到 '+H.no+' 號，給感冒的'+sickWho.o.name+'（走進去，點床上的他）。',f?[f.x,f.z,H.no+' 號門口']:null);else add('🤒 '+sickWho.o.name+'感冒在家（'+H.no+' 號）：到公園的小吃攤買一碗熱湯（$15）去探望他。',[23.5,14.6,'公園的小吃攤']);}
   if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)add('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。',shop);
     if(paperDay!==day)add('📰 送報紙（每家 $12，今天還沒送）：到商店櫃台接。',shop);
     add('📦 送貨（$30 起）、幫鄰居搬家（要貨卡或廂型車）：到商店櫃台接。',shop);add('🚕 開車載客：坐進你的車按 K。',r.away?null:[r.x,r.z,'你的車']);}
@@ -538,7 +539,16 @@ function doLift(n,P,D){liftDay=day;closeTalk();const far=Math.abs(D[1]-pos.x);sf
   setTimeout(()=>{let z=5.1;for(const c of[5.1,4.8,14.2,14.6,5.5])if(!blocked(D[1],c,.3)){z=c;break;}
     pos.x=D[1];pos.z=z;vel.x=vel.z=0;clock=(clock+.04+far*.0015)%24;envDirty=true;n.like=Math.min(5,n.like+.2);stats.lifts=(stats.lifts||0)+1;sfxDoor(pos.x,pos.z);canvas.style.opacity=1;
     say(n.o.name+'開車把你載到'+D[0]+'，揮揮手就開回家了。不用錢——朋友真好！（一天一次）');},520);}
+function sickTalk(n){if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3.4){say('太遠了，走到床邊再跟'+n.o.name+'說話。');return;}
+  const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent=n.o.name+' 🤒';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  if(bag.soup){p.textContent='咳咳…是你啊。我感冒了，頭好暈，沒辦法起來…';
+    add('我帶了熱湯給你',()=>{bag.soup=false;n.sick=Math.min(n.sick,1.2);n.like=Math.min(5,n.like+1.5);n.mood=Math.min(1,n.mood+.3);rep=Math.min(20,rep+1);stats.soup=(stats.soup||0)+1;sfxCoin();el.hidden=true;
+      say(n.o.name+'：「熱湯！好香…喝下去整個人都暖起來了。謝謝你特地來看我，我很快就會好的。」（好感 +1.5，名聲 +1）');});}
+  else{p.textContent='咳咳…我感冒了，今天沒辦法出門。喉嚨好痛，好想喝一碗熱熱的湯…';add('我去幫你買',()=>{el.hidden=true;say('公園的小吃攤有賣熱湯（$15）。買到再回來找'+n.o.name+'。');});}
+  add('好好休息',()=>{el.hidden=true;});}
 function talk(n){
+  if(n.sick>0&&!ride){sickTalk(n);return;}
   if(n.lie||ride||n.react&&!n.react.talk){notify(n,'greet');return;}          // asleep, or busy reacting to something: just a wave
   if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3.4){say('太遠了，走近一點再跟'+n.o.name+'說話。');return;}
   if(n.like<=-4){showTalk(n,'我不想跟你說話。你上次那樣對我。',[['對不起',()=>{n.like+=.5;showTalk(n,'…下次小心一點。',[['好',closeTalk]]);}],['走開',closeTalk]]);return;}
@@ -622,6 +632,8 @@ function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=n
     add('買一份點心 $15',()=>{if(eatSnack(false)){el.hidden=true;say('你買了一份點心吃掉了（剩 $'+cash+'）。體力恢復了一些。');}});
     if(homeOwned)add('買下這個攤子 $800',()=>{if(cash<800){say('買攤子要 $800，你只有 $'+cash+'。多接任務、打工、開車載客存錢吧。');return;}cash-=800;stallOwned=true;stallTill=0;stallSold=0;sfxCoin();sfxBell();el.hidden=true;saveGame();
       say('恭喜！小吃攤是你的了。鄰居來吃東西你就有收入，記得常常回來點「收帳」。');});}
+  if(sickWho&&!bag.soup){const c=stallOwned?0:15;add('外帶一碗熱湯'+(c?' $'+c:'（老闆免費）')+'：給感冒的'+sickWho.o.name,()=>{if(cash<c){say('熱湯一碗 $'+c+'，你的錢不夠。');return;}cash-=c;bag.soup=true;if(c)sfxCoin();el.hidden=true;
+    say('你買了一碗熱湯，用蓋子蓋好。趁熱送到 '+houses[sickWho.home].no+' 號給'+sickWho.o.name+'吧（走進去，點床上的他）。');});}
   add('離開',()=>{el.hidden=true;});}
 // --- a job that needs a big vehicle: carry a neighbour's boxes from one house to another without bumping them about ---
 const moveBoxes=(function(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xc9a26a,roughness:.9}),tp=new THREE.MeshStandardMaterial({color:0x8a6a3a,roughness:.9});

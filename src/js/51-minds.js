@@ -92,6 +92,12 @@ function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(c
   else if(ok&&was==='kite')react(n,'風箏飛得好高，真過癮！',1.8,null);
   else if(ok&&was==='guest'){const k=Object.keys(decorOwn).length;n.like=Math.min(5,n.like+.3);react(n,k>=3?'你家佈置得好漂亮！我最喜歡那個金魚缸。':k?'你家越來越有樣子了！':'謝謝招待！你家還有點空，可以去商店買些擺設。',2.6,'wave');}
   else if(ok&&was==='fish')react(n,Math.random()<.7?'釣到一條魚了！':'今天魚都不咬…',1.8,null);else if(ok&&was==='hoops')react(n,'呼，投得真過癮。',1.5,null);}
+// --- catching a cold: now and then someone wakes up ill and spends the day in bed. You can take them hot soup from the snack stall. ---
+let sickWho=null,sickTold=true;
+function sickRoll(force){if(sickWho)return null;if(!force&&Math.random()>.4)return null;
+  const c=people.filter(n=>n.home>=0&&!n.guard&&!n.visitor&&!n.o.job&&n.lie&&n.goal.id==='sleep'&&n!==buddy&&!(quest&&(quest.from===n||quest.to===n||quest.who===n)));
+  if(!c.length)return null;const n=c[Math.floor(Math.random()*c.length)];n.sick=rnd(14,20);sickWho=n;sickTold=false;return n;}
+function sickStep(){if(sickWho&&!sickTold&&clock>=8&&clock<21){sickTold=true;say('📢 聽說'+sickWho.o.name+'感冒了，今天請假，在 '+houses[sickWho.home].no+' 號家裡躺著休息。公園的小吃攤有賣熱湯（$15），可以買去探望他。');}}
 function brain(n,dt){
   const dh=dt*SPEEDS[speedIdx][0],g=n.goal,G=GOALS[g.id],atWork=(g.id==='work'&&n.hidden)||n.lie;   // needs run down slower at work and asleep
   for(const k in DECAY)n.need[k]=Math.max(0,n.need[k]-DECAY[k]*dh*(atWork&&k!=='energy'?.35:1));
@@ -101,6 +107,9 @@ function brain(n,dt){
   if(doing&&G.need){g.elapsed+=dh;n.need[G.need]=Math.min(1,n.need[G.need]+G.gain*dh);
     if(G.also)n.need[G.also]=Math.min(1,n.need[G.also]+G.gain*.5*dh);}
   if(n.react)return;                                                    // finish reacting before deciding anything
+  if(n.sick>0){n.sick-=dh;n.need.energy=Math.min(n.need.energy,.6);                                        // down with a cold: stays in bed all day, work or no work
+    if(n.sick<=0){n.sick=0;if(sickWho===n)sickWho=null;n.need.energy=.92;react(n,'睡了一大覺，感冒好多了！',2.2,null);return;}
+    if(g.id!=='sleep'){n.resume=null;setGoal(n,'sleep');}return;}
   if(quest&&quest.type==='ride'&&quest.from===n&&!quest.in){if(g.id!=='lift'){n.resume=null;setGoal(n,'lift');}return;}   // asked you for a lift: walk to your car and wait
   if(g.id==='lift'){endGoal(n,false);return;}
   if(g.id==='hang'){if(buddy!==n)endGoal(n,false);return;}                // out for a walk with you: stays with it until the walk is over
@@ -299,7 +308,7 @@ function autoHome(){
   const txt=here?'你在 '+here.house.no+' 號的'+here.name+' · '+(here.house.lot.forSale?(homeOwned?'這是你的家':'這間在賣'):home.length?'在家：'+home.join('、'):'沒有人在家'):'你在街上 · 外面有 '+out+' 個人';
   if(txt!==subText){subText=txt;$('sub').textContent=txt;}
   if(!$('minds').hidden)$('minds').textContent=people.filter(n=>!n.hidden).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z)).slice(0,3).map(n=>{const pr=progress(n);
-    return n.o.name+' '+moodFace(n)+'　目標：'+GOALS[n.goal.id].label+(pr>=0?' '+Math.round(pr*100)+'%':'')+(n.resume?'（之後回去'+GOALS[n.resume.id].label+'）':'')+
+    return n.o.name+' '+moodFace(n)+'　目標：'+(n.sick>0?'感冒，在床上休息 🤒':GOALS[n.goal.id].label)+(pr>=0?' '+Math.round(pr*100)+'%':'')+(n.resume?'（之後回去'+GOALS[n.resume.id].label+'）':'')+
       '\n　'+Object.keys(NEED_ZH).map(k=>NEED_ZH[k]+' '+String(Math.round(n.need[k]*100)).padStart(2,' ')).join('　');}).join('\n');
 }
 
