@@ -118,10 +118,11 @@ function busMesh(col){const g=new THREE.Group();scene.add(g);const tmp=new THREE
   [-1,1].forEach(z=>box(.1,.22,.08,carTrim,3.4,2.2,z*1.24));                                                                    // mirrors on stalks
   const headMat=new THREE.MeshBasicMaterial({color:0x222222}),tailMat=new THREE.MeshBasicMaterial({color:0x330000});
   [-.8,.8].forEach(z=>{box(.06,.16,.4,headMat,3.52,.95,z,{r:.03});box(.06,.14,.4,tailMat,-3.52,.98,z,{r:.03});});
+  const blL=new THREE.MeshBasicMaterial({color:0x4a2c06}),blR=new THREE.MeshBasicMaterial({color:0x4a2c06});[[-1,blL],[1,blR]].forEach(q=>{box(.06,.14,.12,q[1],3.52,.95,q[0]*1.08,{r:.03});box(.06,.14,.12,q[1],-3.52,.98,q[0]*1.08,{r:.03});});   // the bus has turn signals too
   cur=g;fuse(tmp,g);
   const wheels=[[-2.3,-1.05],[-2.3,1.05],[2.3,-1.05],[2.3,1.05]].map(p=>{const w=wheel(.45,.28,p[0],p[1]);w.front=p[0]>0;return w;});
   const beam=new THREE.Mesh(new THREE.PlaneGeometry(9,5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(glowC),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,color:0xffe2b0,opacity:0}));
-  beam.rotation.x=-Math.PI/2;beam.position.set(7,.02,0);g.add(beam);cur=scene;return{g,wheels,headMat,tailMat,beam};}
+  beam.rotation.x=-Math.PI/2;beam.position.set(7,.02,0);g.add(beam);cur=scene;return{g,wheels,headMat,tailMat,blL,blR,beam};}
 const BUS_STOP={'-1':-25.3,'1':18.5};   // where the front of each bus ends up, so its middle is level with the stop                                         // where each direction's bus stops (x along the street)
 [-1,1].forEach((dir,i)=>{const m=busMesh(0xe8a23a);m.g.visible=false;
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;tag.textContent='叭叭！';$('tags').appendChild(tag);
@@ -299,7 +300,7 @@ function updateCars(dt){
     c.box[0]=c.x-hx;c.box[1]=c.x+hx;c.box[2]=c.z-hz;c.box[3]=c.z+hz;
     carLights(c,want<c.v-.5);
     {let bd=0;const nx=c.route[c.wi+1];                                                                                         // indicate before and through a bend, when pulling in to stop, and flash both after a bump
-      if(c.hold>0)bd=2;else if((c.bus||c.taxi||c.van||c.valet)&&(c.dwell>0||(!c.served&&(c.stopX-c.x)*c.busDir<14&&(c.stopX-c.x)*c.busDir>-1)))bd=1;
+      if(c.hold>0)bd=2;else if(c.truck&&c.dwell>0)bd=2;else if((c.bus||c.taxi||c.van||c.valet)&&(c.dwell>0||(!c.served&&(c.stopX-c.x)*c.busDir<14&&(c.stopX-c.x)*c.busDir>-1)))bd=1;
       else if(nx&&tp){const sx2=nx[0]-tp[0],sz2=nx[1]-tp[1],L2=Math.hypot(sx2,sz2)||1,cr=(sx2*fz-sz2*fx)/L2;if(Math.abs(cr)>.2&&Math.hypot(tp[0]-c.x,tp[1]-c.z)<16)bd=cr>0?-1:1;}
       carBlink(c,bd);}
     const stopd=((c.bus||c.van)&&c.dwell>0||c.truck)&&Math.hypot(c.x-pos.x,c.z-pos.z)<28;                     // a bus at its stop shows which line it is
