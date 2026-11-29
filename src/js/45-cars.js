@@ -76,7 +76,7 @@ function carMesh(col,kind){                                              // a ca
   const wheels=[[-1.35,-.82],[-1.35,.82],[1.35,-.82],[1.35,.82]].map(p=>{const w=wheel(.33,.22,p[0],p[1]);w.front=p[0]>0;return w;});
   const beam=new THREE.Mesh(new THREE.PlaneGeometry(9,5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(glowC),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,color:0xffe2b0,opacity:0}));
   beam.rotation.x=-Math.PI/2;beam.position.set(5.6,.02,0);g.add(beam);                       // pool of light on the road at night
-  cur=scene;return{g,wheels,headMat,tailMat,beam,paint,rider,roofY:K.roof+.065,roofX:(K.f1+K.r1)/2};
+  cur=scene;return{g,wheels,headMat,tailMat,beam,paint,rider,seatX:sx,roofY:K.roof+.065,roofX:(K.f1+K.r1)/2};
 }
 function carLights(c,braking){const k=Math.max(0,Math.min(1,(dark-.2)/.4));
   c.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);c.tailMat.color.setRGB(.35+k*3+(braking?3:0),.02,.02);c.beam.material.opacity=k*.55;}

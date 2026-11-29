@@ -4,11 +4,13 @@ const me=makePerson({name:'你',h:1.72,skin:0xe8b996,hair:0x3a2a1c,top:0xf2c23d,
 interact.pop();me.tag.remove();me.root.visible=false;                       // not a neighbour: no name tag, nothing to click
 let third=false,meYaw=0;
 // the you that sits on the bicycle, the motorbike and the boat: the same body as on foot, in the same clothes, bent into a riding pose
-const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},moto:{x:-.37,y:.99,sx:.3,a:-1.2,e:-.15,h:-1.3,k:1.25,nx:-.22},boat:{x:-.5,y:.64,sx:.02,a:-.35,e:-.6,h:-1.5,k:1.45,nx:0}};
-for(const r of rides){const Q=RIDE_POSE[r.kind];if(!r.rider||!Q)continue;while(r.rider.children.length)r.rider.remove(r.rider.children[0]);
+const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},moto:{x:-.37,y:.99,sx:.3,a:-1.2,e:-.15,h:-1.3,k:1.25,nx:-.22},boat:{x:-.5,y:.64,sx:.02,a:-.35,e:-.6,h:-1.5,k:1.45,nx:0},
+  car:{x:.24,y:.56,z:-.36,sx:-.14,a:-1.0,e:-.62,h:-1.42,k:.85,nx:.1}};   // in the driver's seat: leaning back a little, both hands out to the wheel (x is measured from the seat back)
+function rigRide(r){const Q=RIDE_POSE[r.kind];if(!r.rider||!Q)return;while(r.rider.children.length)r.rider.remove(r.rider.children[0]);
   const p=makePerson({name:'你',h:1.72,skin:0xe8b996,hair:0x3a2a1c,top:0xf2c23d,bottom:0x2b3a67,shoe:0xffffff,long:false,sep:true,mats:me.mats});interact.pop();p.tag.remove();
-  r.rider.add(p.root);p.root.position.set(Q.x,Q.y,0);p.root.rotation.y=Math.PI/2;p.ph=0;r.rig=p;r.rigQ=Q;
+  r.rider.add(p.root);p.root.position.set((r.seatX||0)+Q.x,Q.y+(r.roofY?Math.min(.12,Math.max(0,(r.roofY-1.465)*.3)):0),Q.z||0);p.root.rotation.y=Math.PI/2;p.ph=0;r.rig=p;r.rigQ=Q;
   const J=p.J;J.spine.rotation.x=Q.sx;J.neck.rotation.x=Q.nx;J.al.rotation.set(Q.a,0,.1);J.ar.rotation.set(Q.a,0,-.1);J.el.rotation.x=J.er.rotation.x=Q.e;J.hl.rotation.x=J.hr.rotation.x=Q.h;J.kl.rotation.x=J.kr.rotation.x=Q.k;}
+rides.forEach(rigRide);
 // the driver you see through your own car's windows is you: same skin, hair and whatever top you are wearing
 function dressDriver(){const r=rides[0];if(!r.rider)return;for(const m of r.rider.children){if(!m.isMesh)continue;m.material=drvSkin.includes(m.material)||m.material===me.mats.skin?me.mats.skin:drvTop.includes(m.material)||m.material===me.mats.top?me.mats.top:me.mats.hair;}}
 dressDriver();
