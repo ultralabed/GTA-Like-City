@@ -4101,8 +4101,9 @@ const deck=new THREE.Group();deck.visible=false;scene.add(deck);
 function thirdCam(dt,t){
   riderStep(dt,t);
   deck.visible=third&&boarding();if(deck.visible){deck.position.set(pos.x,jumpY,pos.z);deck.rotation.y=meYaw-Math.PI/2;}
-  const on=third&&!ride&&!onBus&&!aloft;me.root.visible=on;hand.visible=!on;
-  if(!on&&!(mirrorOn&&!ride&&!onBus&&!aloft))return;                             // in first person your body is only worked out while a mirror can see it
+  const on=third&&!ride&&!onBus&&!aloft,fp=!third&&!ride&&!onBus&&!aloft&&!seat&&waterDepth()<=1&&qIdx<2;   // fp: in first person you still have a body — look down and there are your legs, and you cast a shadow
+  me.root.visible=on||fp;hand.visible=!on;
+  if(!on&&!fp&&!(mirrorOn&&!ride&&!onBus&&!aloft))return;                        // otherwise (sitting, swimming) the body is only worked out while a mirror can see it
   if(!third)meYaw=yaw+Math.PI;
   const sp=Math.hypot(vel.x,vel.z),moving=sp>.3&&!seat;
   if(moving&&third)meYaw+=angDiff(Math.atan2(vel.x,vel.z),meYaw)*(1-Math.exp(-dt*10));      // turn to face the way you walk
@@ -4126,8 +4127,8 @@ function thirdCam(dt,t){
   J.hl.rotation.x=c.hlx;J.hr.rotation.x=c.hrx;J.kl.rotation.x=c.klx;J.kr.rotation.x=c.krx;
   liveBody(me,t,dt,name==='walk',0,!!lieQ2,emote?'h':heat?'u':'n');me.scarf.visible=seasonIdx===3&&!roomAt(pos.x,pos.z);
   me.root.position.set(pos.x,y+c.yo,pos.z);meQ.setFromAxisAngle(up3,meYaw);if(swim)meQ.multiply(swimQ);me.root.quaternion.slerp(lieQ2||meQ,1-Math.exp(-dt*8));
-  me.um.visible=use.umbrella;
-  if(!third)return;
+  me.um.visible=use.umbrella&&!fp;
+  if(!third){const k=.2+.26*crouchK;me.root.position.x-=Math.sin(meYaw)*k;me.root.position.z-=Math.cos(meYaw)*k;return;}   // the body stands a little behind your eyes, so your own head never gets in the way of the view
   // the camera sits behind and a little above, as far back as it can get without going through a wall
   const cp=Math.cos(pitch),bx=Math.sin(yaw)*cp,by=-Math.sin(pitch),bz=Math.cos(yaw)*cp,far=3.4,indoors=!!roomAt(pos.x,pos.z);
   let dist=far;
