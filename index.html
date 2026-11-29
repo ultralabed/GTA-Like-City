@@ -465,6 +465,8 @@ const WORLD={
   // the patrol officer: walks the street all day. If you keep being a nuisance he comes over and fines you.
   guard:person('巡邏員阿國',1.8,0xc9966e,0x1a1a1a,0x1d2a4a,0x1d2a4a,0x101010,false,null,null,.9,.1,{energy:1,fun:1,fit:1,calm:1,care:1}),
   balls:[{kind:'basket',x:19.2,z:20.6}],                             // balls lying around outside
+  props:[{kind:'cone',x:29.6,z:13.7},{kind:'cone',x:30.7,z:13.7},{kind:'cone',x:31.8,z:13.7},{kind:'cone',x:29.6,z:14.6},{kind:'cone',x:-9.5,z:5.4},{kind:'cone',x:-8.4,z:5.4},     // street clutter that can be knocked about
+    {kind:'bin',x:7.2,z:4.7},{kind:'bin',x:-16.5,z:4.7},{kind:'bin',x:13.5,z:14.4},{kind:'box',x:38.2,z:14.3},{kind:'box',x:38.7,z:14.4},{kind:'box',x:38.4,z:14.8}],
   outdoor:[
     // big buildings along the side street (you cannot go inside these)
     
@@ -1376,6 +1378,20 @@ const BALLS={                                            // name, radius (m), ma
 for(const H of houses)H.balls.forEach(q=>{const B=BALLS[q.kind],b=addBall(B[0],B[1],B[2],B[3],B[4],B[5](),q.x,q.y||B[1],q.z);b.kind=q.kind;if(q.kind==='basket')H.basket=b;});
 for(const q of WORLD.balls){const B=BALLS[q.kind],b=addBall(B[0],B[1],B[2],B[3],B[4],B[5](),q.x,q.y||B[1],q.z);b.kind=q.kind;}
 const orbs=bodies.filter(b=>b.kind==='orb');
+// --- street clutter you can knock about: traffic cones, wheelie bins and cardboard boxes. To the physics each is a ball like any other
+//     (so cars, bikes, kicks and the wind all work on it); what you see is a cone, bin or box that tumbles as it rolls and comes to rest
+//     either upright or on its side ---
+function addProp(name,kind,r,m,e,drag,build,lift,x,z){const g=new THREE.Group(),inner=new THREE.Group();inner.position.y=lift;g.add(inner);build(inner);inner.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});dyn.add(g);
+  const b={name,kind,prop:true,r,m,e,drag,p:new THREE.Vector3(x,r,z),v:new THREE.Vector3(),mesh:g,ground:false,ax:new THREE.Vector3(1,0,0),w:0};g.position.copy(b.p);g.rotation.y=rnd(0,6.28);
+  inner.children.forEach(o=>{if(o.isMesh){o.userData={tip:'點一下：踢'+name+'（'+m+' 公斤）',act:()=>kick(b)};interact.push(o);}});bodies.push(b);return b;}
+{const orange=new THREE.MeshStandardMaterial({color:0xf2671f,roughness:.6}),white=new THREE.MeshStandardMaterial({color:0xf4f1ea,roughness:.6}),rubber=new THREE.MeshStandardMaterial({color:0x232326,roughness:.9}),
+  green=new THREE.MeshStandardMaterial({color:0x2f6b4a,roughness:.55}),card=new THREE.MeshStandardMaterial({color:0xb98f5c,roughness:.95}),tape=new THREE.MeshStandardMaterial({color:0x8a6a3e,roughness:.8});
+  const M3=(geo,mat,y,par)=>{const m=new THREE.Mesh(geo,mat);m.position.y=y;par.add(m);return m;};
+  const cone=g=>{M3(new THREE.BoxGeometry(.3,.03,.3),rubber,-.235,g);M3(new THREE.CylinderGeometry(.025,.12,.46,12),orange,0,g);M3(new THREE.CylinderGeometry(.063,.086,.1,12),white,.04,g);};
+  const bin=g=>{M3(new THREE.CylinderGeometry(.21,.17,.66,14),green,0,g);M3(new THREE.CylinderGeometry(.225,.225,.05,14),rubber,.35,g);M3(new THREE.BoxGeometry(.12,.03,.03),rubber,.39,g);};
+  const box=g=>{M3(new THREE.BoxGeometry(.4,.34,.4),card,0,g);M3(new THREE.BoxGeometry(.405,.345,.06),tape,0,g);};
+  for(const q of WORLD.props||[]){const P=q.kind==='cone'?['三角錐',.17,1.2,.35,.25,cone,.08]:q.kind==='bin'?['垃圾桶',.24,7,.2,.12,bin,.09]:['紙箱',.2,.9,.3,.5,box,-.03];addProp(P[0],q.kind,P[1],P[2],P[3],P[4],P[5],P[6],q.x,q.z);}}
+const qUp=new THREE.Quaternion(),vUp=new THREE.Vector3(),vTo=new THREE.Vector3();
 let baskets=0;
 const fwd=new THREE.Vector3();
 function kick(b){
@@ -1467,6 +1483,9 @@ function syncBalls(dt){for(const b of bodies){
   const sp=Math.hypot(b.v.x,b.v.z);
   if(b.ground&&sp>.01){b.ax.set(b.v.z/sp,0,-b.v.x/sp);b.w=sp/b.r;}else b.w*=Math.exp(-.3*dt);
   if(b.w>.01){qSpin.setFromAxisAngle(b.ax,b.w*dt);b.mesh.quaternion.premultiply(qSpin);}
+  if(b.prop&&b.ground&&sp<.35){vUp.set(0,1,0).applyQuaternion(b.mesh.quaternion);                    // coming to rest: settle upright if nearly so, otherwise flat on its side
+    if(vUp.y>.8)vTo.set(0,1,0);else{vTo.set(vUp.x,0,vUp.z);if(vTo.lengthSq()<1e-4)vTo.set(1,0,0);vTo.normalize();}
+    qUp.setFromUnitVectors(vUp,vTo);b.mesh.quaternion.premultiply(qSpin.identity().slerp(qUp,1-Math.exp(-dt*8)));}
   b.mesh.position.copy(b.p);}}
 
 /* ---------- cars ---------- */

@@ -146,6 +146,8 @@ const WORLD={
   // the patrol officer: walks the street all day. If you keep being a nuisance he comes over and fines you.
   guard:person('巡邏員阿國',1.8,0xc9966e,0x1a1a1a,0x1d2a4a,0x1d2a4a,0x101010,false,null,null,.9,.1,{energy:1,fun:1,fit:1,calm:1,care:1}),
   balls:[{kind:'basket',x:19.2,z:20.6}],                             // balls lying around outside
+  props:[{kind:'cone',x:29.6,z:13.7},{kind:'cone',x:30.7,z:13.7},{kind:'cone',x:31.8,z:13.7},{kind:'cone',x:29.6,z:14.6},{kind:'cone',x:-9.5,z:5.4},{kind:'cone',x:-8.4,z:5.4},     // street clutter that can be knocked about
+    {kind:'bin',x:7.2,z:4.7},{kind:'bin',x:-16.5,z:4.7},{kind:'bin',x:13.5,z:14.4},{kind:'box',x:38.2,z:14.3},{kind:'box',x:38.7,z:14.4},{kind:'box',x:38.4,z:14.8}],
   outdoor:[
     // big buildings along the side street (you cannot go inside these)
     
