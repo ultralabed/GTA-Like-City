@@ -194,14 +194,25 @@ const rides=WORLD.rides.map(o=>{const m=o.kind==='car'?carMesh(0xf2c23d):o.kind=
   m.g.rotation.order='YXZ';m.g.position.set(o.x,0,o.z);m.g.rotation.y=o.h;
   if(o.kind==='car'){cur=scene;const along=Math.abs(Math.cos(o.h))>.5;flat(along?5.6:2.8,along?2.8:5.6,M.concrete,o.x,-.011,o.z,1.4);}   // a parking pad under it
   return Object.assign(m,{kind:o.kind,S:SPEC[o.kind],x:o.x,z:o.z,h:o.h,v:0,bumped:0,fuel:o.kind==='car'?.5:.7});});
-function rideHit(r,x,z,h){
+// --- bumping into someone else's car: they stop, and you either stop too and pay for the dent, or drive off and get reported ---
+let hitCar=null,crash=null;
+function crashWith(c,sp){if(crash||c.hold>0)return false;const fee=Math.min(90,Math.round(15+sp*5));crash={c,fee,t:0,stopT:0};c.hold=30;c.honk=1.6;sfxHonk(c.x,c.z);stats.crash=(stats.crash||0)+1;
+  say('碰！你撞到別人的車了，對方停下來了。把車停在旁邊等 3 秒，跟他道歉並賠 $'+fee+' 修車費；如果直接開走，就是「肇事逃逸」，巡邏員會來找你。');return true;}
+function crashStep(dt){const k=crash;if(!k)return;const c=k.c;if(!c.on){crash=null;return;}k.t+=dt;
+  const d=Math.hypot(c.x-pos.x,c.z-pos.z),still=!ride||Math.abs(ride.v)<.5;
+  if(d<14&&still){k.stopT+=dt;if(k.stopT>3){const pay=Math.min(cash,k.fee);cash-=pay;c.hold=1.5;crash=null;stats.crashPaid=(stats.crashPaid||0)+1;if(pay)sfxCoin();
+      if(pay<k.fee){rep=Math.max(-9,rep-1);say('你跟對方道歉，可是錢不夠賠（要 $'+k.fee+'，你只有 $'+pay+'）。對方很不高興地開走了，名聲 -1。');}
+      else say('你跟對方說對不起，賠了 $'+pay+' 修車費。對方說：「沒關係，下次開慢一點。」然後開走了。');}}
+  else k.stopT=0;
+  if(crash&&(d>38||k.t>25)){c.hold=0;crash=null;stats.hitRun=(stats.hitRun||0)+1;addRep(-2);say('你撞了別人的車就跑掉，這是「肇事逃逸」！名聲 -2，巡邏員會來找你。'+'★'.repeat(heat));}}
+function rideHit(r,x,z,h){hitCar=null;
   const fx=Math.cos(h),fz=-Math.sin(h),R=r.S.R;
   if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
   for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k;
     if(!inWorld(cx,cz,R)||cz<WORLD.shore+.4)return true;                   // no driving into the sea
     for(const c of colliders)if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R)return true;
     for(const d of doors){const c=doorArea(d);if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R)return true;}
-    for(const c of cars)if(c.on&&cx>c.box[0]-R&&cx<c.box[1]+R&&cz>c.box[2]-R&&cz<c.box[3]+R)return true;
+    for(const c of cars)if(c.on&&cx>c.box[0]-R&&cx<c.box[1]+R&&cz>c.box[2]-R&&cz<c.box[3]+R){hitCar=c;return true;}
     for(const o of rides)if(o!==r)for(const j of o.S.pts)if(Math.hypot(o.x+Math.cos(o.h)*j-cx,o.z-Math.sin(o.h)*j-cz)<R+o.S.R)return true;
     for(const n of people)if(!n.hidden&&Math.hypot(n.pos.x-cx,n.pos.z-cz)<R+.3)return n;}
   return false;
@@ -241,8 +252,8 @@ function rideStep(dt,f,s){
   const hit=r.v?rideHit(r,nx,nz,nh):false;r.bumped-=dt;
   if(!hit){r.x=nx;r.z=nz;r.h=nh;}
   else{if(hit!==true){notify(hit,'car',r);r.v=0;}                                                // a person: stop dead, and they will tell you what they think
-    else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();const hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
-      else say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
+    else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();const other=hitCar&&crashWith(hitCar,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
+      else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
   pos.x=r.x;pos.z=r.z;
   if(S.tank&&Math.abs(r.v)>11.4&&performance.now()/1000-fastAt>25&&!(quest&&quest.type==='race')){const g=people.find(n=>n.guard);   // over 40 km/h right past the patrolman
     if(g&&!g.hidden&&Math.hypot(g.pos.x-r.x,g.pos.z-r.z)<13){fastAt=performance.now()/1000;stats.fast=(stats.fast||0)+1;addRep(-1);say('你在巡邏員旁邊開到 '+Math.round(Math.abs(r.v)*3.6)+' km/h！街上限速 40。'+'★'.repeat(heat));}}
