@@ -55,6 +55,13 @@ let waypoint=null;
 const wpBeam=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,40,12,1,true),new THREE.MeshBasicMaterial({color:0xd86bff,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));wpBeam.visible=false;wpBeam.position.y=20;scene.add(wpBeam);
 function setWaypoint(x,z,name){if(x==null){if(waypoint)say('📍 導航取消了。');waypoint=null;wpBeam.visible=false;return;}
   waypoint={x,z,name:name||'你在地圖上點的地方'};wpBeam.position.set(x,20,z);wpBeam.visible=true;sfxBell();say('📍 導航設好了：'+waypoint.name+'，離你 '+Math.round(Math.hypot(x-pos.x,z-pos.z))+' 公尺。跟著小雷達邊上的紫色點走，遠遠也看得到一道紫色的光。');}
+// the way there along the roads: out to the nearest road, along it (through the junction if the two ends are on different roads), then off to the marker.
+// When that would be a silly detour (both ends in the same park, or a short hop) it is just a straight line.
+function wpRoute(){const P=[pos.x,pos.z],T=[waypoint.x,waypoint.z],S=WORLD.street,mz=(S.z0+S.z1)/2,sx=(JX0+JX1)/2,D=Math.hypot(T[0]-P[0],T[1]-P[1]);
+  const snap=q=>{const da=Math.abs(q[1]-mz),bz=Math.max(mz,q[1]),db=Math.hypot(q[0]-sx,q[1]-bz);return da<=db?{p:[q[0],mz],road:0}:{p:[sx,bz],road:1};};
+  const A=snap(P),B=snap(T),pts=[P,A.p];if(A.road!==B.road)pts.push([sx,mz]);pts.push(B.p,T);
+  let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+  return D<22||L>D*1.7||T[1]<WORLD.shore?{pts:[P,T],L:D}:{pts,L};}
 function waypointStep(){if(!waypoint)return;wpBeam.material.opacity=.5+.14*Math.sin(performance.now()/300);
   if(Math.hypot(waypoint.x-pos.x,waypoint.z-pos.z)<(ride?7:4.5)){const n=waypoint.name;waypoint=null;wpBeam.visible=false;sfxCoin();say('📍 到了：'+n+'。');}}
 $('mapc').addEventListener('pointerdown',e=>{const c=$('mapc'),b=c.getBoundingClientRect(),x=BB.x0+(e.clientX-b.left)/b.width*(BB.x1-BB.x0),z=BB.z0+(e.clientY-b.top)/b.height*(BB.z1-BB.z0);e.stopPropagation();e.preventDefault();
@@ -95,13 +102,14 @@ function drawMap(radar){
   else if(quest&&quest.type==='race'){g.strokeStyle='#ffd23d';g.lineWidth=3;const c=quest.gates[quest.i];g.beginPath();g.arc(X(c[0]),Y(c[1]),k*2.6,0,7);g.stroke();}
   else if(quest&&quest.type==='story'){const a2=quest.i<quest.steps.length?quest.steps[quest.i].at:[quest.who.pos.x,quest.who.pos.z];g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(a2[0]),Y(a2[1]),k*2,0,7);g.stroke();}
   else if(quest){const n=quest.type==='letter'?quest.to:quest.from;if(!n.hidden){g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(n.pos.x),Y(n.pos.z),k*1.6,0,7);g.stroke();}}   // where your job is
+  if(waypoint){const rt=wpRoute().pts;g.strokeStyle='rgba(216,107,255,.85)';g.lineWidth=radar?5:4;g.lineJoin='round';g.setLineDash(radar?[10,7]:[7,5]);g.beginPath();rt.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.stroke();g.setLineDash([]);}   // the way there, as a dashed purple line
   if(waypoint){const wx=X(waypoint.x),wy=Y(waypoint.z),q=radar?Math.max(5,k*1.9):10;g.fillStyle='#d86bff';g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.moveTo(wx,wy-q);g.lineTo(wx+q*.8,wy);g.lineTo(wx,wy+q);g.lineTo(wx-q*.8,wy);g.closePath();g.fill();g.stroke();}   // your own marker: a purple diamond
   g.save();g.translate(X(pos.x),Y(pos.z));g.rotate(-yaw);g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=2;      // you: an arrow showing which way you face
   g.beginPath();g.moveTo(0,-k*1.5);g.lineTo(k*.95,k*1.1);g.lineTo(0,k*.5);g.lineTo(-k*.95,k*1.1);g.closePath();g.fill();g.stroke();g.restore();
   if(radar){g.restore();g.setTransform(1,0,0,1,0,0);const R=c.width/2;                                              // the job marker sticks to the rim when it is further away than the radar shows
-    if(waypoint){const dx=waypoint.x-pos.x,dz=waypoint.z-pos.z,L=Math.hypot(dx,dz)||1;if(L*k>R-10){const cs=Math.cos(yaw),sn=Math.sin(yaw),ux=(dx*cs-dz*sn)/L,uy=(dx*sn+dz*cs)/L;
+    if(waypoint){const dx=waypoint.x-pos.x,dz=waypoint.z-pos.z,L=Math.hypot(dx,dz)||1;const LR=wpRoute().L;if(L*k>R-10){const cs=Math.cos(yaw),sn=Math.sin(yaw),ux=(dx*cs-dz*sn)/L,uy=(dx*sn+dz*cs)/L;
       g.fillStyle='#d86bff';g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.arc(R+ux*(R-9),R+uy*(R-9),7,0,7);g.fill();g.stroke();}
-      g.font='bold 17px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#111';g.fillStyle='#e9b8ff';const tx='📍 '+Math.round(L)+' 公尺';g.strokeText(tx,R,2*R-34);g.fillText(tx,R,2*R-34);}
+      g.font='bold 17px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#111';g.fillStyle='#e9b8ff';const tx='📍 '+Math.round(LR)+' 公尺';g.strokeText(tx,R,2*R-34);g.fillText(tx,R,2*R-34);}
     if(qt){const dx=qt[0]-pos.x,dz=qt[1]-pos.z,L=Math.hypot(dx,dz);if(L*k>R-10){const cs=Math.cos(yaw),sn=Math.sin(yaw),ux=(dx*cs-dz*sn)/L,uy=(dx*sn+dz*cs)/L;
       g.fillStyle='#ff9a4d';g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.arc(R+ux*(R-9),R+uy*(R-9),7,0,7);g.fill();g.stroke();}}
     g.fillStyle='#fff';g.font='bold 20px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';const cs=Math.cos(yaw),sn=Math.sin(yaw);
