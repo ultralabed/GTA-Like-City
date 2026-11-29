@@ -50,7 +50,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['bus',()=>busTrips>=1,'搭過公車了',5],['taxi',()=>taxiTrips>=1,'搭過計程車了',5],['fish',()=>fishCount>=5,'釣魚達人：釣到 5 次',30],['hoop',()=>baskets>=3,'神射手：投進 3 球',30],
   ['stars',()=>Object.keys(starGot).length>=5,'小小探險家：找到 5 顆星星',30],
   ['style',()=>(stats.clothes||0)>=1,'愛漂亮：在商店買了第一套新衣服',10],['style5',()=>(stats.clothes||0)>=5,'衣櫃滿滿：把商店的 5 套新衣服都買回家',80],['hair',()=>(stats.hair||0)>=6,'換個造型：在鏡子前換了 6 次髮型',10],
-  ['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
+  ['swim',()=>!!stats.swimIsle,'游泳健將：不靠船，自己游到燈塔島',60],['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
   ['fish5',()=>Object.keys(fishGot).length>=5,'釣魚圖鑑收集一半（5 種）',40],
   ['ice',()=>iceCreams>=1,'吃到冰淇淋車的冰淇淋',5],
   ['isle',()=>isleSeen,'登上燈塔島',30],
@@ -305,11 +305,17 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
   $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'');
   if(talkN&&(talkN.hidden||talkN.lie||Math.hypot(talkN.pos.x-pos.x,talkN.pos.z-pos.z)>4.2))closeTalk();}
 // running uses up your breath; walking, and especially sitting, brings it back
-let swimNote=0;
+let swimNote=0,swamAt=-1e9,swimOut=0;
 function moveSpeed(dt,want){const wd=waterDepth();
+  if(!stats.swimIsle&&onIsle(pos.x,pos.z,0)&&performance.now()-swamAt<5000){stats.swimIsle=1;say('你不靠船，自己游到燈塔島了！在島上坐一下，等體力回來再游回去。');}
   if(wd>.05){const deep=wd>1;stam=Math.max(0,Math.min(1,stam+(deep&&want>.1?-.035:.03)*dt));               // swimming is tiring; floating still is not
     if(deep&&performance.now()-swimNote>30000){swimNote=performance.now();say('你在游泳。游泳很累，體力快沒了就回岸邊。');}
-    if(deep&&stam<=0){vel.z+=2.2*dt;if(performance.now()-swimNote>4000){swimNote=performance.now();say('太累了，海浪把你慢慢推回岸邊。');}}
+    if(deep&&want>.1)swamAt=performance.now();
+    if(deep&&stam<=0){if(pos.z<WORLD.shore-15||!inTown(pos.x,pos.z,0)){swimOut+=dt;                       // worn out a long way from the beach: the lifeguard comes for you
+        if(swimOut>5){swimOut=0;pos.x=Math.max(WB.x0+3,Math.min(WB.x1-3,pos.x));pos.z=WORLD.shore+1.2;vel.x=vel.z=0;stam=.25;stats.rescued=(stats.rescued||0)+1;say('你游得太遠，沒力氣了。救生員划著小艇把你載回沙灘。休息一下，體力滿了再出發吧。');}
+        else if(performance.now()-swimNote>4000){swimNote=performance.now();say('你沒力氣了，游不動！撐住，救生員看到你了…');}}
+      else{vel.z+=2.2*dt;if(performance.now()-swimNote>4000){swimNote=performance.now();say('太累了，海浪把你慢慢推回岸邊。');}}}
+    else swimOut=0;
     return 1.9*(1-.5*Math.min(1,wd/1.3));}
   if(boarding()){stam=Math.max(0,Math.min(1,stam+.04*dt));return 4.6;}                              // on the skateboard: quick, and your legs get a rest
   const run=(keys.ShiftLeft||keys.ShiftRight||runLock||Math.hypot(joy.x,joy.y)>.93)&&want>.1&&stam>0&&!ride&&!seat;

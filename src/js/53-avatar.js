@@ -44,8 +44,8 @@ function riderStep(dt,t){const r=ride;if(!r||!r.rig)return;const p=r.rig,Q=r.rig
     J.al.rotation.x=Q.a+w*.32;J.ar.rotation.x=Q.a-w*.32;J.el.rotation.x=Q.e-w*.18;J.er.rotation.x=Q.e+w*.18;J.neck.rotation.y=w*.4;}
   p.blinkT-=dt;if(p.blinkT<-.12)p.blinkT=2.2+Math.random()*4;p.lids.visible=p.blinkT<0;}
 
-const meQ=new THREE.Quaternion();
-function camBlocked(x,z){if(!inWorld(x,z,.2))return true;
+const meQ=new THREE.Quaternion(),swimQ=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),1.3);
+function camBlocked(x,z){if(!inWorld(x,z,.2)&&!inSea(x,z))return true;
   for(const c of colliders)if(x>c[0]-.15&&x<c[1]+.15&&z>c[2]-.15&&z<c[3]+.15)return true;
   for(const d of doors){const c=doorArea(d);if(x>c[0]-.1&&x<c[1]+.1&&z>c[2]-.1&&z<c[3]+.1)return true;}
   return false;}
@@ -71,6 +71,9 @@ function thirdCam(dt,t){
   else if(moving){name='walk';me.ph+=dt*sp*3.9;}
   pose(P,name,me,t);
   if(crouchK>.02&&!seat){const k=crouchK;P.hlx-=1.25*k;P.hrx-=1.25*k;P.klx+=2.0*k;P.krx+=2.0*k;P.sx=(P.sx||0)+.28*k;y-=.4*k;hy-=.55*k;}
+  const swim=wd>1&&!seat&&!lieQ2;                                              // out of your depth: stretch out flat on the water and swim breaststroke
+  if(swim){const s=Math.sin(t*4.2),go=sp>.2?1:0,o=Math.max(0,s)*go;y=-.15+Math.sin(t*2.2)*.03;hy=Math.max(hy,.7);P.sx=0;P.nx=-1.0;P.alx=P.arx=-2.75+s*.4*go;P.alz=.2+o*.75+(go?0:.5);P.arz=-.2-o*.75-(go?0:.5);P.elx=P.erx=-.15;
+    P.hlx=s*.28*go;P.hrx=-s*.28*go;P.klx=.2+Math.max(0,-s)*.5*go;P.krx=.2+o*.5;P.yo=0;}
   if(emote==='wave'){P.arx=-2.7;P.arz=-.25+Math.sin(t*11)*.35;P.erx=-.35;}
   if(held){P.alx=P.arx=-1.15;P.elx=P.erx=-.7;}else if(use.umbrella){P.arx=-1.5;P.erx=-1.1;}else if(use.flashlight){P.arx=-1.2;P.erx=-.3;}
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>me.cur[k]+=(P[k]-me.cur[k])*kp);
@@ -79,7 +82,7 @@ function thirdCam(dt,t){
   J.al.rotation.set(c.alx,0,c.alz);J.ar.rotation.set(c.arx,0,c.arz);J.el.rotation.x=c.elx;J.er.rotation.x=c.erx;
   J.hl.rotation.x=c.hlx;J.hr.rotation.x=c.hrx;J.kl.rotation.x=c.klx;J.kr.rotation.x=c.krx;
   liveBody(me,t,dt,name==='walk',0,!!lieQ2,emote?'h':heat?'u':'n');me.scarf.visible=seasonIdx===3&&!roomAt(pos.x,pos.z);
-  me.root.position.set(pos.x,y+c.yo,pos.z);me.root.quaternion.slerp(lieQ2||meQ.setFromAxisAngle(up3,meYaw),1-Math.exp(-dt*8));
+  me.root.position.set(pos.x,y+c.yo,pos.z);meQ.setFromAxisAngle(up3,meYaw);if(swim)meQ.multiply(swimQ);me.root.quaternion.slerp(lieQ2||meQ,1-Math.exp(-dt*8));
   me.um.visible=use.umbrella;
   if(!third)return;
   // the camera sits behind and a little above, as far back as it can get without going through a wall

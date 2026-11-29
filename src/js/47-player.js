@@ -160,6 +160,7 @@ const SPEC={
   bike:{name:'腳踏車',verb:'騎車',max:6.5,acc:3.6,rev:1.5,turn:2.6,pts:[.42,-.42],R:.36,back:4.4,up:2.3,mass:95,len:.9,exit:.85}
 };
 const SEA={x0:-95,x1:125,z0:-95};                                          // how far out the boat may go
+function inSea(x,z){return z<WORLD.shore-1&&z>SEA.z0+3&&x>SEA.x0+3&&x<SEA.x1-3;}   // open water you can swim in (the boat goes a little further)
 function boatMesh(){
   const g=new THREE.Group();scene.add(g);cur=g;
   const hull=new THREE.MeshStandardMaterial({color:0xf4efe4,roughness:.45}),trim=new THREE.MeshStandardMaterial({color:0xd9623f,roughness:.5});

@@ -2091,6 +2091,7 @@ const SPEC={
   bike:{name:'腳踏車',verb:'騎車',max:6.5,acc:3.6,rev:1.5,turn:2.6,pts:[.42,-.42],R:.36,back:4.4,up:2.3,mass:95,len:.9,exit:.85}
 };
 const SEA={x0:-95,x1:125,z0:-95};                                          // how far out the boat may go
+function inSea(x,z){return z<WORLD.shore-1&&z>SEA.z0+3&&x>SEA.x0+3&&x<SEA.x1-3;}   // open water you can swim in (the boat goes a little further)
 function boatMesh(){
   const g=new THREE.Group();scene.add(g);cur=g;
   const hull=new THREE.MeshStandardMaterial({color:0xf4efe4,roughness:.45}),trim=new THREE.MeshStandardMaterial({color:0xd9623f,roughness:.5});
@@ -2693,7 +2694,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['bus',()=>busTrips>=1,'搭過公車了',5],['taxi',()=>taxiTrips>=1,'搭過計程車了',5],['fish',()=>fishCount>=5,'釣魚達人：釣到 5 次',30],['hoop',()=>baskets>=3,'神射手：投進 3 球',30],
   ['stars',()=>Object.keys(starGot).length>=5,'小小探險家：找到 5 顆星星',30],
   ['style',()=>(stats.clothes||0)>=1,'愛漂亮：在商店買了第一套新衣服',10],['style5',()=>(stats.clothes||0)>=5,'衣櫃滿滿：把商店的 5 套新衣服都買回家',80],['hair',()=>(stats.hair||0)>=6,'換個造型：在鏡子前換了 6 次髮型',10],
-  ['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
+  ['swim',()=>!!stats.swimIsle,'游泳健將：不靠船，自己游到燈塔島',60],['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
   ['fish5',()=>Object.keys(fishGot).length>=5,'釣魚圖鑑收集一半（5 種）',40],
   ['ice',()=>iceCreams>=1,'吃到冰淇淋車的冰淇淋',5],
   ['isle',()=>isleSeen,'登上燈塔島',30],
@@ -2948,11 +2949,17 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
   $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'');
   if(talkN&&(talkN.hidden||talkN.lie||Math.hypot(talkN.pos.x-pos.x,talkN.pos.z-pos.z)>4.2))closeTalk();}
 // running uses up your breath; walking, and especially sitting, brings it back
-let swimNote=0;
+let swimNote=0,swamAt=-1e9,swimOut=0;
 function moveSpeed(dt,want){const wd=waterDepth();
+  if(!stats.swimIsle&&onIsle(pos.x,pos.z,0)&&performance.now()-swamAt<5000){stats.swimIsle=1;say('你不靠船，自己游到燈塔島了！在島上坐一下，等體力回來再游回去。');}
   if(wd>.05){const deep=wd>1;stam=Math.max(0,Math.min(1,stam+(deep&&want>.1?-.035:.03)*dt));               // swimming is tiring; floating still is not
     if(deep&&performance.now()-swimNote>30000){swimNote=performance.now();say('你在游泳。游泳很累，體力快沒了就回岸邊。');}
-    if(deep&&stam<=0){vel.z+=2.2*dt;if(performance.now()-swimNote>4000){swimNote=performance.now();say('太累了，海浪把你慢慢推回岸邊。');}}
+    if(deep&&want>.1)swamAt=performance.now();
+    if(deep&&stam<=0){if(pos.z<WORLD.shore-15||!inTown(pos.x,pos.z,0)){swimOut+=dt;                       // worn out a long way from the beach: the lifeguard comes for you
+        if(swimOut>5){swimOut=0;pos.x=Math.max(WB.x0+3,Math.min(WB.x1-3,pos.x));pos.z=WORLD.shore+1.2;vel.x=vel.z=0;stam=.25;stats.rescued=(stats.rescued||0)+1;say('你游得太遠，沒力氣了。救生員划著小艇把你載回沙灘。休息一下，體力滿了再出發吧。');}
+        else if(performance.now()-swimNote>4000){swimNote=performance.now();say('你沒力氣了，游不動！撐住，救生員看到你了…');}}
+      else{vel.z+=2.2*dt;if(performance.now()-swimNote>4000){swimNote=performance.now();say('太累了，海浪把你慢慢推回岸邊。');}}}
+    else swimOut=0;
     return 1.9*(1-.5*Math.min(1,wd/1.3));}
   if(boarding()){stam=Math.max(0,Math.min(1,stam+.04*dt));return 4.6;}                              // on the skateboard: quick, and your legs get a rest
   const run=(keys.ShiftLeft||keys.ShiftRight||runLock||Math.hypot(joy.x,joy.y)>.93)&&want>.1&&stam>0&&!ride&&!seat;
@@ -4042,8 +4049,8 @@ function riderStep(dt,t){const r=ride;if(!r||!r.rig)return;const p=r.rig,Q=r.rig
     J.al.rotation.x=Q.a+w*.32;J.ar.rotation.x=Q.a-w*.32;J.el.rotation.x=Q.e-w*.18;J.er.rotation.x=Q.e+w*.18;J.neck.rotation.y=w*.4;}
   p.blinkT-=dt;if(p.blinkT<-.12)p.blinkT=2.2+Math.random()*4;p.lids.visible=p.blinkT<0;}
 
-const meQ=new THREE.Quaternion();
-function camBlocked(x,z){if(!inWorld(x,z,.2))return true;
+const meQ=new THREE.Quaternion(),swimQ=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),1.3);
+function camBlocked(x,z){if(!inWorld(x,z,.2)&&!inSea(x,z))return true;
   for(const c of colliders)if(x>c[0]-.15&&x<c[1]+.15&&z>c[2]-.15&&z<c[3]+.15)return true;
   for(const d of doors){const c=doorArea(d);if(x>c[0]-.1&&x<c[1]+.1&&z>c[2]-.1&&z<c[3]+.1)return true;}
   return false;}
@@ -4069,6 +4076,9 @@ function thirdCam(dt,t){
   else if(moving){name='walk';me.ph+=dt*sp*3.9;}
   pose(P,name,me,t);
   if(crouchK>.02&&!seat){const k=crouchK;P.hlx-=1.25*k;P.hrx-=1.25*k;P.klx+=2.0*k;P.krx+=2.0*k;P.sx=(P.sx||0)+.28*k;y-=.4*k;hy-=.55*k;}
+  const swim=wd>1&&!seat&&!lieQ2;                                              // out of your depth: stretch out flat on the water and swim breaststroke
+  if(swim){const s=Math.sin(t*4.2),go=sp>.2?1:0,o=Math.max(0,s)*go;y=-.15+Math.sin(t*2.2)*.03;hy=Math.max(hy,.7);P.sx=0;P.nx=-1.0;P.alx=P.arx=-2.75+s*.4*go;P.alz=.2+o*.75+(go?0:.5);P.arz=-.2-o*.75-(go?0:.5);P.elx=P.erx=-.15;
+    P.hlx=s*.28*go;P.hrx=-s*.28*go;P.klx=.2+Math.max(0,-s)*.5*go;P.krx=.2+o*.5;P.yo=0;}
   if(emote==='wave'){P.arx=-2.7;P.arz=-.25+Math.sin(t*11)*.35;P.erx=-.35;}
   if(held){P.alx=P.arx=-1.15;P.elx=P.erx=-.7;}else if(use.umbrella){P.arx=-1.5;P.erx=-1.1;}else if(use.flashlight){P.arx=-1.2;P.erx=-.3;}
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>me.cur[k]+=(P[k]-me.cur[k])*kp);
@@ -4077,7 +4087,7 @@ function thirdCam(dt,t){
   J.al.rotation.set(c.alx,0,c.alz);J.ar.rotation.set(c.arx,0,c.arz);J.el.rotation.x=c.elx;J.er.rotation.x=c.erx;
   J.hl.rotation.x=c.hlx;J.hr.rotation.x=c.hrx;J.kl.rotation.x=c.klx;J.kr.rotation.x=c.krx;
   liveBody(me,t,dt,name==='walk',0,!!lieQ2,emote?'h':heat?'u':'n');me.scarf.visible=seasonIdx===3&&!roomAt(pos.x,pos.z);
-  me.root.position.set(pos.x,y+c.yo,pos.z);me.root.quaternion.slerp(lieQ2||meQ.setFromAxisAngle(up3,meYaw),1-Math.exp(-dt*8));
+  me.root.position.set(pos.x,y+c.yo,pos.z);meQ.setFromAxisAngle(up3,meYaw);if(swim)meQ.multiply(swimQ);me.root.quaternion.slerp(lieQ2||meQ,1-Math.exp(-dt*8));
   me.um.visible=use.umbrella;
   if(!third)return;
   // the camera sits behind and a little above, as far back as it can get without going through a wall
@@ -4180,7 +4190,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PR=.3;
 function blocked(x,z){
   if(aloft){const d=Math.hypot(x-WORLD.isle.x,z-WORLD.isle.z);return d<.97||d>1.36;}                 // on the lighthouse walkway: a ring round the lamp, with a rail
-  if(!inWorld(x,z,PR)&&!onIsle(x,z,PR+.3))return true;
+  if(!inWorld(x,z,PR)&&!onIsle(x,z,PR+.3)&&!inSea(x,z))return true;                               // the town, the island, or out in the sea (swimming)
   for(const d of doors){const c=doorArea(d),hit=(a,b)=>a>c[0]-PR&&a<c[1]+PR&&b>c[2]-PR&&b<c[3]+PR;
     if(hit(x,z)&&!hit(pos.x,pos.z))return true;}                              // a door stops you, but never traps you if it moved onto you
   for(const c of colliders)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR)return true;
@@ -4348,7 +4358,7 @@ $('bQual').onclick=()=>{qIdx=(qIdx+1)%3;const Q=QUAL[qIdx];$('bQual').textConten
   if(composer)composer.passes[1].enabled=Q[3];resize();};
 if(loadGame()){slider.value=clock;say('歡迎回來！已經接著上次的進度。');}
 applySwitches();applyTime();houses.forEach(H=>H.dev.tvs.forEach(d=>drawTV(d,0)));
-window.__room={sickRoll,sickStep,get sickWho(){return sickWho;},sickTalk,buySnack,headGeo,BB,wpRoute,setWaypoint,waypointStep,get waypoint(){return waypoint;},wpBeam,set heatSet(v){heat=v;heatAt=performance.now();},todoList,todoMenu,riderStep,get crash(){return crash;},crashStep,crashWith,windU,valet,callCar,valetStep,phoneMenu,clothesMenu,wearRail,get wearOwned(){return wearOwned;},get outfit(){return outfit;},mirrors,get mirrorOn(){return mirrorOn;},get mirrorDraws(){return mirrorDraws;},setHair,nextHair,interact,pickAt:pick,buyCoffee,clouds,inviteStep,get invite(){return invite;},set inviteAtSet(v){inviteAt=v;},phoneMenu,phoneFriends,musicScene,newsLines,newsStep,nextRadio,moveQuest,moveBoxes,pcar,patrolStep,ticket,set heatSet(v){heat=v;heatAt=performance.now();},snowman,get snowCover(){return snowCover;},seasonStep,get season(){return seasonIdx;},wear,THREE,set stallOwn(v){stallOwned=v;},set stallTillSet(v){stallTill=v;},buySnack,stallStep,stallEarn,get stall(){return{own:stallOwned,till:stallTill,sold:stallSold};},trashTruck,get trashCall(){return trashCall;},set trashDay(v){trashDay=v;},set sigSet(v){sigCars=v;},cyclist,updateCyclist,seaFx,flies,updateFlies,toggleScope,get scope(){return scope;},climbTower,nearTower,get aloft(){return aloft;},smokeStep,parcelQuest,setCarKind,get carKind(){return carKind;},groundFx,makePerson,person,helpStep,set stamSet(v){stam=v;},get drinksN(){return drinks;},talkFn:talk,get wetK(){return wet;},dirtStep,showDirt,get carDirt(){return carDirt;},set carDirtSet(v){carDirt=v;},movePlant,plantSpots,colliders,shopOff,shopMenu,get rep(){return rep;},set repSet(v){rep=v;},get heat(){return heat;},utility,GOALS,lieDown,standUp,nearBed,set carDmgSet(v){carDmg=v;},set homeSet(v){homeOwned=v;},toggleCrouch,get crouch(){return crouch;},get crouchK(){return crouchK;},liftMenu,doLift,meteor,meteorNow,meteorStep,camera,STORIES,GARDEN,gardenBeds,get clock(){return clock;},set clock(v){clock=v;envDirty=true;},people,bodies,G,houses,notify,findPath,scene,M,cars,setRain,rides,marks,bag,use,addRep,offer,LOST_AT,stats,trackStats,showStats,finishQuest,refuel,atPump,PUMP,getIn,getOut,rideStep,fishing,fishStep,get carDmg(){return carDmg;},smoke,askWalk,buddyStep,buddyLine,get buddy(){return buddy;},forecast,rel,relOf,REL,keys,citizenStep,busker,updateBusker,set buskForce(v){buskForce=v;},get buskOn(){return buskOn;},parked,updateParked,snap,album,SHOTS,photo,npcKites,npcKiteStep,SHELLS,shellStep,get shells(){return shells;},kite,kiteStep,get kiteH(){return kiteH;},giftStep,gifted,iceVan,buyIce,nearVan,showGuide,FISH,fishGot,onIsle,WORLD,vendors,carUp,applyTune,tuneMenu,SEA_RACE,SEA_START,startFare,rideQuest,updateDoors,chatLines,get market(){return marketOn;},set marketForce(v){marketForce=v;},marketBuy,busAt,treeTops,cat,updateCat,CAT_AT,askFavor,set favorAt(v){favorAt=v;},get daily(){return daily;},dailyStep,get day(){return day;},set day(v){day=v;},wave,dance,emoteStep,get emote(){return emote;},gulls,updateGulls,scareGulls,decorG,decorOwn,showDecor,buyHome,get homeOwned(){return homeOwned;},doors,rideHit,STARS,starGot,starStep,inWorld,startRace,raceStep,RACE,FLAG,storyQuest,drawMap,paperQuest,saveGame,repaint,waterQuest,setGoal,ACT,updNPC,moveSpeed,toggleItem,boarding,roomAt,taxi,hail,canHail,dogQuest,updatePets,blocked,findQuest,get quest(){return quest;},set quest(v){quest=v;},setWeather,strike,puddles,puddleMat,get wind(){return{x:windX,z:windZ,s:windS};},set windForce(v){windForce=v;},physStep,get fw(){return{on:fwOn,count:fwCount,live:FW.filter(f=>f.t<2.6).length};},set fwForce(v){fwForce=v;},bow,sunDir,splashStep,vel,get wx(){return{wet,wx,rain,mist,flash,storm,bolt:bolt.visible};},updateWeather,prof,renderer,get onBus(){return onBus;},boardBus,leaveBus,nearBus,updateCars,get cash(){return cash;},set cash(v){cash=v;},get pos(){return pos;},busAt,updateCars,ROUTES,neighbourChat,rideQuest,passingHello,shopMenu,pets,get heat(){return heat;},get music(){return{trk:trkName,step:stepNo16,ac:AC&&AC.state};},talk,get q(){return{ride:ride&&ride.kind,cash,rep,drinks,stam,heat,quest:quest&&quest.text,talk:talkN&&talkN.o.name};},buyDrink,setView,nextOutfit,waterDepth,get third(){return third;},me,get fish(){return{fish,fishBag,fishCount,baskets,day};},do:{fishing,horn,lieDown,jump,pickUp,putDown,throwHeld,sitDown,standUp,getIn,getOut,toggleItem},get st(){return{held:held&&held.name,seat:seat&&seat.k,jumpY,ride:ride&&ride.kind,bag:Object.keys(bag).join('+')};},rebake:()=>{envDirty=true;envTimer=1;},userTv,userLamp,kick,ACT,colliders,pboxes,rooms,doors,go:(x,z,y)=>{pos.x=x;pos.z=z;if(y!=null)yaw=y;}};
+window.__room={moveSpeed,inSea,set stamSet(v){stam=v;},sickRoll,sickStep,get sickWho(){return sickWho;},sickTalk,buySnack,headGeo,BB,wpRoute,setWaypoint,waypointStep,get waypoint(){return waypoint;},wpBeam,set heatSet(v){heat=v;heatAt=performance.now();},todoList,todoMenu,riderStep,get crash(){return crash;},crashStep,crashWith,windU,valet,callCar,valetStep,phoneMenu,clothesMenu,wearRail,get wearOwned(){return wearOwned;},get outfit(){return outfit;},mirrors,get mirrorOn(){return mirrorOn;},get mirrorDraws(){return mirrorDraws;},setHair,nextHair,interact,pickAt:pick,buyCoffee,clouds,inviteStep,get invite(){return invite;},set inviteAtSet(v){inviteAt=v;},phoneMenu,phoneFriends,musicScene,newsLines,newsStep,nextRadio,moveQuest,moveBoxes,pcar,patrolStep,ticket,set heatSet(v){heat=v;heatAt=performance.now();},snowman,get snowCover(){return snowCover;},seasonStep,get season(){return seasonIdx;},wear,THREE,set stallOwn(v){stallOwned=v;},set stallTillSet(v){stallTill=v;},buySnack,stallStep,stallEarn,get stall(){return{own:stallOwned,till:stallTill,sold:stallSold};},trashTruck,get trashCall(){return trashCall;},set trashDay(v){trashDay=v;},set sigSet(v){sigCars=v;},cyclist,updateCyclist,seaFx,flies,updateFlies,toggleScope,get scope(){return scope;},climbTower,nearTower,get aloft(){return aloft;},smokeStep,parcelQuest,setCarKind,get carKind(){return carKind;},groundFx,makePerson,person,helpStep,set stamSet(v){stam=v;},get drinksN(){return drinks;},talkFn:talk,get wetK(){return wet;},dirtStep,showDirt,get carDirt(){return carDirt;},set carDirtSet(v){carDirt=v;},movePlant,plantSpots,colliders,shopOff,shopMenu,get rep(){return rep;},set repSet(v){rep=v;},get heat(){return heat;},utility,GOALS,lieDown,standUp,nearBed,set carDmgSet(v){carDmg=v;},set homeSet(v){homeOwned=v;},toggleCrouch,get crouch(){return crouch;},get crouchK(){return crouchK;},liftMenu,doLift,meteor,meteorNow,meteorStep,camera,STORIES,GARDEN,gardenBeds,get clock(){return clock;},set clock(v){clock=v;envDirty=true;},people,bodies,G,houses,notify,findPath,scene,M,cars,setRain,rides,marks,bag,use,addRep,offer,LOST_AT,stats,trackStats,showStats,finishQuest,refuel,atPump,PUMP,getIn,getOut,rideStep,fishing,fishStep,get carDmg(){return carDmg;},smoke,askWalk,buddyStep,buddyLine,get buddy(){return buddy;},forecast,rel,relOf,REL,keys,citizenStep,busker,updateBusker,set buskForce(v){buskForce=v;},get buskOn(){return buskOn;},parked,updateParked,snap,album,SHOTS,photo,npcKites,npcKiteStep,SHELLS,shellStep,get shells(){return shells;},kite,kiteStep,get kiteH(){return kiteH;},giftStep,gifted,iceVan,buyIce,nearVan,showGuide,FISH,fishGot,onIsle,WORLD,vendors,carUp,applyTune,tuneMenu,SEA_RACE,SEA_START,startFare,rideQuest,updateDoors,chatLines,get market(){return marketOn;},set marketForce(v){marketForce=v;},marketBuy,busAt,treeTops,cat,updateCat,CAT_AT,askFavor,set favorAt(v){favorAt=v;},get daily(){return daily;},dailyStep,get day(){return day;},set day(v){day=v;},wave,dance,emoteStep,get emote(){return emote;},gulls,updateGulls,scareGulls,decorG,decorOwn,showDecor,buyHome,get homeOwned(){return homeOwned;},doors,rideHit,STARS,starGot,starStep,inWorld,startRace,raceStep,RACE,FLAG,storyQuest,drawMap,paperQuest,saveGame,repaint,waterQuest,setGoal,ACT,updNPC,moveSpeed,toggleItem,boarding,roomAt,taxi,hail,canHail,dogQuest,updatePets,blocked,findQuest,get quest(){return quest;},set quest(v){quest=v;},setWeather,strike,puddles,puddleMat,get wind(){return{x:windX,z:windZ,s:windS};},set windForce(v){windForce=v;},physStep,get fw(){return{on:fwOn,count:fwCount,live:FW.filter(f=>f.t<2.6).length};},set fwForce(v){fwForce=v;},bow,sunDir,splashStep,vel,get wx(){return{wet,wx,rain,mist,flash,storm,bolt:bolt.visible};},updateWeather,prof,renderer,get onBus(){return onBus;},boardBus,leaveBus,nearBus,updateCars,get cash(){return cash;},set cash(v){cash=v;},get pos(){return pos;},busAt,updateCars,ROUTES,neighbourChat,rideQuest,passingHello,shopMenu,pets,get heat(){return heat;},get music(){return{trk:trkName,step:stepNo16,ac:AC&&AC.state};},talk,get q(){return{ride:ride&&ride.kind,cash,rep,drinks,stam,heat,quest:quest&&quest.text,talk:talkN&&talkN.o.name};},buyDrink,setView,nextOutfit,waterDepth,get third(){return third;},me,get fish(){return{fish,fishBag,fishCount,baskets,day};},do:{fishing,horn,lieDown,jump,pickUp,putDown,throwHeld,sitDown,standUp,getIn,getOut,toggleItem},get st(){return{held:held&&held.name,seat:seat&&seat.k,jumpY,ride:ride&&ride.kind,bag:Object.keys(bag).join('+')};},rebake:()=>{envDirty=true;envTimer=1;},userTv,userLamp,kick,ACT,colliders,pboxes,rooms,doors,go:(x,z,y)=>{pos.x=x;pos.z=z;if(y!=null)yaw=y;}};
 requestAnimationFrame(tick);
 
 })();
