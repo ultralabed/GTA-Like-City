@@ -223,8 +223,8 @@ function busTurn(c){const nd=-c.busDir,R2=ROUTES[nd>0?'east':'west'],sx=-nd*76,s
   c.busDir=nd;if(c.bus)c.stopX=BUS_STOP[nd];c.served2=false;c.route=R2;c.stops=STOPS[nd>0?'east':'west'];c.wi=1;c.x=sx;c.z=sz;c.h=nd>0?0:Math.PI;c.v=CAR_SPEED;c.served=false;c.dwell=0;c.dir=nd;
   camera.position.set(c.x-nd*9,4.6,c.z);say(c.taxi?'計程車在街尾掉頭，往回開。':'公車在街尾繞了一圈，現在往回開，下一站是對面的公車站。');}
 let carClock=0;
-for(const H of houses){const f=H.front;if(!f||H.lot.tpl==='shop'||Math.abs(f.dz)<.5)continue;                          // a place at the kerb for each house on the main street, where its people wait with their rubbish
-  ACT['trash'+H.id]={type:'trash',ap:[f.x,f.dz>0?ST.z0-.55:ST.z1+.55],yaw:f.dz>0?0:Math.PI,pose:'idle',label:'提著垃圾等垃圾車',shared:true,house:H.id,owner:-1,room:null};}
+for(const H of houses){const f=H.front;if(!f||H.lot.tpl==='shop')continue;const side=Math.abs(f.dz)<.5;                 // a place at the kerb for each house, on whichever street it faces, where its people wait with their rubbish
+  ACT['trash'+H.id]={type:'trash',ap:side?[f.dx>0?JX0-.55:JX1+.55,f.z]:[f.x,f.dz>0?ST.z0-.55:ST.z1+.55],yaw:side?(f.dx>0?Math.PI/2:-Math.PI/2):(f.dz>0?0:Math.PI),pose:'idle',label:'提著垃圾等垃圾車',shared:true,house:H.id,owner:-1,room:null};}
 function trashDone(n){n.need.care=Math.min(1,n.need.care+.25);endGoal(n,true);react(n,n.o.playful>.5?'丟進去囉！咻～':'好，垃圾丟好了。',1.8,null);}
 const cv3=new THREE.Vector3();
 function updateCars(dt){
@@ -239,6 +239,7 @@ function updateCars(dt){
     if(dist<1.6+c.v*.12){c.wi++;if(c.wi>=c.route.length){
       if(c===onBus){busTurn(c);continue;}
       if(c.bus){c.busDir=c.home;c.stopX=BUS_STOP[c.home];}
+      if(c.truck&&c.pass<3){const name=c.pass===1?'eastSouth':'northLeft',R2=ROUTES[name];c.pass=c.pass===1?2:3;c.route=R2;c.stops=STOPS[name];c.wi=1;c.x=R2[0][0];c.z=R2[0][1];c.h=Math.atan2(-(R2[1][1]-c.z),R2[1][0]-c.x);c.v=2.8;c.dwell=0;continue;}   // the rubbish truck's round: east along the main street, back west, then down the side street and back up it
       c.on=false;c.g.visible=false;c.tag.hidden=true;c.t=c.taxi||c.truck?1e9:c.van?rnd(150,260):c.line?rnd(45,75):c.bus?rnd(14,26):rnd(4,14)*(1+dark*1.5);continue;}tp=c.route[c.wi];}
     const turn=angDiff(Math.atan2(-(tp[1]-c.z),tp[0]-c.x),c.h),maxT=(c.v/3.3+.05)*dt;c.h+=Math.max(-maxT,Math.min(maxT,turn));
     const fx=Math.cos(c.h),fz=-Math.sin(c.h),px0=c.x+fx*c.hl,pz0=c.z+fz*c.hl;c.dir=Math.abs(fx)>.9&&onRoad(c.z)?Math.sign(fx):0;   // dir: +1/-1 while running along the main street, 0 otherwise
@@ -260,12 +261,13 @@ function updateCars(dt){
       else if(!c.served){if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.2){c.dwell=c.van?22:c.taxi?(onBus===c?3:25):6;c.served=true;sfxDoor(c.x,c.z);if(c.taxi)taxiStopped(c);if(c.van)vanArrived(c);}}
       if(c.van&&c.dwell>0){c.jing-=dt;if(c.jing<=0){c.jing=3.2;sfxJingle(c.x,c.z);}}}
     if(c.truck){c.jing-=dt;if(c.jing<=0){c.jing=4.2;trashTune(c.x,c.z);}                                 // it never stops playing its tune
-      if(!(c.dwell>0)&&trashMine!==day&&!ride&&!onBus&&!aloft&&Math.abs(pos.z-c.z)<3.4&&!roomAt(pos.x,pos.z)){const d=(pos.x-c.x)*c.busDir;        // you, waiting at the kerb like everyone else
+      const along=(x,z)=>(x-c.x)*fx+(z-c.z)*fz,beside=(x,z)=>Math.abs(-(x-c.x)*fz+(z-c.z)*fx)<3.4;
+      if(!(c.dwell>0)&&trashMine!==day&&!ride&&!onBus&&!aloft&&beside(pos.x,pos.z)&&!roomAt(pos.x,pos.z)){const d=along(pos.x,pos.z);        // you, waiting at the kerb like everyone else
         if(d>-1&&d<9&&d+.3<gap)gap=Math.max(1.3,d+.3);
         if(c.v<.25&&d<1.6&&d>-2.4){trashMine=day;c.dwell=2.4;sfxDoor(c.x,c.z);stats.trash=(stats.trash||0)+1;addRep(1);sfxCoin();say('你把垃圾丟上垃圾車了。清潔隊員跟你點點頭：「謝謝配合！」名聲 +1。（一天一次）');}}
-      if(c.dwell>0){c.dwell-=dt;gap=0;}else for(const n of people){if(n.hidden||!n.goal||n.goal.id!=='trash'||n.phase!=='at'||Math.abs(n.pos.z-c.z)>3.3)continue;
-        const d=(n.pos.x-c.x)*c.busDir;if(d>-1&&d<9&&d+.3<gap)gap=Math.max(1.3,d+.3);                    // someone is waiting at the kerb ahead: draw up beside them
-        if(c.v<.25&&d<1.6&&d>-2.4){c.dwell=2.4;sfxDoor(c.x,c.z);for(const m2 of people)if(!m2.hidden&&m2.goal&&m2.goal.id==='trash'&&m2.phase==='at'&&Math.abs(m2.pos.z-c.z)<3.3&&Math.abs(m2.pos.x-c.x)<3.2)trashDone(m2);break;}}}
+      if(c.dwell>0){c.dwell-=dt;gap=0;}else for(const n of people){if(n.hidden||!n.goal||n.goal.id!=='trash'||n.phase!=='at'||!beside(n.pos.x,n.pos.z))continue;
+        const d=along(n.pos.x,n.pos.z);if(d>-1&&d<9&&d+.3<gap)gap=Math.max(1.3,d+.3);                    // someone is waiting at the kerb ahead: draw up beside them
+        if(c.v<.25&&d<1.6&&d>-2.4){c.dwell=2.4;sfxDoor(c.x,c.z);for(const m2 of people)if(!m2.hidden&&m2.goal&&m2.goal.id==='trash'&&m2.phase==='at'&&beside(m2.pos.x,m2.pos.z)&&Math.abs(along(m2.pos.x,m2.pos.z))<3.2)trashDone(m2);break;}}}
     if(c.line==='south'&&c.served&&!c.served2&&!(c.dwell>0)&&fz>.9&&Math.abs(c.x-LN.s)<1.5){const d=SIDE_STOP+c.hl-pz0;      // its second stop, on the side street
       if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served2=true;sfxDoor(c.x,c.z);if(c===onBus)say('第二條馬路站到了。要下車請按「下車」。');}}
     if(c===onBus&&busBell&&!(c.dwell>0)&&c.dir!==0&&(c.x<JX0-8||c.x>JX1+8)&&(c.x<ZEBRA[0]-6||c.x>ZEBRA[1]+6)){gap=0;   // you rang the bell: pull up at the next safe bit of kerb
