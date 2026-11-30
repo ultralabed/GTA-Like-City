@@ -52,7 +52,7 @@ function applyTime(){
   blend(skyU.cTop.value,SKY.top,duskW,dayW);blend(skyU.cMid.value,SKY.mid,duskW,dayW);blend(skyU.cHor.value,SKY.hor,duskW,dayW);skyU.stars.value=ss(.6,1,dark)*1.3;
   blend(ringMat.color,SKY.city,duskW,dayW);ringGlow.opacity=.25+.75*dark-.25*dayW;blend(M.water.color,SKY.sea,duskW,dayW);
   if(rain>.01){const gk=1-(storm?.78:.55)*rain;for(const u of[skyU.cTop,skyU.cMid,skyU.cHor]){const c=u.value,m=(c.r+c.g+c.b)/3;c.r=(c.r+(m-c.r)*.6*rain)*gk;c.g=(c.g+(m-c.g)*.6*rain)*gk;c.b=(c.b+(m-c.b)*.6*rain)*gk;}
-    sun.intensity*=1-.75*rain;skyU.stars.value*=1-rain;}                  // rain clouds: greyer, darker, no stars
+    sun.intensity*=1-(storm?.92:.78)*rain;skyU.stars.value*=1-rain;}                  // rain clouds: greyer, darker, no stars
   if(mist>.01){const h=skyU.cHor.value,m=(h.r+h.g+h.b)/3;fogC.setRGB(m,m,m*1.03).multiplyScalar(1.05);          // fog: the whole sky fades to the same pale grey
     for(const u of[skyU.cTop,skyU.cMid,skyU.cHor])u.value.lerp(fogC,.92*mist);sun.intensity*=1-.6*mist;skyU.stars.value*=1-mist;}
   ringMat.opacity=1-mist;ringGlow.opacity*=1-mist;
@@ -65,6 +65,7 @@ function applyTime(){
   glow.position.copy(disc.position).addScaledVector(sunDir,2);glow.quaternion.copy(disc.quaternion);
   if(isDay){disc.scale.setScalar(1);discMat.color.setRGB(5+hi,2.2+3.3*hi,.9+3.6*hi);glowMat.color.setRGB(1,.55+.4*hi,.3+.6*hi);glowMat.opacity=.9;}
   else{disc.scale.setScalar(.6);discMat.color.setRGB(1.7,1.8,2.1);glowMat.color.setRGB(.5,.6,.9);glowMat.opacity=.35;}
+  {const cov=Math.min(1,rain*1.15+mist*.8);discMat.color.multiplyScalar(1-.95*cov);glowMat.opacity*=1-cov;}             // rain clouds and fog hide the sun (and the moon): no bright disc in a downpour
   dust.visible=isDay&&e>.03&&activeHouse===houses[0];
   const hh=Math.floor(h),mm=Math.floor((h-hh)*60);$('clk').textContent=seasonLabel+'週'+DOW[day%7]+' '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
 }
