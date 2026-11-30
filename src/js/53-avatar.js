@@ -57,7 +57,7 @@ function riderStep(dt,t){const r=ride;if(!r||!r.rig)return;const p=r.rig,Q=r.rig
   if(r.kind==='bike'){p.ph+=r.v*dt*2.4;const w=Math.sin(p.ph),c=Math.cos(p.ph);J.hl.rotation.x=Q.h+w*.32;J.kl.rotation.x=Q.k-w*.3+c*.12;J.hr.rotation.x=Q.h-w*.32;J.kr.rotation.x=Q.k+w*.3-c*.12;}   // pedalling
   J.neck.rotation.set(Q.nx,0,0);const lean=r.kind==='boat'?0:(r.g.rotation.x||0);J.spine.rotation.set(Q.sx,0,0);
   if(cabin&&r.kind==='car'&&frame%5===0)drawDash(r);
-  p.head.visible=!(cabin&&r.kind==='car');                                    // from the driver's seat your own head would be in the way
+  p.head.visible=!cabin;                                    // from the driver's seat your own head would be in the way
   if(r.kind==='car'){const k=Math.abs(r.v)>.3?(r.st||0):0;p.stS=(p.stS||0)+(k-(p.stS||0))*(1-Math.exp(-dt*7));const w=p.stS;       // turning the wheel: one hand goes up, the other down, and you look into the bend
     J.al.rotation.x=Q.a+w*.2;J.ar.rotation.x=Q.a-w*.2;J.el.rotation.x=Q.e-w*.12;J.er.rotation.x=Q.e+w*.12;J.neck.rotation.y=w*.4;}
   p.blinkT-=dt;if(p.blinkT<-.12)p.blinkT=2.2+Math.random()*4;p.lids.visible=p.blinkT<0;}
@@ -69,7 +69,7 @@ function camBlocked(x,z){if(!inWorld(x,z,.2)&&!inSea(x,z))return true;
   return false;}
 function setView(on){third=on;ray.far=on?8:4.5;$('bView').textContent='視角：'+(on?'第三人稱':'第一人稱');}
 $('bView').onclick=toggleView;
-function toggleView(){if(ride&&ride.kind==='car'){cabin=!cabin;say(cabin?'車內視角：你坐在駕駛座上往前看，看得到方向盤和自己的手。再按 V 換回車外。':'車外視角：鏡頭回到車子後面。');}else setView(!third);}
+function toggleView(){if(ride&&ride.rig){cabin=!cabin;const car=ride.kind==='car';say(cabin?(car?'車內視角：你坐在駕駛座上往前看，看得到方向盤和自己的手。':'第一人稱視角：你坐在'+ride.S.name+'上往前看，看得到自己的手。')+'移動滑鼠可以轉頭，再按 V 換回外面。':(car?'車外視角：鏡頭回到車子後面。':'鏡頭回到後面了。'));}else setView(!third);}
 addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat)toggleView();});
 const deck=new THREE.Group();deck.visible=false;scene.add(deck);
 {const d=new THREE.Mesh(new THREE.BoxGeometry(.8,.03,.22),new THREE.MeshStandardMaterial({color:0xd9623f,roughness:.6}));d.position.y=.09;d.castShadow=true;deck.add(d);

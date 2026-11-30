@@ -25,7 +25,7 @@ document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockEl
 const lookK=()=>scope&&aloft?.3:1;                                     // looking through the telescope: turn slowly, or you could never aim it
 // turning your head: normally that turns the view; in the driver's seat it only turns your head (the car decides which way is forwards), and it eases back by itself
 const cab={yaw:0,pitch:0,at:-1e9};
-function lookBy(dy,dp){if(ride&&cabin&&ride.kind==='car'){cab.yaw=Math.max(-2.3,Math.min(2.3,cab.yaw+dy));cab.pitch=Math.max(-.5,Math.min(.4,cab.pitch+dp));cab.at=performance.now();}else{yaw+=dy;pitch+=dp;clampPitch();}}
+function lookBy(dy,dp){if(ride&&cabin&&ride.rig){cab.yaw=Math.max(-2.3,Math.min(2.3,cab.yaw+dy));cab.pitch=Math.max(-.5,Math.min(.4,cab.pitch+dp));cab.at=performance.now();}else{yaw+=dy;pitch+=dp;clampPitch();}}
 document.addEventListener('mousemove',e=>{if(locked){const q=.0022*lookK();lookBy(-e.movementX*q,-e.movementY*q);}});
 function clampPitch(){pitch=Math.max(-1.35,Math.min(1.35,pitch));}
 const ray=new THREE.Raycaster();ray.far=4.5;const ndc=new THREE.Vector2();let hoverNdc={x:0,y:0};

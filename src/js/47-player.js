@@ -298,9 +298,9 @@ function rideStep(dt,f,s){
   if(r.kind!=='car')r.g.rotation.x+=(-st*Math.min(1,Math.abs(r.v)/S.max)*.38*Math.sign(r.v||1)-r.g.rotation.x)*(1-Math.exp(-dt*6));   // lean into the turn
   // the camera follows behind and above
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);
-  if(cabin&&r.kind==='car'&&r.rig){const ex=(r.seatX||0)+.2,ey=r.rig.root.position.y+.74;hand.visible=false;r.g.updateMatrixWorld(true);      // sitting in the driver's seat, looking down the bonnet (and a little into each bend)
-    cabLook+=(-st*Math.min(1,Math.abs(r.v)/3)-cabLook)*(1-Math.exp(-dt*5));camera.position.copy(r.g.localToWorld(camGoal.set(ex,ey,-.36)));if(performance.now()-cab.at>1600){const k=Math.exp(-dt*3.5);cab.yaw*=k;cab.pitch*=k;}const a=cab.yaw-cabLook*.36,pt=-.19+cab.pitch,cp=Math.cos(pt);
-    camera.lookAt(r.g.localToWorld(camGoal.set(ex+cp*Math.cos(a)*6,ey+Math.sin(pt)*6,-.36-cp*Math.sin(a)*6)));}
+  if(cabin&&r.rig){const car=r.kind==='car',Q=r.rigQ,ex=car?(r.seatX||0)+.2:Q.x+Math.sin(Q.sx)*.59+(r.kind==='boat'?.17:r.kind==='bike'?.13:.06),ey=car?r.rig.root.position.y+.74:Q.y+Math.cos(Q.sx)*.59+.1,ez=car?-.36:0;hand.visible=false;r.g.updateMatrixWorld(true);      // sitting in the driver's seat, looking down the bonnet (and a little into each bend)
+    cabLook+=(-st*Math.min(1,Math.abs(r.v)/3)-cabLook)*(1-Math.exp(-dt*5));camera.position.copy(r.g.localToWorld(camGoal.set(ex,ey,ez)));if(performance.now()-cab.at>1600){const k=Math.exp(-dt*3.5);cab.yaw*=k;cab.pitch*=k;}const a=cab.yaw-cabLook*.36,pt=(car?-.19:r.kind==='boat'?-.14:r.kind==='bike'?-.8:-.5)+cab.pitch,cp=Math.cos(pt);
+    camera.lookAt(r.g.localToWorld(camGoal.set(ex+cp*Math.cos(a)*6,ey+Math.sin(pt)*6,ez-cp*Math.sin(a)*6)));}
   else{camGoal.set(r.x-fx*S.back,S.up,r.z-fz*S.back);camera.position.lerp(camGoal,1-Math.exp(-dt*5));
   camera.lookAt(r.x+fx*2.5,1.1,r.z+fz*2.5);}
   yaw=Math.atan2(-fx,-fz);
