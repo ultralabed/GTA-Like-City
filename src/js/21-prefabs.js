@@ -154,6 +154,20 @@ PREFAB.item=o=>{const g=new THREE.Group();g.userData.dyn=true;g.position.y=o.y||
 };
 
 // shop counter with a till. The shopkeeper stands behind it (at -z) facing the customers (+z). Click the till to buy.
+// a kitchenette along a wall (it faces -x): a worktop with a sink and a two-ring hob, cupboards above, and a tall fridge at one end
+PREFAB.kitchen=()=>{const H=bH;
+  box(.6,.86,1.1,M.trim,-.3,.45,-.3,{r:.012});box(.64,.04,1.14,M.walnut,-.31,.9,-.3);box(.56,.08,1.1,M.black,-.3,.04,-.3);                       // base units, a wooden worktop, a dark plinth
+  [-.575,-.025].forEach(z=>{box(.012,.62,.5,M.ceramic,-.607,.5,z,{shadow:false});box(.02,.03,.16,M.steel,-.622,.76,z);});                             // two door fronts with handles
+  box(.012,.55,1.1,M.ceramic,-.006,1.2,-.3,{shadow:false});                                                                                           // a tiled splashback
+  box(.4,.012,.36,M.steel,-.3,.922,-.6);box(.32,.05,.28,M.black,-.3,.9,-.6);cyl(.012,.012,.22,M.steel,-.1,1.03,-.6,8);box(.12,.014,.014,M.steel,-.16,1.14,-.6);   // the sink and its tap
+  box(.42,.01,.5,M.black,-.3,.925,-.05);[-.17,.07].forEach(z=>cyl(.075,.075,.006,M.steel,-.3,.932,z,16));                                             // the hob
+  cyl(.085,.075,.09,M.steel,-.3,.98,.07,16);box(.03,.02,.13,M.black,-.3,1.0,.2);                                                                      // a pan on the back ring
+  box(.32,.55,1.1,M.trim,-.16,1.78,-.3,{r:.012});[-.575,-.025].forEach(z=>box(.02,.03,.14,M.steel,-.33,1.56,z));                                      // wall cupboards
+  const fr=box(.6,1.72,.6,M.ceramic,-.3,.86,.55,{r:.02});box(.012,.02,.58,M.steel,-.604,1.12,.55,{shadow:false});[1.3,.9].forEach(y=>box(.025,.3,.025,M.steel,-.62,y,.33));   // the fridge: a freezer door over a bigger one
+  fr.userData={tip:'點一下：打開冰箱',act:()=>fridge(H)};interact.push(fr);
+  return{solid:[[-.62,0,-.87,.87]],boxes:[[-.6,0,0,.92,-.85,.25],[-.6,0,0,1.72,.25,.85]],
+    spots:[{type:'cook',ap:[-.98,-.15],yaw:Math.PI/2,pose:'cook',label:'在廚房煮東西'}]};
+};
 PREFAB.counter=()=>{
   box(2.4,.95,.6,M.walnut,0,.475,0,{r:.02});box(2.5,.05,.7,M.ceramic,0,.975,0);
   const till=box(.42,.3,.36,M.black,-.6,1.15,0,{r:.03});box(.3,.16,.02,M.teal,-.6,1.36,.1,{rz:0});

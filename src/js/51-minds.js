@@ -16,6 +16,7 @@ const GOALS={                                                           // type 
   bench:{label:'去公園坐坐',type:'bench',need:'calm',gain:.9,dur:.5,outside:true},
   stroll:{label:'出門散步',type:'stroll',need:'fit',gain:1.6,dur:.3,outside:true},
   snack:{label:'吃點心',type:'snack',need:'food',gain:2.4,dur:.3},
+  cook:{label:'煮東西吃',type:'cook',need:'food',gain:2.9,dur:.35},
   eatout:{label:'去小吃攤吃東西',type:'eat',need:'food',gain:3,dur:.3,outside:true},
   shop:{label:'逛商店',type:'browse',need:'fun',gain:1,dur:.3,outside:true},
   fish:{label:'去海邊釣魚',type:'fishing',need:'calm',gain:.8,dur:.7,outside:true,also:'food'},
@@ -60,7 +61,7 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
   if(n.o.kid&&id!=='sleep'){                                               // children: no errands, and nowhere far from home unless a grown-up from their own house is going
-    if(id==='trash'||id==='shop'||id==='fish'||id==='visit'||id==='read'||id==='plant'||id==='guest')return -1;
+    if(id==='trash'||id==='shop'||id==='fish'||id==='visit'||id==='read'||id==='plant'||id==='guest'||id==='cook')return -1;
     if(id==='swim'||id==='eatout'||id==='picnic'||id==='watch'||id==='flowers'||id==='bench'||id==='stroll'){const w=mates(n).some(m=>!m.o.kid&&m.goal&&m.goal.id===id&&!m.lie);
       if(!w)return -1;if(n.cool[id]>0||!freeAct(n,id)||rainOn)return -1;return 2.2;}}                                                // …then they want to come too
 
@@ -240,6 +241,7 @@ function pose(P,name,n,t){
   else if(name==='fish'){P.alx=P.arx=-1.05;P.elx=P.erx=-.5;P.alz=.12;P.arz=-.12;P.sx=.06+Math.sin(t*.8+n.stand*5)*.03;}                 // both hands out in front, holding the rod
   else if(name==='shoot'){const k=Math.max(0,Math.sin(t*1.6+n.stand*3));P.alx=P.arx=-1.2-k*1.5;P.elx=P.erx=-1.2+k*1.1;P.klx=P.krx=(1-k)*.5;P.hlx=P.hrx=-(1-k)*.25;P.yo=k*.06-.04;}   // crouch, then push the ball up
   else if(name==='window'){P.alz=.45;P.arz=-.45;P.elx=P.erx=-1.1;P.ny=Math.sin(t*.3+n.stand*7)*.35;}
+  else if(name==='cook'){const k=t*5+n.stand*4;P.arx=-1.05+Math.sin(k)*.1;P.arz=Math.cos(k)*.12;P.erx=-.75;P.alx=-.45;P.elx=-1.0;P.nx=.28;P.sx=.07;}   // one hand stirring the pan, the other steadying it, eyes down
   else if(name==='wade'){const k=t*1.7+n.stand*7;P.alx=P.arx=-.35+Math.sin(k*1.3)*.2;P.alz=.85+Math.sin(k)*.3;P.arz=-.85-Math.sin(k+1.2)*.3;P.elx=P.erx=-.3;P.sz=Math.sin(k*.5)*.06;P.yo=Math.sin(k*.9)*.045;P.ny=Math.sin(t*.35+n.stand*5)*.5;}   // chest-deep in the sea, arms out on the water, bobbing with the waves
 }
 const qT=new THREE.Quaternion(),P={},hv=new THREE.Vector3();

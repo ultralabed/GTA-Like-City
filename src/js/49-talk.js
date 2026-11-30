@@ -682,6 +682,15 @@ function clothesMenu(line){
     cash-=c;wearOwned.push(i);wear(WEAR_FREE+i);railSync();sfxCoin();stats.clothes=(stats.clothes||0)+1;actKey='';clothesMenu('很好看！你換上了「'+W[0]+'」。'+(third?'':'按 V 可以看看自己。')+'你還有 $'+cash+'。');});}
   add('不買了',()=>{el.hidden=true;});
 }
+// the fridge: in your own home it is yours to raid (a bite to eat fills you up, a few times a day); a friend lets you; anyone else minds
+let fridgeDay=-1,fridgeN=0;
+function fridge(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;sfxDoor(pos.x,pos.z);
+  if(H.lot.forSale){if(!homeOwned){say('這間房子還沒有人住，冰箱是空的。');return;}if(fridgeDay!==day){fridgeDay=day;fridgeN=0;}
+    if(fridgeN>=3){say('冰箱裡今天的東西被你吃完了。明天會再補滿，或去小吃攤、商店買吃的。');return;}fridgeN++;stam=1;stats.fridge=(stats.fridge||0)+1;say('你打開自己家的冰箱，拿了點東西吃。體力全滿！（今天還能再拿 '+(3-fridgeN)+' 次）');return;}
+  const own=people.filter(n=>n.home===H.id),home=own.filter(n=>!n.hidden&&!n.lie&&roomAt(n.pos.x,n.pos.z)&&roomAt(n.pos.x,n.pos.z).house===H),best=own.reduce((m,n)=>Math.max(m,n.like),-9);
+  if(best>=3){stam=Math.min(1,stam+.5);say((home[0]||own[0]).o.name+'家的冰箱。你們是好朋友，他說過想吃什麼自己拿。你拿了一顆水果吃，體力恢復了一半。');return;}
+  if(home.length){const n=home[0];n.like=Math.max(-5,n.like-.3);if(!n.react)react(n,'欸！那是我家的冰箱耶。',2,'glare');say('這是'+n.o.name+'家的冰箱，他就在旁邊看著你…跟他變成好朋友（好感 3 以上）才可以拿。');}
+  else say('這是別人家的冰箱，主人不在，不能亂拿。跟住在這裡的人變成好朋友（好感 3 以上）才可以拿。');}
 function buyCoffee(){if(cash<12){say('咖啡一杯 $12，你的錢不夠。');return;}cash-=12;stam=1;buzzUntil=performance.now()+90000;sfxCoin();stats.coffee=(stats.coffee||0)+1;say('你買了一杯熱咖啡（$12）。好香！體力全滿，接下來 90 秒跑步不太會累。');}
 function eatSnack(free){if(!free){if(cash<15){say('點心一份 $15，你的錢不夠。');return false;}cash-=15;}stam=Math.min(1,stam+.6);sfxCoin();return true;}
 function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;

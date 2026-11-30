@@ -27,13 +27,14 @@ const TEMPLATES={
           {type:'art',x:-.3,z:2.5,seed:0},
           {type:'plant',x:-2.4,z:-1.9},
           {type:'lampCorner',x:-2.45,z:1.95},
-          {type:'neon',x:3,z:1.3},
+          {type:'neon',x:-3,z:-1.45,rot:2},
+          {type:'kitchen',x:3,z:1.58},                                   // a kitchenette on the wall between the bedroom door and the front door
           {type:'item',kind:'flashlight',x:-2.72,y:.545,z:.15},        // things you can take and use
           {type:'item',kind:'umbrella',x:2.78,z:2.28},
           // places on the open floor where people do things
           {type:'spot',kind:'window',x:-.5,z:-1.95,yaw:Math.PI,pose:'window',label:'看海'},
           {type:'spot',kind:'window',x:.6,z:-1.95,yaw:Math.PI,pose:'window',label:'看海'},
-          {type:'spot',kind:'stretch',x:1.75,z:1.3,yaw:Math.PI,pose:'stretch',label:'伸展'},
+          {type:'spot',kind:'stretch',x:1.6,z:-1.55,yaw:Math.PI,pose:'stretch',label:'伸展'},
           {type:'spot',kind:'dance',x:-1.85,z:-.95,yaw:Math.PI/2,pose:'dance',label:'跳舞'},
           {type:'spot',kind:'dance',x:-.9,z:-1.25,yaw:-2.2,pose:'dance',label:'跳舞'},
           {type:'spot',kind:'ball',chase:true,pose:'idle',label:'踢籃球'}
