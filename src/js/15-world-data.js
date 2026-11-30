@@ -104,7 +104,8 @@ const WORLD={
       person('老陳',1.68,0xd9a57e,0xc9c5be,0x6b7a4a,0x4a4038,0x3a2a20,false,null,[21,6],.95,.2,{energy:1,fun:.7,fit:.6,calm:1.5,care:1.4}),
       person('秀蘭',1.56,0xe6b594,0xd8d2cc,0x8a4a6a,0x3b3550,0x2a2030,true,null,[21,6],.9,.3,{energy:1,fun:.9,fit:.8,calm:1.3,care:1.5})]},
     {no:5,tpl:'cottage',x:-13.5,z:0,ext:0xe8cfc0,accent:0x3b4a7a,roof:0x40302c,door:0xe0a45c,balls:'few',people:[
-      person('小安',1.6,0xf0c8a8,0x3a2418,0xf2c23d,0x2b3a67,0xffffff,true,[8,15],[22,7],.5,.85,{energy:1,fun:1.3,fit:1.1,calm:.7,care:.7})]},
+      person('小安',1.6,0xf0c8a8,0x3a2418,0xf2c23d,0x2b3a67,0xffffff,true,[8,15],[22,7],.5,.85,{energy:1,fun:1.3,fit:1.1,calm:.7,care:.7}),
+      Object.assign(person('小寶',1.2,0xefc7a6,0x2a1c14,0xe0503a,0x34486a,0xf4f4f4,false,[8,15.5],[20.5,7],.4,1,{energy:1.1,food:1.1,fun:1.6,fit:1.4,calm:.6,care:.5}),{kid:true})]},   // 小安's son: off to school on the bus in the morning, out playing after
     {no:2,tpl:'cottage',x:-4,z:19,flip:true,ext:0xd9d3e6,accent:0x4a3b5a,roof:0x33303d,door:0x2b3a67,balls:'few',people:[
       person('大衛',1.82,0xb87f5a,0x1a1412,0xb5533a,0x3a3a3a,0x151515,false,[7,16],[22,6],.6,.6,{energy:1,fun:1,fit:1.3,calm:.8,care:.8}),
       person('莉莉',1.66,0xf2d0b4,0x7a4a22,0x7fb8a6,0xf0e8dc,0xd9623f,true,[13,21],[0,9],.7,.5,{energy:1,fun:1.1,fit:.9,calm:1,care:1.1})]},
@@ -136,7 +137,8 @@ const WORLD={
       person('阿德',1.77,0xc48f66,0x1a1410,0x3f6f5a,0x2c2c34,0x1a1a1a,false,[8,17],[23,7],.6,.5,{energy:1,food:1.1,fun:1,fit:1.1,calm:1,care:.9}),
       person('淑芬',1.59,0xefc9ac,0x3a2218,0xb48cff,0x3a4466,0xf2efe8,true,[10,17],[22,7],.8,.6,{energy:1,food:1,fun:1.1,fit:.8,calm:1.3,care:1.2})]},
     {no:15,tpl:'cottage',x:43.6,z:60,turn:1,ext:0xe8d8c6,accent:0x2f5f6a,roof:0x3a2f33,door:0x3f8a5a,balls:'few',people:[
-      person('小雨',1.64,0xf1ccb2,0x2a1810,0xf2c23d,0x34486a,0xffffff,true,[9,16],[23,8],.6,.8,{energy:1,food:1,fun:1.3,fit:1.1,calm:.8,care:.9})]},
+      person('小雨',1.64,0xf1ccb2,0x2a1810,0xf2c23d,0x34486a,0xffffff,true,[9,16],[23,8],.6,.8,{energy:1,food:1,fun:1.3,fit:1.1,calm:.8,care:.9}),
+      Object.assign(person('妞妞',1.12,0xf3d2b8,0x3a2218,0xf2a0b8,0x7a4ab0,0xffffff,true,[8,15.5],[20,7],.5,.95,{energy:1.1,food:1,fun:1.5,fit:1.2,calm:.8,care:.7}),{kid:true})]},   // 小雨's daughter
     // one more home on the east side of the side street, where the tall apartment block used to stand
     {no:17,tpl:'cottage',x:61.5,z:55,turn:3,ext:0xe2d6e6,accent:0x4a5a2a,roof:0x3b3340,door:0x2f6f8a,balls:'few',people:[
       person('家豪',1.75,0xd0a07a,0x1c1612,0x4f7fb8,0x3a3f4a,0x2a2420,false,[9,18],[23,7],.55,.6,{energy:1,food:1.1,fun:1,fit:1.2,calm:.9,care:.8}),

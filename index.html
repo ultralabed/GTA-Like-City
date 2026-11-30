@@ -423,7 +423,8 @@ const WORLD={
       person('老陳',1.68,0xd9a57e,0xc9c5be,0x6b7a4a,0x4a4038,0x3a2a20,false,null,[21,6],.95,.2,{energy:1,fun:.7,fit:.6,calm:1.5,care:1.4}),
       person('秀蘭',1.56,0xe6b594,0xd8d2cc,0x8a4a6a,0x3b3550,0x2a2030,true,null,[21,6],.9,.3,{energy:1,fun:.9,fit:.8,calm:1.3,care:1.5})]},
     {no:5,tpl:'cottage',x:-13.5,z:0,ext:0xe8cfc0,accent:0x3b4a7a,roof:0x40302c,door:0xe0a45c,balls:'few',people:[
-      person('小安',1.6,0xf0c8a8,0x3a2418,0xf2c23d,0x2b3a67,0xffffff,true,[8,15],[22,7],.5,.85,{energy:1,fun:1.3,fit:1.1,calm:.7,care:.7})]},
+      person('小安',1.6,0xf0c8a8,0x3a2418,0xf2c23d,0x2b3a67,0xffffff,true,[8,15],[22,7],.5,.85,{energy:1,fun:1.3,fit:1.1,calm:.7,care:.7}),
+      Object.assign(person('小寶',1.2,0xefc7a6,0x2a1c14,0xe0503a,0x34486a,0xf4f4f4,false,[8,15.5],[20.5,7],.4,1,{energy:1.1,food:1.1,fun:1.6,fit:1.4,calm:.6,care:.5}),{kid:true})]},   // 小安's son: off to school on the bus in the morning, out playing after
     {no:2,tpl:'cottage',x:-4,z:19,flip:true,ext:0xd9d3e6,accent:0x4a3b5a,roof:0x33303d,door:0x2b3a67,balls:'few',people:[
       person('大衛',1.82,0xb87f5a,0x1a1412,0xb5533a,0x3a3a3a,0x151515,false,[7,16],[22,6],.6,.6,{energy:1,fun:1,fit:1.3,calm:.8,care:.8}),
       person('莉莉',1.66,0xf2d0b4,0x7a4a22,0x7fb8a6,0xf0e8dc,0xd9623f,true,[13,21],[0,9],.7,.5,{energy:1,fun:1.1,fit:.9,calm:1,care:1.1})]},
@@ -455,7 +456,8 @@ const WORLD={
       person('阿德',1.77,0xc48f66,0x1a1410,0x3f6f5a,0x2c2c34,0x1a1a1a,false,[8,17],[23,7],.6,.5,{energy:1,food:1.1,fun:1,fit:1.1,calm:1,care:.9}),
       person('淑芬',1.59,0xefc9ac,0x3a2218,0xb48cff,0x3a4466,0xf2efe8,true,[10,17],[22,7],.8,.6,{energy:1,food:1,fun:1.1,fit:.8,calm:1.3,care:1.2})]},
     {no:15,tpl:'cottage',x:43.6,z:60,turn:1,ext:0xe8d8c6,accent:0x2f5f6a,roof:0x3a2f33,door:0x3f8a5a,balls:'few',people:[
-      person('小雨',1.64,0xf1ccb2,0x2a1810,0xf2c23d,0x34486a,0xffffff,true,[9,16],[23,8],.6,.8,{energy:1,food:1,fun:1.3,fit:1.1,calm:.8,care:.9})]},
+      person('小雨',1.64,0xf1ccb2,0x2a1810,0xf2c23d,0x34486a,0xffffff,true,[9,16],[23,8],.6,.8,{energy:1,food:1,fun:1.3,fit:1.1,calm:.8,care:.9}),
+      Object.assign(person('妞妞',1.12,0xf3d2b8,0x3a2218,0xf2a0b8,0x7a4ab0,0xffffff,true,[8,15.5],[20,7],.5,.95,{energy:1.1,food:1,fun:1.5,fit:1.2,calm:.8,care:.7}),{kid:true})]},   // 小雨's daughter
     // one more home on the east side of the side street, where the tall apartment block used to stand
     {no:17,tpl:'cottage',x:61.5,z:55,turn:3,ext:0xe2d6e6,accent:0x4a5a2a,roof:0x3b3340,door:0x2f6f8a,balls:'few',people:[
       person('家豪',1.75,0xd0a07a,0x1c1612,0x4f7fb8,0x3a3f4a,0x2a2420,false,[9,18],[23,7],.55,.6,{energy:1,food:1.1,fun:1,fit:1.2,calm:.9,care:.8}),
@@ -2896,9 +2898,9 @@ function todoMenu(){const el=$('talk');el.hidden=false;el.textContent='';talkN=n
 function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📱 手機';const p=document.createElement('p');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};const F=phoneFriends();
   p.textContent=line||(F.length?'要打給誰？（好感 2 以上的朋友才有留電話）':'你的通訊錄是空的。多跟鄰居聊天、幫忙、請喝飲料，變成朋友（好感 2 以上）他們就會留電話給你。');
-  for(const n of F.slice(0,7))add(n.o.name+(n.hidden?'（上班中）':n.lie?'（睡覺中）':'')+' ♥'.repeat(Math.min(3,Math.floor(n.like/1.6))),()=>{sfxBell();
+  for(const n of F.slice(0,7))add(n.o.name+(n.hidden?(n.o.kid?'（上學中）':'（上班中）'):n.lie?'（睡覺中）':'')+' ♥'.repeat(Math.min(3,Math.floor(n.like/1.6))),()=>{sfxBell();
     if(buddy){phoneMenu(buddy===n?n.o.name+'：「我不是正在你旁邊嗎？哈哈。」':n.o.name+'：「你不是跟'+buddy.o.name+'在一起嗎？下次再約我。」');return;}
-    if(n.hidden){phoneMenu('嘟——嘟——沒人接。'+n.o.name+'還在上班，下班再打。');return;}
+    if(n.hidden){phoneMenu('嘟——嘟——沒人接。'+n.o.name+(n.o.kid?'還在學校，放學再打。':'還在上班，下班再打。'));return;}
     if(n.lie||n.goal.id==='sleep'){n.like=Math.max(-5,n.like-.1);phoneMenu(n.o.name+'：「嗯…我在睡覺…明天再說好嗎…」（吵到他了）');return;}
     if(n.mood<.4){phoneMenu(n.o.name+'：「我現在心情不太好，改天吧。」');return;}
     if(rainOn&&!n.brolly){phoneMenu(n.o.name+'：「外面在下'+(seasonIdx===3?'雪':'雨')+'，我沒有傘。等停了再約！」');return;}
@@ -3541,7 +3543,7 @@ function makePerson(o){
   const scarf=jt(J.neck,0,0,0);{const sc=mat([0xc4553b,0x2f6f8a,0xe0a030,0x6a4a8a,0x3f8a5a,0xd9d3c8][Math.floor(rv(11)*5.99)]);const r=mk(new THREE.TorusGeometry(.058,.026,6,12),sc,scarf,0,.035,.004);r.rotation.x=Math.PI/2;r.scale.set(1.05,1,.95);
     mk(bx(.055,.2,.022),sc,scarf,.035,-.07,.075).rotation.z=.1;if(!o.sep)weld(scarf);scarf.visible=false;}
   // the head: skull and jaw, ears, a nose, eyes with whites and coloured irises, eyebrows, lips
-  const head=jt(J.neck,0,.07,0);
+  const head=jt(J.neck,0,.07,0);if(o.kid)head.scale.setScalar(1.24);   // children: the same body made small, with a head that is big for it
   mk(headGeo(fem?.9:1),skin,head,0,0,0);   // one smooth skull-and-jaw shape (two overlapping balls left a wavy seam across the cheeks)
   [-1,1].forEach(k=>{mk(sph(.022,8,6),skin,head,k*.092,.098,-.008).scale.set(.45,1,.7);
     mk(sph(.0115,10,8),eyeW,head,k*.035,.113,.0855).scale.set(1.3,.72,.7);
@@ -3595,7 +3597,7 @@ function makePerson(o){
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1.75,8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=-.02;body.add(hit);
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('tags').appendChild(tag);
   mats.pale=pale;mats.deep=deep;
-  const n={casters,blob,shadowFar:false,skirt:skirtM,phone,hasPhone:rv(13)<.6&&!/巡邏/.test(o.name),o,root,J,head,body,lids,faces,face:'n',tbag,styleG,hairG,scarf,blinkT:1+Math.random()*4,lookC:0,book,tag,stand:.92*s,pos:new THREE.Vector3(),y:.92*s,yaw:0,vx:0,vz:0,path:[],act:null,phase:'at',from:null,
+  const n={casters,blob,shadowFar:false,skirt:skirtM,phone,hasPhone:rv(13)<.6&&!/巡邏/.test(o.name)&&!o.kid,o,root,J,head,body,lids,faces,face:'n',tbag,styleG,hairG,scarf,blinkT:1+Math.random()*4,lookC:0,book,tag,stand:.92*s,pos:new THREE.Vector3(),y:.92*s,yaw:0,vx:0,vz:0,path:[],act:null,phase:'at',from:null,
     hidden:false,lie:false,sit:false,ph:0,wait:0,kickCd:0,repath:0,settle:9,cur:{},tagText:'',
     need:{energy:.6,fun:.3,fit:.5,calm:.55,care:.6,food:.6},cool:{},mood:.75,goal:null,resume:null,want:null,react:null,calmAt:0,
     poked:0,pokeAt:-99,hits:0,hitAt:-99,tvOffs:0,tvOffAt:-99,said:false};
@@ -3740,7 +3742,7 @@ function litterNpc(){for(const s of LITTER){if(!s.on||s.taking)continue;const x=
       s.taking=true;react(n,'地上有垃圾，我撿起來。',1.7,'bend',()=>{s.taking=false;if(s.on){s.on=false;s.m.visible=false;s.t=rnd(60,150);}});n.react.at={pos:s.m.position};break;}}}
 function brain(n,dt){
   const dh=dt*SPEEDS[speedIdx][0],g=n.goal,G=GOALS[g.id],atWork=(g.id==='work'&&n.hidden)||n.lie;   // needs run down slower at work and asleep
-  for(const k in DECAY)n.need[k]=Math.max(0,n.need[k]-DECAY[k]*dh*(atWork&&k!=='energy'?.35:1));
+  for(const k in DECAY)n.need[k]=Math.max(0,n.need[k]-DECAY[k]*dh*(atWork&&k!=='energy'?.35:n.o.kid&&atWork&&!n.lie?.3:1));   // school is not as tiring as a job: children come home with energy left to play
   for(const k in n.cool)n.cool[k]-=dh;
   n.mood+=(.75-n.mood)*dt*.01;
   const doing=n.act===n.want&&(n.phase==='at'||(ACT[n.act].chase&&n.phase==='go'));
@@ -3771,7 +3773,7 @@ function progress(n){const g=n.goal,G=GOALS[g.id];
 // a voice for everyone: a few quick blips when someone speaks, pitched by who they are (higher for the women, and everyone a little different), quieter with distance
 let voiceN=0;
 function speak(n,txt){if(!txt||!n||!n.pos)return;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(d>22)return;const now=performance.now();if(now-(n.spokeAt||0)<900)return;n.spokeAt=now;voiceN++;
-  const base=(n.o.long?340:185)*(.86+((n.stand*37)%1)*.3),k=Math.min(9,Math.max(2,Math.round(txt.length/2.4))),vol=.06*Math.max(.12,1-d/22)*(roomAt(n.pos.x,n.pos.z)&&!roomAt(pos.x,pos.z)?.35:1);
+  const base=(n.o.kid?470:n.o.long?340:185)*(.86+((n.stand*37)%1)*.3),k=Math.min(9,Math.max(2,Math.round(txt.length/2.4))),vol=.06*Math.max(.12,1-d/22)*(roomAt(n.pos.x,n.pos.z)&&!roomAt(pos.x,pos.z)?.35:1);
   for(let i=0;i<k;i++)setTimeout(()=>tone(base*(1+((txt.charCodeAt(i%txt.length)%7)-3)*.05)*(i===k-1&&/[？?]/.test(txt)?1.25:1),.06,vol,'triangle'),i*72);}   // a question ends on a higher note
 function react(n,say,t,pose,after){if(seasonIdx===3&&say)say=say.replace('下雨了','下雪了');n.react={say,t,pose,after};speak(n,say);}   // in winter what is falling is snow
 function notify(n,type,b){
@@ -3858,7 +3860,7 @@ function updNPC(n,dt,t){
   brain(n,dt);
   const want=sched(n);
   if(want!==n.act){
-    if(n.hidden){if(!ACT[n.act].bus||busAt(ACT[n.act].bus)){n.hidden=false;n.root.visible=true;n.act=want;begin(n);}}   // people who left by bus come back when a bus pulls in
+    if(n.hidden){if(!ACT[n.act].bus||n.o.kid||busAt(ACT[n.act].bus)){n.hidden=false;n.root.visible=true;n.act=want;begin(n);}}   // people who left by bus come back when a bus pulls in
     else if(n.phase==='go'){n.act=want;begin(n);}
     else if(n.phase!=='exit'){n.phase='exit';n.from=ACT[n.act];}
   }
@@ -3905,7 +3907,7 @@ function updNPC(n,dt,t){
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
         if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14)say('🤒 '+n.o.name+'來探望感冒的'+sickWho.o.name+'了。');}}
     if(A.bus)label='等公車';
-    if(n.phase==='at'&&A.hide&&(!A.bus||busAt(A.bus))){n.hidden=true;n.root.visible=false;n.tag.hidden=true;return;}   // gets on when the bus has stopped
+    if(n.phase==='at'&&A.hide&&(!A.bus||busAt(A.bus)||n.o.kid&&n.settle>25)){n.hidden=true;n.root.visible=false;n.tag.hidden=true;return;}   // gets on when the bus has stopped
   }
   n.lie=lie;n.sit=name==='sit'||name==='eat'||name==='ground';
   n.vx=(n.pos.x-ox)/dt;n.vz=(n.pos.z-oz)/dt;
@@ -3964,7 +3966,7 @@ function autoHome(){
   const txt=here?'你在 '+here.house.no+' 號的'+here.name+' · '+(here.house.lot.forSale?(homeOwned?'這是你的家':'這間在賣'):home.length?'在家：'+home.join('、'):'沒有人在家'):'你在街上 · 外面有 '+out+' 個人';
   if(txt!==subText){subText=txt;$('sub').textContent=txt;}
   if(!$('minds').hidden)$('minds').textContent=people.filter(n=>!n.hidden).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z)).slice(0,3).map(n=>{const pr=progress(n);
-    return n.o.name+' '+moodFace(n)+'　目標：'+(n.sick>0?'感冒，在床上休息 🤒':GOALS[n.goal.id].label)+(pr>=0?' '+Math.round(pr*100)+'%':'')+(n.resume?'（之後回去'+GOALS[n.resume.id].label+'）':'')+
+    return n.o.name+' '+moodFace(n)+'　目標：'+(n.sick>0?'感冒，在床上休息 🤒':n.o.kid&&n.goal.id==='work'?'上學':GOALS[n.goal.id].label)+(pr>=0?' '+Math.round(pr*100)+'%':'')+(n.resume?'（之後回去'+GOALS[n.resume.id].label+'）':'')+
       '\n　'+Object.keys(NEED_ZH).map(k=>NEED_ZH[k]+' '+String(Math.round(n.need[k]*100)).padStart(2,' ')).join('　');}).join('\n');
 }
 

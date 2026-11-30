@@ -116,7 +116,7 @@ function litterNpc(){for(const s of LITTER){if(!s.on||s.taking)continue;const x=
       s.taking=true;react(n,'地上有垃圾，我撿起來。',1.7,'bend',()=>{s.taking=false;if(s.on){s.on=false;s.m.visible=false;s.t=rnd(60,150);}});n.react.at={pos:s.m.position};break;}}}
 function brain(n,dt){
   const dh=dt*SPEEDS[speedIdx][0],g=n.goal,G=GOALS[g.id],atWork=(g.id==='work'&&n.hidden)||n.lie;   // needs run down slower at work and asleep
-  for(const k in DECAY)n.need[k]=Math.max(0,n.need[k]-DECAY[k]*dh*(atWork&&k!=='energy'?.35:1));
+  for(const k in DECAY)n.need[k]=Math.max(0,n.need[k]-DECAY[k]*dh*(atWork&&k!=='energy'?.35:n.o.kid&&atWork&&!n.lie?.3:1));   // school is not as tiring as a job: children come home with energy left to play
   for(const k in n.cool)n.cool[k]-=dh;
   n.mood+=(.75-n.mood)*dt*.01;
   const doing=n.act===n.want&&(n.phase==='at'||(ACT[n.act].chase&&n.phase==='go'));
@@ -147,7 +147,7 @@ function progress(n){const g=n.goal,G=GOALS[g.id];
 // a voice for everyone: a few quick blips when someone speaks, pitched by who they are (higher for the women, and everyone a little different), quieter with distance
 let voiceN=0;
 function speak(n,txt){if(!txt||!n||!n.pos)return;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(d>22)return;const now=performance.now();if(now-(n.spokeAt||0)<900)return;n.spokeAt=now;voiceN++;
-  const base=(n.o.long?340:185)*(.86+((n.stand*37)%1)*.3),k=Math.min(9,Math.max(2,Math.round(txt.length/2.4))),vol=.06*Math.max(.12,1-d/22)*(roomAt(n.pos.x,n.pos.z)&&!roomAt(pos.x,pos.z)?.35:1);
+  const base=(n.o.kid?470:n.o.long?340:185)*(.86+((n.stand*37)%1)*.3),k=Math.min(9,Math.max(2,Math.round(txt.length/2.4))),vol=.06*Math.max(.12,1-d/22)*(roomAt(n.pos.x,n.pos.z)&&!roomAt(pos.x,pos.z)?.35:1);
   for(let i=0;i<k;i++)setTimeout(()=>tone(base*(1+((txt.charCodeAt(i%txt.length)%7)-3)*.05)*(i===k-1&&/[？?]/.test(txt)?1.25:1),.06,vol,'triangle'),i*72);}   // a question ends on a higher note
 function react(n,say,t,pose,after){if(seasonIdx===3&&say)say=say.replace('下雨了','下雪了');n.react={say,t,pose,after};speak(n,say);}   // in winter what is falling is snow
 function notify(n,type,b){
@@ -234,7 +234,7 @@ function updNPC(n,dt,t){
   brain(n,dt);
   const want=sched(n);
   if(want!==n.act){
-    if(n.hidden){if(!ACT[n.act].bus||busAt(ACT[n.act].bus)){n.hidden=false;n.root.visible=true;n.act=want;begin(n);}}   // people who left by bus come back when a bus pulls in
+    if(n.hidden){if(!ACT[n.act].bus||n.o.kid||busAt(ACT[n.act].bus)){n.hidden=false;n.root.visible=true;n.act=want;begin(n);}}   // people who left by bus come back when a bus pulls in
     else if(n.phase==='go'){n.act=want;begin(n);}
     else if(n.phase!=='exit'){n.phase='exit';n.from=ACT[n.act];}
   }
@@ -281,7 +281,7 @@ function updNPC(n,dt,t){
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
         if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14)say('🤒 '+n.o.name+'來探望感冒的'+sickWho.o.name+'了。');}}
     if(A.bus)label='等公車';
-    if(n.phase==='at'&&A.hide&&(!A.bus||busAt(A.bus))){n.hidden=true;n.root.visible=false;n.tag.hidden=true;return;}   // gets on when the bus has stopped
+    if(n.phase==='at'&&A.hide&&(!A.bus||busAt(A.bus)||n.o.kid&&n.settle>25)){n.hidden=true;n.root.visible=false;n.tag.hidden=true;return;}   // gets on when the bus has stopped
   }
   n.lie=lie;n.sit=name==='sit'||name==='eat'||name==='ground';
   n.vx=(n.pos.x-ox)/dt;n.vz=(n.pos.z-oz)/dt;
@@ -340,7 +340,7 @@ function autoHome(){
   const txt=here?'你在 '+here.house.no+' 號的'+here.name+' · '+(here.house.lot.forSale?(homeOwned?'這是你的家':'這間在賣'):home.length?'在家：'+home.join('、'):'沒有人在家'):'你在街上 · 外面有 '+out+' 個人';
   if(txt!==subText){subText=txt;$('sub').textContent=txt;}
   if(!$('minds').hidden)$('minds').textContent=people.filter(n=>!n.hidden).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z)).slice(0,3).map(n=>{const pr=progress(n);
-    return n.o.name+' '+moodFace(n)+'　目標：'+(n.sick>0?'感冒，在床上休息 🤒':GOALS[n.goal.id].label)+(pr>=0?' '+Math.round(pr*100)+'%':'')+(n.resume?'（之後回去'+GOALS[n.resume.id].label+'）':'')+
+    return n.o.name+' '+moodFace(n)+'　目標：'+(n.sick>0?'感冒，在床上休息 🤒':n.o.kid&&n.goal.id==='work'?'上學':GOALS[n.goal.id].label)+(pr>=0?' '+Math.round(pr*100)+'%':'')+(n.resume?'（之後回去'+GOALS[n.resume.id].label+'）':'')+
       '\n　'+Object.keys(NEED_ZH).map(k=>NEED_ZH[k]+' '+String(Math.round(n.need[k]*100)).padStart(2,' ')).join('　');}).join('\n');
 }
 

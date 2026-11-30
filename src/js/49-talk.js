@@ -177,9 +177,9 @@ function todoMenu(){const el=$('talk');el.hidden=false;el.textContent='';talkN=n
 function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📱 手機';const p=document.createElement('p');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};const F=phoneFriends();
   p.textContent=line||(F.length?'要打給誰？（好感 2 以上的朋友才有留電話）':'你的通訊錄是空的。多跟鄰居聊天、幫忙、請喝飲料，變成朋友（好感 2 以上）他們就會留電話給你。');
-  for(const n of F.slice(0,7))add(n.o.name+(n.hidden?'（上班中）':n.lie?'（睡覺中）':'')+' ♥'.repeat(Math.min(3,Math.floor(n.like/1.6))),()=>{sfxBell();
+  for(const n of F.slice(0,7))add(n.o.name+(n.hidden?(n.o.kid?'（上學中）':'（上班中）'):n.lie?'（睡覺中）':'')+' ♥'.repeat(Math.min(3,Math.floor(n.like/1.6))),()=>{sfxBell();
     if(buddy){phoneMenu(buddy===n?n.o.name+'：「我不是正在你旁邊嗎？哈哈。」':n.o.name+'：「你不是跟'+buddy.o.name+'在一起嗎？下次再約我。」');return;}
-    if(n.hidden){phoneMenu('嘟——嘟——沒人接。'+n.o.name+'還在上班，下班再打。');return;}
+    if(n.hidden){phoneMenu('嘟——嘟——沒人接。'+n.o.name+(n.o.kid?'還在學校，放學再打。':'還在上班，下班再打。'));return;}
     if(n.lie||n.goal.id==='sleep'){n.like=Math.max(-5,n.like-.1);phoneMenu(n.o.name+'：「嗯…我在睡覺…明天再說好嗎…」（吵到他了）');return;}
     if(n.mood<.4){phoneMenu(n.o.name+'：「我現在心情不太好，改天吧。」');return;}
     if(rainOn&&!n.brolly){phoneMenu(n.o.name+'：「外面在下'+(seasonIdx===3?'雪':'雨')+'，我沒有傘。等停了再約！」');return;}
