@@ -144,7 +144,12 @@ function brain(n,dt){
 function progress(n){const g=n.goal,G=GOALS[g.id];
   return g.id==='work'?-1:g.id==='sleep'?n.need.energy:Math.max(g.elapsed/G.dur,G.kicks?g.kicks/G.kicks:0);}
 // interruptions. The reaction depends on what happened, who they are, their mood, and how many times it has happened.
-function react(n,say,t,pose,after){if(seasonIdx===3&&say)say=say.replace('下雨了','下雪了');n.react={say,t,pose,after};}   // in winter what is falling is snow
+// a voice for everyone: a few quick blips when someone speaks, pitched by who they are (higher for the women, and everyone a little different), quieter with distance
+let voiceN=0;
+function speak(n,txt){if(!txt||!n||!n.pos)return;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(d>22)return;const now=performance.now();if(now-(n.spokeAt||0)<900)return;n.spokeAt=now;voiceN++;
+  const base=(n.o.long?340:185)*(.86+((n.stand*37)%1)*.3),k=Math.min(9,Math.max(2,Math.round(txt.length/2.4))),vol=.06*Math.max(.12,1-d/22)*(roomAt(n.pos.x,n.pos.z)&&!roomAt(pos.x,pos.z)?.35:1);
+  for(let i=0;i<k;i++)setTimeout(()=>tone(base*(1+((txt.charCodeAt(i%txt.length)%7)-3)*.05)*(i===k-1&&/[？?]/.test(txt)?1.25:1),.06,vol,'triangle'),i*72);}   // a question ends on a higher note
+function react(n,say,t,pose,after){if(seasonIdx===3&&say)say=say.replace('下雨了','下雪了');n.react={say,t,pose,after};speak(n,say);}   // in winter what is falling is snow
 function notify(n,type,b){
   if(n.hidden||!n.goal)return;
   if(talkN===n&&type!=='greet')closeTalk();

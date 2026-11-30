@@ -555,7 +555,7 @@ function finishQuest(n,line){const q=quest;quest=null;q.from.like=Math.min(5,q.f
   say('任務完成！你拿到 $'+q.reward+'，名聲變好了。');showTalk(n,line);}
 function closeTalk(){if(talkN&&talkN.react&&talkN.react.talk)talkN.react.t=0;talkN=null;$('talk').hidden=true;}
 function showTalk(n,line,opts){
-  talkN=n;const el=$('talk');el.hidden=false;el.textContent='';
+  speak(n,line);talkN=n;const el=$('talk');el.hidden=false;el.textContent='';
   const h=document.createElement('strong');h.textContent=n.o.name+' '+moodFace(n)+(n.like>0?' '+'♥'.repeat(Math.min(5,Math.round(n.like))):n.like<=-2?' （他不太喜歡你）':'');const p=document.createElement('p');p.textContent=line;el.append(h,p);
   if(!n.react||n.react.talk)n.react={say:'在跟你說話',t:45,pose:null,talk:true};       // they stop and face you while you talk
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
