@@ -300,14 +300,15 @@ function updateCars(dt){
     c.v=Math.max(0,c.v+Math.max(-16*dt,Math.min(3*dt,want-c.v)));c.x+=fx*c.v*dt;c.z+=fz*c.v*dt;
     if(c.v<.2&&gap<4&&!(c.dwell>0)&&!c.stops.some(sp=>sp.st()!=='g')){c.wait+=dt;if(c.wait>3.5&&c.honk<=0){c.honk=1.4;sfxHonk(c.x,c.z);c.wait=1.2;if(Math.hypot(c.x-pos.x,c.z-pos.z)<32)say('叭叭！車子在等前面的人讓路。',true);}}else c.wait=0;
     c.honk-=dt;
-    {const byRide=rideGap<8&&rideGap<=gap+.01,stuck=byRide&&c.v<.3;c.rideWait=nearRd>14?0:stuck&&!c.passing?(c.rideWait||0)+dt:(c.rideWait||0);      // overtaking a vehicle standing in my lane
+    {const str8=c.dir!==0||(Math.abs(fz)>.97&&c.z>20&&c.x>JX0&&c.x<JX1),byRide=rideGap<8&&rideGap<=gap+.01,stuck=byRide&&c.v<.3;   // str8: on a straight stretch of either street, where there is another lane to pull out into
+     c.rideWait=nearRd>14?0:stuck&&!c.passing?(c.rideWait||0)+dt:(c.rideWait||0);      // overtaking a vehicle standing in my lane
       if(!c.passing){c.blockT=stuck?(c.blockT||0)+dt:0;
-        if(c.blockT>2.5&&c.dir!==0&&!(c.dwell>0)){let clear=true;const chk=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz,L=dx*fz-dz*fx;if(L>1.6&&L<5.6&&d>-9&&d<62)clear=false;};   // is the other lane empty far enough ahead?
+        if(c.blockT>2.5&&str8&&!(c.dwell>0)){let clear=true;const chk=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz,L=dx*fz-dz*fx;if(L>1.6&&L<5.6&&d>-9&&d<62)clear=false;};   // is the other lane empty far enough ahead?
           for(const o of cars)if(o!==c&&o.on)chk(o.X==null?o.x:o.X,o.Z==null?o.z:o.Z);if(pcar.on)chk(pcar.x,pcar.z);
           if(clear){c.passing=true;c.passT=0;c.blockT=0;}}}
       else{c.passT+=dt;let beside=false;for(const rd of rides){if(rd.away||rd.S.water)continue;const dx=rd.x-c.x,dz=rd.z-c.z,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)<1.9&&d>-(c.hl+rd.S.len+3)&&d<16)beside=true;}
         for(const o of cars){if(o===c||!o.on)continue;const dx=(o.X==null?o.x:o.X)-c.x,dz=(o.Z==null?o.z:o.Z)-c.z,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)<1.9&&d>-(c.hl+o.hl+2)&&d<c.hl+o.hl+5)beside=true;}   // and do not pull back in on top of a bus standing at its stop
-        if(!beside||c.dir===0){c.passing=false;}}
+        if(!beside||!str8){c.passing=false;}}
       const o0=c.off||0;c.off=o0+((c.passing?3.4:0)-o0)*(1-Math.exp(-dt*1.5));if(Math.abs(c.off)<.01)c.off=0;c.slew=(c.off-o0)/Math.max(dt,1e-3);}
     c.X=c.x+fz*(c.off||0);c.Z=c.z-fx*(c.off||0);                                                                                       // where the car really is: its place on the route, plus how far it has pulled out to the left
     c.g.position.set(c.X,0,c.Z);c.g.rotation.y=c.h+Math.max(-.45,Math.min(.45,(c.slew||0)*.16))*(c.v>.3?1:.4);spinWheels(c,c.v,dt,Math.max(-1,Math.min(1,turn*2)));

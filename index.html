@@ -1790,14 +1790,15 @@ function updateCars(dt){
     c.v=Math.max(0,c.v+Math.max(-16*dt,Math.min(3*dt,want-c.v)));c.x+=fx*c.v*dt;c.z+=fz*c.v*dt;
     if(c.v<.2&&gap<4&&!(c.dwell>0)&&!c.stops.some(sp=>sp.st()!=='g')){c.wait+=dt;if(c.wait>3.5&&c.honk<=0){c.honk=1.4;sfxHonk(c.x,c.z);c.wait=1.2;if(Math.hypot(c.x-pos.x,c.z-pos.z)<32)say('叭叭！車子在等前面的人讓路。',true);}}else c.wait=0;
     c.honk-=dt;
-    {const byRide=rideGap<8&&rideGap<=gap+.01,stuck=byRide&&c.v<.3;c.rideWait=nearRd>14?0:stuck&&!c.passing?(c.rideWait||0)+dt:(c.rideWait||0);      // overtaking a vehicle standing in my lane
+    {const str8=c.dir!==0||(Math.abs(fz)>.97&&c.z>20&&c.x>JX0&&c.x<JX1),byRide=rideGap<8&&rideGap<=gap+.01,stuck=byRide&&c.v<.3;   // str8: on a straight stretch of either street, where there is another lane to pull out into
+     c.rideWait=nearRd>14?0:stuck&&!c.passing?(c.rideWait||0)+dt:(c.rideWait||0);      // overtaking a vehicle standing in my lane
       if(!c.passing){c.blockT=stuck?(c.blockT||0)+dt:0;
-        if(c.blockT>2.5&&c.dir!==0&&!(c.dwell>0)){let clear=true;const chk=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz,L=dx*fz-dz*fx;if(L>1.6&&L<5.6&&d>-9&&d<62)clear=false;};   // is the other lane empty far enough ahead?
+        if(c.blockT>2.5&&str8&&!(c.dwell>0)){let clear=true;const chk=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz,L=dx*fz-dz*fx;if(L>1.6&&L<5.6&&d>-9&&d<62)clear=false;};   // is the other lane empty far enough ahead?
           for(const o of cars)if(o!==c&&o.on)chk(o.X==null?o.x:o.X,o.Z==null?o.z:o.Z);if(pcar.on)chk(pcar.x,pcar.z);
           if(clear){c.passing=true;c.passT=0;c.blockT=0;}}}
       else{c.passT+=dt;let beside=false;for(const rd of rides){if(rd.away||rd.S.water)continue;const dx=rd.x-c.x,dz=rd.z-c.z,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)<1.9&&d>-(c.hl+rd.S.len+3)&&d<16)beside=true;}
         for(const o of cars){if(o===c||!o.on)continue;const dx=(o.X==null?o.x:o.X)-c.x,dz=(o.Z==null?o.z:o.Z)-c.z,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)<1.9&&d>-(c.hl+o.hl+2)&&d<c.hl+o.hl+5)beside=true;}   // and do not pull back in on top of a bus standing at its stop
-        if(!beside||c.dir===0){c.passing=false;}}
+        if(!beside||!str8){c.passing=false;}}
       const o0=c.off||0;c.off=o0+((c.passing?3.4:0)-o0)*(1-Math.exp(-dt*1.5));if(Math.abs(c.off)<.01)c.off=0;c.slew=(c.off-o0)/Math.max(dt,1e-3);}
     c.X=c.x+fz*(c.off||0);c.Z=c.z-fx*(c.off||0);                                                                                       // where the car really is: its place on the route, plus how far it has pulled out to the left
     c.g.position.set(c.X,0,c.Z);c.g.rotation.y=c.h+Math.max(-.45,Math.min(.45,(c.slew||0)*.16))*(c.v>.3?1:.4);spinWheels(c,c.v,dt,Math.max(-1,Math.min(1,turn*2)));
@@ -3451,6 +3452,7 @@ function weld(g){const parts=g.userData.parts;if(!parts)return;let n=0;
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('color',new THREE.BufferAttribute(C,3));
   const me=new THREE.Mesh(geo,bodyMat);me.castShadow=true;me.receiveShadow=true;g.add(me);delete g.userData.parts;}
 const trashBagMat=new THREE.MeshStandardMaterial({color:0x3f86b8,roughness:.5});
+const phoneMat=new THREE.MeshStandardMaterial({color:0x15171c,roughness:.3,emissive:0x8fb4ff,emissiveIntensity:.12});
 function makePerson(o){
   const s=o.h/1.75,root=new THREE.Group(),body=new THREE.Group();body.scale.setScalar(s);root.add(body);dyn.add(root);
   const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
@@ -3531,12 +3533,13 @@ function makePerson(o){
     const kn=J['k'+n]=jt(hip,0,-.44,0);mk(sph(.057,10,8),o.shorts?skin:bot,kn,0,0,0);mk(cyl(.056,.038,.36),o.shorts?skin:bot,kn,0,-.185,0);
     mk(sph(.05,10,8),shoe,kn,0,-.393,.005).scale.set(.9,.78,1.1);mk(sph(.05,10,8),shoe,kn,0,-.408,.085).scale.set(.85,.56,1.5);mk(bx(.085,.02,.25),sole,kn,0,-.437,.055);});
   if(!o.sep)[body,J.spine,J.neck,head,J.al,J.ar,J.el,J.er,J.hl,J.hr,J.kl,J.kr].forEach(weld);
+  const phone=new THREE.Mesh(new THREE.BoxGeometry(.038,.075,.009),phoneMat);phone.position.set(0,-.335,.034);phone.rotation.x=-.35;phone.visible=false;J.er.add(phone);   // a phone in the right hand, shown only while they are looking at it
   const book=new THREE.Mesh(new THREE.BoxGeometry(.2,.03,.15),mat(o.top===0x1f6a6e?0xb5533a:0x1f5a5e));book.position.set(-.1,-.29,.02);book.castShadow=true;J.el.add(book);book.rotation.x=.4;book.visible=false;
   const tbag=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),trashBagMat);tbag.scale.set(1,1.3,1);tbag.position.set(0,-.46,.03);tbag.castShadow=true;tbag.visible=false;J.er.add(tbag);   // the blue rubbish bag carried out to the truck
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1.75,8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=-.02;body.add(hit);
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('tags').appendChild(tag);
   mats.pale=pale;mats.deep=deep;
-  const n={o,root,J,head,body,lids,faces,face:'n',tbag,styleG,hairG,scarf,blinkT:1+Math.random()*4,lookC:0,book,tag,stand:.92*s,pos:new THREE.Vector3(),y:.92*s,yaw:0,vx:0,vz:0,path:[],act:null,phase:'at',from:null,
+  const n={phone,hasPhone:rv(13)<.6&&!/巡邏/.test(o.name),o,root,J,head,body,lids,faces,face:'n',tbag,styleG,hairG,scarf,blinkT:1+Math.random()*4,lookC:0,book,tag,stand:.92*s,pos:new THREE.Vector3(),y:.92*s,yaw:0,vx:0,vz:0,path:[],act:null,phase:'at',from:null,
     hidden:false,lie:false,sit:false,ph:0,wait:0,kickCd:0,repath:0,settle:9,cur:{},tagText:'',
     need:{energy:.6,fun:.3,fit:.5,calm:.55,care:.6,food:.6},cool:{},mood:.75,goal:null,resume:null,want:null,react:null,calmAt:0,
     poked:0,pokeAt:-99,hits:0,hitAt:-99,tvOffs:0,tvOffAt:-99,said:false};
@@ -3852,6 +3855,11 @@ function updNPC(n,dt,t){
       else if(R.pose==='glare'){P.alz=.5;P.arz=-.5;P.elx=P.erx=-1.3;P.sx=.06;}
       else if(R.pose==='bend'){const k=Math.sin(Math.min(1,Math.max(0,(1.7-R.t)/1.7))*Math.PI);P.sx=1.05*k;P.hlx=P.hrx=-.5*k;P.klx=P.krx=.8*k;P.alx=P.arx=-1.0*k;P.elx=P.erx=-.2;P.nx=-.3*k;P.yo=-.14*k;}}   // bending down to pick something up, and straightening again
   }
+  // now and then someone standing about or strolling gets their phone out and looks down at it for a while
+  n.phT=(n.phT==null?rnd(4,25):n.phT)-dt;const R0=n.react,phOk=n.hasPhone&&!R0&&!lie&&(name==='idle'||name==='walk')&&!(n.brolly&&rain>.25)&&!n.tbag.visible&&dP>2.6&&!(n.goal&&(n.goal.id==='hang'||n.goal.id==='lift'||n.goal.id==='catch'));
+  if(n.phT<=0){n.phOn=phOk&&!n.phOn&&Math.random()<(name==='idle'?.65:.3);n.phT=n.phOn?rnd(6,14):rnd(9,28);}
+  if(n.phOn&&!phOk)n.phOn=false;if(n.phOn){P.arx=-.5;P.erx=-1.8;P.arz=.14;P.nx=.42;P.ny=0;}
+  n.phone.visible=!!n.phOn;
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);
   const c=n.cur,J=n.J;
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);
