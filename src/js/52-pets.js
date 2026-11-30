@@ -81,6 +81,18 @@ function updateBusker(dt,t){const n=busker,d=day%7;buskOn=buskForce||((d===6||d=
     if(m){m.heardAt=t;react(m,m.o.playful>.5?'這首我喜歡！':'彈得真好聽。',3.2,null);m.mood=Math.min(1,m.mood+.06);m.need.fun=Math.min(1,m.need.fun+.08);m.need.calm=Math.min(1,m.need.calm+.05);}}
   pv3.set(n.bx,2,n.bz).project(camera);const show=n.root.visible&&Math.hypot(n.bx-pos.x,n.bz-pos.z)<12&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1;n.tag.hidden=!show;
   if(show){n.tag.style.left=((pv3.x+1)/2*canvas.clientWidth)+'px';n.tag.style.top=((1-pv3.y)/2*canvas.clientHeight)+'px';const s=n.o.name+' · '+(n.thanks>0?'謝謝！♪♪':'♪ 彈吉他');if(n.tag.textContent!==s)n.tag.textContent=s;}}
+// --- far-off traffic that has nothing to do with the street: now and then an airliner crosses high overhead, and a sailing boat works its way along the horizon ---
+const farFx=(function(){const wh=new THREE.MeshBasicMaterial({color:0xf2f4f6}),dk=new THREE.MeshBasicMaterial({color:0x39424e}),lamp=new THREE.MeshBasicMaterial({color:0xff3a2a}),sail=new THREE.MeshBasicMaterial({color:0xfaf6ea,side:THREE.DoubleSide}),hull=new THREE.MeshBasicMaterial({color:0x8a3b2a});
+  const plane=new THREE.Group();{const M2=(g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);plane.add(q);return q;};const f=M2(new THREE.CylinderGeometry(1.5,1.5,26,10),wh,0,0,0);f.rotation.z=Math.PI/2;const nose=M2(new THREE.SphereGeometry(1.5,10,8),wh,13,0,0);nose.scale.x=2;
+    const w=M2(new THREE.BoxGeometry(6,.35,30),wh,-1,-.4,0);M2(new THREE.BoxGeometry(3,.25,10),wh,-12,.3,0);const fin=M2(new THREE.BoxGeometry(4,4.2,.3),dk,-12,2.2,0);fin.rotation.z=-.35;[-6,6].forEach(z=>{const e=M2(new THREE.CylinderGeometry(.8,.8,3.4,8),dk,.5,-1.2,z);e.rotation.z=Math.PI/2;});
+    plane.userData.lamp=M2(new THREE.SphereGeometry(.7,6,5),lamp,0,-1.7,0);}plane.visible=false;scene.add(plane);
+  const boat=new THREE.Group();{const h=new THREE.Mesh(new THREE.BoxGeometry(7,1.1,2.2),hull);h.position.y=.4;boat.add(h);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,9,6),dk);mast.position.y=5;boat.add(mast);
+    const sh=new THREE.Shape();sh.moveTo(.2,1.2);sh.lineTo(.2,9.2);sh.lineTo(4.4,1.2);sh.closePath();boat.add(new THREE.Mesh(new THREE.ShapeGeometry(sh),sail));const sh2=new THREE.Shape();sh2.moveTo(-.2,1.4);sh2.lineTo(-.2,7.6);sh2.lineTo(-3,1.4);sh2.closePath();boat.add(new THREE.Mesh(new THREE.ShapeGeometry(sh2),sail));}scene.add(boat);
+  return{plane,boat,pt:rnd(20,70),pd:1,pz:0,bx:rnd(-150,150),bd:Math.random()<.5?1:-1,bz:-128};})();farFx.boat.scale.setScalar(1.35);
+function updateFar(dt,t){const F=farFx,P=F.plane;
+  if(!P.visible){F.pt-=dt;if(F.pt<=0&&!fogOn&&!storm){F.pd=Math.random()<.5?1:-1;F.pz=rnd(-190,120);P.position.set(-F.pd*520,rnd(120,160),F.pz);P.rotation.y=F.pd>0?0:Math.PI;P.visible=true;}}
+  else{P.position.x+=F.pd*46*dt;P.userData.lamp.visible=dark>.4&&Math.floor(t*1.6)%2===0;if(Math.abs(P.position.x)>540){P.visible=false;F.pt=rnd(90,240);}}
+  const B=F.boat;F.bx+=F.bd*1.3*dt;if(Math.abs(F.bx)>260){F.bd=-F.bd;F.bz=rnd(-150,-118);}B.position.set(F.bx,Math.sin(t*.9)*.12-.1,F.bz);B.rotation.set(Math.sin(t*.7)*.04,F.bd>0?0:Math.PI,Math.sin(t*.9+1)*.05);B.visible=!fogOn;}
 // --- seagulls: a few of them wheel over the beach by day; a loud bang (thunder, fireworks) sends them off for a while ---
 const gulls=[];let gullAway=0,gullCry=6;
 {const wm=new THREE.MeshBasicMaterial({color:0xf2f2ee,side:THREE.DoubleSide}),wg=new THREE.PlaneGeometry(.55,.16);wg.translate(.275,0,0);

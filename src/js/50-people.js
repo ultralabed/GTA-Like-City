@@ -162,7 +162,7 @@ function makePerson(o){
 }
 // --- the little things that make a body look alive: breathing, blinking, hips and shoulders turning as you walk, eyes following someone close by ---
 function liveBody(n,t,dt,walk,look,asleep,face){const J=n.J,br=Math.sin(t*1.5+n.stand*7),kk=1-Math.exp(-dt*6);
-  if(n.skirt){const a=(J.hl.rotation.x+J.hr.rotation.x)/2;n.skirt.rotation.x+=(a*.82-n.skirt.rotation.x)*kk;n.skirt.scale.y=1-Math.min(.25,Math.abs(a)*.16);}
+  if(n.skirt){const a=(J.hl.rotation.x+J.hr.rotation.x)/2;n.skirt.rotation.x+=(a*.82-n.skirt.rotation.x)*kk;n.skirt.scale.y=1-Math.min(.25,Math.abs(a)*.16);n.skirt.scale.z=.86+Math.min(.2,Math.abs(J.hl.rotation.x-J.hr.rotation.x)*.19);}   // the hem opens out with a long stride
   J.spine.scale.set(1,1+br*.006,1+br*.02);
   const tw=walk?Math.sin(n.ph)*.12:0,sw=walk?Math.cos(n.ph)*.035:0;J.spine.rotation.y+=(tw-J.spine.rotation.y)*kk;n.body.rotation.z+=(sw-n.body.rotation.z)*kk;
   n.lookC+=((look||0)-n.lookC)*(1-Math.exp(-dt*4));J.neck.rotation.y+=n.lookC*.75;
