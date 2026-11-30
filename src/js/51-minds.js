@@ -106,7 +106,7 @@ const tidyUp=new THREE.Vector3();let tidied=0;
 function tidyStep(){for(const b of bodies){if(!b.prop||b.held||b.fixing||Math.hypot(b.v.x,b.v.z)>.15||b.p.y>b.r+.1||roomAt(b.p.x,b.p.z))continue;
     if(tidyUp.set(0,1,0).applyQuaternion(b.mesh.quaternion).y>.8)continue;                                     // already standing
     for(const n of people){if(n.hidden||n.lie||n.react||n.sick>0||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)>2.3)continue;
-      b.fixing=true;react(n,n.guard?'誰把'+b.name+'弄倒的？我來扶好。':n.o.patience<.5?'誰把'+b.name+'弄倒了啦！':'咦，'+b.name+'倒了，我扶起來。',1.7,'bend',()=>{b.fixing=false;if(b.held)return;b.mesh.quaternion.setFromAxisAngle(up3,rnd(0,6.28));b.v.set(0,0,0);b.w=0;tidied++;});break;}}}
+      b.fixing=true;react(n,n.guard?'誰把'+b.name+'弄倒的？我來扶好。':n.o.patience<.5?'誰把'+b.name+'弄倒了啦！':'咦，'+b.name+'倒了，我扶起來。',1.7,'bend',()=>{b.fixing=false;if(b.held)return;b.mesh.quaternion.setFromAxisAngle(up3,rnd(0,6.28));b.v.set(0,0,0);b.w=0;tidied++;});n.react.at={pos:b.p};break;}}}
 function brain(n,dt){
   const dh=dt*SPEEDS[speedIdx][0],g=n.goal,G=GOALS[g.id],atWork=(g.id==='work'&&n.hidden)||n.lie;   // needs run down slower at work and asleep
   for(const k in DECAY)n.need[k]=Math.max(0,n.need[k]-DECAY[k]*dh*(atWork&&k!=='energy'?.35:1));
