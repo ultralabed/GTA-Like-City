@@ -296,6 +296,7 @@ function updNPC(n,dt,t){
   if(n.phT<=0){n.phOn=phOk&&!n.phOn&&Math.random()<(name==='idle'?.65:.3);n.phT=n.phOn?rnd(6,14):rnd(9,28);}
   if(n.phOn&&!phOk)n.phOn=false;if(n.phOn){P.arx=-.5;P.erx=-1.8;P.arz=.14;P.nx=.42;P.ny=0;}
   n.phone.visible=!!n.phOn;
+  {const far=dP>13,want=far&&!lie&&!n.sit;if(n.blob&&(n.shadowFar!==far||n.blob.castShadow!==want)){n.shadowFar=far;n.blob.castShadow=want;for(const m of n.casters)m.castShadow=!far;}}   // swap between the real shadow and the far-away blob
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);
   const c=n.cur,J=n.J;
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);

@@ -1,7 +1,8 @@
 /* ---------- you, seen from outside ---------- */
 // Press V to step back and see your own character. The camera circles behind you and moves closer when a wall is in the way.
 const me=makePerson({name:'你',h:1.72,skin:0xe8b996,hair:0x3a2a1c,top:0xf2c23d,bottom:0x2b3a67,shoe:0xffffff,long:false,sep:true});
-interact.pop();me.tag.remove();me.root.visible=false;                       // not a neighbour: no name tag, nothing to click
+interact.pop();me.tag.remove();me.root.visible=false;
+me.root.traverse(m=>{if(m.isMesh&&m.castShadow){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const sc=new THREE.Vector3();m.getWorldScale(sc);if(m.geometry.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)<.045)m.castShadow=false;}});   // eyes, buttons and the like are too small to show in your shadow: do not bother drawing them into it                       // not a neighbour: no name tag, nothing to click
 let third=false,meYaw=0;
 // the you that sits on the bicycle, the motorbike and the boat: the same body as on foot, in the same clothes, bent into a riding pose
 const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},moto:{x:-.37,y:.99,sx:.3,a:-1.2,e:-.15,h:-1.3,k:1.25,nx:-.22},boat:{x:-.5,y:.64,sx:.02,a:-.35,e:-.6,h:-1.5,k:1.45,nx:0},
