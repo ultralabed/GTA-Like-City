@@ -50,7 +50,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['bus',()=>busTrips>=1,'搭過公車了',5],['taxi',()=>taxiTrips>=1,'搭過計程車了',5],['fish',()=>fishCount>=5,'釣魚達人：釣到 5 次',30],['hoop',()=>baskets>=3,'神射手：投進 3 球',30],
   ['stars',()=>Object.keys(starGot).length>=5,'小小探險家：找到 5 顆星星',30],
   ['style',()=>(stats.clothes||0)>=1,'愛漂亮：在商店買了第一套新衣服',10],['style5',()=>(stats.clothes||0)>=5,'衣櫃滿滿：把商店的 5 套新衣服都買回家',80],['hair',()=>(stats.hair||0)>=6,'換個造型：在鏡子前換了 6 次髮型',10],
-  ['swim',()=>!!stats.swimIsle,'游泳健將：不靠船，自己游到燈塔島',60],['clean',()=>(stats.litter||0)>=15,'環保小尖兵：撿了 15 個垃圾丟進垃圾桶',50],['push',()=>(stats.pushed||0)>=1,'路上的好幫手：幫拋錨的車推一把',15],['wallet',()=>(stats.walletBack||0)>=1,'拾金不昧：把撿到的錢包還給失主',20],['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
+  ['swim',()=>!!stats.swimIsle,'游泳健將：不靠船，自己游到燈塔島',60],['clean',()=>(stats.litter||0)>=15,'環保小尖兵：撿了 15 個垃圾丟進垃圾桶',50],['push',()=>(stats.pushed||0)>=1,'路上的好幫手：幫拋錨的車推一把',15],['swingJ',()=>(stats.swingBest||0)>=4,'小飛人：從鞦韆上跳出 4 公尺遠',30],['wallet',()=>(stats.walletBack||0)>=1,'拾金不昧：把撿到的錢包還給失主',20],['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
   ['fish5',()=>Object.keys(fishGot).length>=5,'釣魚圖鑑收集一半（5 種）',40],
   ['ice',()=>iceCreams>=1,'吃到冰淇淋車的冰淇淋',5],
   ['isle',()=>isleSeen,'登上燈塔島',30],

@@ -126,7 +126,7 @@ function litterNpc(){for(const s of LITTER){if(!s.on||s.taking)continue;const x=
 const swDir=new THREE.Vector3(),swQ=new THREE.Quaternion();
 function swingStep(dt,t){for(const k in ACT){const A=ACT[k];if(!A.pv)continue;
     if(!A.an0){A.an0=A.an.slice();A.pv.getWorldQuaternion(swQ);swDir.set(0,0,1).applyQuaternion(swQ);A.dx=swDir.x;A.dz=swDir.z;A.amp=0;A.ph=A.ph||0;}
-    const on=(seat&&seat.k===k)||people.some(n=>n.act===k&&n.phase==='at'&&!n.hidden);A.amp+=((on?.55:0)-A.amp)*(1-Math.exp(-dt*(on?1.1:.35)));
+    const on=(seat&&seat.k===k)||people.some(n=>n.act===k&&n.phase==='at'&&!n.hidden);const mine=seat&&seat.k===k,pu=mine?(A.push||0):0;if(!mine)A.push=0;A.amp+=((on?(pu>0?1.02:pu<0?.12:.55):0)-A.amp)*(1-Math.exp(-dt*(pu>0?.45:pu<0?1.4:on?1.1:.35)));   // you can pump it higher (W) or drag your feet (S)
     A.ph+=dt*2.25;const th=A.amp*Math.sin(A.ph),off=-Math.sin(th)*A.L,up=(1-Math.cos(th))*A.L;A.pv.rotation.x=th;
     A.an[0]=A.an0[0]+A.dx*off;A.an[2]=A.an0[2]+A.dz*off;A.an[1]=A.an0[1]+up;}}
 function brain(n,dt){

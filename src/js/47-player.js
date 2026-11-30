@@ -11,7 +11,7 @@ function nearTower(){const I=WORLD.isle;return!ride&&!onBus&&!seat&&!aloft&&Math
 function climbTower(){const I=WORLD.isle;if(!aloft&&!nearTower())return;const up=!aloft;canvas.style.transition='opacity .4s';canvas.style.opacity=0;sfxDoor(pos.x,pos.z);
   setTimeout(()=>{aloft=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=I.x;pos.z=I.z+(up?1.17:2.5);yaw=up?Math.PI:0;pitch=up?-.18:-.05;actKey='';canvas.style.opacity=1;
     if(up){const first=!stats.tower;stats.tower=(stats.tower||0)+1;say(first?'你爬了 42 階樓梯，到燈塔頂了！整條夕陽街都看得到。繞著燈走一圈看看，按 L 下去。':'你又爬上燈塔頂了。按 L 下去。');}else say('你走下燈塔，回到島上。');},450);}
-function jump(){if(jumpY===0&&!ride&&!seat&&!aloft&&waterDepth()<.5)jumpV=4.2;}
+function jump(){if(seat&&seat.A.pv){swingJump();return;}if(jumpY===0&&!ride&&!seat&&!aloft&&waterDepth()<.5)jumpV=4.2;}
 // --- the sea ---
 // The ground is really flat, so wading is faked: the further out you go, the lower your eyes sink, as if the seabed sloped away.
 function waterDepth(){return ride||onPier(pos.x,pos.z)||onIsle(pos.x,pos.z,-1)||onRaft(pos.x,pos.z,-.3)?0:Math.max(0,Math.min(1.32,(WORLD.shore-pos.z)*.3));}
@@ -422,6 +422,16 @@ let parkT=0,parkAt=-1e9;
 function parkStep(dt){const r=rides[0];if(ride===r||r.away||!onAnyRoad(r.x,r.z)||Math.hypot(r.x-pos.x,r.z-pos.z)<12||valet.on||crash){parkT=0;return;}
   parkT+=dt;if(parkT<45||performance.now()-parkAt<150000)return;parkT=0;parkAt=performance.now();const fee=Math.min(cash,20);cash-=fee;stats.parkTickets=(stats.parkTickets||0)+1;sfxBump();
   say('📝 你的車停在馬路中間擋到別人，巡邏員開了一張違規停車的罰單'+(fee?'（$'+fee+'）':'（你沒錢，這次先記著）')+'。把車停在自己家門口、加油機旁邊或路邊的空地，就不會被開單。');}
+// --- jumping off the swing: let go on the way forward and you fly; how far you land from the swing is measured ---
+let toldSwing=false,swingFly=null;
+function swingJump(){const A=seat.A,th=A.pv.rotation.x,w=A.amp*Math.cos(A.ph)*2.25,vf=-Math.cos(th)*A.L*w;
+  if(vf<.8){say('等鞦韆往前盪的時候再跳！（現在是往後，或是盪得太小力）',true);return;}
+  const x=A.an[0],z=A.an[2],h=Math.max(0,A.an[1]-A.an0[1])+.15;seat.A.push=0;standUp();pos.x=x;pos.z=z;vel.x=vel.z=0;jumpY=h;jumpV=1.9+vf*.55;
+  swingFly={vx:A.dx*vf*1.15,vz:A.dz*vf*1.15,x0:A.an0[0],z0:A.an0[2]};sfxDoor(x,z);}
+function swingFlyStep(dt){const F=swingFly;if(!F)return;const nx=pos.x+F.vx*dt,nz=pos.z+F.vz*dt;if(!blocked(nx,nz)){pos.x=nx;pos.z=nz;}else F.vx=F.vz=0;
+  if(jumpY>0)return;swingFly=null;const d=Math.hypot(pos.x-F.x0,pos.z-F.z0),best=stats.swingBest||0;stats.swingJumps=(stats.swingJumps||0)+1;sfxBump();
+  if(d>best+.05){stats.swingBest=d;say('你從鞦韆上飛出去，落在 '+d.toFixed(1)+' 公尺遠的地方。'+(best?'新紀錄！（之前是 '+best.toFixed(1)+' 公尺）':'這是你的第一個紀錄。盪得越高、在往前最快的時候放手，跳得越遠。'));}
+  else say('你跳了 '+d.toFixed(1)+' 公尺。（最遠紀錄 '+best.toFixed(1)+' 公尺）');}
 function valetStep(){if(!valet.swap)return;valet.swap=false;const r=rides[0],c=valet;
   r.away=false;r.x=c.x;r.z=c.z;r.h=c.h;r.v=0;r.g.position.set(c.x,0,c.z);r.g.rotation.set(0,c.h,0);r.g.visible=true;
   c.on=false;c.g.visible=false;c.tag.hidden=true;c.t=1e9;c.dwell=0;sfxDoor(c.x,c.z);
@@ -526,7 +536,9 @@ function playerStep(dt,f,s){
   if(ride){rideStep(dt,f,s);return true;}
   if(seat&&seat.lie&&clock>=7&&clock<7.3){standUp();return false;}        // morning: wake up
   if(seat&&seat.lie){const A=seat.A;pos.x=A.an[0];pos.z=A.an[2];camera.position.set(A.an[0],A.an[1]+.3,A.an[2]);camera.rotation.set(pitch,yaw,0);if(Math.abs(f)+Math.abs(s)>.4){standUp();return false;}return true;}
-  if(seat){if(Math.abs(f)+Math.abs(s)>.4){standUp();return false;}
+  if(seat&&seat.A.pv){seat.A.push=f>.3?1:f<-.3?-1:0;if(!toldSwing){toldSwing=true;say('你坐上鞦韆了。按住 W 用力盪高、按住 S 慢下來；盪到往前的時候按空白鍵跳出去，看能跳多遠！按 Q 下來。');}}   // on a swing W and S pump and brake instead of standing you up
+  else if(seat){if(Math.abs(f)+Math.abs(s)>.4){standUp();return false;}}
+  if(seat){
     const A=seat.A;pos.x=A.an[0];pos.z=A.an[2];camera.position.set(A.an[0],A.an[1]+.62,A.an[2]);camera.rotation.set(pitch,yaw,0);return true;}
   return false;
 }
