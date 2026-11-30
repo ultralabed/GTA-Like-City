@@ -122,6 +122,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(quest)add('▶ 正在做：'+quest.text);
   if(crash)add('⚠ 你剛撞到別人的車：把車停在旁邊 3 秒，就能道歉賠錢。');
   if(heat>0)add('⚠ 巡邏員在找你（'+'★'.repeat(heat)+'）：乖乖的一陣子，星星就會消失。');
+  if(ride!==r&&!r.away&&onAnyRoad(r.x,r.z)&&Math.hypot(r.x-pos.x,r.z-pos.z)>=12)add('📝 你的車還停在馬路中間，停太久會被開罰單（$20）：去把它移到路邊。',[r.x,r.z,'你的車']);
   if(r.fuel<.2)add('⛽ 你的車快沒油了：開到加油機旁邊加油。',pump);
   if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
   for(const d of daily.list){const D=DAILY.find(q=>q[0]===d.id);if(!D)continue;const now=Math.min(D[3],Math.max(0,D[2]()-d.base));add((d.done?'✅ 今日挑戰（完成了）：':'🎯 今日挑戰（$40）：')+D[1]+(d.done?'':'　目前 '+(D[3]>=50?Math.round(now):Math.floor(now))+' / '+D[3]));}
@@ -231,7 +232,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}

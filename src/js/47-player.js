@@ -415,6 +415,11 @@ function callCar(){const r=rides[0],S=WORLD.street;
   cash-=30;sfxCoin();const m=carMesh(PAINTS[paintIdx][0],carKind);m.g.visible=false;m.rider.visible=true;scene.remove(valet.g);Object.assign(valet,m);   // the car that comes looks like yours
   const dir=pos.z>(S.z0+S.z1)/2?1:-1;valet.busDir=dir;valet.stopX=kerbX(pos.x,dir)+dir*valet.hl;valet.served=false;valet.swap=false;valet.t=0;
   r.away=true;r.g.visible=false;r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);stats.valet=(stats.valet||0)+1;return null;}
+// leaving your car standing in the road: after a while the patrol officer writes it a parking ticket
+let parkT=0,parkAt=-1e9;
+function parkStep(dt){const r=rides[0];if(ride===r||r.away||!onAnyRoad(r.x,r.z)||Math.hypot(r.x-pos.x,r.z-pos.z)<12||valet.on||crash){parkT=0;return;}
+  parkT+=dt;if(parkT<45||performance.now()-parkAt<150000)return;parkT=0;parkAt=performance.now();const fee=Math.min(cash,20);cash-=fee;stats.parkTickets=(stats.parkTickets||0)+1;sfxBump();
+  say('📝 你的車停在馬路中間擋到別人，巡邏員開了一張違規停車的罰單'+(fee?'（$'+fee+'）':'（你沒錢，這次先記著）')+'。把車停在自己家門口、加油機旁邊或路邊的空地，就不會被開單。');}
 function valetStep(){if(!valet.swap)return;valet.swap=false;const r=rides[0],c=valet;
   r.away=false;r.x=c.x;r.z=c.z;r.h=c.h;r.v=0;r.g.position.set(c.x,0,c.z);r.g.rotation.set(0,c.h,0);r.g.visible=true;
   c.on=false;c.g.visible=false;c.tag.hidden=true;c.t=1e9;c.dwell=0;sfxDoor(c.x,c.z);
