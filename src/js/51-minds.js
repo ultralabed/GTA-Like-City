@@ -58,6 +58,11 @@ function utility(n,id){
   if(n.guard)return id==='patrol'?1:-1;                                   // the patrol officer only patrols (and comes after you: see brain)
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
+  if(n.o.kid&&id!=='sleep'){                                               // children: no errands, and nowhere far from home unless a grown-up from their own house is going
+    if(id==='trash'||id==='shop'||id==='fish'||id==='visit'||id==='read'||id==='plant'||id==='guest')return -1;
+    if(id==='swim'||id==='eatout'||id==='picnic'||id==='watch'||id==='flowers'||id==='bench'||id==='stroll'){const w=mates(n).some(m=>!m.o.kid&&m.goal&&m.goal.id===id&&!m.lie);
+      if(!w)return -1;if(n.cool[id]>0||!freeAct(n,id)||rainOn)return -1;return 2.2;}}                                                // …then they want to come too
+
   if(id==='visit'){if(!sickWho||n===sickWho||n.visitor||n.o.job||n.sawSick===day||sickVisits>=3||clock<9||clock>20.5||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+(n.o.w&&n.o.w.care||1)*.25;}   // a neighbour is ill: the caring ones look in on them, once each, three visitors at most
   if(id==='guest'){const r=roomAt(pos.x,pos.z);                           // friends drop in, but only while you are at home, in the daytime
     if(!homeOwned||n.like<3||n.guard||n.o.job||clock<10||clock>20.5||!r||!r.house.lot.forSale||!freeAct(n,id)||n.cool[id]>0)return -1;return 1.3+n.like*.1;}
@@ -78,6 +83,7 @@ function utility(n,id){
   if(id==='flowers'&&(n.o.w.calm||1)>=1.2)u+=.18;                                               // the new flower beds are the talk of the street
   if(id==='shop'&&!shopOpen())return -1;                                  // nobody behind the counter: closed                                        // few people go out after dark
   if((id==='tv'||id==='dance')&&mates(n).some(m=>m.goal&&m.goal.id===id))u+=.15;   // more fun together
+  if(n.o.kid&&(id==='ball'||id==='hoops'||id==='kite'||id==='dance'))u+=.45;                            // what children would rather be doing
   return u+rnd(0,.08);
 }
 function setGoal(n,id){let w=freeAct(n,id);

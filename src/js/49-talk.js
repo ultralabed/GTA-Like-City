@@ -145,7 +145,7 @@ function askWalk(n){if(buddy){showTalk(n,'你不是已經跟'+buddy.o.name+'在�
   buddy=n;buddyCome=false;buddyT=100;buddySay=6;n.resume=null;setGoal(n,'hang');showTalk(n,'好啊！走吧，你帶路。',[['走吧',closeTalk]]);say(n.o.name+'要跟你一起散步。他會跟著你走，大約一分半鐘。走到不同的地方，他會聊不同的事。');}
 // --- phone a friend: anyone who likes you well enough (2 or more) will come and find you for a walk, wherever they are — unless they are at work, asleep, or it is pouring and they have no umbrella ---
 let buddyCome=false;
-function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&n.home>=0&&n.like>=2);}
+function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.home>=0&&n.like>=2);}   // children have no phone
 // the phone's to-do list: what you could go and do right now, worked out from the state of the game
 function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),shop=SH&&SH.front?[SH.front.x,SH.front.z,'夕陽商店門口']:null,pump=[PUMP.x,PUMP.z+1.6,'加油機'],add=(t,at)=>L.push({t,at:at||null});
   if(quest)add('▶ 正在做：'+quest.text);
@@ -235,7 +235,7 @@ function inviteStep(){const now=performance.now()/1000;
     if(now>invite.until){invite=null;inviteAt=now+rnd(160,260);n.like=Math.max(-5,n.like-.1);say(n.o.name+'等不到你，傳訊息說：「沒關係，下次吧。」');}
     return;}
   if(now<inviteAt||quest||buddy||ride||onBus||aloft||(seat&&seat.lie)||talkN||!$('talk').hidden)return;inviteAt=now+30;
-  const F=people.filter(n=>!n.guard&&!n.visitor&&n.home>=0&&n.like>=3&&!n.hidden&&!n.lie&&!n.react&&n.goal.id!=='work'&&n.goal.id!=='sleep'&&n.goal.id!=='trash'&&n.mood>.5&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>12);
+  const F=people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.home>=0&&n.like>=3&&!n.hidden&&!n.lie&&!n.react&&n.goal.id!=='work'&&n.goal.id!=='sleep'&&n.goal.id!=='trash'&&n.mood>.5&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>12);
   if(!F.length||Math.random()<.5)return;const n=F[Math.floor(Math.random()*F.length)];invite0=inviteWhy(n);invite={n,until:now+150};sfxBell();setTimeout(sfxBell,350);
   say('📱 '+n.o.name+'打電話來：「'+invite0[0]+'」（兩分半鐘內走到他旁邊；小雷達的橘點是他）');}
 let invite0=['',''];
@@ -537,7 +537,7 @@ function startFare(){if(!ride||ride.kind!=='car'){say('要坐在車子裡才能�
 let favorAt=0;
 function askFavor(){const now=performance.now()/1000;if(quest||talkN||ride||onBus||seat||emote||now<favorAt||!$('talk').hidden)return;favorAt=now+8;
   if(roomAt(pos.x,pos.z))return;
-  for(const n of people){if(n.hidden||n.lie||n.react||n.guard||n.like<1||n.mood<.4||!n.goal||n.goal.id==='work'||n.goal.id==='sleep'||n.goal.id==='guest'||(n.askedAt&&n.askedAt>now-240))continue;
+  for(const n of people){if(n.hidden||n.lie||n.react||n.guard||n.o.kid||n.like<1||n.mood<.4||!n.goal||n.goal.id==='work'||n.goal.id==='sleep'||n.goal.id==='guest'||(n.askedAt&&n.askedAt>now-240))continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>5.5||roomAt(n.pos.x,n.pos.z)||Math.random()>.35)continue;
     n.askedAt=now;favorAt=now+75;const q=offer(n);sfxBell();
     showTalk(n,'欸，等一下！'+q.ask,[['好，我幫你',()=>{quest=q;if(q.start)q.start();showTalk(n,'太好了，謝謝！做完我給你 $'+q.reward+'。');}],['現在不行，抱歉',()=>{n.mood-=.03;showTalk(n,'沒關係，你忙。');}]]);
@@ -582,6 +582,7 @@ function showTalk(n,line,opts){
     else add('（事情還沒做完，等一下再說）',closeTalk);}
   else if(quest&&quest.type==='water'&&quest.from===n)add('盆栽在哪裡？',()=>showTalk(n,'在我家 '+houses[n.home].no+' 號裡面，綠綠的那幾盆。門沒鎖，直接進去就好。'));
   else if(quest&&quest.type==='dog'&&quest.from===n)add('小黃在哪裡？',()=>showTalk(n,quest.got?'牠不是跟著你嗎？帶牠過來就好。':'有人說看到牠在'+quest.at[0]+'。'));
+  else if(n.o.kid)add('你在玩什麼？',()=>{n.like=Math.min(5,n.like+.1);showTalk(n,n.goal.id==='ball'?'我在踢球！你看我踢多遠！':n.goal.id==='hoops'?'我在投籃，可是籃框好高喔。':n.goal.id==='kite'?'放風箏！風好大，快飛起來了！':n.goal.id==='tv'?'我在看卡通。':n.goal.id==='work'?'我要去上學了，會遲到啦！':n.goal.id==='snack'?'我在吃點心，媽媽說吃完才能出去玩。':'我在想等一下要玩什麼。');});
   else if(!quest)add('需要幫忙嗎？',()=>{if(n.mood<.35||n.like<=-2){showTalk(n,'現在不用，謝謝。');return;}const q=offer(n);
     showTalk(n,q.ask,[['好，我幫你',()=>{quest=q;if(q.start)q.start();showTalk(n,'謝謝！做完我給你 $'+q.reward+'。');}],['下次吧',()=>showTalk(n,'沒關係。')]]);});
   {const P=parked.find(q=>q.owner===n&&!q.away);if(P)add('可以載我一程嗎？',()=>liftMenu(n,P));}
