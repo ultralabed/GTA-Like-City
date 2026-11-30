@@ -231,7 +231,7 @@ function startCar(c){
   if(c.van&&(dark>.45||rainOn))return false;                                          // no ice cream at night or in the rain
   const name=c.van?'east':c.line==='south'?'eastSouth':c.bus||c.taxi||c.valet||c.truck?(c.busDir>0?'east':'west'):['east','west','east','west','northLeft','northRight','eastSouth','westSouth'][Math.floor(Math.random()*8)];
   const R=ROUTES[name];if(cars.some(o=>o!==c&&o.on&&Math.hypot(o.x-R[0][0],o.z-R[0][1])<24))return false;
-  c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.served=!!(c.taxi||c.valet)&&c.served;c.served2=false;c.dwell=0;return true;
+  c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.broke=false;c.hold=0;c.served=!!(c.taxi||c.valet)&&c.served;c.served2=false;c.dwell=0;return true;
 }
 // you are aboard: the bus goes round the block off the end of the street and comes back the other way
 function busTurn(c){const nd=-c.busDir,R2=ROUTES[nd>0?'east':'west'],sx=-nd*76,sz=R2[0][1];
@@ -270,10 +270,10 @@ function updateCars(dt){
     for(const d of pets)if(onAnyRoad(d.x,d.z))see(d.x,d.z,3.3);                        // drivers stop for the dog too
     for(const n of people){if(n.hidden||!onAnyRoad(n.pos.x,n.pos.z))continue;const A=ACT[n.act];if(n.phase==='at'&&A&&(A.type==='exit'||A.type==='trash'))continue;   // someone standing at a bus stop or waiting at the kerb is not crossing: drive on (or a queue at the stop jams the street for good)
       see(n.pos.x,n.pos.z,3.3);}
-    c.still=c.v<.1?(c.still||0)+dt:0;const me=cars.indexOf(c);
+    c.still=c.v<.1?(c.still||0)+dt:0;const me=cars.indexOf(c);let holdGap=1e9;                                  // the nearest thing ahead that is a car stopped by a bump or a breakdown: worth pulling out round, like one of yours
     for(let k=0;k<cars.length;k++){const o=cars[k];if(o===c||!o.on)continue;
       if(c.still>4&&o.v<.3&&me<k)continue;                                          // two cars each waiting for the other: the first one goes
-      const ox=Math.cos(o.h),oz=-Math.sin(o.h),oX=o.X==null?o.x:o.X,oZ=o.Z==null?o.z:o.Z;const g1=gap;for(const q of[-1,0,1])see(oX+ox*o.hl*q,oZ+oz*o.hl*q,1.7);
+      const ox=Math.cos(o.h),oz=-Math.sin(o.h),oX=o.X==null?o.x:o.X,oZ=o.Z==null?o.z:o.Z;const g1=gap;for(const q of[-1,0,1])see(oX+ox*o.hl*q,oZ+oz*o.hl*q,1.7);if(gap<g1&&o.hold>1.5)holdGap=gap;
       if(gap<g1&&(o.off||0)>1&&ox*fx+oz*fz<-.5)gap=Math.max(0,gap-14);}                 // someone overtaking is coming towards me in my lane: stop well short, so they have room to finish and pull back in
     for(const sp of c.stops){const st=sp.st();if(st==='g')continue;                     // red or yellow light: stop at the line (on yellow only if there is room to stop gently)
       const dx=sp.p[0]-px0,dz=sp.p[1]-pz0,d=dx*fx+dz*fz;if(d>(st==='y'?5:-.6)&&d<gap&&Math.abs(-dx*fz+dz*fx)<2)gap=d;}
@@ -300,7 +300,7 @@ function updateCars(dt){
     c.v=Math.max(0,c.v+Math.max(-16*dt,Math.min(3*dt,want-c.v)));c.x+=fx*c.v*dt;c.z+=fz*c.v*dt;
     if(c.v<.2&&gap<4&&!(c.dwell>0)&&!c.stops.some(sp=>sp.st()!=='g')){c.wait+=dt;if(c.wait>3.5&&c.honk<=0){c.honk=1.4;sfxHonk(c.x,c.z);c.wait=1.2;if(Math.hypot(c.x-pos.x,c.z-pos.z)<32)say('叭叭！車子在等前面的人讓路。',true);}}else c.wait=0;
     c.honk-=dt;
-    {const str8=c.dir!==0||(Math.abs(fz)>.97&&c.z>20&&c.x>JX0&&c.x<JX1),byRide=rideGap<8&&rideGap<=gap+.01,stuck=byRide&&c.v<.3;   // str8: on a straight stretch of either street, where there is another lane to pull out into
+    {const str8=c.dir!==0||(Math.abs(fz)>.97&&c.z>20&&c.x>JX0&&c.x<JX1),byRide=(rideGap<8&&rideGap<=gap+.01)||(holdGap<8&&holdGap<=gap+.01),stuck=byRide&&c.v<.3;   // str8: on a straight stretch of either street, where there is another lane to pull out into
      c.rideWait=nearRd>14?0:stuck&&!c.passing?(c.rideWait||0)+dt:(c.rideWait||0);      // overtaking a vehicle standing in my lane
       if(!c.passing){c.blockT=stuck?(c.blockT||0)+dt:0;
         if(c.blockT>2.5&&str8&&!(c.dwell>0)){let clear=true;const chk=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz,L=dx*fz-dz*fx;if(L>1.6&&L<5.6&&d>-9&&d<62)clear=false;};   // is the other lane empty far enough ahead?
@@ -319,9 +319,10 @@ function updateCars(dt){
       if(c.hold>0)bd=2;else if(c.passing&&(c.off||0)<3)bd=-1;else if(!c.passing&&(c.off||0)>.4)bd=1;else if(c.truck&&c.dwell>0)bd=2;else if((c.bus||c.taxi||c.van||c.valet)&&(c.dwell>0||(!c.served&&(c.stopX-c.x)*c.busDir<14&&(c.stopX-c.x)*c.busDir>-1)))bd=1;
       else if(nx&&tp){const sx2=nx[0]-tp[0],sz2=nx[1]-tp[1],L2=Math.hypot(sx2,sz2)||1,cr=(sx2*fz-sz2*fx)/L2;if(Math.abs(cr)>.2&&Math.hypot(tp[0]-c.x,tp[1]-c.z)<16)bd=cr>0?-1:1;}
       carBlink(c,bd);}
-    const stopd=((c.bus||c.van)&&c.dwell>0||c.truck)&&Math.hypot(c.x-pos.x,c.z-pos.z)<28;                     // a bus at its stop shows which line it is
+    if(c.broke&&!(c.hold>0))c.broke=false;
+    const stopd=(((c.bus||c.van)&&c.dwell>0||c.truck)||c.broke)&&Math.hypot(c.x-pos.x,c.z-pos.z)<28;                     // a bus at its stop shows which line it is
     c.tag.hidden=c.honk<=0&&!stopd;
-    {const txt=c.honk>0?'叭叭！':c.truck?'♪ 垃圾車 · 請把垃圾拿出來':c.van?'🍦 冰淇淋車 · 一支 $10':c.line?(c.served2?'南線 · 第二條馬路站':'南線 · 往第二條馬路 →'):c.busDir>0?'公車 · 往東 →':'公車 · ← 往西';if(!c.tag.hidden&&c.tag.textContent!==txt)c.tag.textContent=txt;}
+    {const txt=c.broke?'車子發不動了… 可以幫我推一下嗎？':c.honk>0?'叭叭！':c.truck?'♪ 垃圾車 · 請把垃圾拿出來':c.van?'🍦 冰淇淋車 · 一支 $10':c.line?(c.served2?'南線 · 第二條馬路站':'南線 · 往第二條馬路 →'):c.busDir>0?'公車 · 往東 →':'公車 · ← 往西';if(!c.tag.hidden&&c.tag.textContent!==txt)c.tag.textContent=txt;}
     if(c.honk>0||stopd){cv3.set(c.x,2,c.z).project(camera);if(cv3.z<1){c.tag.style.left=((cv3.x+1)/2*canvas.clientWidth)+'px';c.tag.style.top=((1-cv3.y)/2*canvas.clientHeight)+'px';}else c.tag.hidden=true;}
   }
 }

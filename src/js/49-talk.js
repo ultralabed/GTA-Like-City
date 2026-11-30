@@ -50,7 +50,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['bus',()=>busTrips>=1,'搭過公車了',5],['taxi',()=>taxiTrips>=1,'搭過計程車了',5],['fish',()=>fishCount>=5,'釣魚達人：釣到 5 次',30],['hoop',()=>baskets>=3,'神射手：投進 3 球',30],
   ['stars',()=>Object.keys(starGot).length>=5,'小小探險家：找到 5 顆星星',30],
   ['style',()=>(stats.clothes||0)>=1,'愛漂亮：在商店買了第一套新衣服',10],['style5',()=>(stats.clothes||0)>=5,'衣櫃滿滿：把商店的 5 套新衣服都買回家',80],['hair',()=>(stats.hair||0)>=6,'換個造型：在鏡子前換了 6 次髮型',10],
-  ['swim',()=>!!stats.swimIsle,'游泳健將：不靠船，自己游到燈塔島',60],['clean',()=>(stats.litter||0)>=15,'環保小尖兵：撿了 15 個垃圾丟進垃圾桶',50],['wallet',()=>(stats.walletBack||0)>=1,'拾金不昧：把撿到的錢包還給失主',20],['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
+  ['swim',()=>!!stats.swimIsle,'游泳健將：不靠船，自己游到燈塔島',60],['clean',()=>(stats.litter||0)>=15,'環保小尖兵：撿了 15 個垃圾丟進垃圾桶',50],['push',()=>(stats.pushed||0)>=1,'路上的好幫手：幫拋錨的車推一把',15],['wallet',()=>(stats.walletBack||0)>=1,'拾金不昧：把撿到的錢包還給失主',20],['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
   ['fish5',()=>Object.keys(fishGot).length>=5,'釣魚圖鑑收集一半（5 種）',40],
   ['ice',()=>iceCreams>=1,'吃到冰淇淋車的冰淇淋',5],
   ['isle',()=>isleSeen,'登上燈塔島',30],
@@ -100,14 +100,17 @@ function litterStep(dt){const k=(marketOn?2:1)*(windS>4?2:1);
     const n=litterBag,before=Math.floor(litterDone/5);litterBag=0;litterDone+=n;stats.litter=litterDone;cash+=n*2;stCash=cash;const up=Math.floor(litterDone/5)-before;if(up>0)rep=Math.min(20,rep+up);sfxCoin();
     say('你把 '+n+' 個垃圾丟進垃圾桶（+$'+n*2+'）。'+(up>0?'街上變乾淨了，大家都看在眼裡：名聲 +'+up+'。':'總共丟了 '+litterDone+' 個，每丟滿 5 個名聲 +1。'));break;}}
 // --- a dropped wallet: now and then someone walking along loses theirs. Pick it up and you choose: take it back to them, or keep the money ---
-const wallet={m:new THREE.Mesh(new THREE.BoxGeometry(.12,.03,.085),new THREE.MeshStandardMaterial({color:0x6a4526,roughness:.6})),n:null,on:false,held:false,t:0,next:rnd(120,260)};wallet.m.visible=false;wallet.m.castShadow=true;scene.add(wallet.m);
+const wallet={m:new THREE.Mesh(new THREE.BoxGeometry(.17,.04,.12),new THREE.MeshStandardMaterial({color:0x7a4f2a,roughness:.55,emissive:0x3a2208,emissiveIntensity:.5})),n:null,on:false,held:false,t:0,next:rnd(120,260)};wallet.m.visible=false;wallet.m.castShadow=true;scene.add(wallet.m);
 function walletDrop(force){const c=people.filter(n=>!n.hidden&&!n.lie&&!n.guard&&n.phase==='go'&&!n.react&&!roomAt(n.pos.x,n.pos.z)&&n!==buddy&&(force||(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>6&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<34)));
   if(!c.length||wallet.on||wallet.held)return null;const n=c[Math.floor(Math.random()*c.length)];wallet.n=n;wallet.on=true;wallet.t=170;wallet.m.position.set(n.pos.x,.03,n.pos.z);wallet.m.rotation.y=rnd(0,6);wallet.m.visible=true;
   if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<18)say('💼 '+n.o.name+'走著走著，錢包從口袋掉到地上了，他沒有發現！');return n;}
 function walletMenu(){const n=wallet.n,el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='💼 撿到一個錢包';const p=document.createElement('p');p.textContent='這是'+n.o.name+'的錢包，裡面有 $30。你要怎麼做？';el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   add('拿去還給'+n.o.name,()=>{el.hidden=true;say('你把錢包收好。找到'+n.o.name+'、點他說話，就能還給他。（手機的「現在可以做什麼？」可以幫你帶路）');});
-  add('把裡面的錢收下',()=>{el.hidden=true;wallet.held=false;cash+=30;stCash=cash;rep=Math.max(-9,rep-1);n.mood=Math.max(0,n.mood-.15);stats.walletKept=(stats.walletKept||0)+1;wallet.next=rnd(300,520);sfxCoin();say('你把 $30 收進自己口袋，把空錢包丟了。'+n.o.name+'發現錢包不見，很難過。名聲 -1。');});}
+  add('把裡面的錢收下',()=>{el.hidden=true;wallet.held=false;cash+=30;stCash=cash;n.mood=Math.max(0,n.mood-.15);stats.walletKept=(stats.walletKept||0)+1;wallet.next=rnd(300,520);sfxCoin();
+    const seen=people.filter(m=>!m.hidden&&!m.lie&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<11);                     // anyone outdoors close by sees what you do
+    if(seen.length){for(const m of seen){m.like=Math.max(-5,m.like-.4);if(!m.react)react(m,m.guard?'喂！那不是你的錢包吧？':'那是別人的錢包耶…',2,'glare');}say('你把 $30 收進自己口袋。可是'+seen[0].o.name+(seen.length>1?'他們':'')+'在旁邊都看到了！');addRep(-1);}
+    else say('你把 $30 收進自己口袋，把空錢包丟了。沒有人看到，可是'+n.o.name+'發現錢包不見，很難過。');});}
 function walletStep(dt){if(wallet.held)return;
   if(!wallet.on){wallet.next-=dt;if(wallet.next<=0){wallet.next=walletDrop()?1e9:20;}return;}
   wallet.t-=dt;if(wallet.t<=0){wallet.on=false;wallet.m.visible=false;wallet.next=rnd(240,480);return;}                       // nobody picked it up: the owner comes back for it later
@@ -115,6 +118,16 @@ function walletStep(dt){if(wallet.held)return;
   wallet.on=false;wallet.m.visible=false;wallet.held=true;tone(659,.1,.12,'triangle');walletMenu();}
 function walletGive(n){wallet.held=false;wallet.next=rnd(300,520);cash+=15;stCash=cash;rep=Math.min(20,rep+1);n.like=Math.min(5,n.like+1.5);n.mood=Math.min(1,n.mood+.3);stats.walletBack=(stats.walletBack||0)+1;sfxCoin();
   showTalk(n,'我的錢包！我找了好久，還以為再也找不到了…裡面的錢一塊都沒少。太謝謝你了！這 $15 請你一定要收下。',[['不客氣',closeTalk]]);say(n.o.name+'拿回錢包，非常感謝你（+$15，好感 +1.5，名聲 +1）。',true);}
+// --- a breakdown: now and then an ordinary car on the main street stalls and sits there with its hazard lights on.
+//     Walk up to it and stay close for a couple of seconds to give it a push; otherwise it gets going again by itself after a while ---
+let brokeNext=rnd(200,400),brokeCar=null,brokeT=0;
+function breakdown(force){const c=cars.filter(q=>q.on&&!q.bus&&!q.taxi&&!q.van&&!q.truck&&!q.valet&&q.dir!==0&&!(q.hold>0)&&!q.passing&&Math.abs(q.x)<38&&(q.x<-8||q.x>10)&&q.v>3&&(force||Math.hypot(q.x-pos.x,q.z-pos.z)<60));
+  if(!c.length||brokeCar)return null;const q=c[Math.floor(Math.random()*c.length)];q.hold=80;q.broke=true;brokeCar=q;brokeT=0;if(Math.hypot(q.x-pos.x,q.z-pos.z)<45)say('🚗 有一台車在馬路上拋錨了，閃著警示燈。走過去站在它旁邊，可以幫忙推一把。');return q;}
+function brokeStep(dt){const q=brokeCar;if(!q){brokeNext-=dt;if(brokeNext<=0)brokeNext=breakdown()?1e9:25;return;}
+  if(!q.on||!q.broke){brokeCar=null;brokeNext=rnd(260,460);return;}                                                         // it got going again without you
+  const d=Math.hypot((q.X==null?q.x:q.X)-pos.x,(q.Z==null?q.z:q.Z)-pos.z);if(ride||onBus||d>3.3){brokeT=0;return;}
+  brokeT+=dt;if(brokeT<2)return;q.hold=1.2;q.broke=false;brokeCar=null;brokeNext=rnd(260,460);cash+=20;stCash=cash;rep=Math.min(20,rep+1);stats.pushed=(stats.pushed||0)+1;sfxCoin();
+  say('你在後面用力一推——引擎「轟」一聲發動了！司機搖下車窗：「太感謝了！這 $20 請你喝飲料。」（名聲 +1）');}
 // --- the big goal: become an honorary citizen of the street by doing a bit of everything ---
 const CITIZEN=()=>[['做完四個故事任務',['bday','beach','lunch','bottle'].filter(k=>stats.done[k]).length,4],['買下自己的家',homeOwned?1:0,1],['找到星星',Object.keys(starGot).length,8],['釣魚圖鑑',Object.keys(fishGot).length,7],
   ['相簿',Object.keys(album).length,6],['完成任務',stats.jobs,20],['交到好朋友（♥♥♥）',people.filter(n=>n.like>=3).length,4],['登上燈塔島',isleSeen?1:0,1],['計時賽拿到獎牌（陸上或海上）',(raceBest&&raceBest<=70?1:0)+(seaBest&&seaBest<=60?1:0),1]];
@@ -142,6 +155,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(r.fuel<.2)add('⛽ 你的車快沒油了：開到加油機旁邊加油。',pump);
   if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
   for(const d of daily.list){const D=DAILY.find(q=>q[0]===d.id);if(!D)continue;const now=Math.min(D[3],Math.max(0,D[2]()-d.base));add((d.done?'✅ 今日挑戰（完成了）：':'🎯 今日挑戰（$40）：')+D[1]+(d.done?'':'　目前 '+(D[3]>=50?Math.round(now):Math.floor(now))+' / '+D[3]));}
+  if(brokeCar)add('🚗 馬路上有車拋錨了：走到它旁邊站 2 秒，幫忙推一把（$20，名聲 +1）。',[brokeCar.x,brokeCar.z,'拋錨的車']);
   if(wallet.held){const n=wallet.n;add('💼 你撿到'+n.o.name+'的錢包：'+(n.hidden?'他現在不在街上（可能在上班），等他回來再還。':n.lie?'他在睡覺，等他醒來再還。':'找到他、點他說話就能還給他。'),n.hidden?null:[n.pos.x,n.pos.z,n.o.name+'現在的位置']);}
   if(sickWho){const H=houses[sickWho.home],f=H.front;if(bag.soup)add('🤒 把熱湯送到 '+H.no+' 號，給感冒的'+sickWho.o.name+'（走進去，點床上的他）。',f?[f.x,f.z,H.no+' 號門口']:null);else add('🤒 '+sickWho.o.name+'感冒在家（'+H.no+' 號）：到公園的小吃攤買一碗熱湯（$15）去探望他。',[23.5,14.6,'公園的小吃攤']);}
   if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)add('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。',shop);
@@ -249,7 +263,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
