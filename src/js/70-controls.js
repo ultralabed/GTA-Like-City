@@ -29,7 +29,15 @@ function lookBy(dy,dp){if(ride&&cabin&&ride.rig){cab.yaw=Math.max(-2.3,Math.min(
 document.addEventListener('mousemove',e=>{if(locked){const q=.0022*lookK();lookBy(-e.movementX*q,-e.movementY*q);}});
 function clampPitch(){pitch=Math.max(-1.35,Math.min(1.35,pitch));}
 const ray=new THREE.Raycaster();ray.far=4.5;const ndc=new THREE.Vector2();let hoverNdc={x:0,y:0};
-function pick(x,y){ndc.set(x,y);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(interact,false);for(const i of h){const n=i.object.userData.npc;if(!n||!n.hidden)return i.object;}return null;}
+// what the pointer is on. Walls are not in the list of clickable things, so without a check you could click a wardrobe through the wall from the next room:
+// anything whose near side is in a different room from you (or indoors while you are outdoors, or the other way round) is skipped
+const pickV=new THREE.Vector3();
+function pick(x,y){ndc.set(x,y);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(interact,false),mine=roomAt(pos.x,pos.z);
+  for(const i of h){const n=i.object.userData.npc;if(n&&n.hidden)continue;
+    pickV.copy(i.point).addScaledVector(ray.ray.direction,-.22);const r=roomAt(pickV.x,pickV.z);
+    if(r!==mine&&!(r&&mine&&r.house===mine.house&&doorNear(pickV.x,pickV.z))&&!(!r!==!mine&&doorNear(pickV.x,pickV.z)))continue;
+    return i.object;}return null;}
+function doorNear(x,z){for(const d of doors){const c=doorArea(d);if(x>c[0]-.5&&x<c[1]+.5&&z>c[2]-.5&&z<c[3]+.5)return true;}return false;}   // a doorway is the one place you may reach from one room into the next
 // --- a game controller (standard layout). Left stick walks or steers, right stick looks, the triggers are the pedals when you drive.
 //     Buttons press the same keys the keyboard would, so everything the keyboard can do keeps working. ---
 const pad={x:0,y:0,run:false,on:false,liveAt:-1e9,prev:[],focus:0};
