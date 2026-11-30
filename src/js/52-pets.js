@@ -88,8 +88,10 @@ const farFx=(function(){const wh=new THREE.MeshBasicMaterial({color:0xf2f4f6}),d
     plane.userData.lamp=M2(new THREE.SphereGeometry(.7,6,5),lamp,0,-1.7,0);}plane.visible=false;scene.add(plane);
   const boat=new THREE.Group();{const h=new THREE.Mesh(new THREE.BoxGeometry(7,1.1,2.2),hull);h.position.y=.4;boat.add(h);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,9,6),dk);mast.position.y=5;boat.add(mast);
     const sh=new THREE.Shape();sh.moveTo(.2,1.2);sh.lineTo(.2,9.2);sh.lineTo(4.4,1.2);sh.closePath();boat.add(new THREE.Mesh(new THREE.ShapeGeometry(sh),sail));const sh2=new THREE.Shape();sh2.moveTo(-.2,1.4);sh2.lineTo(-.2,7.6);sh2.lineTo(-3,1.4);sh2.closePath();boat.add(new THREE.Mesh(new THREE.ShapeGeometry(sh2),sail));}scene.add(boat);
-  return{plane,boat,pt:rnd(20,70),pd:1,pz:0,bx:rnd(-150,150),bd:Math.random()<.5?1:-1,bz:-128};})();farFx.boat.scale.setScalar(1.35);
+  const tint=[[wh,0xf2f4f6],[dk,0x39424e],[sail,0xfaf6ea],[hull,0x8a3b2a]];
+  return{tint,plane,boat,pt:rnd(20,70),pd:1,pz:0,bx:rnd(-150,150),bd:Math.random()<.5?1:-1,bz:-128};})();farFx.boat.scale.setScalar(1.35);
 function updateFar(dt,t){const F=farFx,P=F.plane;
+  {const k=1-.9*Math.min(1,Math.max(0,dark));if(F.k!==k){F.k=k;for(const q of F.tint)q[0].color.setHex(q[1]).multiplyScalar(k);}}                 // they are not lit by the sun, so dim them by hand as night falls
   if(!P.visible){F.pt-=dt;if(F.pt<=0&&!fogOn&&!storm){F.pd=Math.random()<.5?1:-1;F.pz=rnd(-190,120);P.position.set(-F.pd*520,rnd(120,160),F.pz);P.rotation.y=F.pd>0?0:Math.PI;P.visible=true;}}
   else{P.position.x+=F.pd*46*dt;P.userData.lamp.visible=dark>.4&&Math.floor(t*1.6)%2===0;if(Math.abs(P.position.x)>540){P.visible=false;F.pt=rnd(90,240);}}
   const B=F.boat;F.bx+=F.bd*1.3*dt;if(Math.abs(F.bx)>260){F.bd=-F.bd;F.bz=rnd(-150,-118);}B.position.set(F.bx,Math.sin(t*.9)*.12-.1,F.bz);B.rotation.set(Math.sin(t*.7)*.04,F.bd>0?0:Math.PI,Math.sin(t*.9+1)*.05);B.visible=!fogOn;}
