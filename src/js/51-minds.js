@@ -26,6 +26,7 @@ const GOALS={                                                           // type 
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
   visit:{label:'去探望感冒的鄰居',type:'bedside',need:'care',gain:1.2,dur:.14,also:'calm'},
   kite:{label:'去沙灘放風箏',type:'kiteSpot',need:'fun',gain:1.3,dur:.5,outside:true,also:'calm'},
+  swing:{label:'去公園盪鞦韆',type:'swing',need:'fun',gain:1.5,dur:.3,outside:true},
   swim:{label:'去海邊玩水',type:'swimSpot',need:'fun',gain:1.4,dur:.45,outside:true,also:'fit'},
   picnic:{label:'去野餐',type:'picnic',need:'food',gain:1.5,dur:.7,outside:true,also:'fun'},
   patrol:{label:'巡邏',type:'patrol',need:'calm',gain:0,dur:.06},
@@ -83,7 +84,8 @@ function utility(n,id){
   if(id==='flowers'&&(n.o.w.calm||1)>=1.2)u+=.18;                                               // the new flower beds are the talk of the street
   if(id==='shop'&&!shopOpen())return -1;                                  // nobody behind the counter: closed                                        // few people go out after dark
   if((id==='tv'||id==='dance')&&mates(n).some(m=>m.goal&&m.goal.id===id))u+=.15;   // more fun together
-  if(n.o.kid&&(id==='ball'||id==='hoops'||id==='kite'||id==='dance'))u+=.45;                            // what children would rather be doing
+  if(id==='swing'){if(dark>.5)return -1;if(!n.o.kid)u*=n.o.playful>.75?.75:.25;}                          // mostly for the children; a playful grown-up has a go now and then
+  if(n.o.kid&&(id==='ball'||id==='hoops'||id==='kite'||id==='dance'||id==='swing'))u+=.45;                            // what children would rather be doing
   return u+rnd(0,.08);
 }
 function setGoal(n,id){let w=freeAct(n,id);
@@ -120,6 +122,13 @@ function litterNpc(){for(const s of LITTER){if(!s.on||s.taking)continue;const x=
     for(const n of people){if(n.hidden||n.lie||n.react||n.sick>0||n.phase!=='go'||(n.o.w.care||1)<1.1||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-x,n.pos.z-z)>1.6)continue;
       if(Math.random()>.5){s.taking=true;setTimeout(()=>{s.taking=false;},20000);break;}                                   // walked past without noticing; give it a while before anyone looks again
       s.taking=true;react(n,'地上有垃圾，我撿起來。',1.7,'bend',()=>{s.taking=false;if(s.on){s.on=false;s.m.visible=false;s.t=rnd(60,150);}});n.react.at={pos:s.m.position};break;}}}
+// --- the swings: a seat swings while someone is on it, and slows to a stop when they get off ---
+const swDir=new THREE.Vector3(),swQ=new THREE.Quaternion();
+function swingStep(dt,t){for(const k in ACT){const A=ACT[k];if(!A.pv)continue;
+    if(!A.an0){A.an0=A.an.slice();A.pv.getWorldQuaternion(swQ);swDir.set(0,0,1).applyQuaternion(swQ);A.dx=swDir.x;A.dz=swDir.z;A.amp=0;A.ph=A.ph||0;}
+    const on=(seat&&seat.k===k)||people.some(n=>n.act===k&&n.phase==='at'&&!n.hidden);A.amp+=((on?.55:0)-A.amp)*(1-Math.exp(-dt*(on?1.1:.35)));
+    A.ph+=dt*2.25;const th=A.amp*Math.sin(A.ph),off=-Math.sin(th)*A.L,up=(1-Math.cos(th))*A.L;A.pv.rotation.x=th;
+    A.an[0]=A.an0[0]+A.dx*off;A.an[2]=A.an0[2]+A.dz*off;A.an[1]=A.an0[1]+up;}}
 function brain(n,dt){
   const dh=dt*SPEEDS[speedIdx][0],g=n.goal,G=GOALS[g.id],atWork=(g.id==='work'&&n.hidden)||n.lie;   // needs run down slower at work and asleep
   for(const k in DECAY)n.need[k]=Math.max(0,n.need[k]-DECAY[k]*dh*(atWork&&k!=='energy'?.35:n.o.kid&&atWork&&!n.lie?.3:1));   // school is not as tiring as a job: children come home with energy left to play
@@ -283,6 +292,7 @@ function updNPC(n,dt,t){
   }else{                                                  // settle in, then stay
     const q=A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
     n.pos.x+=(q[0]-n.pos.x)*k4;n.pos.z+=(q[2]-n.pos.z)*k4;ty=q[1];tyaw=A.yaw||0;name=A.pose;lie=!!A.lie;n.settle+=dt;
+    if(A.pv&&n.phase==='at'){n.pos.x=q[0];n.pos.z=q[2];n.y=q[1];}                              // on a swing: ride with the seat exactly, no lagging behind it
     if(n.phase==='in'&&n.settle>1){n.phase='at';if(n.goal.id==='guest'){sfxBell();say('叮咚！'+n.o.name+'來你家作客了。可以跟他聊天、請他喝飲料。');}
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
         if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14)say('🤒 '+n.o.name+'來探望感冒的'+sickWho.o.name+'了。');}}
