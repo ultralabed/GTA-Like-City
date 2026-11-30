@@ -358,8 +358,9 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
   $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'');
   if(talkN&&(talkN.hidden||talkN.lie||Math.hypot(talkN.pos.x-pos.x,talkN.pos.z-pos.z)>4.2))closeTalk();}
 // running uses up your breath; walking, and especially sitting, brings it back
-let swimNote=0,swamAt=-1e9,swimOut=0;
+let swimNote=0,swamAt=-1e9,swimOut=0,raftAt=-1e9;
 function moveSpeed(dt,want){const wd=waterDepth();
+  if(onRaft(pos.x,pos.z,-.3)&&performance.now()-swamAt<3000&&performance.now()-raftAt>60000){raftAt=performance.now();stats.raft=(stats.raft||0)+1;say('你爬上浮台了。站在上面休息，體力會慢慢回來，再游下一段。');}
   if(!stats.swimIsle&&onIsle(pos.x,pos.z,0)&&performance.now()-swamAt<5000){stats.swimIsle=1;say('你不靠船，自己游到燈塔島了！在島上坐一下，等體力回來再游回去。');}
   if(wd>.05){const deep=wd>1;stam=Math.max(0,Math.min(1,stam+(deep&&want>.1?-.035:.03)*dt));               // swimming is tiring; floating still is not
     if(deep&&performance.now()-swimNote>30000){swimNote=performance.now();say('你在游泳。游泳很累，體力快沒了就回岸邊。');}

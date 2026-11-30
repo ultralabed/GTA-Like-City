@@ -90,7 +90,8 @@ const WORLD={
   side:{x0:49,x1:56},                                              // the side street runs south from the main street between these x
   shore:-12.5,
   isle:{x:-48,z:-52,r:10},                                            // the lighthouse island, out to the north-west: only a boat gets you there
-  pier:{x0:19,x1:21.4,z0:-24.6,z1:-12.2},                           // a wooden pier out over the sea
+  pier:{x0:19,x1:21.4,z0:-24.6,z1:-12.2},
+  rafts:[[-36,-30,1.7],[-12,-30,1.7],[22,-36,1.7]],                 // wooden swimming rafts moored in the bay: x, z, half-width. Somewhere to climb out and get your breath back                           // a wooden pier out over the sea
   zebra2:27.5,                                                       // the z of the zebra crossing on the side street                                                     // the sea starts here (everything with a smaller z is water)
   street:{z0:6,z1:13,walk:2},                                      // the road runs along x between z0 and z1, with a sidewalk on each side
   start:{x:-5.5,z:5.1,yaw:-1.2,pitch:-.03},
@@ -217,6 +218,7 @@ const houses=WORLD.lots.map((L,i)=>{
   return H;
 });
 const onIsle=(x,z,m)=>Math.hypot(x-WORLD.isle.x,z-WORLD.isle.z)<WORLD.isle.r-(m||0);
+const onRaft=(x,z,m)=>WORLD.rafts.some(r=>Math.abs(x-r[0])<r[2]-(m||0)&&Math.abs(z-r[1])<r[2]-(m||0));
 const onPier=(x,z,m)=>{const P=WORLD.pier;m=m||0;return x>P.x0+m&&x<P.x1-m&&z>P.z0+m&&z<P.z1+1;};
 const rooms=houses.flatMap(H=>H.rooms);
 function roomAt(x,z){for(const r of rooms)if(x>=r.x0-WALL_T&&x<=r.x1+WALL_T&&z>=r.z0-WALL_T&&z<=r.z1+WALL_T)return r;return null;}   // doorways count as inside

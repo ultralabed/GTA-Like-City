@@ -37,6 +37,11 @@
     for(let z=P.z0+.3;z<P.z1+.6;z+=.62)box(P.x1-P.x0,.07,.56,M.walnut,cx,.05,z);
     for(let z=P.z0+.5;z<P.z1;z+=3){cyl(.11,.11,1.5,M.bark,P.x0+.12,-.5,z,8);cyl(.11,.11,1.5,M.bark,P.x1-.12,-.5,z,8);}
     [P.x0+.1,P.x1-.1].forEach(x=>{cyl(.09,.09,.9,M.bark,x,.5,P.z0+.15,8);});box(P.x1-P.x0,.08,.1,M.bark,cx,.9,P.z0+.15);cur=pv;weldStatic(pg);}
+  for(const q of WORLD.rafts){const rg=new THREE.Group(),pv=cur,h=q[2];rg.position.set(q[0],0,q[1]);scene.add(rg);cur=rg;                     // a swimming raft: planks on four floats, a ladder and a little flag
+    for(let z=-h+.3;z<h;z+=.62)box(h*2,.07,.56,M.walnut,0,.05,z);box(h*2+.08,.1,.08,M.bark,0,.02,-h);box(h*2+.08,.1,.08,M.bark,0,.02,h);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(e=>{const f=cyl(.3,.3,1.1,M.steel,e[0]*(h-.45),-.3,e[1]*(h-.75),12);f.rotation.x=Math.PI/2;});
+    [-.22,.22].forEach(x=>cyl(.025,.025,.9,M.steel,x,.05,h+.06,8));[-.25,.05].forEach(y=>box(.44,.03,.03,M.steel,0,y,h+.06));
+    cyl(.02,.02,1.5,M.steel,h-.2,.8,-h+.2,8);box(.34,.2,.012,M.coral,h-.38,1.42,-h+.2);cur=pv;weldStatic(rg);}
   // the side street: runs south from the main street
   const SZ=S.z1,SL=130;flat(JX1-JX0,SL,M.asphalt,(JX0+JX1)/2,-.02,SZ+SL/2,4);
   flat(JX1-JX0,S.walk+.3,M.asphalt,(JX0+JX1)/2,-.006,SZ+S.walk/2,4);                               // the mouth of the junction, over the sidewalk

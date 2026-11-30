@@ -401,7 +401,8 @@ const WORLD={
   side:{x0:49,x1:56},                                              // the side street runs south from the main street between these x
   shore:-12.5,
   isle:{x:-48,z:-52,r:10},                                            // the lighthouse island, out to the north-west: only a boat gets you there
-  pier:{x0:19,x1:21.4,z0:-24.6,z1:-12.2},                           // a wooden pier out over the sea
+  pier:{x0:19,x1:21.4,z0:-24.6,z1:-12.2},
+  rafts:[[-36,-30,1.7],[-12,-30,1.7],[22,-36,1.7]],                 // wooden swimming rafts moored in the bay: x, z, half-width. Somewhere to climb out and get your breath back                           // a wooden pier out over the sea
   zebra2:27.5,                                                       // the z of the zebra crossing on the side street                                                     // the sea starts here (everything with a smaller z is water)
   street:{z0:6,z1:13,walk:2},                                      // the road runs along x between z0 and z1, with a sidewalk on each side
   start:{x:-5.5,z:5.1,yaw:-1.2,pitch:-.03},
@@ -528,6 +529,7 @@ const houses=WORLD.lots.map((L,i)=>{
   return H;
 });
 const onIsle=(x,z,m)=>Math.hypot(x-WORLD.isle.x,z-WORLD.isle.z)<WORLD.isle.r-(m||0);
+const onRaft=(x,z,m)=>WORLD.rafts.some(r=>Math.abs(x-r[0])<r[2]-(m||0)&&Math.abs(z-r[1])<r[2]-(m||0));
 const onPier=(x,z,m)=>{const P=WORLD.pier;m=m||0;return x>P.x0+m&&x<P.x1-m&&z>P.z0+m&&z<P.z1+1;};
 const rooms=houses.flatMap(H=>H.rooms);
 function roomAt(x,z){for(const r of rooms)if(x>=r.x0-WALL_T&&x<=r.x1+WALL_T&&z>=r.z0-WALL_T&&z<=r.z1+WALL_T)return r;return null;}   // doorways count as inside
@@ -1131,6 +1133,11 @@ function updateDoors(dt){
     for(let z=P.z0+.3;z<P.z1+.6;z+=.62)box(P.x1-P.x0,.07,.56,M.walnut,cx,.05,z);
     for(let z=P.z0+.5;z<P.z1;z+=3){cyl(.11,.11,1.5,M.bark,P.x0+.12,-.5,z,8);cyl(.11,.11,1.5,M.bark,P.x1-.12,-.5,z,8);}
     [P.x0+.1,P.x1-.1].forEach(x=>{cyl(.09,.09,.9,M.bark,x,.5,P.z0+.15,8);});box(P.x1-P.x0,.08,.1,M.bark,cx,.9,P.z0+.15);cur=pv;weldStatic(pg);}
+  for(const q of WORLD.rafts){const rg=new THREE.Group(),pv=cur,h=q[2];rg.position.set(q[0],0,q[1]);scene.add(rg);cur=rg;                     // a swimming raft: planks on four floats, a ladder and a little flag
+    for(let z=-h+.3;z<h;z+=.62)box(h*2,.07,.56,M.walnut,0,.05,z);box(h*2+.08,.1,.08,M.bark,0,.02,-h);box(h*2+.08,.1,.08,M.bark,0,.02,h);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(e=>{const f=cyl(.3,.3,1.1,M.steel,e[0]*(h-.45),-.3,e[1]*(h-.75),12);f.rotation.x=Math.PI/2;});
+    [-.22,.22].forEach(x=>cyl(.025,.025,.9,M.steel,x,.05,h+.06,8));[-.25,.05].forEach(y=>box(.44,.03,.03,M.steel,0,y,h+.06));
+    cyl(.02,.02,1.5,M.steel,h-.2,.8,-h+.2,8);box(.34,.2,.012,M.coral,h-.38,1.42,-h+.2);cur=pv;weldStatic(rg);}
   // the side street: runs south from the main street
   const SZ=S.z1,SL=130;flat(JX1-JX0,SL,M.asphalt,(JX0+JX1)/2,-.02,SZ+SL/2,4);
   flat(JX1-JX0,S.walk+.3,M.asphalt,(JX0+JX1)/2,-.006,SZ+S.walk/2,4);                               // the mouth of the junction, over the sidewalk
@@ -1985,7 +1992,7 @@ function climbTower(){const I=WORLD.isle;if(!aloft&&!nearTower())return;const up
 function jump(){if(jumpY===0&&!ride&&!seat&&!aloft&&waterDepth()<.5)jumpV=4.2;}
 // --- the sea ---
 // The ground is really flat, so wading is faked: the further out you go, the lower your eyes sink, as if the seabed sloped away.
-function waterDepth(){return ride||onPier(pos.x,pos.z)||onIsle(pos.x,pos.z,-1)?0:Math.max(0,Math.min(1.32,(WORLD.shore-pos.z)*.3));}
+function waterDepth(){return ride||onPier(pos.x,pos.z)||onIsle(pos.x,pos.z,-1)||onRaft(pos.x,pos.z,-.3)?0:Math.max(0,Math.min(1.32,(WORLD.shore-pos.z)*.3));}
 
 // --- things you keep in your bag and use ---
 // flashlight and umbrella go in your hand (one at a time); the phone shows a map.
@@ -2049,6 +2056,7 @@ function drawMap(radar){
   g.fillStyle='#3d5a34';g.fillRect(W0,T0,WW,HH);
   g.fillStyle='#2a6f9a';g.fillRect(W0,T0,WW,Y(WORLD.shore)-T0);g.fillStyle='#cdbb92';g.fillRect(W0,Y(WORLD.shore),WW,k*6.5);
   {const I=WORLD.isle;g.fillStyle='#cdbb92';g.beginPath();g.arc(X(I.x),Y(I.z),k*(I.r+1.2),0,7);g.fill();g.fillStyle='#3d5a34';g.beginPath();g.arc(X(I.x),Y(I.z),k*(I.r-3),0,7);g.fill();g.fillStyle='#f2efe8';g.beginPath();g.arc(X(I.x),Y(I.z),k*1.4,0,7);g.fill();}
+  g.fillStyle='#a07c52';for(const q of WORLD.rafts)g.fillRect(X(q[0]-q[2]),Y(q[1]-q[2]),k*q[2]*2,k*q[2]*2);                         // the swimming rafts
   {const P=WORLD.pier;g.fillStyle='#8a6a4a';g.fillRect(X(P.x0),Y(P.z0),k*(P.x1-P.x0),k*(P.z1-P.z0+.6));}
   g.fillStyle='#9b958c';g.fillRect(X(JX0-S.walk),Y(S.z1),k*(JX1-JX0+2*S.walk),HH);g.fillStyle='#34343a';g.fillRect(X(JX0),Y(S.z1),k*(JX1-JX0),HH);   // the side street
   g.fillStyle='#9b958c';g.fillRect(W0,Y(S.z0-S.walk),WW,k*(S.z1-S.z0+2*S.walk));g.fillStyle='#34343a';g.fillRect(W0,Y(S.z0),WW,k*(S.z1-S.z0));
@@ -2209,7 +2217,7 @@ function crashStep(dt){const k=crash;if(!k)return;const c=k.c;if(!c.on){crash=nu
 let cabin=false,cabLook=0;                                                    // the view from inside your own car (V while driving)
 function rideHit(r,x,z,h){hitCar=null;
   const fx=Math.cos(h),fz=-Math.sin(h),R=r.S.R;
-  if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
+  if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;for(const q of WORLD.rafts)if(Math.abs(cx-q[0])<q[2]+R&&Math.abs(cz-q[1])<q[2]+R)return true;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
   for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k;
     if(!inWorld(cx,cz,R)||cz<WORLD.shore+.4)return true;                   // no driving into the sea
     for(const c of colliders)if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R)return true;
@@ -3054,8 +3062,9 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
   $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'');
   if(talkN&&(talkN.hidden||talkN.lie||Math.hypot(talkN.pos.x-pos.x,talkN.pos.z-pos.z)>4.2))closeTalk();}
 // running uses up your breath; walking, and especially sitting, brings it back
-let swimNote=0,swamAt=-1e9,swimOut=0;
+let swimNote=0,swamAt=-1e9,swimOut=0,raftAt=-1e9;
 function moveSpeed(dt,want){const wd=waterDepth();
+  if(onRaft(pos.x,pos.z,-.3)&&performance.now()-swamAt<3000&&performance.now()-raftAt>60000){raftAt=performance.now();stats.raft=(stats.raft||0)+1;say('你爬上浮台了。站在上面休息，體力會慢慢回來，再游下一段。');}
   if(!stats.swimIsle&&onIsle(pos.x,pos.z,0)&&performance.now()-swamAt<5000){stats.swimIsle=1;say('你不靠船，自己游到燈塔島了！在島上坐一下，等體力回來再游回去。');}
   if(wd>.05){const deep=wd>1;stam=Math.max(0,Math.min(1,stam+(deep&&want>.1?-.035:.03)*dt));               // swimming is tiring; floating still is not
     if(deep&&performance.now()-swimNote>30000){swimNote=performance.now();say('你在游泳。游泳很累，體力快沒了就回岸邊。');}
