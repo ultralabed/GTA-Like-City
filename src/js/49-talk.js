@@ -395,6 +395,22 @@ function showKeys(){const el=$('talk');el.hidden=false;el.textContent='';talkN=n
   for(const K of KEYS){const p=document.createElement('p');const b=document.createElement('b');b.textContent=K[0]+'：';p.append(b,K[1]);p.style.margin='4px 0';box.appendChild(p);}
   const b=document.createElement('button');b.type='button';b.textContent='關閉';b.onclick=()=>{el.hidden=true;canvas.focus({preventScroll:true});};el.appendChild(b);}
 $('bHelp').onclick=()=>{showHint();showKeys();};
+// --- three save slots, besides the save that keeps itself up to date: keep a copy of today's game, and go back to it whenever you like ---
+const SLOT_KEY=i=>'sunset-street-slot-'+i;
+function slotInfo(i){try{const d=JSON.parse(localStorage.getItem(SLOT_KEY(i))||'null');if(!d||typeof d.cash!=='number')return null;return d;}catch(e){return null;}}
+function slotSave(i){saveGame();try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d)return false;d.slotAt=Date.now();localStorage.setItem(SLOT_KEY(i),JSON.stringify(d));return true;}catch(e){return false;}}
+function slotLoad(i){const d=slotInfo(i);if(!d)return false;try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));}catch(e){return false;}noSave=true;try{location.reload();}catch(e){}return true;}
+function slotMenu(line){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='💾 存檔格子';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  p.textContent=line||'遊戲每 10 秒會自己存一次（只有一份）。想留住現在的進度，就存到一個格子裡；之後隨時可以讀回來。';
+  for(let i=1;i<=3;i++){const d=slotInfo(i),q=document.createElement('p');q.style.fontSize='13px';
+    q.textContent='格子 '+i+'：'+(d?'第 '+((d.day||0)+1)+' 天 '+String(Math.floor(d.clock)).padStart(2,'0')+':'+String(Math.floor(d.clock%1*60)).padStart(2,'0')+'，$'+d.cash+'，名聲 '+(d.rep||0)+(d.homeOwned?'，有自己的家':'')+(d.slotAt?'（'+new Date(d.slotAt).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 存的）':''):'空的');el.appendChild(q);
+    add('存到格子 '+i+(d?'（蓋掉舊的）':''),()=>{slotMenu(slotSave(i)?'存好了！現在的進度放在格子 '+i+'。':'存不起來（瀏覽器不讓這個網頁存東西）。');});
+    if(d)add('讀格子 '+i,()=>{slotMenu('確定要讀格子 '+i+' 嗎？現在沒存到格子裡的進度會不見。');const el2=$('talk');[...el2.querySelectorAll('button')].forEach(b=>b.remove());
+      const y=document.createElement('button');y.type='button';y.textContent='確定，讀格子 '+i;y.onclick=()=>{if(!slotLoad(i))slotMenu('讀不到格子 '+i+'。');};el2.appendChild(y);
+      const no=document.createElement('button');no.type='button';no.textContent='不要';no.onclick=()=>slotMenu();el2.appendChild(no);});}
+  add('關掉',()=>{el.hidden=true;});}
+$('bSlots').onclick=()=>{slotMenu();};
 $('bReset').onclick=()=>{noSave=true;try{localStorage.removeItem(SAVE_KEY);}catch(e){}try{location.reload();}catch(e){}};
 function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+rep+'　體力 '+Math.round(stam*100)+(heat?'　'+'★'.repeat(heat):'');
   if(heat&&performance.now()-heatAt>45000){heat--;heatAt=performance.now();}              // 45 quiet seconds take one star away
