@@ -436,7 +436,7 @@ function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買
 // --- the taxi: wave for it beside the main street, tell the driver where to, pay, and ride ---
 const TAXI_TO=[['公園',19.5],['夕陽商店',36.5],['街的西邊',-30],['1 號門口',0],['西邊的公車站',-21.8],['第二條馬路口',42.5]];
 function canHail(){const S=WORLD.street;return!ride&&!onBus&&!taxi.on&&taxi.t>1e8&&!myRoom()&&pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44;}
-function hail(){if(!canHail()){if(taxi.on||taxi.t<1e8)say('計程車已經在路上了，在路邊等一下。');else say('要站在大馬路旁邊的人行道上，才招得到計程車。');return;}
+function hail(){if(typhoonNow()){say('颱風天計程車停駛，招不到車。風雨太大了，還是走回家吧。');return;}if(!canHail()){if(taxi.on||taxi.t<1e8)say('計程車已經在路上了，在路邊等一下。');else say('要站在大馬路旁邊的人行道上，才招得到計程車。');return;}
   const S=WORLD.street,dir=pos.z>(S.z0+S.z1)/2?1:-1;taxi.busDir=dir;taxi.stopX=kerbX(pos.x,dir)+dir*taxi.hl;taxi.served=false;taxi.dest=null;taxi.t=0;actKey='';
   say('你舉手招計程車。綠色、車頂有亮燈的車會開過來，停在你旁邊。');}
 // phone the garage: for $30 someone drives your car to where you are standing on the main street

@@ -176,7 +176,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
   for(const d of daily.list){const D=DAILY.find(q=>q[0]===d.id);if(!D)continue;const now=Math.min(D[3],Math.max(0,D[2]()-d.base));add((d.done?'✅ 今日挑戰（完成了）：':'🎯 今日挑戰（$40）：')+D[1]+(d.done?'':'　目前 '+(D[3]>=50?Math.round(now):Math.floor(now))+' / '+D[3]));}
   {const nb=BRANCHES.filter(s=>s.on).length;if(branchBag)add('🌿 你抱著 '+branchBag+' 根樹枝：拿到綠色垃圾桶旁邊放好（每根 $6）。');else if(nb&&!typhoonNow())add('🌿 颱風吹斷的樹枝還有 '+nb+' 根在人行道和公園：撿起來拿去垃圾桶旁邊（每根 $6）。');}
-  if(typhoonNow())add('🌀 今天颱風天：停班停課，商店沒開。待在屋子裡最安全，雨傘拿出來會被吹翻。');else if(day===typhoonDay-1)add('🌀 明天有颱風：商店明天不開，今天先去買飲料。');
+  if(typhoonNow())add('🌀 今天颱風天：停班停課，商店沒開，公車和計程車都停駛。待在屋子裡最安全，雨傘拿出來會被吹翻。');else if(day===typhoonDay-1)add('🌀 明天有颱風：商店明天不開，今天先去買飲料。');
   if(homeOwned&&mailBox.length){const H=houses.find(h=>h.lot.forSale),f=H&&H.front;add('📬 你家信箱有 '+mailBox.length+' 封信'+(mailBox.some(m=>m.k==='bill')?'（有帳單要繳）':'')+'：走到門口的信箱點一下。',f?[f.x,f.z,'你家的信箱']:null);}
   if(brokeCar)add('🚗 馬路上有車拋錨了：走到它旁邊站 2 秒，幫忙推一把（$20，名聲 +1）。',[brokeCar.x,brokeCar.z,'拋錨的車']);
   if(wallet.held){const n=wallet.n;add('💼 你撿到'+n.o.name+'的錢包：'+(n.hidden?'他現在不在街上（可能在上班），等他回來再還。':n.lie?'他在睡覺，等他醒來再還。':'找到他、點他說話就能還給他。'),n.hidden?null:[n.pos.x,n.pos.z,n.o.name+'現在的位置']);}

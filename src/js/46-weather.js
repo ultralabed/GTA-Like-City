@@ -48,7 +48,7 @@ function typhoonStep(){
   if(typhoonPlanned!==day&&clock>=6){typhoonPlanned=day;if((seasonIdx===1||seasonIdx===2)&&day-typhoonDay>4&&day>1&&Math.random()<.2)typhoonDay=day+1;}
   if(day===typhoonDay-1&&typhoonWarned!==day&&clock>=7){typhoonWarned=day;say('📻 颱風警報：明天有颱風要來！停班停課，商店也不開。今天先把東西買好，明天待在家裡最安全。');}
   if(typhoonNow()){if(wx!=='storm')setWeather('storm');if(windGoal<11){windGoal=rnd(11,14);windT=rnd(15,40);}nextWx='storm';rainT=Math.max(rainT,60);
-    if(typhoonHit!==day){typhoonHit=day;say('🌀 颱風來了！風雨好大，今天停班停課，商店沒開，大家都待在家裡。你也別在外面待太久。');}
+    if(typhoonHit!==day){typhoonHit=day;say('🌀 颱風來了！風雨好大，今天停班停課，商店沒開，公車和計程車也停駛，大家都待在家裡。你也別在外面待太久。');}
     if(use.umbrella&&windS>9&&!myRoom()&&!onBus&&!ride&&umbrellaFlip!==day){umbrellaFlip=day;toggleItem('umbrella');say('呼——風太大，雨傘被吹翻了！你趕快把它收起來。颱風天還是躲進屋子裡吧。');}}
   else if(day===typhoonDay+1&&typhoonBye!==day&&clock>=6){typhoonBye=day;if(wx==='storm')setWeather('rain');say('颱風走了。地上還濕濕的，風也慢慢變小，大家又可以出門了。');}}
 // --- a strong wind (a storm, a typhoon) pushes you about when you are out in it: walking into it is slow, with it you are blown along.
