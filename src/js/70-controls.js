@@ -5,6 +5,7 @@ let down=null,bob=0,locked=false;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PR=.3;
 function blocked(x,z){
+  if(onRoofTop)return roofBlocked(x,z);                                                          // up on the shop roof: its edge and the things standing on it
   if(aloft){const d=Math.hypot(x-WORLD.isle.x,z-WORLD.isle.z);return d<.97||d>1.36;}                 // on the lighthouse walkway: a ring round the lamp, with a rail
   if(!inWorld(x,z,PR)&&!onIsle(x,z,PR+.3)&&!inSea(x,z))return true;                               // the town, the island, or out in the sea (swimming)
   for(const d of doors){const c=doorArea(d),hit=(a,b)=>a>c[0]-PR&&a<c[1]+PR&&b>c[2]-PR&&b<c[3]+PR;
@@ -32,7 +33,7 @@ const ray=new THREE.Raycaster();ray.far=4.5;const ndc=new THREE.Vector2();let ho
 // what the pointer is on. Walls are not in the list of clickable things, so without a check you could click a wardrobe through the wall from the next room:
 // anything whose near side is in a different room from you (or indoors while you are outdoors, or the other way round) is skipped
 const pickV=new THREE.Vector3();
-function pick(x,y){ndc.set(x,y);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(interact,false),mine=roomAt(pos.x,pos.z);
+function pick(x,y){ndc.set(x,y);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(interact,false),mine=myRoom();
   for(const i of h){const n=i.object.userData.npc;if(n&&n.hidden)continue;
     pickV.copy(i.point).addScaledVector(ray.ray.direction,-.22);const r=roomAt(pickV.x,pickV.z);
     if(r!==mine&&!(r&&mine&&r.house===mine.house&&doorNear(pickV.x,pickV.z))&&!(!r!==!mine&&doorNear(pickV.x,pickV.z)))continue;

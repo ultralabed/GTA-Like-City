@@ -6,9 +6,34 @@ const camDir=new THREE.Vector3(),camGoal=new THREE.Vector3();
 // --- jumping ---
 // --- up the lighthouse: at its door you can climb to the walkway round the lamp, 8 metres up, and look out over the whole street ---
 let aloft=false;const TOWER_Y=8.12;let scope=false;
-function toggleScope(){if(!aloft)return;scope=!scope;actKey='';say(scope?'你把眼睛湊到望遠鏡上。遠的東西變得好近！轉頭找找看你家。再按 O 放開。':'你放開望遠鏡。');}
+// --- up a ladder onto the flat roof of 夕陽商店: a steel ladder on the back wall. Up there you walk round the roof (a low wall at the edge stops you),
+//     look over the street to the sea, and on a weekend night it is the best seat in town for the fireworks. aloft is then the roof itself, not true ---
+const ROOF=(()=>{const H=houses.find(h=>h.lot.tpl==='shop');if(!H)return null;const y=RH+WALL_T+.14,lx=H.x0+1.2,pc=cur;cur=scene;
+  const R={H,y,x0:H.x0+.12,x1:H.x1-.12,z0:H.z0+.12,z1:H.z1-.12,lx,fx:lx,fz:H.z1+.75,blocks:[]};
+  [-.22,.22].forEach(k=>box(.05,y+1.0,.05,M.steel,lx+k,(y+1.0)/2,H.z1+.12));                                 // the two rails, reaching a metre above the roof to hold on to
+  for(let h=.3;h<y+.9;h+=.3)box(.44,.03,.03,M.steel,lx,h,H.z1+.12,{shadow:false});                              // the rungs
+  const wm=new THREE.MeshStandardMaterial({color:0x8a6a58,roughness:.9}),cx=(H.x0+H.x1)/2,cz=(H.z0+H.z1)/2,w=H.x1-H.x0+.5,d=H.z1-H.z0+.5;
+  box(w,.03,d,new THREE.MeshStandardMaterial({color:0x8d8a84,roughness:.95}),cx,y+.015,cz,{shadow:false});      // a flat roof is grey concrete on top, not tiles
+  box(w,.32,.12,wm,cx,y+.16,H.z0-.19);box(.12,.32,d,wm,H.x0-.19,y+.16,cz);box(.12,.32,d,wm,H.x1+.19,y+.16,cz);   // a low wall round the edge
+  box(lx-.4-(H.x0-.25),.32,.12,wm,(H.x0-.25+lx-.4)/2,y+.16,H.z1+.19);box(H.x1+.25-(lx+.4),.32,.12,wm,(lx+.4+H.x1+.25)/2,y+.16,H.z1+.19);   // ...with a gap where the ladder comes up
+  const am=new THREE.MeshStandardMaterial({color:0xc9ccd0,roughness:.6,metalness:.3}),ax=H.x1-1.4,az=H.z0+1.3;      // an air-conditioner box humming away
+  box(1.1,.7,.8,am,ax,y+.35,az,{r:.04});cyl(.28,.28,.04,M.steel,ax,y+.72,az,14);R.blocks.push([ax-.55,ax+.55,az-.4,az+.4]);
+  const cm=new THREE.MeshStandardMaterial({color:0x9b7650,roughness:.85}),kx=H.x0+1.0,kz=H.z0+1.0;                 // a couple of old crates, a good place to sit and look at the sea
+  box(.6,.45,.6,cm,kx,y+.225,kz);box(.5,.4,.5,cm,kx+.7,y+.2,kz+.1,{ry:.3});R.blocks.push([kx-.3,kx+1.0,kz-.3,kz+.4]);
+  cur=pc;return R;})();
+function nearLadder(){return!!ROOF&&!ride&&!onBus&&!seat&&!aloft&&Math.hypot(pos.x-ROOF.fx,pos.z-ROOF.fz)<1.3;}
+function roofBlocked(x,z){const R=aloft;if(x<R.x0+PR||x>R.x1-PR||z<R.z0+PR||z>R.z1-PR){
+    return!(Math.abs(x-R.lx)<.3&&z>R.z1-PR-.01&&z<R.z1+.3);}                                         // only the gap at the ladder lets you a little nearer the edge
+  for(const c of R.blocks)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR)return true;return false;}
+let roofBusy=false;function climbRoof(){const R=ROOF;if(!R||roofBusy)return;const up=!aloft;if(up&&!nearLadder())return;if(!up&&Math.hypot(pos.x-R.lx,pos.z-R.z1)>1.6){say('梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。');return;}
+  roofBusy=true;canvas.style.transition='opacity .4s';canvas.style.opacity=0;tone(330,.06,.08,'square');
+  setTimeout(()=>{roofBusy=false;aloft=up?R:false;onRoofTop=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=R.lx;pos.z=up?R.z1-.75:R.fz;yaw=up?0:Math.PI;pitch=up?-.05:-.1;actKey='';canvas.style.opacity=1;
+    if(up){const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。');}
+    else say('你從梯子爬下來了。');},450);}
+function roofStep(){if(!onRoofTop)return;if(fwOn&&!stats.roofFw){stats.roofFw=1;say('從屋頂看煙火，整片天空都是你的！');}}
+function toggleScope(){if(aloft!==true)return;scope=!scope;actKey='';say(scope?'你把眼睛湊到望遠鏡上。遠的東西變得好近！轉頭找找看你家。再按 O 放開。':'你放開望遠鏡。');}
 function nearTower(){const I=WORLD.isle;return!ride&&!onBus&&!seat&&!aloft&&Math.hypot(pos.x-I.x,pos.z-(I.z+2.1))<1.5;}
-function climbTower(){const I=WORLD.isle;if(!aloft&&!nearTower())return;const up=!aloft;canvas.style.transition='opacity .4s';canvas.style.opacity=0;sfxDoor(pos.x,pos.z);
+function climbTower(){if(onRoofTop||nearLadder()){climbRoof();return;}const I=WORLD.isle;if(!aloft&&!nearTower())return;const up=!aloft;canvas.style.transition='opacity .4s';canvas.style.opacity=0;sfxDoor(pos.x,pos.z);
   setTimeout(()=>{aloft=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=I.x;pos.z=I.z+(up?1.17:2.5);yaw=up?Math.PI:0;pitch=up?-.18:-.05;actKey='';canvas.style.opacity=1;
     if(up){const first=!stats.tower;stats.tower=(stats.tower||0)+1;say(first?'你爬了 42 階樓梯，到燈塔頂了！整條夕陽街都看得到。繞著燈走一圈看看，按 L 下去。':'你又爬上燈塔頂了。按 L 下去。');}else say('你走下燈塔，回到島上。');},450);}
 function jump(){if(seat&&seat.A.pv){swingJump();return;}if(jumpY===0&&!ride&&!seat&&!aloft&&waterDepth()<.5)jumpV=4.2;}
@@ -20,7 +45,7 @@ function waterDepth(){return ride||onPier(pos.x,pos.z)||onIsle(pos.x,pos.z,-1)||
 // flashlight and umbrella go in your hand (one at a time); the phone shows a map.
 const ITEM={flashlight:{name:'手電筒',key:'1'},umbrella:{name:'雨傘',key:'2'},phone:{name:'手機地圖',key:'M'},board:{name:'滑板',key:'4'},kite:{name:'風箏',key:'5'}};
 const bag={phone:true},use={flashlight:false,umbrella:false,phone:false,board:false,kite:false};
-const boarding=()=>use.board&&!ride&&!onBus&&!seat&&!roomAt(pos.x,pos.z)&&waterDepth()<.05;   // actually rolling: outdoors, on dry ground
+const boarding=()=>use.board&&!ride&&!onBus&&!seat&&!myRoom()&&waterDepth()<.05;   // actually rolling: outdoors, on dry ground
 const hand=new THREE.Group();camera.add(hand);
 const torch=new THREE.SpotLight(0xfff0d0,0,22,.5,.55,1.2);torch.position.set(.25,-.2,0);camera.add(torch);torch.target.position.set(0,-.08,-1);camera.add(torch.target);
 const handTorch=new THREE.Group(),handBrolly=new THREE.Group();hand.add(handTorch,handBrolly);
@@ -36,12 +61,12 @@ const handTorch=new THREE.Group(),handBrolly=new THREE.Group();hand.add(handTorc
 function showItems(){torch.intensity=use.flashlight&&!ride?1.7:0;handTorch.visible=use.flashlight&&!ride;handBrolly.visible=use.umbrella&&!ride;$('map').hidden=!use.phone;actKey='';}
 function toggleItem(k){if(!bag[k])return;
   if(k==='phone')use.phone=!use.phone;
-  else if(k==='kite'){use.kite=!use.kite;if(use.kite){if(roomAt(pos.x,pos.z)){use.kite=false;say('風箏要到外面才能放。');}else say(windS<2.6?'你拿出風箏，可是現在風太小，它飛不起來。等風大一點（下雨前後、暴風雨時風最大）。':'你把風箏放出去了！風推著它往上飛。風越大，飛得越高。');}else say('你把風箏收起來了。');}
-  else if(k==='board'){use.board=!use.board;say(use.board?(roomAt(pos.x,pos.z)?'滑板準備好了。走到外面就會踩上去（在屋子裡不能溜）。':'你踩上滑板了！輪子會滾，所以比跑步快，也不太費力。'):'你把滑板收起來了。');}
+  else if(k==='kite'){use.kite=!use.kite;if(use.kite){if(myRoom()){use.kite=false;say('風箏要到外面才能放。');}else say(windS<2.6?'你拿出風箏，可是現在風太小，它飛不起來。等風大一點（下雨前後、暴風雨時風最大）。':'你把風箏放出去了！風推著它往上飛。風越大，飛得越高。');}else say('你把風箏收起來了。');}
+  else if(k==='board'){use.board=!use.board;say(use.board?(myRoom()?'滑板準備好了。走到外面就會踩上去（在屋子裡不能溜）。':'你踩上滑板了！輪子會滾，所以比跑步快，也不太費力。'):'你把滑板收起來了。');}
   else{const on=!use[k];use.flashlight=use.umbrella=false;use[k]=on;if(on&&held)putDown();
     if(on)say(k==='umbrella'?'你撐開了雨傘：雨不會落在你身上。':'你打開了手電筒。');}
   showItems();}
-const nearItem=()=>{let best=null,bd=1.7;const r=roomAt(pos.x,pos.z);
+const nearItem=()=>{let best=null,bd=1.7;const r=myRoom();
   for(const it of marks.item){if(it.taken||roomAt(it.x,it.z)!==r)continue;const d=Math.hypot(it.x-pos.x,it.z-pos.z);if(d<bd){bd=d;best=it;}}return best;};
 function takeItem(it){it.taken=true;it.mesh.visible=false;
   if(bag[it.item]){say('你已經有'+ITEM[it.item].name+'了，這個就留著吧。');it.taken=false;it.mesh.visible=true;return;}
@@ -351,8 +376,8 @@ function npcKiteStep(dt,t){const fl=people.filter(n=>!n.hidden&&n.goal&&n.goal.i
     const dx=windX/(windS||1),dz=windZ/(windS||1),out=K.h*.9,x=n.pos.x+dx*out+Math.sin(t*1.1+i*2)*.6,y=1.4+K.h+Math.sin(t*1.7+i)*.4,z=n.pos.z+dz*out+Math.cos(t*1.1+i*2)*.6;
     K.g.position.set(x,y,z);K.g.lookAt(camera.position);K.g.rotation.z+=Math.sin(t*2+i)*.25;const A=K.ln.geometry.attributes.position;A.setXYZ(0,n.pos.x,1.25,n.pos.z);A.setXYZ(1,x,y,z);A.needsUpdate=true;});}
 let kiteH=0,kiteTold=0,kiteTime=0;const kP=new THREE.Vector3();
-function kiteStep(dt,t){const fly=use.kite&&!ride&&!onBus&&!roomAt(pos.x,pos.z)&&waterDepth()<.5;
-  if(use.kite&&!fly&&(ride||onBus||roomAt(pos.x,pos.z))){use.kite=false;actKey='';}
+function kiteStep(dt,t){const fly=use.kite&&!ride&&!onBus&&!myRoom()&&waterDepth()<.5;
+  if(use.kite&&!fly&&(ride||onBus||myRoom())){use.kite=false;actKey='';}
   const want=fly&&windS>=2.6?Math.min(16,3+windS*1.5):0;kiteH+=(want-kiteH)*(1-Math.exp(-dt*.9));kite.visible=kiteLine.visible=fly&&kiteH>.4;if(!kite.visible)return;
   const dx=windX/(windS||1),dz=windZ/(windS||1),out=kiteH*.9+Math.sin(t*.7)*.6;kP.set(pos.x+dx*out+Math.sin(t*1.3)*.5*dz,1.4+kiteH+Math.sin(t*1.9)*.35,pos.z+dz*out-Math.sin(t*1.3)*.5*dx);
   kite.position.copy(kP);kite.lookAt(camera.position);kite.rotation.z+=Math.sin(t*2.3)*.25;kite.userData.tail.rotation.z=Math.sin(t*5)*.4;
@@ -404,14 +429,14 @@ function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買
   cash-=10;iceCreams++;stam=Math.min(1,stam+.35);sfxCoin();actKey='';say('你買了一支冰淇淋（$10），冰冰甜甜的。體力恢復了一些。'+(dark<.3&&rain<.1?'天氣熱，要快點吃，不然會融化！':''));}
 // --- the taxi: wave for it beside the main street, tell the driver where to, pay, and ride ---
 const TAXI_TO=[['公園',19.5],['夕陽商店',36.5],['街的西邊',-30],['1 號門口',0],['西邊的公車站',-21.8],['第二條馬路口',42.5]];
-function canHail(){const S=WORLD.street;return!ride&&!onBus&&!taxi.on&&taxi.t>1e8&&!roomAt(pos.x,pos.z)&&pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44;}
+function canHail(){const S=WORLD.street;return!ride&&!onBus&&!taxi.on&&taxi.t>1e8&&!myRoom()&&pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44;}
 function hail(){if(!canHail()){if(taxi.on||taxi.t<1e8)say('計程車已經在路上了，在路邊等一下。');else say('要站在大馬路旁邊的人行道上，才招得到計程車。');return;}
   const S=WORLD.street,dir=pos.z>(S.z0+S.z1)/2?1:-1;taxi.busDir=dir;taxi.stopX=kerbX(pos.x,dir)+dir*taxi.hl;taxi.served=false;taxi.dest=null;taxi.t=0;actKey='';
   say('你舉手招計程車。綠色、車頂有亮燈的車會開過來，停在你旁邊。');}
 // phone the garage: for $30 someone drives your car to where you are standing on the main street
 function callCar(){const r=rides[0],S=WORLD.street;
   if(valet.on||valet.t<1e8||r.away)return'你的車已經在路上了，在路邊等一下。';
-  if(roomAt(pos.x,pos.z)||!(pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44))return'要站在大馬路旁邊的人行道上，車子才開得過來。';
+  if(myRoom()||!(pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44))return'要站在大馬路旁邊的人行道上，車子才開得過來。';
   if(Math.hypot(r.x-pos.x,r.z-pos.z)<25)return'你的車就在附近而已，自己走過去吧。';
   if(cash<30)return'把車開過來要 $30，你的錢不夠。';
   cash-=30;sfxCoin();const m=carMesh(PAINTS[paintIdx][0],carKind);m.g.visible=false;m.rider.visible=true;scene.remove(valet.g);Object.assign(valet,m);   // the car that comes looks like yours
@@ -527,7 +552,7 @@ function repaint(){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5){say
 // --- one step of you. Returns true when it has already placed the camera (riding or sitting) ---
 function playerStep(dt,f,s){
   const g=Math.max(1.4,GMODES[gIdx][0]);                                    // jumping uses the same gravity as the balls (never quite zero, or you would float away)
-  if(jumpY>0||jumpV>0){jumpV-=g*dt;jumpY+=jumpV*dt;const top=roomAt(pos.x,pos.z)?RH-1.78:7;
+  if(jumpY>0||jumpV>0){jumpV-=g*dt;jumpY+=jumpV*dt;const top=myRoom()?RH-1.78:7;
     if(jumpY>top){jumpY=top;jumpV=Math.min(0,jumpV);}if(jumpY<=0){jumpY=0;jumpV=0;}}
   for(const r of rides)if(r.kind==='car'){carLights(r,ride===r&&f<-.1);
     if(ride===r){const now=performance.now(),tn=Math.abs(r.st||0)>.5&&Math.abs(r.v)>.8&&Math.abs(r.v)<10;if(tn){r.blDir=r.st>0?-1:1;r.blAt=now;}       // your own indicators come on by themselves in a slow turn, and stay on a moment after
@@ -557,13 +582,13 @@ function updateActs(){
   const list=[],it=ride?null:nearItem(),nb=ride||held||it?null:nearBall(),nr=ride?null:nearRide();
   const nbus=nearBus();
   if(onBus)list.push('off');
-  else if(aloft){list.push('climb','scope');}                                                   // up the lighthouse there is only the way down and the telescope
+  else if(aloft){list.push('climb');if(aloft===true)list.push('scope');else if(nearFolk(4).length)list.push('wave');}                                                   // up the lighthouse there is only the way down and the telescope
   else if(ride){list.push('out','horn');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
   else{if(nearVan())list.push('ice');if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
     if(seat)list.push('stand');else{if(nearSeat())list.push('sit');if(nearBed())list.push('nap');}
     if(held)list.push('throw','drop');else if(it||nb)list.push('pick');
     if(!seat&&waterDepth()<.5)list.push('jump');
-    if(nearTower())list.push('climb');
+    if(nearTower()||nearLadder())list.push('climb');
     if(!seat&&!buddy&&phoneFriends().length)list.push('call');
     if(!seat&&waterDepth()<.3)list.push('run','crouch');
     if(!seat&&nearFolk(4).length)list.push('wave','dance');
@@ -572,7 +597,7 @@ function updateActs(){
   const key=list.join(',')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'');
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='climb'?(aloft?'下燈塔':'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):ACTS[id][0]+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='climb'?(onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?'爬梯子上屋頂':'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):ACTS[id][0]+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));

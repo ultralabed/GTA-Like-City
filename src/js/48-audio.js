@@ -24,28 +24,28 @@ function tone(freq,dur,vol,type,slide){if(!AC||!soundOn||vol<=.002)return;const 
 const hear=(x,z,far)=>Math.max(0,1-Math.hypot(x-pos.x,z-pos.z)/far);                                  // 1 right next to you, 0 too far to hear
 function sfxBounce(b,J){const now=performance.now();if(now-lastBounce<60)return;const v=Math.min(1,J/b.m/6)*hear(b.p.x,b.p.z,14);if(v<=.02)return;lastBounce=now;
   tone(b.m>3?70:b.kind==='tennis'?420:b.kind==='beach'?240:160,.12,v*.5,'sine',.6);noise(.05,b.m>3?200:900,1,v*.3);}   // heavy balls thud, light ones pop
-function sfxStep(){if(boarding()){noise(.14,170,.5,.07);return;}if(waterDepth()>.05){noise(.16,900,.6,.12);return;}noise(.06,roomAt(pos.x,pos.z)?520:300,1.2,.1);}   // splashing in the sea
+function sfxStep(){if(boarding()){noise(.14,170,.5,.07);return;}if(waterDepth()>.05){noise(.16,900,.6,.12);return;}noise(.06,myRoom()?520:300,1.2,.1);}   // splashing in the sea
 function sfxHonk(x,z){const v=.22*hear(x,z,45);tone(392,.4,v,'square');tone(494,.4,v,'square');}
 function sfxDoor(x,z){noise(.14,240,2,.3*hear(x,z,10));}
 function sfxCoin(){tone(880,.08,.2,'triangle');setTimeout(()=>tone(1320,.16,.2,'triangle'),80);}
 function sfxBell(){tone(1568,.5,.18,'sine');setTimeout(()=>tone(1245,.7,.16,'sine'),180);}
-function sfxThunder(k){const v=Math.max(.15,k)*(roomAt(pos.x,pos.z)?.5:1);noise(2.6,110,.6,.7*v);noise(1.2,400,.5,.25*v);tone(48,2.2,.35*v,'sine',.6);}
-function sfxBoom(k){const v=Math.max(.2,k)*(roomAt(pos.x,pos.z)?.4:1);noise(.5,220,.6,.5*v);tone(70,.5,.3*v,'sine',.5);setTimeout(()=>noise(.9,3000,.4,.08*v),180);}
+function sfxThunder(k){const v=Math.max(.15,k)*(myRoom()?.5:1);noise(2.6,110,.6,.7*v);noise(1.2,400,.5,.25*v);tone(48,2.2,.35*v,'sine',.6);}
+function sfxBoom(k){const v=Math.max(.2,k)*(myRoom()?.4:1);noise(.5,220,.6,.5*v);tone(70,.5,.3*v,'sine',.5);setTimeout(()=>noise(.9,3000,.4,.08*v),180);}
 function sfxJingle(x,z){const v=.13*hear(x,z,40);[659,784,880,784,659,523].forEach((f,i)=>setTimeout(()=>tone(f,.22,v,'triangle'),i*230));}
 function sfxBump(){noise(.18,140,.8,.4);tone(60,.2,.3,'sine',.5);}
 function updateAudio(){
   if(!AC)return;const t=AC.currentTime;
-  rainG.gain.setTargetAtTime(soundOn?rain*(seasonIdx===3?.12:1)*(roomAt(pos.x,pos.z)?.04:.15):0,t,.3);   // snow falls almost silently
-  {const inside=!!roomAt(pos.x,pos.z),near=Math.max(0,Math.min(1,(8-(pos.z-WORLD.shore))/14)),swell=.55+.45*Math.sin(t*.55)+.2*Math.sin(t*1.3);         // waves: louder the nearer the water, in slow swells
+  rainG.gain.setTargetAtTime(soundOn?rain*(seasonIdx===3?.12:1)*(myRoom()?.04:.15):0,t,.3);   // snow falls almost silently
+  {const inside=!!myRoom(),near=Math.max(0,Math.min(1,(8-(pos.z-WORLD.shore))/14)),swell=.55+.45*Math.sin(t*.55)+.2*Math.sin(t*1.3);         // waves: louder the nearer the water, in slow swells
     seaG.gain.setTargetAtTime(soundOn?near*near*.16*swell*(inside?.2:1):0,t,.5);
     if(soundOn&&!inside&&rain<.3){                                                  // crickets after dark, birds in the early morning; both away from the middle of the road noise
       if(dark>.7){chirpT-=.25;if(chirpT<=0){chirpT=rnd(.6,2.2);const v=.035*(1-near*.6),f=rnd(4100,4700);for(let i=0;i<3;i++)setTimeout(()=>tone(f,.045,v,'sine'),i*70);}}
       else if(clock>=5.2&&clock<9){birdT-=.25;if(birdT<=0){birdT=rnd(1.2,4);const v=.05,f=rnd(2200,3200);tone(f,.09,v,'sine',1.25);setTimeout(()=>tone(f*1.2,.12,v,'sine',.85),130);if(Math.random()<.5)setTimeout(()=>tone(f*.95,.1,v,'sine',1.2),300);}}}}
-  {const wv=Math.hypot(windX,windZ);windG.gain.setTargetAtTime(soundOn?Math.min(.3,Math.max(0,wv-1.5)*.03)*(roomAt(pos.x,pos.z)?.25:1):0,t,.4);windF.frequency.setTargetAtTime(300+wv*35,t,.5);}   // louder and higher as it blows harder                     // quieter indoors
+  {const wv=Math.hypot(windX,windZ);windG.gain.setTargetAtTime(soundOn?Math.min(.3,Math.max(0,wv-1.5)*.03)*(myRoom()?.25:1):0,t,.4);windF.frequency.setTargetAtTime(300+wv*35,t,.5);}   // louder and higher as it blows harder                     // quieter indoors
   let ev=0,ef=50;
   if(ride&&ride.kind!=='bike'){const m=ride.kind==='moto'?1.8:1;ev=.04+Math.min(.07,Math.abs(ride.v)*.006);ef=(48+Math.abs(ride.v)*11)*m;}   // a motorbike buzzes higher than a car
   else{let best=30,bc=null;for(const c of cars)if(c.on){const d=Math.hypot(c.x-pos.x,c.z-pos.z);if(d<best){best=d;bc=c;}}
-    if(bc){ev=.055*(1-best/30)*(roomAt(pos.x,pos.z)?.3:1);ef=50+bc.v*9;}}                             // the nearest passing car
+    if(bc){ev=.055*(1-best/30)*(myRoom()?.3:1);ef=50+bc.v*9;}}                             // the nearest passing car
   engG.gain.setTargetAtTime(soundOn?ev:0,t,.12);engO.frequency.setTargetAtTime(ef,t,.12);
 }
 $('bSound').onclick=()=>{soundOn=!soundOn;$('bSound').textContent='聲音：'+(soundOn?'開':'關');if(soundOn)audioStart();};
@@ -102,7 +102,7 @@ function musicScene(){
   if(heat>0)return'chase';
   if(ride&&ride.kind==='car')return RADIO[radioIdx]==='news'?'':RADIO[radioIdx];
   if(onBus)return'drive';
-  const r=roomAt(pos.x,pos.z);
+  const r=myRoom();
   if(r)return r.id==='shop'?'shop':'home';
   if(rain>.4)return'rain';
   if(pos.z<-3.5&&dark<.75)return'beach';

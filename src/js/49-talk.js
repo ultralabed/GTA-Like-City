@@ -34,7 +34,7 @@ function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>
   c.lost=d>(onAnyRoad(tx,tz)?60:24)?c.lost+dt:0;if(heat===0||c.lost>9){                           // on the road it sees you from far off; off the road (lawns, beach, sea) you only need to get 24 m clear
 if(heat)say('你甩掉巡邏車了。不過星星還在，再被看到違規它會再來。');c.on=false;c.g.visible=false;c.offAt=now;}}
 const SAVE_KEY='sunset-street-save-1';
-function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,stam,bag,x:pos.x,z:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit,mail:[mailDay,mailBox],wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,stallOwned,stallTill,stallSold,decorOwn,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
+function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,stam,bag,x:onRoofTop?ROOF.fx:pos.x,z:onRoofTop?ROOF.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit,mail:[mailDay,mailBox],wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,stallOwned,stallTill,stallSold,decorOwn,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d.cash!=='number')return false;
   clock=d.clock;cash=d.cash;rep=d.rep;drinks=d.drinks||0;stam=d.stam;Object.assign(bag,d.bag);pos.x=d.x;pos.z=d.z;yaw=d.yaw;
   for(const n of people)if(d.likes&&d.likes[n.o.name]!=null)n.like=d.likes[n.o.name];
@@ -213,7 +213,7 @@ function giftStep(){if(ride||onBus||talkN||quest&&quest.type==='race')return;
 // --- a good name pays you back: with rep 6 or more, a neighbour who sees you in a fix helps out (once a day) ---
 let helpDay=-1;
 function helpStep(){if(rep<6||helpDay===day||onBus||talkN||quest&&quest.type==='race')return;
-  const car=rides[0],dry=car.fuel<=.02&&Math.hypot(car.x-pos.x,car.z-pos.z)<7,soak=rain>.4&&!bag.umbrella&&!ride&&!roomAt(pos.x,pos.z),tired=stam<.25&&!ride&&!seat;
+  const car=rides[0],dry=car.fuel<=.02&&Math.hypot(car.x-pos.x,car.z-pos.z)<7,soak=rain>.4&&!bag.umbrella&&!ride&&!myRoom(),tired=stam<.25&&!ride&&!seat;
   if(!dry&&!soak&&!tired)return;
   const n=people.find(m=>!m.hidden&&!m.lie&&!m.react&&!m.guard&&m.like>=0&&m.goal&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<6&&!roomAt(m.pos.x,m.pos.z));if(!n)return;
   helpDay=day;stats.helped=(stats.helped||0)+1;actKey='';sfxBell();n.like=Math.min(5,n.like+.3);
@@ -264,7 +264,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
@@ -537,7 +537,7 @@ function startFare(){if(!ride||ride.kind!=='car'){say('要坐在車子裡才能�
 // --- people who know you a little will call you over themselves when they need a hand ---
 let favorAt=0;
 function askFavor(){const now=performance.now()/1000;if(quest||talkN||ride||onBus||seat||emote||now<favorAt||!$('talk').hidden)return;favorAt=now+8;
-  if(roomAt(pos.x,pos.z))return;
+  if(myRoom())return;
   for(const n of people){if(n.hidden||n.lie||n.react||n.guard||n.o.kid||n.like<1||n.mood<.4||!n.goal||n.goal.id==='work'||n.goal.id==='sleep'||n.goal.id==='guest'||(n.askedAt&&n.askedAt>now-240))continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>5.5||roomAt(n.pos.x,n.pos.z)||Math.random()>.35)continue;
     n.askedAt=now;favorAt=now+75;const q=offer(n);sfxBell();

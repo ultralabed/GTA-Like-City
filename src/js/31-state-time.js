@@ -60,7 +60,7 @@ function applyTime(){
   scene.fog.color.copy(skyU.cHor.value).multiplyScalar(.8+.2*mist);scene.fog.density=.0045+.012*rain+.04*mist;
   skyMesh.position.set(pos.x,0,pos.z);ring.position.set(pos.x,0,pos.z);
   hemi.color.copy(cNight).lerp(cDusk,duskW).lerp(cDay,dayW);hemi.intensity=.02+.08*duskW+.1*dayW+flash*.9;
-  exposureTarget=(1.15-.15*duskW)*(roomAt(pos.x,pos.z)?1:1-.22*dayW);    // outdoors in daylight is bright: squint a little
+  exposureTarget=(1.15-.15*duskW)*(myRoom()?1:1-.22*dayW);    // outdoors in daylight is bright: squint a little
   disc.position.set(pos.x+sunDir.x*SUN_R,1.6+sunDir.y*SUN_R,pos.z+sunDir.z*SUN_R);disc.lookAt(pos.x,1.6,pos.z);
   glow.position.copy(disc.position).addScaledVector(sunDir,2);glow.quaternion.copy(disc.quaternion);
   if(isDay){disc.scale.setScalar(1);discMat.color.setRGB(5+hi,2.2+3.3*hi,.9+3.6*hi);glowMat.color.setRGB(1,.55+.4*hi,.3+.6*hi);glowMat.opacity=.9;}

@@ -66,7 +66,7 @@ function utility(n,id){
       if(!w)return -1;if(n.cool[id]>0||!freeAct(n,id)||rainOn)return -1;return 2.2;}}                                                // …then they want to come too
 
   if(id==='visit'){if(!sickWho||n===sickWho||n.visitor||n.o.job||n.sawSick===day||sickVisits>=3||clock<9||clock>20.5||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+(n.o.w&&n.o.w.care||1)*.25;}   // a neighbour is ill: the caring ones look in on them, once each, three visitors at most
-  if(id==='guest'){const r=roomAt(pos.x,pos.z);                           // friends drop in, but only while you are at home, in the daytime
+  if(id==='guest'){const r=myRoom();                           // friends drop in, but only while you are at home, in the daytime
     if(!homeOwned||n.like<3||n.guard||n.o.job||clock<10||clock>20.5||!r||!r.house.lot.forSale||!freeAct(n,id)||n.cool[id]>0)return -1;return 1.3+n.like*.1;}
   if(id==='eatout'&&marketOn&&!rainOn&&n.need.food<.8&&!n.cool[id]&&freeAct(n,id))return 1.6+Math.random()*.4;   // market night: most people fancy a bite out
   if(id==='swim'){if(seasonIdx!==1||rainOn||dark>.25||clock<10||clock>17.5||windS>6.5||n.sick>0||n.cool[id]>0||!freeAct(n,id))return -1;return (.75+n.o.playful*.9)*(1-n.need.fun*.5);}   // a fine summer's day: the playful ones go and splash about in the sea
@@ -166,7 +166,7 @@ function progress(n){const g=n.goal,G=GOALS[g.id];
 // a voice for everyone: a few quick blips when someone speaks, pitched by who they are (higher for the women, and everyone a little different), quieter with distance
 let voiceN=0;
 function speak(n,txt){if(!txt||!n||!n.pos)return;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(d>22)return;const now=performance.now();if(now-(n.spokeAt||0)<900)return;n.spokeAt=now;voiceN++;
-  const base=(n.o.kid?470:n.o.long?340:185)*(.86+((n.stand*37)%1)*.3),k=Math.min(9,Math.max(2,Math.round(txt.length/2.4))),vol=.06*Math.max(.12,1-d/22)*(roomAt(n.pos.x,n.pos.z)&&!roomAt(pos.x,pos.z)?.35:1);
+  const base=(n.o.kid?470:n.o.long?340:185)*(.86+((n.stand*37)%1)*.3),k=Math.min(9,Math.max(2,Math.round(txt.length/2.4))),vol=.06*Math.max(.12,1-d/22)*(roomAt(n.pos.x,n.pos.z)&&!myRoom()?.35:1);
   for(let i=0;i<k;i++)setTimeout(()=>tone(base*(1+((txt.charCodeAt(i%txt.length)%7)-3)*.05)*(i===k-1&&/[？?]/.test(txt)?1.25:1),.06,vol,'triangle'),i*72);}   // a question ends on a higher note
 function react(n,say,t,pose,after){if(seasonIdx===3&&say)say=say.replace('下雨了','下雪了');n.react={say,t,pose,after};speak(n,say);}   // in winter what is falling is snow
 function notify(n,type,b){
@@ -328,7 +328,7 @@ function updNPC(n,dt,t){
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);
   J.al.rotation.set(c.alx,0,c.alz);J.ar.rotation.set(c.arx,0,c.arz);J.el.rotation.x=c.elx;J.er.rotation.x=c.erx;
   J.hl.rotation.x=c.hlx;J.hr.rotation.x=c.hrx;J.kl.rotation.x=c.klx;J.kr.rotation.x=c.krx;
-  {let lk=0;if(!lie&&dP<5&&name!=='walk'&&!roomAt(n.pos.x,n.pos.z)===!roomAt(pos.x,pos.z)){lk=angDiff(Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z),n.yaw);if(Math.abs(lk)>1.5)lk=0;lk=Math.max(-1.1,Math.min(1.1,lk));}
+  {let lk=0;if(!lie&&dP<5&&name!=='walk'&&!roomAt(n.pos.x,n.pos.z)===!myRoom()){lk=angDiff(Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z),n.yaw);if(Math.abs(lk)>1.5)lk=0;lk=Math.max(-1.1,Math.min(1.1,lk));}
     const R2=n.react,speak=(R2&&R2.say||talkN===n)&&Math.sin(t*13+n.stand*5)>0;
     const fc=speak?'o':R2&&(R2.pose==='glare'||R2.pose==='startle')?'u':R2&&R2.pose==='wave'?'h':n.mood<.3||n.like<=-2&&dP<5?'u':n.mood>.66||n.like>=3&&dP<5?'h':'n';
     liveBody(n,t,dt,name==='walk',lk,lie&&ACT[n.act]&&ACT[n.act].type==='sleep',fc);}
@@ -337,7 +337,7 @@ function updNPC(n,dt,t){
   n.root.quaternion.slerp(lie?A.q:qT.setFromAxisAngle(up3,n.yaw),1-Math.exp(-dt*5));
   // name tag above the head
   n.head.getWorldPosition(hv);hv.y+=.3;hv.project(camera);
-  const pr0=roomAt(pos.x,pos.z),nr0=roomAt(n.pos.x,n.pos.z);               // no name tags through walls: indoors people only show to someone in the same house
+  const pr0=myRoom(),nr0=roomAt(n.pos.x,n.pos.z);               // no name tags through walls: indoors people only show to someone in the same house
   const show=dP<16&&(!nr0||(pr0&&pr0.house===nr0.house))&&hv.z<1&&Math.abs(hv.x)<1.1&&Math.abs(hv.y)<1.1;n.tag.hidden=!show;
   if(show){n.tag.style.left=((hv.x+1)/2*canvas.clientWidth)+'px';n.tag.style.top=((1-hv.y)/2*canvas.clientHeight)+'px';
     if(R)label=R.say;else if(n.phase==='at'&&n.act===n.want){const pr=progress(n);if(pr>=0)label+=' '+Math.min(99,Math.round(pr*100))+'%';}
@@ -357,7 +357,7 @@ function autoHome(){
     if(wl!==H.wantLamp){H.wantLamp=wl;if(H.S.lamp!==wl){H.S.lamp=wl;applySwitches();}}
     if(watching!==H.wantTv){H.wantTv=watching;if(H.S.tv!==watching){H.S.tv=watching;applySwitches();}}}
   updateStreetLamps();neighbourChat();passingHello();for(const m of blockMats)m.emissiveIntensity=dark*1.6;
-  const here=roomAt(pos.x,pos.z);if(bakeKey()!==bakedKey){envDirty=true;envTimer=0;}                // walked somewhere new: redo the reflections
+  const here=myRoom();if(bakeKey()!==bakedKey){envDirty=true;envTimer=0;}                // walked somewhere new: redo the reflections
   const txt=here?'你在 '+here.house.no+' 號的'+here.name+' · '+(here.house.lot.forSale?(homeOwned?'這是你的家':'這間在賣'):home.length?'在家：'+home.join('、'):'沒有人在家'):'你在街上 · 外面有 '+out+' 個人';
   if(txt!==subText){subText=txt;$('sub').textContent=txt;}
   if(!$('minds').hidden)$('minds').textContent=people.filter(n=>!n.hidden).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z)).slice(0,3).map(n=>{const pr=progress(n);
@@ -418,7 +418,7 @@ function passingHello(){
   if(ride||talkN)return;const now=performance.now()/1000;
   for(const n of people){if(n.hidden||n.lie||n.react||n.riding||Math.abs(n.like)<2||(n.helloAt||0)>now)continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.4)continue;
-    const a=roomAt(n.pos.x,n.pos.z),b=roomAt(pos.x,pos.z);if((a&&a.house)!==(b&&b.house))continue;
+    const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;
     n.helloAt=now+90;
     if(n.like>0)react(n,n.like>=4?'嗨，老朋友！':'嗨！又見面了。',1.8,'wave');else react(n,n.like<=-4?'離我遠一點。':'哼。',1.6,'glare');
     return;}

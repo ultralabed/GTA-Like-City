@@ -542,6 +542,7 @@ const onIsle=(x,z,m)=>Math.hypot(x-WORLD.isle.x,z-WORLD.isle.z)<WORLD.isle.r-(m|
 const onRaft=(x,z,m)=>WORLD.rafts.some(r=>Math.abs(x-r[0])<r[2]-(m||0)&&Math.abs(z-r[1])<r[2]-(m||0));
 const onPier=(x,z,m)=>{const P=WORLD.pier;m=m||0;return x>P.x0+m&&x<P.x1-m&&z>P.z0+m&&z<P.z1+1;};
 const rooms=houses.flatMap(H=>H.rooms);
+let onRoofTop=false;function myRoom(){return onRoofTop?null:roomAt(pos.x,pos.z);}   // the room YOU are in: up on a flat roof you are outdoors, even though the shop is right under your feet
 function roomAt(x,z){for(const r of rooms)if(x>=r.x0-WALL_T&&x<=r.x1+WALL_T&&z>=r.z0-WALL_T&&z<=r.z1+WALL_T)return r;return null;}   // doorways count as inside
 // the town proper (where everybody lives and walks), plus a strip to the east with the junction and the side street, for you and your vehicles
 const EB=WORLD.east,JX0=WORLD.side.x0,JX1=WORLD.side.x1;
@@ -1377,7 +1378,7 @@ function applyTime(){
   scene.fog.color.copy(skyU.cHor.value).multiplyScalar(.8+.2*mist);scene.fog.density=.0045+.012*rain+.04*mist;
   skyMesh.position.set(pos.x,0,pos.z);ring.position.set(pos.x,0,pos.z);
   hemi.color.copy(cNight).lerp(cDusk,duskW).lerp(cDay,dayW);hemi.intensity=.02+.08*duskW+.1*dayW+flash*.9;
-  exposureTarget=(1.15-.15*duskW)*(roomAt(pos.x,pos.z)?1:1-.22*dayW);    // outdoors in daylight is bright: squint a little
+  exposureTarget=(1.15-.15*duskW)*(myRoom()?1:1-.22*dayW);    // outdoors in daylight is bright: squint a little
   disc.position.set(pos.x+sunDir.x*SUN_R,1.6+sunDir.y*SUN_R,pos.z+sunDir.z*SUN_R);disc.lookAt(pos.x,1.6,pos.z);
   glow.position.copy(disc.position).addScaledVector(sunDir,2);glow.quaternion.copy(disc.quaternion);
   if(isDay){disc.scale.setScalar(1);discMat.color.setRGB(5+hi,2.2+3.3*hi,.9+3.6*hi);glowMat.color.setRGB(1,.55+.4*hi,.3+.6*hi);glowMat.opacity=.9;}
@@ -1844,7 +1845,7 @@ function updateCars(dt){
       if(c.van&&c.dwell>0){c.jing-=dt;if(c.jing<=0){c.jing=3.2;sfxJingle(c.x,c.z);}}}
     if(c.truck){c.jing-=dt;if(c.jing<=0){c.jing=4.2;trashTune(c.x,c.z);}                                 // it never stops playing its tune
       const along=(x,z)=>(x-c.x)*fx+(z-c.z)*fz,beside=(x,z)=>Math.abs(-(x-c.x)*fz+(z-c.z)*fx)<3.4;
-      if(!(c.dwell>0)&&trashMine!==day&&!ride&&!onBus&&!aloft&&beside(pos.x,pos.z)&&!roomAt(pos.x,pos.z)){const d=along(pos.x,pos.z);        // you, waiting at the kerb like everyone else
+      if(!(c.dwell>0)&&trashMine!==day&&!ride&&!onBus&&!aloft&&beside(pos.x,pos.z)&&!myRoom()){const d=along(pos.x,pos.z);        // you, waiting at the kerb like everyone else
         if(d>-1&&d<9&&d+.3<gap)gap=Math.max(1.3,d+.3);
         if(c.v<.25&&d<1.6&&d>-2.4){trashMine=day;c.dwell=2.4;sfxDoor(c.x,c.z);stats.trash=(stats.trash||0)+1;addRep(1);sfxCoin();say('你把垃圾丟上垃圾車了。清潔隊員跟你點點頭：「謝謝配合！」名聲 +1。（一天一次）');}}
       if(c.dwell>0){c.dwell-=dt;gap=0;}else for(const n of people){if(n.hidden||!n.goal||n.goal.id!=='trash'||n.phase!=='at'||!beside(n.pos.x,n.pos.z))continue;
@@ -2006,7 +2007,7 @@ function meteorNow(front){if(front)camera.getWorldDirection(meteorV);const a=fro
 function meteorStep(dt){if(meteorT>1.1){meteor.visible=false;if(dark>.75&&rain<.05&&mist<.1){meteorNext-=dt;if(meteorNext<=0){meteorNext=rnd(35,80);meteorNow();}}return;}
   meteorT+=dt;const k=meteorT/1.1;meteor.position.copy(meteorA).addScaledVector(meteorV,meteorT);meteor.lookAt(meteor.position.x+meteorV.x,meteor.position.y+meteorV.y,meteor.position.z+meteorV.z);meteor.rotateY(Math.PI/2);
   meteor.scale.set(26*Math.sin(Math.PI*Math.min(1,k)),1-k*.6,1-k*.6);
-  if(k<.2&&!roomAt(pos.x,pos.z)&&performance.now()-meteorSeen>240000){pv3.copy(meteor.position).project(camera);if(pv3.z<1&&Math.abs(pv3.x)<.8&&Math.abs(pv3.y)<.8){meteorSeen=performance.now();say('🌠 流星！快許願！');}}}
+  if(k<.2&&!myRoom()&&performance.now()-meteorSeen>240000){pv3.copy(meteor.position).project(camera);if(pv3.z<1&&Math.abs(pv3.x)<.8&&Math.abs(pv3.y)<.8){meteorSeen=performance.now();say('🌠 流星！快許願！');}}}
 function bowStep(dt){const want=wet>.25&&rain<.15&&mist<.1&&sunDir.y>.08&&dark<.4?1:0;bowK+=(want-bowK)*(1-Math.exp(-dt*.25));
   bow.visible=bowK>.02;if(!bow.visible){if(want===0&&bowK<.01)toldBow=false;return;}
   const L=Math.hypot(sunDir.x,sunDir.z)||1,dx=-sunDir.x/L,dz=-sunDir.z/L;bow.position.set(pos.x+dx*250,90-sunDir.y*120,pos.z+dz*250);bow.lookAt(pos.x,bow.position.y,pos.z);bowMat.opacity=bowK*.8;
@@ -2017,7 +2018,7 @@ let ringT=0,splashAt=-9,toldSplash=false,whooshAt=-9;
 function splashStep(dt){
   if(ringT>0){ringT-=dt;const k=1-ringT/.45;splashRing.scale.setScalar(.6+k*2.4);splashRing.material.opacity=.7*(1-k);if(ringT<=0)splashRing.visible=false;}
   const now=carClock,sp=ride?Math.abs(ride.v):Math.hypot(vel.x,vel.z);
-  if(!onBus&&!ride&&sp>4&&now-whooshAt>2.5&&!roomAt(pos.x,pos.z))for(const n of people)if(!n.hidden&&!n.react&&n.phase==='go'&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<1.1){whooshAt=now;notify(n,'whoosh');break;}   // skating or running right past someone
+  if(!onBus&&!ride&&sp>4&&now-whooshAt>2.5&&!myRoom())for(const n of people)if(!n.hidden&&!n.react&&n.phase==='go'&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<1.1){whooshAt=now;notify(n,'whoosh');break;}   // skating or running right past someone
   if(wet<.3||onBus||sp<2.5||jumpY>.05||now-splashAt<.8||(ride&&ride.S.water))return;
   for(const m of puddles.children){const dx=pos.x-m.position.x,dz=pos.z-m.position.z;if(dx*dx+dz*dz>m.scale.x*m.scale.x)continue;
     splashAt=now;splashRing.position.x=pos.x;splashRing.position.z=pos.z;splashRing.visible=true;ringT=.45;noise(.22,ride?700:1100,.7,ride?.3:.16);
@@ -2055,9 +2056,34 @@ const camDir=new THREE.Vector3(),camGoal=new THREE.Vector3();
 // --- jumping ---
 // --- up the lighthouse: at its door you can climb to the walkway round the lamp, 8 metres up, and look out over the whole street ---
 let aloft=false;const TOWER_Y=8.12;let scope=false;
-function toggleScope(){if(!aloft)return;scope=!scope;actKey='';say(scope?'你把眼睛湊到望遠鏡上。遠的東西變得好近！轉頭找找看你家。再按 O 放開。':'你放開望遠鏡。');}
+// --- up a ladder onto the flat roof of 夕陽商店: a steel ladder on the back wall. Up there you walk round the roof (a low wall at the edge stops you),
+//     look over the street to the sea, and on a weekend night it is the best seat in town for the fireworks. aloft is then the roof itself, not true ---
+const ROOF=(()=>{const H=houses.find(h=>h.lot.tpl==='shop');if(!H)return null;const y=RH+WALL_T+.14,lx=H.x0+1.2,pc=cur;cur=scene;
+  const R={H,y,x0:H.x0+.12,x1:H.x1-.12,z0:H.z0+.12,z1:H.z1-.12,lx,fx:lx,fz:H.z1+.75,blocks:[]};
+  [-.22,.22].forEach(k=>box(.05,y+1.0,.05,M.steel,lx+k,(y+1.0)/2,H.z1+.12));                                 // the two rails, reaching a metre above the roof to hold on to
+  for(let h=.3;h<y+.9;h+=.3)box(.44,.03,.03,M.steel,lx,h,H.z1+.12,{shadow:false});                              // the rungs
+  const wm=new THREE.MeshStandardMaterial({color:0x8a6a58,roughness:.9}),cx=(H.x0+H.x1)/2,cz=(H.z0+H.z1)/2,w=H.x1-H.x0+.5,d=H.z1-H.z0+.5;
+  box(w,.03,d,new THREE.MeshStandardMaterial({color:0x8d8a84,roughness:.95}),cx,y+.015,cz,{shadow:false});      // a flat roof is grey concrete on top, not tiles
+  box(w,.32,.12,wm,cx,y+.16,H.z0-.19);box(.12,.32,d,wm,H.x0-.19,y+.16,cz);box(.12,.32,d,wm,H.x1+.19,y+.16,cz);   // a low wall round the edge
+  box(lx-.4-(H.x0-.25),.32,.12,wm,(H.x0-.25+lx-.4)/2,y+.16,H.z1+.19);box(H.x1+.25-(lx+.4),.32,.12,wm,(lx+.4+H.x1+.25)/2,y+.16,H.z1+.19);   // ...with a gap where the ladder comes up
+  const am=new THREE.MeshStandardMaterial({color:0xc9ccd0,roughness:.6,metalness:.3}),ax=H.x1-1.4,az=H.z0+1.3;      // an air-conditioner box humming away
+  box(1.1,.7,.8,am,ax,y+.35,az,{r:.04});cyl(.28,.28,.04,M.steel,ax,y+.72,az,14);R.blocks.push([ax-.55,ax+.55,az-.4,az+.4]);
+  const cm=new THREE.MeshStandardMaterial({color:0x9b7650,roughness:.85}),kx=H.x0+1.0,kz=H.z0+1.0;                 // a couple of old crates, a good place to sit and look at the sea
+  box(.6,.45,.6,cm,kx,y+.225,kz);box(.5,.4,.5,cm,kx+.7,y+.2,kz+.1,{ry:.3});R.blocks.push([kx-.3,kx+1.0,kz-.3,kz+.4]);
+  cur=pc;return R;})();
+function nearLadder(){return!!ROOF&&!ride&&!onBus&&!seat&&!aloft&&Math.hypot(pos.x-ROOF.fx,pos.z-ROOF.fz)<1.3;}
+function roofBlocked(x,z){const R=aloft;if(x<R.x0+PR||x>R.x1-PR||z<R.z0+PR||z>R.z1-PR){
+    return!(Math.abs(x-R.lx)<.3&&z>R.z1-PR-.01&&z<R.z1+.3);}                                         // only the gap at the ladder lets you a little nearer the edge
+  for(const c of R.blocks)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR)return true;return false;}
+let roofBusy=false;function climbRoof(){const R=ROOF;if(!R||roofBusy)return;const up=!aloft;if(up&&!nearLadder())return;if(!up&&Math.hypot(pos.x-R.lx,pos.z-R.z1)>1.6){say('梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。');return;}
+  roofBusy=true;canvas.style.transition='opacity .4s';canvas.style.opacity=0;tone(330,.06,.08,'square');
+  setTimeout(()=>{roofBusy=false;aloft=up?R:false;onRoofTop=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=R.lx;pos.z=up?R.z1-.75:R.fz;yaw=up?0:Math.PI;pitch=up?-.05:-.1;actKey='';canvas.style.opacity=1;
+    if(up){const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。');}
+    else say('你從梯子爬下來了。');},450);}
+function roofStep(){if(!onRoofTop)return;if(fwOn&&!stats.roofFw){stats.roofFw=1;say('從屋頂看煙火，整片天空都是你的！');}}
+function toggleScope(){if(aloft!==true)return;scope=!scope;actKey='';say(scope?'你把眼睛湊到望遠鏡上。遠的東西變得好近！轉頭找找看你家。再按 O 放開。':'你放開望遠鏡。');}
 function nearTower(){const I=WORLD.isle;return!ride&&!onBus&&!seat&&!aloft&&Math.hypot(pos.x-I.x,pos.z-(I.z+2.1))<1.5;}
-function climbTower(){const I=WORLD.isle;if(!aloft&&!nearTower())return;const up=!aloft;canvas.style.transition='opacity .4s';canvas.style.opacity=0;sfxDoor(pos.x,pos.z);
+function climbTower(){if(onRoofTop||nearLadder()){climbRoof();return;}const I=WORLD.isle;if(!aloft&&!nearTower())return;const up=!aloft;canvas.style.transition='opacity .4s';canvas.style.opacity=0;sfxDoor(pos.x,pos.z);
   setTimeout(()=>{aloft=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=I.x;pos.z=I.z+(up?1.17:2.5);yaw=up?Math.PI:0;pitch=up?-.18:-.05;actKey='';canvas.style.opacity=1;
     if(up){const first=!stats.tower;stats.tower=(stats.tower||0)+1;say(first?'你爬了 42 階樓梯，到燈塔頂了！整條夕陽街都看得到。繞著燈走一圈看看，按 L 下去。':'你又爬上燈塔頂了。按 L 下去。');}else say('你走下燈塔，回到島上。');},450);}
 function jump(){if(seat&&seat.A.pv){swingJump();return;}if(jumpY===0&&!ride&&!seat&&!aloft&&waterDepth()<.5)jumpV=4.2;}
@@ -2069,7 +2095,7 @@ function waterDepth(){return ride||onPier(pos.x,pos.z)||onIsle(pos.x,pos.z,-1)||
 // flashlight and umbrella go in your hand (one at a time); the phone shows a map.
 const ITEM={flashlight:{name:'手電筒',key:'1'},umbrella:{name:'雨傘',key:'2'},phone:{name:'手機地圖',key:'M'},board:{name:'滑板',key:'4'},kite:{name:'風箏',key:'5'}};
 const bag={phone:true},use={flashlight:false,umbrella:false,phone:false,board:false,kite:false};
-const boarding=()=>use.board&&!ride&&!onBus&&!seat&&!roomAt(pos.x,pos.z)&&waterDepth()<.05;   // actually rolling: outdoors, on dry ground
+const boarding=()=>use.board&&!ride&&!onBus&&!seat&&!myRoom()&&waterDepth()<.05;   // actually rolling: outdoors, on dry ground
 const hand=new THREE.Group();camera.add(hand);
 const torch=new THREE.SpotLight(0xfff0d0,0,22,.5,.55,1.2);torch.position.set(.25,-.2,0);camera.add(torch);torch.target.position.set(0,-.08,-1);camera.add(torch.target);
 const handTorch=new THREE.Group(),handBrolly=new THREE.Group();hand.add(handTorch,handBrolly);
@@ -2085,12 +2111,12 @@ const handTorch=new THREE.Group(),handBrolly=new THREE.Group();hand.add(handTorc
 function showItems(){torch.intensity=use.flashlight&&!ride?1.7:0;handTorch.visible=use.flashlight&&!ride;handBrolly.visible=use.umbrella&&!ride;$('map').hidden=!use.phone;actKey='';}
 function toggleItem(k){if(!bag[k])return;
   if(k==='phone')use.phone=!use.phone;
-  else if(k==='kite'){use.kite=!use.kite;if(use.kite){if(roomAt(pos.x,pos.z)){use.kite=false;say('風箏要到外面才能放。');}else say(windS<2.6?'你拿出風箏，可是現在風太小，它飛不起來。等風大一點（下雨前後、暴風雨時風最大）。':'你把風箏放出去了！風推著它往上飛。風越大，飛得越高。');}else say('你把風箏收起來了。');}
-  else if(k==='board'){use.board=!use.board;say(use.board?(roomAt(pos.x,pos.z)?'滑板準備好了。走到外面就會踩上去（在屋子裡不能溜）。':'你踩上滑板了！輪子會滾，所以比跑步快，也不太費力。'):'你把滑板收起來了。');}
+  else if(k==='kite'){use.kite=!use.kite;if(use.kite){if(myRoom()){use.kite=false;say('風箏要到外面才能放。');}else say(windS<2.6?'你拿出風箏，可是現在風太小，它飛不起來。等風大一點（下雨前後、暴風雨時風最大）。':'你把風箏放出去了！風推著它往上飛。風越大，飛得越高。');}else say('你把風箏收起來了。');}
+  else if(k==='board'){use.board=!use.board;say(use.board?(myRoom()?'滑板準備好了。走到外面就會踩上去（在屋子裡不能溜）。':'你踩上滑板了！輪子會滾，所以比跑步快，也不太費力。'):'你把滑板收起來了。');}
   else{const on=!use[k];use.flashlight=use.umbrella=false;use[k]=on;if(on&&held)putDown();
     if(on)say(k==='umbrella'?'你撐開了雨傘：雨不會落在你身上。':'你打開了手電筒。');}
   showItems();}
-const nearItem=()=>{let best=null,bd=1.7;const r=roomAt(pos.x,pos.z);
+const nearItem=()=>{let best=null,bd=1.7;const r=myRoom();
   for(const it of marks.item){if(it.taken||roomAt(it.x,it.z)!==r)continue;const d=Math.hypot(it.x-pos.x,it.z-pos.z);if(d<bd){bd=d;best=it;}}return best;};
 function takeItem(it){it.taken=true;it.mesh.visible=false;
   if(bag[it.item]){say('你已經有'+ITEM[it.item].name+'了，這個就留著吧。');it.taken=false;it.mesh.visible=true;return;}
@@ -2400,8 +2426,8 @@ function npcKiteStep(dt,t){const fl=people.filter(n=>!n.hidden&&n.goal&&n.goal.i
     const dx=windX/(windS||1),dz=windZ/(windS||1),out=K.h*.9,x=n.pos.x+dx*out+Math.sin(t*1.1+i*2)*.6,y=1.4+K.h+Math.sin(t*1.7+i)*.4,z=n.pos.z+dz*out+Math.cos(t*1.1+i*2)*.6;
     K.g.position.set(x,y,z);K.g.lookAt(camera.position);K.g.rotation.z+=Math.sin(t*2+i)*.25;const A=K.ln.geometry.attributes.position;A.setXYZ(0,n.pos.x,1.25,n.pos.z);A.setXYZ(1,x,y,z);A.needsUpdate=true;});}
 let kiteH=0,kiteTold=0,kiteTime=0;const kP=new THREE.Vector3();
-function kiteStep(dt,t){const fly=use.kite&&!ride&&!onBus&&!roomAt(pos.x,pos.z)&&waterDepth()<.5;
-  if(use.kite&&!fly&&(ride||onBus||roomAt(pos.x,pos.z))){use.kite=false;actKey='';}
+function kiteStep(dt,t){const fly=use.kite&&!ride&&!onBus&&!myRoom()&&waterDepth()<.5;
+  if(use.kite&&!fly&&(ride||onBus||myRoom())){use.kite=false;actKey='';}
   const want=fly&&windS>=2.6?Math.min(16,3+windS*1.5):0;kiteH+=(want-kiteH)*(1-Math.exp(-dt*.9));kite.visible=kiteLine.visible=fly&&kiteH>.4;if(!kite.visible)return;
   const dx=windX/(windS||1),dz=windZ/(windS||1),out=kiteH*.9+Math.sin(t*.7)*.6;kP.set(pos.x+dx*out+Math.sin(t*1.3)*.5*dz,1.4+kiteH+Math.sin(t*1.9)*.35,pos.z+dz*out-Math.sin(t*1.3)*.5*dx);
   kite.position.copy(kP);kite.lookAt(camera.position);kite.rotation.z+=Math.sin(t*2.3)*.25;kite.userData.tail.rotation.z=Math.sin(t*5)*.4;
@@ -2453,14 +2479,14 @@ function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買
   cash-=10;iceCreams++;stam=Math.min(1,stam+.35);sfxCoin();actKey='';say('你買了一支冰淇淋（$10），冰冰甜甜的。體力恢復了一些。'+(dark<.3&&rain<.1?'天氣熱，要快點吃，不然會融化！':''));}
 // --- the taxi: wave for it beside the main street, tell the driver where to, pay, and ride ---
 const TAXI_TO=[['公園',19.5],['夕陽商店',36.5],['街的西邊',-30],['1 號門口',0],['西邊的公車站',-21.8],['第二條馬路口',42.5]];
-function canHail(){const S=WORLD.street;return!ride&&!onBus&&!taxi.on&&taxi.t>1e8&&!roomAt(pos.x,pos.z)&&pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44;}
+function canHail(){const S=WORLD.street;return!ride&&!onBus&&!taxi.on&&taxi.t>1e8&&!myRoom()&&pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44;}
 function hail(){if(!canHail()){if(taxi.on||taxi.t<1e8)say('計程車已經在路上了，在路邊等一下。');else say('要站在大馬路旁邊的人行道上，才招得到計程車。');return;}
   const S=WORLD.street,dir=pos.z>(S.z0+S.z1)/2?1:-1;taxi.busDir=dir;taxi.stopX=kerbX(pos.x,dir)+dir*taxi.hl;taxi.served=false;taxi.dest=null;taxi.t=0;actKey='';
   say('你舉手招計程車。綠色、車頂有亮燈的車會開過來，停在你旁邊。');}
 // phone the garage: for $30 someone drives your car to where you are standing on the main street
 function callCar(){const r=rides[0],S=WORLD.street;
   if(valet.on||valet.t<1e8||r.away)return'你的車已經在路上了，在路邊等一下。';
-  if(roomAt(pos.x,pos.z)||!(pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44))return'要站在大馬路旁邊的人行道上，車子才開得過來。';
+  if(myRoom()||!(pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44))return'要站在大馬路旁邊的人行道上，車子才開得過來。';
   if(Math.hypot(r.x-pos.x,r.z-pos.z)<25)return'你的車就在附近而已，自己走過去吧。';
   if(cash<30)return'把車開過來要 $30，你的錢不夠。';
   cash-=30;sfxCoin();const m=carMesh(PAINTS[paintIdx][0],carKind);m.g.visible=false;m.rider.visible=true;scene.remove(valet.g);Object.assign(valet,m);   // the car that comes looks like yours
@@ -2576,7 +2602,7 @@ function repaint(){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5){say
 // --- one step of you. Returns true when it has already placed the camera (riding or sitting) ---
 function playerStep(dt,f,s){
   const g=Math.max(1.4,GMODES[gIdx][0]);                                    // jumping uses the same gravity as the balls (never quite zero, or you would float away)
-  if(jumpY>0||jumpV>0){jumpV-=g*dt;jumpY+=jumpV*dt;const top=roomAt(pos.x,pos.z)?RH-1.78:7;
+  if(jumpY>0||jumpV>0){jumpV-=g*dt;jumpY+=jumpV*dt;const top=myRoom()?RH-1.78:7;
     if(jumpY>top){jumpY=top;jumpV=Math.min(0,jumpV);}if(jumpY<=0){jumpY=0;jumpV=0;}}
   for(const r of rides)if(r.kind==='car'){carLights(r,ride===r&&f<-.1);
     if(ride===r){const now=performance.now(),tn=Math.abs(r.st||0)>.5&&Math.abs(r.v)>.8&&Math.abs(r.v)<10;if(tn){r.blDir=r.st>0?-1:1;r.blAt=now;}       // your own indicators come on by themselves in a slow turn, and stay on a moment after
@@ -2606,13 +2632,13 @@ function updateActs(){
   const list=[],it=ride?null:nearItem(),nb=ride||held||it?null:nearBall(),nr=ride?null:nearRide();
   const nbus=nearBus();
   if(onBus)list.push('off');
-  else if(aloft){list.push('climb','scope');}                                                   // up the lighthouse there is only the way down and the telescope
+  else if(aloft){list.push('climb');if(aloft===true)list.push('scope');else if(nearFolk(4).length)list.push('wave');}                                                   // up the lighthouse there is only the way down and the telescope
   else if(ride){list.push('out','horn');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
   else{if(nearVan())list.push('ice');if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
     if(seat)list.push('stand');else{if(nearSeat())list.push('sit');if(nearBed())list.push('nap');}
     if(held)list.push('throw','drop');else if(it||nb)list.push('pick');
     if(!seat&&waterDepth()<.5)list.push('jump');
-    if(nearTower())list.push('climb');
+    if(nearTower()||nearLadder())list.push('climb');
     if(!seat&&!buddy&&phoneFriends().length)list.push('call');
     if(!seat&&waterDepth()<.3)list.push('run','crouch');
     if(!seat&&nearFolk(4).length)list.push('wave','dance');
@@ -2621,7 +2647,7 @@ function updateActs(){
   const key=list.join(',')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'');
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='climb'?(aloft?'下燈塔':'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):ACTS[id][0]+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='climb'?(onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?'爬梯子上屋頂':'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):ACTS[id][0]+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));
@@ -2681,28 +2707,28 @@ function tone(freq,dur,vol,type,slide){if(!AC||!soundOn||vol<=.002)return;const 
 const hear=(x,z,far)=>Math.max(0,1-Math.hypot(x-pos.x,z-pos.z)/far);                                  // 1 right next to you, 0 too far to hear
 function sfxBounce(b,J){const now=performance.now();if(now-lastBounce<60)return;const v=Math.min(1,J/b.m/6)*hear(b.p.x,b.p.z,14);if(v<=.02)return;lastBounce=now;
   tone(b.m>3?70:b.kind==='tennis'?420:b.kind==='beach'?240:160,.12,v*.5,'sine',.6);noise(.05,b.m>3?200:900,1,v*.3);}   // heavy balls thud, light ones pop
-function sfxStep(){if(boarding()){noise(.14,170,.5,.07);return;}if(waterDepth()>.05){noise(.16,900,.6,.12);return;}noise(.06,roomAt(pos.x,pos.z)?520:300,1.2,.1);}   // splashing in the sea
+function sfxStep(){if(boarding()){noise(.14,170,.5,.07);return;}if(waterDepth()>.05){noise(.16,900,.6,.12);return;}noise(.06,myRoom()?520:300,1.2,.1);}   // splashing in the sea
 function sfxHonk(x,z){const v=.22*hear(x,z,45);tone(392,.4,v,'square');tone(494,.4,v,'square');}
 function sfxDoor(x,z){noise(.14,240,2,.3*hear(x,z,10));}
 function sfxCoin(){tone(880,.08,.2,'triangle');setTimeout(()=>tone(1320,.16,.2,'triangle'),80);}
 function sfxBell(){tone(1568,.5,.18,'sine');setTimeout(()=>tone(1245,.7,.16,'sine'),180);}
-function sfxThunder(k){const v=Math.max(.15,k)*(roomAt(pos.x,pos.z)?.5:1);noise(2.6,110,.6,.7*v);noise(1.2,400,.5,.25*v);tone(48,2.2,.35*v,'sine',.6);}
-function sfxBoom(k){const v=Math.max(.2,k)*(roomAt(pos.x,pos.z)?.4:1);noise(.5,220,.6,.5*v);tone(70,.5,.3*v,'sine',.5);setTimeout(()=>noise(.9,3000,.4,.08*v),180);}
+function sfxThunder(k){const v=Math.max(.15,k)*(myRoom()?.5:1);noise(2.6,110,.6,.7*v);noise(1.2,400,.5,.25*v);tone(48,2.2,.35*v,'sine',.6);}
+function sfxBoom(k){const v=Math.max(.2,k)*(myRoom()?.4:1);noise(.5,220,.6,.5*v);tone(70,.5,.3*v,'sine',.5);setTimeout(()=>noise(.9,3000,.4,.08*v),180);}
 function sfxJingle(x,z){const v=.13*hear(x,z,40);[659,784,880,784,659,523].forEach((f,i)=>setTimeout(()=>tone(f,.22,v,'triangle'),i*230));}
 function sfxBump(){noise(.18,140,.8,.4);tone(60,.2,.3,'sine',.5);}
 function updateAudio(){
   if(!AC)return;const t=AC.currentTime;
-  rainG.gain.setTargetAtTime(soundOn?rain*(seasonIdx===3?.12:1)*(roomAt(pos.x,pos.z)?.04:.15):0,t,.3);   // snow falls almost silently
-  {const inside=!!roomAt(pos.x,pos.z),near=Math.max(0,Math.min(1,(8-(pos.z-WORLD.shore))/14)),swell=.55+.45*Math.sin(t*.55)+.2*Math.sin(t*1.3);         // waves: louder the nearer the water, in slow swells
+  rainG.gain.setTargetAtTime(soundOn?rain*(seasonIdx===3?.12:1)*(myRoom()?.04:.15):0,t,.3);   // snow falls almost silently
+  {const inside=!!myRoom(),near=Math.max(0,Math.min(1,(8-(pos.z-WORLD.shore))/14)),swell=.55+.45*Math.sin(t*.55)+.2*Math.sin(t*1.3);         // waves: louder the nearer the water, in slow swells
     seaG.gain.setTargetAtTime(soundOn?near*near*.16*swell*(inside?.2:1):0,t,.5);
     if(soundOn&&!inside&&rain<.3){                                                  // crickets after dark, birds in the early morning; both away from the middle of the road noise
       if(dark>.7){chirpT-=.25;if(chirpT<=0){chirpT=rnd(.6,2.2);const v=.035*(1-near*.6),f=rnd(4100,4700);for(let i=0;i<3;i++)setTimeout(()=>tone(f,.045,v,'sine'),i*70);}}
       else if(clock>=5.2&&clock<9){birdT-=.25;if(birdT<=0){birdT=rnd(1.2,4);const v=.05,f=rnd(2200,3200);tone(f,.09,v,'sine',1.25);setTimeout(()=>tone(f*1.2,.12,v,'sine',.85),130);if(Math.random()<.5)setTimeout(()=>tone(f*.95,.1,v,'sine',1.2),300);}}}}
-  {const wv=Math.hypot(windX,windZ);windG.gain.setTargetAtTime(soundOn?Math.min(.3,Math.max(0,wv-1.5)*.03)*(roomAt(pos.x,pos.z)?.25:1):0,t,.4);windF.frequency.setTargetAtTime(300+wv*35,t,.5);}   // louder and higher as it blows harder                     // quieter indoors
+  {const wv=Math.hypot(windX,windZ);windG.gain.setTargetAtTime(soundOn?Math.min(.3,Math.max(0,wv-1.5)*.03)*(myRoom()?.25:1):0,t,.4);windF.frequency.setTargetAtTime(300+wv*35,t,.5);}   // louder and higher as it blows harder                     // quieter indoors
   let ev=0,ef=50;
   if(ride&&ride.kind!=='bike'){const m=ride.kind==='moto'?1.8:1;ev=.04+Math.min(.07,Math.abs(ride.v)*.006);ef=(48+Math.abs(ride.v)*11)*m;}   // a motorbike buzzes higher than a car
   else{let best=30,bc=null;for(const c of cars)if(c.on){const d=Math.hypot(c.x-pos.x,c.z-pos.z);if(d<best){best=d;bc=c;}}
-    if(bc){ev=.055*(1-best/30)*(roomAt(pos.x,pos.z)?.3:1);ef=50+bc.v*9;}}                             // the nearest passing car
+    if(bc){ev=.055*(1-best/30)*(myRoom()?.3:1);ef=50+bc.v*9;}}                             // the nearest passing car
   engG.gain.setTargetAtTime(soundOn?ev:0,t,.12);engO.frequency.setTargetAtTime(ef,t,.12);
 }
 $('bSound').onclick=()=>{soundOn=!soundOn;$('bSound').textContent='聲音：'+(soundOn?'開':'關');if(soundOn)audioStart();};
@@ -2759,7 +2785,7 @@ function musicScene(){
   if(heat>0)return'chase';
   if(ride&&ride.kind==='car')return RADIO[radioIdx]==='news'?'':RADIO[radioIdx];
   if(onBus)return'drive';
-  const r=roomAt(pos.x,pos.z);
+  const r=myRoom();
   if(r)return r.id==='shop'?'shop':'home';
   if(rain>.4)return'rain';
   if(pos.z<-3.5&&dark<.75)return'beach';
@@ -2821,7 +2847,7 @@ function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>
   c.lost=d>(onAnyRoad(tx,tz)?60:24)?c.lost+dt:0;if(heat===0||c.lost>9){                           // on the road it sees you from far off; off the road (lawns, beach, sea) you only need to get 24 m clear
 if(heat)say('你甩掉巡邏車了。不過星星還在，再被看到違規它會再來。');c.on=false;c.g.visible=false;c.offAt=now;}}
 const SAVE_KEY='sunset-street-save-1';
-function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,stam,bag,x:pos.x,z:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit,mail:[mailDay,mailBox],wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,stallOwned,stallTill,stallSold,decorOwn,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
+function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,stam,bag,x:onRoofTop?ROOF.fx:pos.x,z:onRoofTop?ROOF.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit,mail:[mailDay,mailBox],wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,stallOwned,stallTill,stallSold,decorOwn,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d.cash!=='number')return false;
   clock=d.clock;cash=d.cash;rep=d.rep;drinks=d.drinks||0;stam=d.stam;Object.assign(bag,d.bag);pos.x=d.x;pos.z=d.z;yaw=d.yaw;
   for(const n of people)if(d.likes&&d.likes[n.o.name]!=null)n.like=d.likes[n.o.name];
@@ -3000,7 +3026,7 @@ function giftStep(){if(ride||onBus||talkN||quest&&quest.type==='race')return;
 // --- a good name pays you back: with rep 6 or more, a neighbour who sees you in a fix helps out (once a day) ---
 let helpDay=-1;
 function helpStep(){if(rep<6||helpDay===day||onBus||talkN||quest&&quest.type==='race')return;
-  const car=rides[0],dry=car.fuel<=.02&&Math.hypot(car.x-pos.x,car.z-pos.z)<7,soak=rain>.4&&!bag.umbrella&&!ride&&!roomAt(pos.x,pos.z),tired=stam<.25&&!ride&&!seat;
+  const car=rides[0],dry=car.fuel<=.02&&Math.hypot(car.x-pos.x,car.z-pos.z)<7,soak=rain>.4&&!bag.umbrella&&!ride&&!myRoom(),tired=stam<.25&&!ride&&!seat;
   if(!dry&&!soak&&!tired)return;
   const n=people.find(m=>!m.hidden&&!m.lie&&!m.react&&!m.guard&&m.like>=0&&m.goal&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<6&&!roomAt(m.pos.x,m.pos.z));if(!n)return;
   helpDay=day;stats.helped=(stats.helped||0)+1;actKey='';sfxBell();n.like=Math.min(5,n.like+.3);
@@ -3051,7 +3077,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
@@ -3324,7 +3350,7 @@ function startFare(){if(!ride||ride.kind!=='car'){say('要坐在車子裡才能�
 // --- people who know you a little will call you over themselves when they need a hand ---
 let favorAt=0;
 function askFavor(){const now=performance.now()/1000;if(quest||talkN||ride||onBus||seat||emote||now<favorAt||!$('talk').hidden)return;favorAt=now+8;
-  if(roomAt(pos.x,pos.z))return;
+  if(myRoom())return;
   for(const n of people){if(n.hidden||n.lie||n.react||n.guard||n.o.kid||n.like<1||n.mood<.4||!n.goal||n.goal.id==='work'||n.goal.id==='sleep'||n.goal.id==='guest'||(n.askedAt&&n.askedAt>now-240))continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>5.5||roomAt(n.pos.x,n.pos.z)||Math.random()>.35)continue;
     n.askedAt=now;favorAt=now+75;const q=offer(n);sfxBell();
@@ -3793,7 +3819,7 @@ function utility(n,id){
       if(!w)return -1;if(n.cool[id]>0||!freeAct(n,id)||rainOn)return -1;return 2.2;}}                                                // …then they want to come too
 
   if(id==='visit'){if(!sickWho||n===sickWho||n.visitor||n.o.job||n.sawSick===day||sickVisits>=3||clock<9||clock>20.5||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+(n.o.w&&n.o.w.care||1)*.25;}   // a neighbour is ill: the caring ones look in on them, once each, three visitors at most
-  if(id==='guest'){const r=roomAt(pos.x,pos.z);                           // friends drop in, but only while you are at home, in the daytime
+  if(id==='guest'){const r=myRoom();                           // friends drop in, but only while you are at home, in the daytime
     if(!homeOwned||n.like<3||n.guard||n.o.job||clock<10||clock>20.5||!r||!r.house.lot.forSale||!freeAct(n,id)||n.cool[id]>0)return -1;return 1.3+n.like*.1;}
   if(id==='eatout'&&marketOn&&!rainOn&&n.need.food<.8&&!n.cool[id]&&freeAct(n,id))return 1.6+Math.random()*.4;   // market night: most people fancy a bite out
   if(id==='swim'){if(seasonIdx!==1||rainOn||dark>.25||clock<10||clock>17.5||windS>6.5||n.sick>0||n.cool[id]>0||!freeAct(n,id))return -1;return (.75+n.o.playful*.9)*(1-n.need.fun*.5);}   // a fine summer's day: the playful ones go and splash about in the sea
@@ -3893,7 +3919,7 @@ function progress(n){const g=n.goal,G=GOALS[g.id];
 // a voice for everyone: a few quick blips when someone speaks, pitched by who they are (higher for the women, and everyone a little different), quieter with distance
 let voiceN=0;
 function speak(n,txt){if(!txt||!n||!n.pos)return;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(d>22)return;const now=performance.now();if(now-(n.spokeAt||0)<900)return;n.spokeAt=now;voiceN++;
-  const base=(n.o.kid?470:n.o.long?340:185)*(.86+((n.stand*37)%1)*.3),k=Math.min(9,Math.max(2,Math.round(txt.length/2.4))),vol=.06*Math.max(.12,1-d/22)*(roomAt(n.pos.x,n.pos.z)&&!roomAt(pos.x,pos.z)?.35:1);
+  const base=(n.o.kid?470:n.o.long?340:185)*(.86+((n.stand*37)%1)*.3),k=Math.min(9,Math.max(2,Math.round(txt.length/2.4))),vol=.06*Math.max(.12,1-d/22)*(roomAt(n.pos.x,n.pos.z)&&!myRoom()?.35:1);
   for(let i=0;i<k;i++)setTimeout(()=>tone(base*(1+((txt.charCodeAt(i%txt.length)%7)-3)*.05)*(i===k-1&&/[？?]/.test(txt)?1.25:1),.06,vol,'triangle'),i*72);}   // a question ends on a higher note
 function react(n,say,t,pose,after){if(seasonIdx===3&&say)say=say.replace('下雨了','下雪了');n.react={say,t,pose,after};speak(n,say);}   // in winter what is falling is snow
 function notify(n,type,b){
@@ -4055,7 +4081,7 @@ function updNPC(n,dt,t){
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);
   J.al.rotation.set(c.alx,0,c.alz);J.ar.rotation.set(c.arx,0,c.arz);J.el.rotation.x=c.elx;J.er.rotation.x=c.erx;
   J.hl.rotation.x=c.hlx;J.hr.rotation.x=c.hrx;J.kl.rotation.x=c.klx;J.kr.rotation.x=c.krx;
-  {let lk=0;if(!lie&&dP<5&&name!=='walk'&&!roomAt(n.pos.x,n.pos.z)===!roomAt(pos.x,pos.z)){lk=angDiff(Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z),n.yaw);if(Math.abs(lk)>1.5)lk=0;lk=Math.max(-1.1,Math.min(1.1,lk));}
+  {let lk=0;if(!lie&&dP<5&&name!=='walk'&&!roomAt(n.pos.x,n.pos.z)===!myRoom()){lk=angDiff(Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z),n.yaw);if(Math.abs(lk)>1.5)lk=0;lk=Math.max(-1.1,Math.min(1.1,lk));}
     const R2=n.react,speak=(R2&&R2.say||talkN===n)&&Math.sin(t*13+n.stand*5)>0;
     const fc=speak?'o':R2&&(R2.pose==='glare'||R2.pose==='startle')?'u':R2&&R2.pose==='wave'?'h':n.mood<.3||n.like<=-2&&dP<5?'u':n.mood>.66||n.like>=3&&dP<5?'h':'n';
     liveBody(n,t,dt,name==='walk',lk,lie&&ACT[n.act]&&ACT[n.act].type==='sleep',fc);}
@@ -4064,7 +4090,7 @@ function updNPC(n,dt,t){
   n.root.quaternion.slerp(lie?A.q:qT.setFromAxisAngle(up3,n.yaw),1-Math.exp(-dt*5));
   // name tag above the head
   n.head.getWorldPosition(hv);hv.y+=.3;hv.project(camera);
-  const pr0=roomAt(pos.x,pos.z),nr0=roomAt(n.pos.x,n.pos.z);               // no name tags through walls: indoors people only show to someone in the same house
+  const pr0=myRoom(),nr0=roomAt(n.pos.x,n.pos.z);               // no name tags through walls: indoors people only show to someone in the same house
   const show=dP<16&&(!nr0||(pr0&&pr0.house===nr0.house))&&hv.z<1&&Math.abs(hv.x)<1.1&&Math.abs(hv.y)<1.1;n.tag.hidden=!show;
   if(show){n.tag.style.left=((hv.x+1)/2*canvas.clientWidth)+'px';n.tag.style.top=((1-hv.y)/2*canvas.clientHeight)+'px';
     if(R)label=R.say;else if(n.phase==='at'&&n.act===n.want){const pr=progress(n);if(pr>=0)label+=' '+Math.min(99,Math.round(pr*100))+'%';}
@@ -4084,7 +4110,7 @@ function autoHome(){
     if(wl!==H.wantLamp){H.wantLamp=wl;if(H.S.lamp!==wl){H.S.lamp=wl;applySwitches();}}
     if(watching!==H.wantTv){H.wantTv=watching;if(H.S.tv!==watching){H.S.tv=watching;applySwitches();}}}
   updateStreetLamps();neighbourChat();passingHello();for(const m of blockMats)m.emissiveIntensity=dark*1.6;
-  const here=roomAt(pos.x,pos.z);if(bakeKey()!==bakedKey){envDirty=true;envTimer=0;}                // walked somewhere new: redo the reflections
+  const here=myRoom();if(bakeKey()!==bakedKey){envDirty=true;envTimer=0;}                // walked somewhere new: redo the reflections
   const txt=here?'你在 '+here.house.no+' 號的'+here.name+' · '+(here.house.lot.forSale?(homeOwned?'這是你的家':'這間在賣'):home.length?'在家：'+home.join('、'):'沒有人在家'):'你在街上 · 外面有 '+out+' 個人';
   if(txt!==subText){subText=txt;$('sub').textContent=txt;}
   if(!$('minds').hidden)$('minds').textContent=people.filter(n=>!n.hidden).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z)).slice(0,3).map(n=>{const pr=progress(n);
@@ -4145,7 +4171,7 @@ function passingHello(){
   if(ride||talkN)return;const now=performance.now()/1000;
   for(const n of people){if(n.hidden||n.lie||n.react||n.riding||Math.abs(n.like)<2||(n.helloAt||0)>now)continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.4)continue;
-    const a=roomAt(n.pos.x,n.pos.z),b=roomAt(pos.x,pos.z);if((a&&a.house)!==(b&&b.house))continue;
+    const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;
     n.helloAt=now+90;
     if(n.like>0)react(n,n.like>=4?'嗨，老朋友！':'嗨！又見面了。',1.8,'wave');else react(n,n.like<=-4?'離我遠一點。':'哼。',1.6,'glare');
     return;}
@@ -4207,7 +4233,7 @@ function updateCat(dt,t){const c=cat,d=pets[0];c.think-=dt;c.purr-=dt;
   const sit=moving?0:1;c.g.position.set(c.x,-.07*sit,c.z);c.g.rotation.y=c.h;c.g.rotation.z=0;
   c.legs.forEach((L,i)=>{L.rotation.z=moving?Math.sin(c.ph+(i%3?Math.PI:0))*.7:(i<2?-.2:1.1);});c.tail.rotation.y=Math.sin(t*(c.purr>0?9:1.6))*.5;c.tail.rotation.z=c.purr>0?-.5:0;
   const pd=Math.hypot(c.x-pos.x,c.z-pos.z);c.g.visible=pd<60;
-  pv3.set(c.x,.75,c.z).project(camera);const show=pd<12&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!roomAt(pos.x,pos.z);c.tag.hidden=!show;
+  pv3.set(c.x,.75,c.z).project(camera);const show=pd<12&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!myRoom();c.tag.hidden=!show;
   if(show){c.tag.style.left=((pv3.x+1)/2*canvas.clientWidth)+'px';c.tag.style.top=((1-pv3.y)/2*canvas.clientHeight)+'px';const s=c.name+' · '+(c.purr>0?'呼嚕呼嚕 ♥':(dark>.6?c.mood.replace('曬太陽','看月亮'):c.mood).replace(seasonIdx===3?'下雨了，去躲雨':'\u0000','下雪了，去躲雪'));if(c.tag.textContent!==s)c.tag.textContent=s;}}
 // --- the two people who run the night-market stalls: they are only there while it is open ---
 const vendors=[['玉米伯',1.72,0xc9966e,0x555555,0xd9623f,0x3a3a3a,0x202020,false,25.2,'烤玉米！熱的喔！'],['奶茶姐',1.6,0xe8b996,0x2a1a16,0x2f9fb0,0x27304a,0x202024,true,29.4,'珍珠奶茶，半糖少冰？']].map(v=>{
@@ -4288,7 +4314,7 @@ function updatePets(dt,t){
         if(ball){tx=ball.p.x;tz=ball.p.z;near=.45;d.mood='追'+ball.name+'！';d.tgt=ball;d.chase+=.6;if(d.chase>14){d.chase=0;d.rest=9;}}       // gets tired of it after a while
         else{d.chase=Math.max(0,d.chase-.3);
           if(o&&!o.hidden&&!roomAt(o.pos.x,o.pos.z)){tx=o.pos.x;tz=o.pos.z;near=1.5;d.mood='跟著'+o.o.name;}
-          else if(pd<6&&!ride&&!roomAt(pos.x,pos.z)){tx=pos.x;tz=pos.z;near=1.4;d.mood=heat?'對你叫：汪汪！':'想跟你玩';if(heat&&Math.random()<.4)bark(d);}}
+          else if(pd<6&&!ride&&!myRoom()){tx=pos.x;tz=pos.z;near=1.4;d.mood=heat?'對你叫：汪汪！':'想跟你玩';if(heat&&Math.random()<.4)bark(d);}}
       }
       d.near=near;const dist=Math.hypot(tx-d.x,tz-d.z);
       d.path=dist>near?(findPath(d.x,d.z,tx,tz)||[]):[];}
@@ -4307,7 +4333,7 @@ function updatePets(dt,t){
     d.legs.forEach((L,i)=>{L.rotation.z=moving?Math.sin(d.ph+(i%3?Math.PI:0))*.6:d.lie*1.2*(i<2?-1:1);});
     d.tail.rotation.y=Math.sin(t*(d.happy>0||d.mood==='想跟你玩'?14:3))*(d.happy>0?.9:.35);d.head.rotation.z=d.lie*-.4;
     const dp=Math.hypot(d.x-pos.x,d.z-pos.z);d.g.visible=dp<60;
-    pv3.set(d.x,.95,d.z).project(camera);const show=dp<14&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!roomAt(pos.x,pos.z);d.tag.hidden=!show;
+    pv3.set(d.x,.95,d.z).project(camera);const show=dp<14&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!myRoom();d.tag.hidden=!show;
     if(show){d.tag.style.left=((pv3.x+1)/2*canvas.clientWidth)+'px';d.tag.style.top=((1-pv3.y)/2*canvas.clientHeight)+'px';const s=d.name+' · '+d.mood;if(d.tag.textContent!==s)d.tag.textContent=s;}
   }
 }
@@ -4366,7 +4392,7 @@ function updateCyclist(dt,t){const c=cyclist,S=WORLD.street,z=c.dir>0?S.z1-.5:S.
   J.hl.rotation.x=Q.h+w*.32+st*.75;J.kl.rotation.x=Q.k-w*.3+cs*.12-st*1.0;J.hr.rotation.x=Q.h-w*.32;J.kr.rotation.x=Q.k+w*.3-cs*.12;g.rotation.x=0;g.rotation.z=st*-.06;
   c.p.blinkT-=dt;if(c.p.blinkT<-.12)c.p.blinkT=2.2+Math.random()*4;c.p.lids.visible=c.p.blinkT<0;
   const f=c.p.faces,fc=c.ouch>0?'u':c.why?'n':'h';if(fc!==c.p.face){f[c.p.face].visible=false;f[fc].visible=true;c.p.face=fc;}
-  pv3.set(c.x,1.95,g.position.z).project(camera);const near=Math.hypot(c.x-pos.x,g.position.z-pos.z)<14&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!roomAt(pos.x,pos.z);c.tag.hidden=!near;
+  pv3.set(c.x,1.95,g.position.z).project(camera);const near=Math.hypot(c.x-pos.x,g.position.z-pos.z)<14&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!myRoom();c.tag.hidden=!near;
   if(near){c.tag.style.left=((pv3.x+1)/2*canvas.clientWidth)+'px';c.tag.style.top=((1-pv3.y)/2*canvas.clientHeight)+'px';const s2='騎車的阿姨 · '+(c.why||'騎腳踏車兜風');if(c.tag.textContent!==s2)c.tag.textContent=s2;}}
 function riderStep(dt,t){const r=ride;if(!r||!r.rig)return;const p=r.rig,Q=r.rigQ,J=p.J;
   if(r.kind==='bike'){p.ph+=r.v*dt*2.4;const w=Math.sin(p.ph),c=Math.cos(p.ph);J.hl.rotation.x=Q.h+w*.32;J.kl.rotation.x=Q.k-w*.3+c*.12;J.hr.rotation.x=Q.h-w*.32;J.kr.rotation.x=Q.k+w*.3-c*.12;}   // pedalling
@@ -4416,12 +4442,12 @@ function thirdCam(dt,t){
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);
   J.al.rotation.set(c.alx,0,c.alz);J.ar.rotation.set(c.arx,0,c.arz);J.el.rotation.x=c.elx;J.er.rotation.x=c.erx;
   J.hl.rotation.x=c.hlx;J.hr.rotation.x=c.hrx;J.kl.rotation.x=c.klx;J.kr.rotation.x=c.krx;
-  liveBody(me,t,dt,name==='walk',0,!!lieQ2,emote?'h':heat?'u':'n');me.scarf.visible=seasonIdx===3&&!roomAt(pos.x,pos.z);
+  liveBody(me,t,dt,name==='walk',0,!!lieQ2,emote?'h':heat?'u':'n');me.scarf.visible=seasonIdx===3&&!myRoom();
   me.root.position.set(pos.x,y+c.yo,pos.z);meQ.setFromAxisAngle(up3,meYaw);if(swim)meQ.multiply(swimQ);me.root.quaternion.slerp(lieQ2||meQ,1-Math.exp(-dt*8));
   me.um.visible=use.umbrella&&!fp;
   if(!third){const k=.2+.26*crouchK;me.root.position.x-=Math.sin(meYaw)*k;me.root.position.z-=Math.cos(meYaw)*k;return;}   // the body stands a little behind your eyes, so your own head never gets in the way of the view
   // the camera sits behind and a little above, as far back as it can get without going through a wall
-  const cp=Math.cos(pitch),bx=Math.sin(yaw)*cp,by=-Math.sin(pitch),bz=Math.cos(yaw)*cp,far=3.4,indoors=!!roomAt(pos.x,pos.z);
+  const cp=Math.cos(pitch),bx=Math.sin(yaw)*cp,by=-Math.sin(pitch),bz=Math.cos(yaw)*cp,far=3.4,indoors=!!myRoom();
   let dist=far;
   for(let i=1;i<=10;i++){const d=far*i/10,yy=hy+by*d+.25;if(camBlocked(pos.x+bx*d,pos.z+bz*d)||yy<.3||(indoors&&yy>RH-.12)){dist=far*(i-1)/10;break;}}
   dist=Math.max(.45,dist-.12);const lift=seat?.55:.25;
@@ -4466,11 +4492,11 @@ function nextOutfit(){if(Math.hypot(camera.position.x-pos.x,camera.position.z-po
 /* ---------- reflections: photograph the room itself and use it as the mirror image ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,bakedKey='';
 // reflections are re-photographed when you enter another room, or walk a good way down the street
-function bakeKey(){const r=roomAt(pos.x,pos.z);return r?r.house.id+r.id:'out'+Math.round(pos.x/16)+','+Math.round(pos.z/16);}
+function bakeKey(){const r=myRoom();return r?r.house.id+r.id:'out'+Math.round(pos.x/16)+','+Math.round(pos.z/16);}
 function bakeEnv(){
   const hadDust=dust.visible;dust.visible=false;dyn.visible=false;scene.environment=null;
   M.water.visible=M.glass.visible=false;                              // mirror-like things can catch the sun so brightly that the photo breaks; leave them out
-  const r=roomAt(pos.x,pos.z);bakedKey=bakeKey();                     // photograph the room you are standing in, or the street around you
+  const r=myRoom();bakedKey=bakeKey();                     // photograph the room you are standing in, or the street around you
   if(r)scene.position.set(-r.cx,-1.4,-r.cz);else scene.position.set(-pos.x,-1.6,-pos.z);scene.updateMatrixWorld(true);
   const rt=pmrem.fromScene(scene,.03,.05,500);
   scene.position.set(0,0,0);scene.updateMatrixWorld(true);dust.visible=hadDust;dyn.visible=true;M.water.visible=M.glass.visible=true;
@@ -4519,6 +4545,7 @@ let down=null,bob=0,locked=false;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PR=.3;
 function blocked(x,z){
+  if(onRoofTop)return roofBlocked(x,z);                                                          // up on the shop roof: its edge and the things standing on it
   if(aloft){const d=Math.hypot(x-WORLD.isle.x,z-WORLD.isle.z);return d<.97||d>1.36;}                 // on the lighthouse walkway: a ring round the lamp, with a rail
   if(!inWorld(x,z,PR)&&!onIsle(x,z,PR+.3)&&!inSea(x,z))return true;                               // the town, the island, or out in the sea (swimming)
   for(const d of doors){const c=doorArea(d),hit=(a,b)=>a>c[0]-PR&&a<c[1]+PR&&b>c[2]-PR&&b<c[3]+PR;
@@ -4546,7 +4573,7 @@ const ray=new THREE.Raycaster();ray.far=4.5;const ndc=new THREE.Vector2();let ho
 // what the pointer is on. Walls are not in the list of clickable things, so without a check you could click a wardrobe through the wall from the next room:
 // anything whose near side is in a different room from you (or indoors while you are outdoors, or the other way round) is skipped
 const pickV=new THREE.Vector3();
-function pick(x,y){ndc.set(x,y);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(interact,false),mine=roomAt(pos.x,pos.z);
+function pick(x,y){ndc.set(x,y);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(interact,false),mine=myRoom();
   for(const i of h){const n=i.object.userData.npc;if(n&&n.hidden)continue;
     pickV.copy(i.point).addScaledVector(ray.ray.direction,-.22);const r=roomAt(pickV.x,pickV.z);
     if(r!==mine&&!(r&&mine&&r.house===mine.house&&doorNear(pickV.x,pickV.z))&&!(!r!==!mine&&doorNear(pickV.x,pickV.z)))continue;
@@ -4649,7 +4676,7 @@ function tick(now){
   {const base=camera.aspect<1?82:68,want=scope&&aloft?(camera.aspect<1?26:20):base+(v>2.6?7:0);if(Math.abs(camera.fov-want)>.1){camera.fov+=(want-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix();}}   // the view widens a little when you run
   if(v>.6&&jumpY===0){const sn2=Math.floor(bob*2/Math.PI);if(sn2!==stepNo){stepNo=sn2;sfxStep();}}
   camera.position.set(pos.x,pos.y+(reduce?0:Math.sin(bob*2)*.018*Math.min(1,v)),pos.z);
-  camera.rotation.set(pitch,yaw,0);camera.position.y+=(aloft?TOWER_Y:0)+jumpY-crouchK*.72-waterDepth()+(waterDepth()>1?Math.sin(t*2.2)*.05:0);}
+  camera.rotation.set(pitch,yaw,0);camera.position.y+=(aloft===true?TOWER_Y:aloft?aloft.y:0)+jumpY-crouchK*.72-waterDepth()+(waterDepth()>1?Math.sin(t*2.2)*.05:0);}
   camera.updateMatrixWorld();carryHeld();thirdCam(dt,t);fishStep(dt,t);emoteStep(dt);crouchStep(dt);kiteStep(dt,t);smokeStep(dt);valetStep();crashStep(dt);waypointStep();sickStep();dirtStep(dt);npcKiteStep(dt,t);findQuest();raceStep();starStep();if(frame%8===0)updateActs();if(use.phone&&frame%10===0)drawMap();$('radar').hidden=!radarOn||!!use.phone;if(radarOn&&!use.phone&&frame%3===0)drawMap(true);if(frame%15===0){hudStats();updateAudio();}
   // the people, then the physics in small fixed steps
   const p0=performance.now();
@@ -4695,7 +4722,7 @@ function snap(){const fl=$('flash');fl.style.transition='none';fl.style.opacity=
   camera.updateMatrixWorld();let got=null,seen=null;
   for(const S of SHOTS){if(S[3]&&!S[3]())continue;const p=S[1]();if(!p)continue;const d=Math.hypot(p[0]-camera.position.x,p[2]-camera.position.z);if(d>S[2])continue;sv3.set(p[0],p[1],p[2]).project(camera);
     if(sv3.z>1||Math.abs(sv3.x)>.75||Math.abs(sv3.y)>.8)continue;
-    if(S[2]<300){if(roomAt(pos.x,pos.z))continue;                                             // it has to be really in view: not from indoors, and nothing solid in the way
+    if(S[2]<300){if(myRoom())continue;                                             // it has to be really in view: not from indoors, and nothing solid in the way
       sv3.set(p[0]-camera.position.x,p[1]-camera.position.y,p[2]-camera.position.z);const L=sv3.length();shotRay.set(camera.position,sv3.divideScalar(L));shotRay.far=Math.max(.5,L-3.5);
       if(shotRay.intersectObjects(shotBlock,true).some(h=>h.object.visible&&h.object.material&&!h.object.material.transparent))continue;}
     seen=S[0];if(!album[S[0]]){got=S[0];break;}}
@@ -4724,7 +4751,7 @@ applySwitches();applyTime();houses.forEach(H=>H.dev.tvs.forEach(d=>drawTV(d,0)))
 // People are left alone: their hands and feet are small too, but they belong to a shadow you do look at.
 {const skip=new Set(people.map(n=>n.root));skip.add(me.root);const sz=new THREE.Vector3(),sc=new THREE.Vector3();let off=0;scene.updateMatrixWorld(true);
   const walk=o=>{if(skip.has(o))return;if(o.isMesh&&o.castShadow&&!o.isInstancedMesh&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();o.geometry.boundingBox.getSize(sz);o.getWorldScale(sc);if(Math.max(sz.x*sc.x,sz.y*sc.y,sz.z*sc.z)<.3){o.castShadow=false;off++;}}for(const c of o.children)walk(c);};walk(scene);window.__shadowOff=off;}
-window.__room={mailStep,mailbox,get mailBox(){return mailBox;},set mailDaySet(v){mailDay=v;},carLights,get rainNow(){return rain;},steamStep,fridge,swingJump,swingFlyStep,get swingFly(){return swingFly;},get seat(){return seat;},get jumpY(){return jumpY;},swingStep,swings,freeAct,phoneFriendsHas:n=>phoneFriends().includes(n),speak,get voiceN(){return voiceN;},farFx,updateFar,breakdown,brokeStep,get brokeCar(){return brokeCar;},wallet,walletDrop,walletStep,parkStep,litterNpc,LITTER,litterStep,get litterBag(){return litterBag;},get litterDone(){return litterDone;},tidyStep,get tidied(){return tidied;},get rearDraws(){return rearDraws;},cab,lookBy,get yaw(){return yaw;},set pitchSet(v){pitch=v;},pad,padStep,toggleView,get cabin(){return cabin;},myWin,moveSpeed,inSea,set stamSet(v){stam=v;},sickRoll,sickStep,get sickWho(){return sickWho;},sickTalk,buySnack,headGeo,BB,wpRoute,setWaypoint,waypointStep,get waypoint(){return waypoint;},wpBeam,set heatSet(v){heat=v;heatAt=performance.now();},todoList,todoMenu,riderStep,get crash(){return crash;},crashStep,crashWith,windU,valet,callCar,valetStep,phoneMenu,clothesMenu,wearRail,get wearOwned(){return wearOwned;},get outfit(){return outfit;},mirrors,get mirrorOn(){return mirrorOn;},get mirrorDraws(){return mirrorDraws;},setHair,nextHair,interact,pickAt:pick,buyCoffee,clouds,inviteStep,get invite(){return invite;},set inviteAtSet(v){inviteAt=v;},phoneMenu,phoneFriends,musicScene,newsLines,newsStep,nextRadio,moveQuest,moveBoxes,pcar,patrolStep,ticket,set heatSet(v){heat=v;heatAt=performance.now();},snowman,get snowCover(){return snowCover;},seasonStep,get season(){return seasonIdx;},wear,THREE,set stallOwn(v){stallOwned=v;},set stallTillSet(v){stallTill=v;},buySnack,stallStep,stallEarn,get stall(){return{own:stallOwned,till:stallTill,sold:stallSold};},trashTruck,get trashCall(){return trashCall;},set trashDay(v){trashDay=v;},set sigSet(v){sigCars=v;},cyclist,updateCyclist,seaFx,flies,updateFlies,toggleScope,get scope(){return scope;},climbTower,nearTower,get aloft(){return aloft;},smokeStep,parcelQuest,setCarKind,get carKind(){return carKind;},groundFx,makePerson,person,helpStep,set stamSet(v){stam=v;},get drinksN(){return drinks;},talkFn:talk,get wetK(){return wet;},dirtStep,showDirt,get carDirt(){return carDirt;},set carDirtSet(v){carDirt=v;},movePlant,plantSpots,colliders,shopOff,shopMenu,get rep(){return rep;},set repSet(v){rep=v;},get heat(){return heat;},utility,GOALS,lieDown,standUp,nearBed,set carDmgSet(v){carDmg=v;},set homeSet(v){homeOwned=v;},toggleCrouch,get crouch(){return crouch;},get crouchK(){return crouchK;},liftMenu,doLift,meteor,meteorNow,meteorStep,camera,STORIES,GARDEN,gardenBeds,get clock(){return clock;},set clock(v){clock=v;envDirty=true;},people,bodies,G,houses,notify,findPath,scene,M,cars,setRain,rides,marks,bag,use,addRep,offer,LOST_AT,stats,trackStats,showStats,finishQuest,refuel,atPump,PUMP,getIn,getOut,rideStep,fishing,fishStep,get carDmg(){return carDmg;},smoke,askWalk,buddyStep,buddyLine,get buddy(){return buddy;},forecast,rel,relOf,REL,keys,citizenStep,busker,updateBusker,set buskForce(v){buskForce=v;},get buskOn(){return buskOn;},parked,updateParked,snap,album,SHOTS,photo,npcKites,npcKiteStep,SHELLS,shellStep,get shells(){return shells;},kite,kiteStep,get kiteH(){return kiteH;},giftStep,gifted,iceVan,buyIce,nearVan,showGuide,FISH,fishGot,onIsle,WORLD,vendors,carUp,applyTune,tuneMenu,SEA_RACE,SEA_START,startFare,rideQuest,updateDoors,chatLines,get market(){return marketOn;},set marketForce(v){marketForce=v;},marketBuy,busAt,treeTops,cat,updateCat,CAT_AT,askFavor,set favorAt(v){favorAt=v;},get daily(){return daily;},dailyStep,get day(){return day;},set day(v){day=v;},wave,dance,emoteStep,get emote(){return emote;},gulls,updateGulls,scareGulls,decorG,decorOwn,showDecor,buyHome,get homeOwned(){return homeOwned;},doors,rideHit,STARS,starGot,starStep,inWorld,startRace,raceStep,RACE,FLAG,storyQuest,drawMap,paperQuest,saveGame,repaint,waterQuest,setGoal,ACT,updNPC,moveSpeed,toggleItem,boarding,roomAt,taxi,hail,canHail,dogQuest,updatePets,blocked,findQuest,get quest(){return quest;},set quest(v){quest=v;},setWeather,strike,puddles,puddleMat,get wind(){return{x:windX,z:windZ,s:windS};},set windForce(v){windForce=v;},physStep,get fw(){return{on:fwOn,count:fwCount,live:FW.filter(f=>f.t<2.6).length};},set fwForce(v){fwForce=v;},bow,sunDir,splashStep,vel,get wx(){return{wet,wx,rain,mist,flash,storm,bolt:bolt.visible};},updateWeather,prof,renderer,get onBus(){return onBus;},boardBus,leaveBus,nearBus,updateCars,get cash(){return cash;},set cash(v){cash=v;},get pos(){return pos;},busAt,updateCars,ROUTES,neighbourChat,rideQuest,passingHello,shopMenu,pets,get heat(){return heat;},get music(){return{trk:trkName,step:stepNo16,ac:AC&&AC.state};},talk,get q(){return{ride:ride&&ride.kind,cash,rep,drinks,stam,heat,quest:quest&&quest.text,talk:talkN&&talkN.o.name};},buyDrink,setView,nextOutfit,waterDepth,get third(){return third;},me,get fish(){return{fish,fishBag,fishCount,baskets,day};},do:{fishing,horn,lieDown,jump,pickUp,putDown,throwHeld,sitDown,standUp,getIn,getOut,toggleItem},get st(){return{held:held&&held.name,seat:seat&&seat.k,jumpY,ride:ride&&ride.kind,bag:Object.keys(bag).join('+')};},rebake:()=>{envDirty=true;envTimer=1;},userTv,userLamp,kick,ACT,colliders,pboxes,rooms,doors,go:(x,z,y)=>{pos.x=x;pos.z=z;if(y!=null)yaw=y;}};
+window.__room={ROOF,nearLadder,climbRoof,roofBlocked,roofStep,get onRoof(){return onRoofTop;},mailStep,mailbox,get mailBox(){return mailBox;},set mailDaySet(v){mailDay=v;},carLights,get rainNow(){return rain;},steamStep,fridge,swingJump,swingFlyStep,get swingFly(){return swingFly;},get seat(){return seat;},get jumpY(){return jumpY;},swingStep,swings,freeAct,phoneFriendsHas:n=>phoneFriends().includes(n),speak,get voiceN(){return voiceN;},farFx,updateFar,breakdown,brokeStep,get brokeCar(){return brokeCar;},wallet,walletDrop,walletStep,parkStep,litterNpc,LITTER,litterStep,get litterBag(){return litterBag;},get litterDone(){return litterDone;},tidyStep,get tidied(){return tidied;},get rearDraws(){return rearDraws;},cab,lookBy,get yaw(){return yaw;},set pitchSet(v){pitch=v;},pad,padStep,toggleView,get cabin(){return cabin;},myWin,moveSpeed,inSea,set stamSet(v){stam=v;},sickRoll,sickStep,get sickWho(){return sickWho;},sickTalk,buySnack,headGeo,BB,wpRoute,setWaypoint,waypointStep,get waypoint(){return waypoint;},wpBeam,set heatSet(v){heat=v;heatAt=performance.now();},todoList,todoMenu,riderStep,get crash(){return crash;},crashStep,crashWith,windU,valet,callCar,valetStep,phoneMenu,clothesMenu,wearRail,get wearOwned(){return wearOwned;},get outfit(){return outfit;},mirrors,get mirrorOn(){return mirrorOn;},get mirrorDraws(){return mirrorDraws;},setHair,nextHair,interact,pickAt:pick,buyCoffee,clouds,inviteStep,get invite(){return invite;},set inviteAtSet(v){inviteAt=v;},phoneMenu,phoneFriends,musicScene,newsLines,newsStep,nextRadio,moveQuest,moveBoxes,pcar,patrolStep,ticket,set heatSet(v){heat=v;heatAt=performance.now();},snowman,get snowCover(){return snowCover;},seasonStep,get season(){return seasonIdx;},wear,THREE,set stallOwn(v){stallOwned=v;},set stallTillSet(v){stallTill=v;},buySnack,stallStep,stallEarn,get stall(){return{own:stallOwned,till:stallTill,sold:stallSold};},trashTruck,get trashCall(){return trashCall;},set trashDay(v){trashDay=v;},set sigSet(v){sigCars=v;},cyclist,updateCyclist,seaFx,flies,updateFlies,toggleScope,get scope(){return scope;},climbTower,nearTower,get aloft(){return aloft;},smokeStep,parcelQuest,setCarKind,get carKind(){return carKind;},groundFx,makePerson,person,helpStep,set stamSet(v){stam=v;},get drinksN(){return drinks;},talkFn:talk,get wetK(){return wet;},dirtStep,showDirt,get carDirt(){return carDirt;},set carDirtSet(v){carDirt=v;},movePlant,plantSpots,colliders,shopOff,shopMenu,get rep(){return rep;},set repSet(v){rep=v;},get heat(){return heat;},utility,GOALS,lieDown,standUp,nearBed,set carDmgSet(v){carDmg=v;},set homeSet(v){homeOwned=v;},toggleCrouch,get crouch(){return crouch;},get crouchK(){return crouchK;},liftMenu,doLift,meteor,meteorNow,meteorStep,camera,STORIES,GARDEN,gardenBeds,get clock(){return clock;},set clock(v){clock=v;envDirty=true;},people,bodies,G,houses,notify,findPath,scene,M,cars,setRain,rides,marks,bag,use,addRep,offer,LOST_AT,stats,trackStats,showStats,finishQuest,refuel,atPump,PUMP,getIn,getOut,rideStep,fishing,fishStep,get carDmg(){return carDmg;},smoke,askWalk,buddyStep,buddyLine,get buddy(){return buddy;},forecast,rel,relOf,REL,keys,citizenStep,busker,updateBusker,set buskForce(v){buskForce=v;},get buskOn(){return buskOn;},parked,updateParked,snap,album,SHOTS,photo,npcKites,npcKiteStep,SHELLS,shellStep,get shells(){return shells;},kite,kiteStep,get kiteH(){return kiteH;},giftStep,gifted,iceVan,buyIce,nearVan,showGuide,FISH,fishGot,onIsle,WORLD,vendors,carUp,applyTune,tuneMenu,SEA_RACE,SEA_START,startFare,rideQuest,updateDoors,chatLines,get market(){return marketOn;},set marketForce(v){marketForce=v;},marketBuy,busAt,treeTops,cat,updateCat,CAT_AT,askFavor,set favorAt(v){favorAt=v;},get daily(){return daily;},dailyStep,get day(){return day;},set day(v){day=v;},wave,dance,emoteStep,get emote(){return emote;},gulls,updateGulls,scareGulls,decorG,decorOwn,showDecor,buyHome,get homeOwned(){return homeOwned;},doors,rideHit,STARS,starGot,starStep,inWorld,startRace,raceStep,RACE,FLAG,storyQuest,drawMap,paperQuest,saveGame,repaint,waterQuest,setGoal,ACT,updNPC,moveSpeed,toggleItem,boarding,roomAt,taxi,hail,canHail,dogQuest,updatePets,blocked,findQuest,get quest(){return quest;},set quest(v){quest=v;},setWeather,strike,puddles,puddleMat,get wind(){return{x:windX,z:windZ,s:windS};},set windForce(v){windForce=v;},physStep,get fw(){return{on:fwOn,count:fwCount,live:FW.filter(f=>f.t<2.6).length};},set fwForce(v){fwForce=v;},bow,sunDir,splashStep,vel,get wx(){return{wet,wx,rain,mist,flash,storm,bolt:bolt.visible};},updateWeather,prof,renderer,get onBus(){return onBus;},boardBus,leaveBus,nearBus,updateCars,get cash(){return cash;},set cash(v){cash=v;},get pos(){return pos;},busAt,updateCars,ROUTES,neighbourChat,rideQuest,passingHello,shopMenu,pets,get heat(){return heat;},get music(){return{trk:trkName,step:stepNo16,ac:AC&&AC.state};},talk,get q(){return{ride:ride&&ride.kind,cash,rep,drinks,stam,heat,quest:quest&&quest.text,talk:talkN&&talkN.o.name};},buyDrink,setView,nextOutfit,waterDepth,get third(){return third;},me,get fish(){return{fish,fishBag,fishCount,baskets,day};},do:{fishing,horn,lieDown,jump,pickUp,putDown,throwHeld,sitDown,standUp,getIn,getOut,toggleItem},get st(){return{held:held&&held.name,seat:seat&&seat.k,jumpY,ride:ride&&ride.kind,bag:Object.keys(bag).join('+')};},rebake:()=>{envDirty=true;envTimer=1;},userTv,userLamp,kick,ACT,colliders,pboxes,rooms,doors,go:(x,z,y)=>{pos.x=x;pos.z=z;if(y!=null)yaw=y;}};
 requestAnimationFrame(tick);
 
 })();

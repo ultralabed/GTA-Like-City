@@ -231,6 +231,7 @@ const onIsle=(x,z,m)=>Math.hypot(x-WORLD.isle.x,z-WORLD.isle.z)<WORLD.isle.r-(m|
 const onRaft=(x,z,m)=>WORLD.rafts.some(r=>Math.abs(x-r[0])<r[2]-(m||0)&&Math.abs(z-r[1])<r[2]-(m||0));
 const onPier=(x,z,m)=>{const P=WORLD.pier;m=m||0;return x>P.x0+m&&x<P.x1-m&&z>P.z0+m&&z<P.z1+1;};
 const rooms=houses.flatMap(H=>H.rooms);
+let onRoofTop=false;function myRoom(){return onRoofTop?null:roomAt(pos.x,pos.z);}   // the room YOU are in: up on a flat roof you are outdoors, even though the shop is right under your feet
 function roomAt(x,z){for(const r of rooms)if(x>=r.x0-WALL_T&&x<=r.x1+WALL_T&&z>=r.z0-WALL_T&&z<=r.z1+WALL_T)return r;return null;}   // doorways count as inside
 // the town proper (where everybody lives and walks), plus a strip to the east with the junction and the side street, for you and your vehicles
 const EB=WORLD.east,JX0=WORLD.side.x0,JX1=WORLD.side.x1;

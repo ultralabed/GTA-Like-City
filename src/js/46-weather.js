@@ -117,7 +117,7 @@ function meteorNow(front){if(front)camera.getWorldDirection(meteorV);const a=fro
 function meteorStep(dt){if(meteorT>1.1){meteor.visible=false;if(dark>.75&&rain<.05&&mist<.1){meteorNext-=dt;if(meteorNext<=0){meteorNext=rnd(35,80);meteorNow();}}return;}
   meteorT+=dt;const k=meteorT/1.1;meteor.position.copy(meteorA).addScaledVector(meteorV,meteorT);meteor.lookAt(meteor.position.x+meteorV.x,meteor.position.y+meteorV.y,meteor.position.z+meteorV.z);meteor.rotateY(Math.PI/2);
   meteor.scale.set(26*Math.sin(Math.PI*Math.min(1,k)),1-k*.6,1-k*.6);
-  if(k<.2&&!roomAt(pos.x,pos.z)&&performance.now()-meteorSeen>240000){pv3.copy(meteor.position).project(camera);if(pv3.z<1&&Math.abs(pv3.x)<.8&&Math.abs(pv3.y)<.8){meteorSeen=performance.now();say('🌠 流星！快許願！');}}}
+  if(k<.2&&!myRoom()&&performance.now()-meteorSeen>240000){pv3.copy(meteor.position).project(camera);if(pv3.z<1&&Math.abs(pv3.x)<.8&&Math.abs(pv3.y)<.8){meteorSeen=performance.now();say('🌠 流星！快許願！');}}}
 function bowStep(dt){const want=wet>.25&&rain<.15&&mist<.1&&sunDir.y>.08&&dark<.4?1:0;bowK+=(want-bowK)*(1-Math.exp(-dt*.25));
   bow.visible=bowK>.02;if(!bow.visible){if(want===0&&bowK<.01)toldBow=false;return;}
   const L=Math.hypot(sunDir.x,sunDir.z)||1,dx=-sunDir.x/L,dz=-sunDir.z/L;bow.position.set(pos.x+dx*250,90-sunDir.y*120,pos.z+dz*250);bow.lookAt(pos.x,bow.position.y,pos.z);bowMat.opacity=bowK*.8;
@@ -128,7 +128,7 @@ let ringT=0,splashAt=-9,toldSplash=false,whooshAt=-9;
 function splashStep(dt){
   if(ringT>0){ringT-=dt;const k=1-ringT/.45;splashRing.scale.setScalar(.6+k*2.4);splashRing.material.opacity=.7*(1-k);if(ringT<=0)splashRing.visible=false;}
   const now=carClock,sp=ride?Math.abs(ride.v):Math.hypot(vel.x,vel.z);
-  if(!onBus&&!ride&&sp>4&&now-whooshAt>2.5&&!roomAt(pos.x,pos.z))for(const n of people)if(!n.hidden&&!n.react&&n.phase==='go'&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<1.1){whooshAt=now;notify(n,'whoosh');break;}   // skating or running right past someone
+  if(!onBus&&!ride&&sp>4&&now-whooshAt>2.5&&!myRoom())for(const n of people)if(!n.hidden&&!n.react&&n.phase==='go'&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<1.1){whooshAt=now;notify(n,'whoosh');break;}   // skating or running right past someone
   if(wet<.3||onBus||sp<2.5||jumpY>.05||now-splashAt<.8||(ride&&ride.S.water))return;
   for(const m of puddles.children){const dx=pos.x-m.position.x,dz=pos.z-m.position.z;if(dx*dx+dz*dz>m.scale.x*m.scale.x)continue;
     splashAt=now;splashRing.position.x=pos.x;splashRing.position.z=pos.z;splashRing.visible=true;ringT=.45;noise(.22,ride?700:1100,.7,ride?.3:.16);

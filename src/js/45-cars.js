@@ -300,7 +300,7 @@ function updateCars(dt){
       if(c.van&&c.dwell>0){c.jing-=dt;if(c.jing<=0){c.jing=3.2;sfxJingle(c.x,c.z);}}}
     if(c.truck){c.jing-=dt;if(c.jing<=0){c.jing=4.2;trashTune(c.x,c.z);}                                 // it never stops playing its tune
       const along=(x,z)=>(x-c.x)*fx+(z-c.z)*fz,beside=(x,z)=>Math.abs(-(x-c.x)*fz+(z-c.z)*fx)<3.4;
-      if(!(c.dwell>0)&&trashMine!==day&&!ride&&!onBus&&!aloft&&beside(pos.x,pos.z)&&!roomAt(pos.x,pos.z)){const d=along(pos.x,pos.z);        // you, waiting at the kerb like everyone else
+      if(!(c.dwell>0)&&trashMine!==day&&!ride&&!onBus&&!aloft&&beside(pos.x,pos.z)&&!myRoom()){const d=along(pos.x,pos.z);        // you, waiting at the kerb like everyone else
         if(d>-1&&d<9&&d+.3<gap)gap=Math.max(1.3,d+.3);
         if(c.v<.25&&d<1.6&&d>-2.4){trashMine=day;c.dwell=2.4;sfxDoor(c.x,c.z);stats.trash=(stats.trash||0)+1;addRep(1);sfxCoin();say('你把垃圾丟上垃圾車了。清潔隊員跟你點點頭：「謝謝配合！」名聲 +1。（一天一次）');}}
       if(c.dwell>0){c.dwell-=dt;gap=0;}else for(const n of people){if(n.hidden||!n.goal||n.goal.id!=='trash'||n.phase!=='at'||!beside(n.pos.x,n.pos.z))continue;
