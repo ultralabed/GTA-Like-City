@@ -40,6 +40,17 @@ const puddles=new THREE.Group();puddles.visible=false;scene.add(puddles);
   for(let i=0;i<26;i++){const m=new THREE.Mesh(new THREE.CircleGeometry(1,14),puddleMat);m.rotation.x=-Math.PI/2;
     m.position.set(-36+r()*80,.016,i%4===0?(i%8===0?S.z0-1:S.z1+1)+(r()-.5)*.8:S.z0+.8+r()*(S.z1-S.z0-1.6));m.scale.set(.5+r()*1.1,.35+r()*.7,1);m.rotation.z=r()*3;m.renderOrder=2;puddles.add(m);}}
 // the night market: Friday, Saturday and Sunday evenings from 6 to 10, down by the beach, unless it rains
+// --- typhoon days: now and then in summer or autumn a typhoon comes. The radio and the post warn you the day before; on the day it storms from
+//     early morning to midnight with a howling wind, work and school are off (so the shop stays shut) and everyone stays indoors ---
+let typhoonDay=-9,typhoonPlanned=-1,typhoonWarned=-1,typhoonHit=-1,typhoonBye=-1,umbrellaFlip=-1;
+const typhoonNow=()=>day===typhoonDay&&clock>=5;
+function typhoonStep(){
+  if(typhoonPlanned!==day&&clock>=6){typhoonPlanned=day;if((seasonIdx===1||seasonIdx===2)&&day-typhoonDay>4&&day>1&&Math.random()<.2)typhoonDay=day+1;}
+  if(day===typhoonDay-1&&typhoonWarned!==day&&clock>=7){typhoonWarned=day;say('📻 颱風警報：明天有颱風要來！停班停課，商店也不開。今天先把東西買好，明天待在家裡最安全。');}
+  if(typhoonNow()){if(wx!=='storm')setWeather('storm');if(windGoal<11){windGoal=rnd(11,14);windT=rnd(15,40);}nextWx='storm';rainT=Math.max(rainT,60);
+    if(typhoonHit!==day){typhoonHit=day;say('🌀 颱風來了！風雨好大，今天停班停課，商店沒開，大家都待在家裡。你也別在外面待太久。');}
+    if(use.umbrella&&windS>9&&!myRoom()&&!onBus&&!ride&&umbrellaFlip!==day){umbrellaFlip=day;toggleItem('umbrella');say('呼——風太大，雨傘被吹翻了！你趕快把它收起來。颱風天還是躲進屋子裡吧。');}}
+  else if(day===typhoonDay+1&&typhoonBye!==day&&clock>=6){typhoonBye=day;if(wx==='storm')setWeather('rain');say('颱風走了。地上還濕濕的，風也慢慢變小，大家又可以出門了。');}}
 let marketOn=false,marketForce=false,marketTold=false;
 function marketStep(){const d=day%7;marketOn=marketForce||((d===5||d===6||d===0)&&clock>=18&&clock<22&&!rainOn);
   const k=marketOn?1:0;lanternMat.color.setRGB(.35+k*5.5,.23+k*2.6,.19+k*.7);
@@ -49,7 +60,7 @@ function marketBuy(mk){if(!marketOn){say('這個攤位是夜市的，現在沒�
   if(mk===1){stam=Math.min(1,stam+.5);say('你買了一根烤玉米（$12），熱熱的好香。體力恢復了一半。');}else{drinks++;actKey='';say('你買了一杯珍珠奶茶（$18），放進背包。可以自己喝（按 3），也可以請別人喝。');}}
 // wind: a gentle breeze most days, stronger in rain, strongest in a storm. It leans the rain and pushes light balls about
 let windX=0,windZ=0,windS=0,windDir=rnd(0,6.28),windGoal=1,windT=0,windForce=-1,toldWind=false;
-function windStep(dt){windT-=dt;if(windT<=0){windT=rnd(15,40);windGoal=storm?rnd(7,11):rainOn?rnd(3,6):Math.random()<.2?rnd(4,6.5):rnd(0,2.2);windDir+=rnd(-.8,.8);}
+function windStep(dt){windT-=dt;if(windT<=0){windT=rnd(15,40);windGoal=typhoonNow()?rnd(11,14):storm?rnd(7,11):rainOn?rnd(3,6):Math.random()<.2?rnd(4,6.5):rnd(0,2.2);windDir+=rnd(-.8,.8);}
   const goal=windForce>=0?windForce:windGoal;windS+=(goal-windS)*(1-Math.exp(-dt*.3));const gust=1+.25*Math.sin(carClock*.7)+.12*Math.sin(carClock*2.3);
   windX=Math.cos(windDir)*windS*gust;windZ=Math.sin(windDir)*windS*gust;
   windU.t.value+=dt*(1+windS*.12);windU.amp.value=(.3+windS*.28)*gust;windU.dir.value.set(Math.cos(windDir),Math.sin(windDir));                 // grass and leaves sway with the same wind the flag and kite feel
