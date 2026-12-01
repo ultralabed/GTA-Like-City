@@ -627,6 +627,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;
   else if(e.code==='KeyB'){if(atFlag())startRace();}
   else if(e.code==='KeyL')climbTower();
   else if(e.code==='KeyY')phoneMenu();
+  else if(e.code==='KeyI')bagMenu();
   else if(e.code==='KeyO')toggleScope();
   else if(e.code==='KeyU'){if(atPump()&&ride.kind==='car')tuneMenu();}
   else if(e.code==='KeyK'){if(ride&&ride.kind==='car')startFare();}
