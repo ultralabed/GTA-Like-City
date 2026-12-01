@@ -51,6 +51,12 @@ function typhoonStep(){
     if(typhoonHit!==day){typhoonHit=day;say('🌀 颱風來了！風雨好大，今天停班停課，商店沒開，大家都待在家裡。你也別在外面待太久。');}
     if(use.umbrella&&windS>9&&!myRoom()&&!onBus&&!ride&&umbrellaFlip!==day){umbrellaFlip=day;toggleItem('umbrella');say('呼——風太大，雨傘被吹翻了！你趕快把它收起來。颱風天還是躲進屋子裡吧。');}}
   else if(day===typhoonDay+1&&typhoonBye!==day&&clock>=6){typhoonBye=day;if(wx==='storm')setWeather('rain');say('颱風走了。地上還濕濕的，風也慢慢變小，大家又可以出門了。');}}
+// --- a strong wind (a storm, a typhoon) pushes you about when you are out in it: walking into it is slow, with it you are blown along.
+//     Crouching keeps you low and steady; indoors, sitting, riding or swimming it does nothing ---
+let windTold=false;const windPush={x:0,z:0};
+function windPushStep(moving){windPush.x=windPush.z=0;if(windS<7||myRoom()||seat||ride||onBus||waterDepth()>.8||(aloft===true))return;
+  const k=(windS-7)*.13*(crouch?.3:1)*(moving?1:.45)/Math.max(.1,Math.hypot(windX,windZ));windPush.x=windX*k;windPush.z=windZ*k;
+  if(!windTold&&windS>9){windTold=true;say('風好大，一直把你往旁邊推！逆著風走會很慢。蹲下（按 C）比較站得穩。');}}
 let marketOn=false,marketForce=false,marketTold=false;
 function marketStep(){const d=day%7;marketOn=marketForce||((d===5||d===6||d===0)&&clock>=18&&clock<22&&!rainOn);
   const k=marketOn?1:0;lanternMat.color.setRGB(.35+k*5.5,.23+k*2.6,.19+k*.7);
