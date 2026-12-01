@@ -168,11 +168,18 @@ function carryHeld(){if(!held)return;camera.getWorldDirection(camDir);
 
 // --- sitting ---
 function nearSpot(pose){let best=null,bd=1.6;
-  for(const k in ACT){const A=ACT[k];if(A.pose!==pose&&!(pose==='sit'&&A.pose==='eat')||!A.an)continue;if(people.some(n=>n.want===k))continue;
+  for(const k in ACT){const A=ACT[k];if(A.pose!==pose&&!(pose==='sit'&&A.pose==='eat')||!A.an)continue;if(people.some(n=>n.want===k&&(n.phase==='at'||Math.hypot(n.pos.x-A.ap[0],n.pos.z-A.ap[1])<1.3)))continue;   // taken, or they are just sitting down; on their way there, you can still get in first
     const d=Math.min(Math.hypot(A.ap[0]-pos.x,A.ap[1]-pos.z),Math.hypot(A.an[0]-pos.x,A.an[2]-pos.z));if(d<bd){bd=d;best=k;}}
   return best;}
 const nearSeat=()=>nearSpot('sit'),nearBed=()=>nearSpot('lie');
-function sitDown(){const k=nearSeat();if(!k)return;seat={k,A:ACT[k]};vel.x=vel.z=0;yaw=seat.A.yaw+Math.PI;pitch=-.05;}   // face the way the seat faces
+function sitDown(){const k=nearSeat();if(!k)return;seat={k,A:ACT[k]};vel.x=vel.z=0;yaw=seat.A.yaw+Math.PI;pitch=-.05;seatTaken(k);}
+// someone was on their way to sit just here, and you got there first: they notice, say something that fits how they feel about you, and find another seat
+function seatTaken(k){for(const m of people){if(m.want!==k||m.hidden||m.lie||m.phase==='at'||!m.goal)continue;const id=m.goal.id,again=()=>{m.resume=null;setGoal(m,id);};
+    if(Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)>12||m.react){again();continue;}
+    const cross=m.like<=-1||(m.o.patience!=null&&m.o.patience<.4&&m.like<2);
+    const line=m.o.kid?'那是我要坐的位子啦！好啦，我去別的地方。':m.like>=2.5?'你也喜歡坐這裡啊？那我坐旁邊就好。':cross?'欸……那是我正要坐的位子耶。':'啊，有人坐了。沒關係，我找別的位子。';
+    if(cross){m.mood=Math.max(0,m.mood-.05);m.like=Math.max(-5,m.like-.1);}stats.seatTaken=(stats.seatTaken||0)+1;
+    react(m,line,2,m.o.kid?'startle':cross?'glare':m.like>=2.5?'wave':null,again);m.react.at={pos};}}   // face the way the seat faces
 // lying down: time runs fast until morning (or until you move), and you wake up rested
 let napSpeed=-1;
 let napFrom=0;
