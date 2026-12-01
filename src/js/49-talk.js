@@ -408,7 +408,7 @@ const lostG=new THREE.Group();lostG.visible=false;scene.add(lostG);
  const sp=new THREE.Mesh(new THREE.OctahedronGeometry(.07),new THREE.MeshBasicMaterial({color:new THREE.Color(4,3.2,1.2)}));sp.position.y=.5;lostG.add(sp);lostG.userData.sp=sp;}
 function findQuest(){const q=quest,st=!!q&&q.type==='story'&&q.i<q.steps.length,on=st||(!!q&&q.type==='find'&&!q.got);lostG.visible=on;if(!on)return;
   const box=lostG.children[0];
-  if(st){const s2=q.steps[q.i],sp2=lostG.userData.sp;box.material.color.setHex(s2.col||0xd8a93a);box.scale.setScalar(s2.big||1.6);lostG.position.set(s2.at[0],0,s2.at[1]);sp2.position.y=.55+Math.sin(performance.now()/333)*.08;sp2.rotation.y=performance.now()/500;return;}   // the thing to pick up (or the spot to put it down) for this step of a story
+  if(st){const s2=q.steps[q.i],sp2=lostG.userData.sp;box.material.color.setHex(s2.col||0xd8a93a);box.scale.setScalar(s2.big||1.6);lostG.position.set(s2.at[0],s2.y||0,s2.at[1]);sp2.position.y=.55+Math.sin(performance.now()/333)*.08;sp2.rotation.y=performance.now()/500;return;}   // the thing to pick up (or the spot to put it down) for this step of a story
   box.material.color.setHex(0xd8a93a);box.scale.setScalar(1);
   const t=performance.now()/1000,sp=lostG.userData.sp;lostG.position.set(q.at[1],0,q.at[2]);sp.position.y=.45+Math.sin(t*3)*.08;sp.rotation.y=t*2;
   if(!ride&&!onBus&&Math.hypot(pos.x-q.at[1],pos.z-q.at[2])<1.5){q.got=true;lostG.visible=false;sfxCoin();q.text='把'+q.thing+'拿回去給'+q.from.o.name;say('你找到'+q.from.o.name+'的'+q.thing+'了！拿回去給他。');}}
@@ -472,7 +472,14 @@ const STORIES=[
       {at:[31.9,18.7],col:0x1f2a44,big:1.2,when:()=>shopOpen(),wait:'大日子 1/3：商店現在沒開（小芳早上 9 點到晚上 8 點在），等開門再進去拿外套',text:'大日子 1/3：走進夕陽商店，到牆邊的衣服區拿小芳留的西裝外套',done:'你從衣架上拿下一件用袋子包好的西裝外套，上面貼著紙條：「給'+w.o.name+'，加油！」'},
       {at:[58.3,33.9],r:3.4,col:0x6b4a2f,big:1,text:'大日子 2/3：到第二條馬路的咖啡攤，拿一杯熱咖啡（小芳已經付過錢了）',done:'咖啡攤老闆把熱咖啡裝好：「是給'+w.o.name+'的吧？幫我跟他說加油！」'},
       {at:[f.x+f.dx*.9,f.z+f.dz*.9],col:0x1f2a44,big:1.4,text:'大日子 3/3：把外套和咖啡放在 '+H.no+' 號門口',done:'你把外套掛在門把上，咖啡放在旁邊。現在去找'+w.o.name+'，跟他說話！'}];},
-    ask:'門口有東西要給你，面試加油',thanks:'這件外套…還有咖啡？大家都在幫我加油啊。我本來好緊張，現在覺得一定可以！謝謝你，也幫我謝謝小芳。',cheer:w=>w.o.name+'，面試加油！',end:w=>w.o.name+'把外套穿起來，站得直直的。'}];
+    ask:'門口有東西要給你，面試加油',thanks:'這件外套…還有咖啡？大家都在幫我加油啊。我本來好緊張，現在覺得一定可以！謝謝你，也幫我謝謝小芳。',cheer:w=>w.o.name+'，面試加油！',end:w=>w.o.name+'把外套穿起來，站得直直的。'},
+  {id:'kite',menu:'小芳：屋頂上卡了一個風箏…',reward:100,who:()=>ROOF&&people.find(n=>n.o.kid&&n.home>=0),name:'屋頂上的風箏',
+    intro:w=>'剛剛風好大，'+w.o.name+'在公園放的風箏被吹走了，掉在我們商店的屋頂上！'+w.o.name+'哭得好傷心。屋頂太高，小孩子不能爬。商店後面有一把梯子，你可以幫忙爬上去拿下來嗎？拿到就送去'+w.o.name+'家，我給你 $100。',
+    steps:w=>{const H=houses[w.home],f=H.front;return[
+      {at:[(ROOF.x0+ROOF.x1)/2,ROOF.z0+1.6],y:ROOF.y,col:0xe0503a,big:2.2,when:()=>onRoofTop,wait:'屋頂上的風箏 1/2：風箏在屋頂上，站在店裡面拿不到。繞到商店後面，在梯子下面按 L 爬上去',
+        text:'屋頂上的風箏 1/2：繞到夕陽商店後面，爬梯子（按 L）上屋頂，拿卡住的紅色風箏',done:'你把風箏拿起來了！線纏在冷氣機上，你慢慢把它解開。好，現在從梯子下去（回到矮牆的缺口按 L）。'},
+      {at:[f.x+f.dx*.9,f.z+f.dz*.9],col:0xe0503a,big:1.6,text:'屋頂上的風箏 2/2：把風箏送到 '+H.no+' 號門口（'+w.o.name+'家）',done:'你把風箏靠在門邊。現在去找'+w.o.name+'，跟他說話！'}];},
+    ask:'你的風箏我從屋頂拿下來了',thanks:'我的風箏！你爬到屋頂上去拿的嗎？好厲害！我下次會把線抓緊一點。謝謝你！',cheer:w=>w.o.name+'的風箏回來了！',end:w=>w.o.name+'抱著風箏笑了。'}];
 // --- the park flower beds: they grow as you plant them in the 'garden' story, and then stay for good ---
 const GARDEN=[[16.6,22.6,0xff6f91,'粉紅色的花'],[26.3,19.9,0xffd24a,'黃色的花'],[17.5,17.5,0xb48cff,'紫色的花']],gardenBeds=[];
 {const soil=new THREE.MeshStandardMaterial({color:0x5a3d28,roughness:1}),stemM=new THREE.MeshStandardMaterial({color:0x3f8f45,roughness:.8}),stemG=new THREE.CylinderGeometry(.015,.02,.3,5),headG=new THREE.SphereGeometry(.07,7,5),d=new THREE.Object3D();
