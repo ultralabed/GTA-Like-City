@@ -78,14 +78,15 @@ const deck=new THREE.Group();deck.visible=false;scene.add(deck);
 function thirdCam(dt,t){
   riderStep(dt,t);
   deck.visible=third&&boarding();if(deck.visible){deck.position.set(pos.x,jumpY,pos.z);deck.rotation.y=meYaw-Math.PI/2;}
-  const on=third&&!ride&&!onBus&&!aloft,fp=!third&&!ride&&!onBus&&!aloft&&!seat&&waterDepth()<=1&&qIdx<2;   // fp: in first person you still have a body — look down and there are your legs, and you cast a shadow
+  const on=third&&!ride&&!onBus&&aloft!==true,fp=!third&&!ride&&!onBus&&aloft!==true&&!seat&&waterDepth()<=1&&qIdx<2;   // fp: in first person you still have a body — look down and there are your legs, and you cast a shadow
   me.root.visible=on||fp;hand.visible=!on;
-  if(!on&&!fp&&!(mirrorOn&&!ride&&!onBus&&!aloft))return;                        // otherwise (sitting, swimming) the body is only worked out while a mirror can see it
+  if(!on&&!fp&&!(mirrorOn&&!ride&&!onBus&&!aloft))return;
+  const RY=onRoofTop?ROOF.y:0;                                                  // up on the shop roof your feet are on the roof, not on the street                        // otherwise (sitting, swimming) the body is only worked out while a mirror can see it
   if(!third)meYaw=yaw+Math.PI;
   const sp=Math.hypot(vel.x,vel.z),moving=sp>.3&&!seat;
   if(moving&&third)meYaw+=angDiff(Math.atan2(vel.x,vel.z),meYaw)*(1-Math.exp(-dt*10));      // turn to face the way you walk
   const wd=waterDepth();
-  let name='idle',y=me.stand+jumpY-wd,lieQ2=null,hy=1.55+jumpY-wd*.75;
+  let name='idle',y=me.stand+jumpY-wd+RY,lieQ2=null,hy=1.55+jumpY-wd*.75+RY;
   if(seat){const A=seat.A;name=A.pose;y=A.an[1];meYaw=A.yaw||0;hy=A.an[1]+.55;if(seat.lie)lieQ2=A.q;}
   else if(emote==='dance'&&!moving){name='dance';}
   else if(moving&&boarding()){name='idle';y+=.1;}                              // gliding: stand still on the deck
@@ -109,7 +110,7 @@ function thirdCam(dt,t){
   // the camera sits behind and a little above, as far back as it can get without going through a wall
   const cp=Math.cos(pitch),bx=Math.sin(yaw)*cp,by=-Math.sin(pitch),bz=Math.cos(yaw)*cp,far=3.4,indoors=!!myRoom();
   let dist=far;
-  for(let i=1;i<=10;i++){const d=far*i/10,yy=hy+by*d+.25;if(camBlocked(pos.x+bx*d,pos.z+bz*d)||yy<.3||(indoors&&yy>RH-.12)){dist=far*(i-1)/10;break;}}
+  for(let i=1;i<=10;i++){const d=far*i/10,yy=hy+by*d+.25;if((!RY&&camBlocked(pos.x+bx*d,pos.z+bz*d))||yy<RY+.3||(indoors&&yy>RH-.12)){dist=far*(i-1)/10;break;}}
   dist=Math.max(.45,dist-.12);const lift=seat?.55:.25;
   if(seat)dist=Math.max(dist,1.9);                                           // the seat itself would count as a wall: stay back and look over it
   camera.position.set(pos.x+bx*dist,Math.min(hy+by*dist+lift,indoors?RH-.15:99),pos.z+bz*dist);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();

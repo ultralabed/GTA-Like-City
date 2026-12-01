@@ -30,7 +30,13 @@ let roofBusy=false;function climbRoof(){const R=ROOF;if(!R||roofBusy)return;cons
   setTimeout(()=>{roofBusy=false;aloft=up?R:false;onRoofTop=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=R.lx;pos.z=up?R.z1-.75:R.fz;yaw=up?0:Math.PI;pitch=up?-.05:-.1;actKey='';canvas.style.opacity=1;
     if(up){const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。');}
     else say('你從梯子爬下來了。');},450);}
-function roofStep(){if(!onRoofTop)return;if(fwOn&&!stats.roofFw){stats.roofFw=1;say('從屋頂看煙火，整片天空都是你的！');}}
+let roofSaidAt=0;
+function roofStep(){if(!onRoofTop)return;if(fwOn&&!stats.roofFw){stats.roofFw=1;say('從屋頂看煙火，整片天空都是你的！');}
+  const now=performance.now()/1000;if(now<roofSaidAt)return;                 // people down in the street notice you up there: they stop, look up and say something
+  const n=people.find(n=>!n.hidden&&!n.lie&&!n.react&&!n.riding&&!(n.roofAt>now)&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<13);if(!n)return;
+  n.roofAt=now+90;roofSaidAt=now+9;const k=Math.floor(Math.random()*2);
+  const line=n.o.kid?['哇！你在屋頂上耶！我也想上去！','好高喔！你看得到我家嗎？'][k]:n.o.name==='小芳'?['欸，小心一點，不要踩破我的屋頂喔！','屋頂上風很大，看完夕陽就下來喔。'][k]:n.guard?['喂，上面很危險，玩完就從梯子下來喔。','不要靠近屋頂邊邊，掉下來會受傷的。'][k]:['你怎麼跑到屋頂上去了？小心不要掉下來！','上面的風景好嗎？改天我也想上去看看。'][k];
+  react(n,line,2.6,n.o.kid?'wave':'startle');}
 function toggleScope(){if(aloft!==true)return;scope=!scope;actKey='';say(scope?'你把眼睛湊到望遠鏡上。遠的東西變得好近！轉頭找找看你家。再按 O 放開。':'你放開望遠鏡。');}
 function nearTower(){const I=WORLD.isle;return!ride&&!onBus&&!seat&&!aloft&&Math.hypot(pos.x-I.x,pos.z-(I.z+2.1))<1.5;}
 function climbTower(){if(onRoofTop||nearLadder()){climbRoof();return;}const I=WORLD.isle;if(!aloft&&!nearTower())return;const up=!aloft;canvas.style.transition='opacity .4s';canvas.style.opacity=0;sfxDoor(pos.x,pos.z);
