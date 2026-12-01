@@ -114,13 +114,13 @@ houses.forEach(H=>{
       [-1,1].forEach(k=>{const q=at(.24,k*(wd/2+.12));cyl(.13,.1,.24,brickMat,q[0],.12,q[1],12);blob(.24,k*(wd/2+.12),.42,.2,k+2);});
       if(!shop){let n=0;for(let d=1.35;d<4.3;d+=.62)blob(.32,sg*d,.3+((n*7)%3)*.03,.36+((n*5)%3)*.04,n++);
         const h0=at(.06,sg*1.05),h1=at(.6,sg*4.35);colliders.push([Math.min(h0[0],h1[0]),Math.max(h0[0],h1[0]),Math.min(h0[1],h1[1]),Math.max(h0[1],h1[1])]);
-        const mq=at(1.38,-sg*.78);box(.06,1.0,.06,M.steel,mq[0],.5,mq[1]);const mb=box(along?.36:.2,.2,along?.2:.36,H.mats.accent,mq[0],1.08,mq[1],{r:.04});mb.userData.dyn=false;
+        const mq=at(1.38,-sg*.78);box(.06,1.0,.06,M.steel,mq[0],.5,mq[1]);const mb=box(along?.36:.2,.2,along?.2:.36,H.mats.accent,mq[0],1.08,mq[1],{r:.04});mb.userData={tip:'點一下：打開信箱',act:()=>mailbox(H)};interact.push(mb);
         {const endD=along?(-sg>0?H.z1-f.z:f.z-H.z0):(-sg>0?H.x1-f.x:f.x-H.x0),lat=-sg*(endD+1.2),p0=at(-.9,lat),p1=at(-3.6,lat);          // a washing line beside the house, at the bedroom end
           if(inWorld(p0[0],p0[1],.3)&&inWorld(p1[0],p1[1],.3)&&!houses.some(o=>o!==H&&houseDist(o,p1[0],p1[1])<.8)){[p0,p1].forEach(q=>{box(.05,1.8,.05,M.steel,q[0],.9,q[1]);box(along?.05:.5,.04,along?.5:.05,M.steel,q[0],1.76,q[1]);});
             box(along?2.7:.012,.012,along?.012:2.7,M.steel,(p0[0]+p1[0])/2,1.74,(p0[1]+p1[1])/2,{shadow:false});
             const cols=(L.people||[]).flatMap(q=>[q.top,q.bottom]).concat([0xf4f0e8,0xe8d9c0,0x9ad0c2,0xf2c23d]);
             for(let i=0;i<4;i++){const q=at(-1.3-i*.62,lat),tall=i%2?.62:.46;LAUNDRY.push([along?.4:.02,tall,along?.02:.4,q[0],1.72-tall/2,q[1],cols[(i*3+H.id)%cols.length]]);}}}
-        const fl=at(1.38,-sg*.78+(along?0:0));box(.02,.12,.07,M.coral,fl[0]+(along?0:.11),1.2,fl[1]+(along?.11:0));}}}
+        {const fl=at(1.38,-sg*.78),flag=box(.02,.12,.07,M.coral,fl[0]+(along?0:.11),1.25,fl[1]+(along?.11:0));flag.userData.dyn=true;flag.visible=false;H.mailFlag=flag;}}}}   // the little red flag goes up when there is post waiting
 });
 bH=null;dev=null;root=scene;cur=scene;
 // all the washing on all the lines is one batch (one thing to draw), and it flutters in the wind like the leaves do
