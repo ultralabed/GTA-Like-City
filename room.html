@@ -1015,6 +1015,7 @@ const tileMap=(function(){const c=document.createElement('canvas');c.width=c.hei
 const wallTex={board:(function(){const c=cv(256,256),g=c.getContext('2d');g.fillStyle='#f4f4f4';g.fillRect(0,0,256,256);for(let r=0;r<5;r++){const y=r*51.2,gr=g.createLinearGradient(0,y,0,y+51.2);gr.addColorStop(0,'rgba(255,255,255,.5)');gr.addColorStop(.85,'rgba(0,0,0,.06)');gr.addColorStop(1,'rgba(0,0,0,.34)');g.fillStyle=gr;g.fillRect(0,y,256,51.2);
       for(let k=0;k<26;k++){g.fillStyle='rgba(0,0,0,'+rnd(.01,.035)+')';g.fillRect(rnd(0,256),y+rnd(2,46),rnd(20,90),1);}}return tex(c,true,1);})(),
   brick:(function(){const c=cv(256,256),g=c.getContext('2d');g.fillStyle='#bdbdbd';g.fillRect(0,0,256,256);for(let r=0;r<8;r++)for(let k=-1;k<4;k++){const v=228+Math.floor(rnd(-16,16));g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(k*64+(r%2)*32+2,r*32+2,60,28);}return tex(c,true,1.5);})()};
+const LAUNDRY=[];
 const porchMat=new THREE.MeshBasicMaterial({color:0xffe9b8}),brickMat=new THREE.MeshStandardMaterial({color:0x9a5a48,roughness:.9});
 function gableRoof(H,fx,fz,fw,fd,chimney){const alongX=fw>=fd,L=(alongX?fw:fd)+.8,s=(alongX?fd:fw)/2+.4,h=s*.56,y0=RH+WALL_T+.14,sl=Math.hypot(s,h);
   const mk=(P,N,U,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(U),2));
@@ -1118,9 +1119,17 @@ houses.forEach(H=>{
       if(!shop){let n=0;for(let d=1.35;d<4.3;d+=.62)blob(.32,sg*d,.3+((n*7)%3)*.03,.36+((n*5)%3)*.04,n++);
         const h0=at(.06,sg*1.05),h1=at(.6,sg*4.35);colliders.push([Math.min(h0[0],h1[0]),Math.max(h0[0],h1[0]),Math.min(h0[1],h1[1]),Math.max(h0[1],h1[1])]);
         const mq=at(1.38,-sg*.78);box(.06,1.0,.06,M.steel,mq[0],.5,mq[1]);const mb=box(along?.36:.2,.2,along?.2:.36,H.mats.accent,mq[0],1.08,mq[1],{r:.04});mb.userData.dyn=false;
+        {const endD=along?(-sg>0?H.z1-f.z:f.z-H.z0):(-sg>0?H.x1-f.x:f.x-H.x0),lat=-sg*(endD+1.2),p0=at(-.9,lat),p1=at(-3.6,lat);          // a washing line beside the house, at the bedroom end
+          if(inWorld(p0[0],p0[1],.3)&&inWorld(p1[0],p1[1],.3)&&!houses.some(o=>o!==H&&houseDist(o,p1[0],p1[1])<.8)){[p0,p1].forEach(q=>{box(.05,1.8,.05,M.steel,q[0],.9,q[1]);box(along?.05:.5,.04,along?.5:.05,M.steel,q[0],1.76,q[1]);});
+            box(along?2.7:.012,.012,along?.012:2.7,M.steel,(p0[0]+p1[0])/2,1.74,(p0[1]+p1[1])/2,{shadow:false});
+            const cols=(L.people||[]).flatMap(q=>[q.top,q.bottom]).concat([0xf4f0e8,0xe8d9c0,0x9ad0c2,0xf2c23d]);
+            for(let i=0;i<4;i++){const q=at(-1.3-i*.62,lat),tall=i%2?.62:.46;LAUNDRY.push([along?.4:.02,tall,along?.02:.4,q[0],1.72-tall/2,q[1],cols[(i*3+H.id)%cols.length]]);}}}
         const fl=at(1.38,-sg*.78+(along?0:0));box(.02,.12,.07,M.coral,fl[0]+(along?0:.11),1.2,fl[1]+(along?.11:0));}}}
 });
 bH=null;dev=null;root=scene;cur=scene;
+// all the washing on all the lines is one batch (one thing to draw), and it flutters in the wind like the leaves do
+{const lm=sway(new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide}),false),im=new THREE.InstancedMesh(unitBox,lm,Math.max(1,LAUNDRY.length)),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),pp=new THREE.Vector3(),sc=new THREE.Vector3(),col=new THREE.Color();
+  LAUNDRY.forEach((b,i)=>{m4.compose(pp.set(b[3],b[4],b[5]),q,sc.set(b[0],b[1],b[2]));im.setMatrixAt(i,m4);im.setColorAt(i,col.set(b[6]));});im.count=LAUNDRY.length;im.castShadow=true;im.frustumCulled=false;scene.add(im);}
 for(const H of houses){weldStatic(H.shell);weldStatic(H.inner);}
 
 // doors: you click them; people open them as they walk up and shut them behind themselves
