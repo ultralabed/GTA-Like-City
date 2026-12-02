@@ -45,6 +45,30 @@ const cat=(function(){
     if(c.run){say('小橘正在跑，現在摸不到。');return;}c.trust=Math.min(5,c.trust+(crouch?2:1));c.purr=3;c.stay=Math.max(c.stay,6);tone(95,.9,.12,'sawtooth',1.02);
     say(c.trust<3?'小橘讓你摸了一下，尾巴豎起來。（再多摸幾次牠會更信任你）':'小橘呼嚕呼嚕地蹭你的腳。牠很喜歡你。');}};interact.push(hit);
   return c;})();
+// --- 咪咪, 春嬌's shy grey house cat. She only comes out when she has slipped out and got lost (a job for you): she hides somewhere,
+//     bolts if you come at her standing up, and lets you near if you crouch and creep. Then she follows you home ---
+const MIMI_AT=[['公車亭後面',-21.6,3.6],['商店後面的牆角',33.4,23.8],['公園的長椅底下',20.4,18.2],['沙灘的漂流木旁邊',-9,-8.4],['第二條馬路口',47.6,15.6],['3 號房子旁邊的小路',22.3,0]];
+const mimi=(function(){const g=new THREE.Group();dyn.add(g);cur=g;const fur=new THREE.MeshStandardMaterial({color:0x8a8f96,roughness:.9}),wh=new THREE.MeshStandardMaterial({color:0xf2f0ec,roughness:.9});
+  box(.36,.16,.15,fur,0,.24,0,{r:.07});box(.16,.14,.14,fur,.22,.32,0,{r:.06});box(.07,.06,.09,wh,.3,.29,0,{r:.02});[-.05,.05].forEach(z=>{box(.04,.07,.04,fur,.2,.42,z,{r:.01});});
+  const legs=[[.13,.06],[.13,-.06],[-.13,.06],[-.13,-.06]].map(q=>{const L=new THREE.Group();L.position.set(q[0],.17,q[1]);g.add(L);cur=L;box(.045,.17,.045,wh,0,-.085,0,{r:.015});cur=g;return L;});
+  const tail=new THREE.Group();tail.position.set(-.18,.28,0);g.add(tail);cur=tail;box(.04,.28,.04,fur,-.02,.13,0,{r:.015}).rotation.z=.35;cur=scene;g.visible=false;
+  return{g,legs,tail,x:0,z:0,h:0,path:[],ph:0,state:'off',spot:0,flee:0,repath:0};})();
+function mimiGoTo(i){const m=mimi;m.spot=i;m.path=findPath(m.x,m.z,MIMI_AT[i][1],MIMI_AT[i][2])||[[MIMI_AT[i][1],MIMI_AT[i][2]]];}
+function mimiStep(dt,t){const m=mimi,q=quest;if(!q||q.type!=='cat'){m.g.visible=false;m.state='off';return;}
+  if(m.state==='off'){m.state='hide';m.x=q.at[1];m.z=q.at[2];m.spot=MIMI_AT.findIndex(a=>a[0]===q.at[0]);m.path=[];}
+  const d=Math.hypot(m.x-pos.x,m.z-pos.z),sp=Math.hypot(vel.x,vel.z);m.g.visible=d<70;let speed=0;
+  if(m.state==='hide'){
+    if(d<4.2&&!ride&&(!crouch||sp>1.6)&&!m.path.length){let best=0,bd=-1;MIMI_AT.forEach((a,i)=>{const far=Math.hypot(a[1]-pos.x,a[2]-pos.z);if(i!==m.spot&&far>bd&&Math.hypot(a[1]-m.x,a[2]-m.z)<40){bd=far;best=i;}});
+      mimiGoTo(best);q.at=MIMI_AT[best];q.text='找咪咪：她嚇跑了，躲到'+q.at[0]+'去了。這次蹲下（C）慢慢靠近！';tone(1200,.08,.12,'sawtooth');setTimeout(()=>tone(900,.12,.1,'sawtooth'),90);
+      say('喵！咪咪被你嚇到，一溜煙跑掉了！她躲到'+q.at[0]+'。蹲下（按 C）慢慢走過去，她才不會怕。',true);stats.mimiScared=(stats.mimiScared||0)+1;}
+    else if(d<1.7&&crouch&&!m.path.length){m.state='follow';q.got=true;q.text='帶咪咪回'+houses[q.from.home].no+' 號（'+q.from.o.name+'家）門口：她會跟著你走，慢慢走';tone(880,.12,.1,'sine');
+      say('你蹲下來伸出手，咪咪聞了聞……「喵～」她蹭了蹭你的手，願意跟你走了！帶她回'+q.from.o.name+'家（'+houses[q.from.home].no+' 號）門口。');}
+    if(m.path.length)speed=3.6;}
+  else if(m.state==='follow'){m.repath-=dt;if(d>1.3){if(m.repath<=0){m.repath=.6;m.path=findPath(m.x,m.z,pos.x,pos.z)||[[pos.x,pos.z]];}speed=d>6?3.4:2.2;}else m.path=[];
+    const H=houses[q.from.home],f=H.front;if(Math.hypot(m.x-(f.x+f.dx*.9),m.z-(f.z+f.dz*.9))<2.6){const n=q.from;quest=null;cash+=q.reward;stCash=cash;n.like=Math.min(5,n.like+2);n.mood=1;addRep(1);sfxCoin();stats.mimi=(stats.mimi||0)+1;
+      react(n,'咪咪！你回來了！……謝謝你，真的謝謝你！',2.6,'wave');say('咪咪跑回家了！'+n.o.name+'抱著她好開心，給你 $'+q.reward+'。（名聲 +1）');m.g.visible=false;m.state='off';return;}}
+  if(m.path.length&&speed>0){const p0=m.path[0],dx=p0[0]-m.x,dz=p0[1]-m.z,L=Math.hypot(dx,dz),st=speed*dt;if(L<=st){m.x=p0[0];m.z=p0[1];m.path.shift();}else{m.x+=dx/L*st;m.z+=dz/L*st;m.h+=angDiff(Math.atan2(-dz,dx),m.h)*(1-Math.exp(-dt*10));}m.ph+=dt*speed*7;}
+  const moving=m.path.length&&speed>0;m.g.position.set(m.x,moving?0:-.06,m.z);m.g.rotation.y=m.h;m.legs.forEach((L,i)=>{L.rotation.z=moving?Math.sin(m.ph+(i%3?Math.PI:0))*.7:(i<2?-.2:1.1);});m.tail.rotation.y=Math.sin(t*(m.state==='follow'?6:1.5))*.5;}
 function catGo(c,i,run){c.at=i;c.run=!!run;c.path=findPath(c.x,c.z,CAT_AT[i][0],CAT_AT[i][1])||[];c.mood=run?c.mood:'要去別的地方';}
 function updateCat(dt,t){const c=cat,d=pets[0];c.think-=dt;c.purr-=dt;
   if(c.think<=0){c.think=.5;const dd=d?Math.hypot(d.x-c.x,d.z-c.z):99,pd=Math.hypot(pos.x-c.x,pos.z-c.z);

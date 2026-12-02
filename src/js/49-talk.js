@@ -538,6 +538,8 @@ function offer(n){                                                          // t
   const pl=Object.values(ACT).filter(A=>A.type==='plant'&&A.house===n.home).slice(0,2);
   if(pl.length&&Math.random()<.3)return{type:'water',from:n,plants:pl,done:0,t:0,last:0,reward:30+15*pl.length,text:'幫'+n.o.name+'家（'+houses[n.home].no+' 號）的 '+pl.length+' 盆盆栽澆水：走進屋子，站在盆栽旁邊等一下',
     ask:'我今天好忙，可以幫我家的盆栽澆水嗎？我家是 '+houses[n.home].no+' 號，有 '+pl.length+' 盆，站在旁邊澆一下就好。'};
+  if(n.o.name==='春嬌'&&Math.random()<.5){const d=MIMI_AT[Math.floor(Math.random()*MIMI_AT.length)];   // her shy cat has slipped out again
+    return{type:'cat',from:n,at:d,got:false,reward:80,text:'找咪咪：有人看到她在'+d[0]+'（她很怕生，蹲下 C 慢慢靠近才不會嚇跑她）',ask:'我家的咪咪溜出去了，有人看到她在'+d[0]+'！她很膽小，你要蹲下來慢慢靠近喔。可以幫我帶她回來嗎？'};}
   const dg=pets[0];
   if(dg&&dg.owner===n&&!dg.carry&&dark<.7&&Math.random()<.7){const S=LOST_AT.filter(d=>!blocked(d[1],d[2])&&Math.hypot(d[1]-dg.home[0],d[2]-dg.home[1])>14),d=S[Math.floor(Math.random()*S.length)];
     if(d)return{type:'dog',from:n,at:d,reward:70,text:'找走丟的小黃：有人看到牠在'+d[0]+'（找到牠，牠會跟著你走回來）',ask:'小黃跑不見了！有人說看到牠在'+d[0]+'。可以幫我把牠帶回來嗎？',
@@ -735,6 +737,7 @@ function showTalk(n,line,opts){
       say('任務完成！'+S.end(n)+'小芳給你 $'+q.reward+'，附近的鄰居也都看到了。');showTalk(n,S.thanks);});
     else add('（事情還沒做完，等一下再說）',closeTalk);}
   else if(quest&&quest.type==='water'&&quest.from===n)add('盆栽在哪裡？',()=>showTalk(n,'在我家 '+houses[n.home].no+' 號裡面，綠綠的那幾盆。門沒鎖，直接進去就好。'));
+  else if(quest&&quest.type==='cat'&&quest.from===n)add('咪咪在哪裡？',()=>showTalk(n,quest.got?'她不是跟著你嗎？帶她到我家門口就好。':'有人說看到她在'+quest.at[0]+'。記得蹲下來慢慢靠近喔，她很膽小。'));
   else if(quest&&quest.type==='dog'&&quest.from===n)add('小黃在哪裡？',()=>showTalk(n,quest.got?'牠不是跟著你嗎？帶牠過來就好。':'有人說看到牠在'+quest.at[0]+'。'));
   else if(n.o.kid)add('你在玩什麼？',()=>{n.like=Math.min(5,n.like+.1);showTalk(n,n.goal.id==='ball'?'我在踢球！你看我踢多遠！':n.goal.id==='hoops'?'我在投籃，可是籃框好高喔。':n.goal.id==='kite'?'放風箏！風好大，快飛起來了！':n.goal.id==='tv'?'我在看卡通。':n.goal.id==='work'?'我要去上學了，會遲到啦！':n.goal.id==='snack'?'我在吃點心，媽媽說吃完才能出去玩。':'我在想等一下要玩什麼。');});
   else if(!quest)add('需要幫忙嗎？',()=>{if(n.mood<.35||n.like<=-2){showTalk(n,'現在不用，謝謝。');return;}const q=offer(n);
