@@ -184,7 +184,7 @@ function seatTaken(k){for(const m of people){if(m.want!==k||m.hidden||m.lie||m.p
 let napSpeed=-1;
 let napFrom=0;
 function lieDown(){const k=nearBed();if(!k)return;seat={k,A:ACT[k],lie:true};napFrom=clock;vel.x=vel.z=0;pitch=1.15;napSpeed=speedIdx;speedIdx=2;$('bSpeed').textContent='時間：'+SPEEDS[2][1];
-  say('你躺下來睡覺了。時間會過得很快，早上 7 點會自己醒來；動一下也會醒。');}
+  say('你躺下來睡覺了。時間會過得很快，鬧鐘 '+alarmH+' 點會叫你起床（點床頭的鬧鐘可以改時間）；動一下也會醒。');}
 function standUp(){if(!seat)return;if(seat.lie){speedIdx=napSpeed<0?1:napSpeed;$('bSpeed').textContent='時間：'+SPEEDS[speedIdx][1];stam=1;pitch=-.05;let extra='';
     {const H=houses.find(h=>h.lot.forSale),c=rides[0];                       // your own car parked outside your own home: it gets looked after while you sleep
       if(homeOwned&&H&&(clock-napFrom+24)%24>=3&&Math.hypot(pos.x-H.front.x,pos.z-H.front.z)<14&&Math.hypot(c.x-H.front.x,c.z-H.front.z)<11&&carDmg>.02){carDmg=0;stats.homeFix=(stats.homeFix||0)+1;extra='車子停在家門口，你睡前順手把它修好、擦亮了（免費）。';}}
@@ -578,7 +578,7 @@ function playerStep(dt,f,s){
       carBlink(r,crash?2:now-(r.blAt||-1e9)<900?r.blDir:0);}else carBlink(r,0);}
   if(onBus){busStep(dt);if(onBus)return true;}
   if(ride){rideStep(dt,f,s);return true;}
-  if(seat&&seat.lie&&clock>=7&&clock<7.3){standUp();return false;}        // morning: wake up
+  if(seat&&seat.lie&&clock>=alarmH&&clock<alarmH+.3){standUp();alarmRing();return false;}        // morning: the alarm clock wakes you
   if(seat&&seat.lie){const A=seat.A;pos.x=A.an[0];pos.z=A.an[2];camera.position.set(A.an[0],A.an[1]+.3,A.an[2]);camera.rotation.set(pitch,yaw,0);if(Math.abs(f)+Math.abs(s)>.4){standUp();return false;}return true;}
   if(seat&&seat.A.pv){seat.A.push=f>.3?1:f<-.3?-1:0;if(!toldSwing){toldSwing=true;say('你坐上鞦韆了。按住 W 用力盪高、按住 S 慢下來；盪到往前的時候按空白鍵跳出去，看能跳多遠！按 Q 下來。');}}   // on a swing W and S pump and brake instead of standing you up
   else if(seat){if(Math.abs(f)+Math.abs(s)>.4){standUp();return false;}}

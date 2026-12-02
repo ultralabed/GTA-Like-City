@@ -119,7 +119,7 @@ function setGoal(n,id){let w=freeAct(n,id);
   n.goal={id,elapsed:0,kicks:0};n.want=w;}
 function choose(n){
   if(n.resume){const r=n.resume;n.resume=null;                          // go back to what you were doing before
-    if(utility(n,r.id)>0){n.goal=r;n.want=freeAct(n,r.id);return;}}
+    const w=utility(n,r.id)>0&&freeAct(n,r.id);if(w){n.goal=r;n.want=w;return;}}      // only if its spot is still free (it may have been taken meanwhile)
   let best='window',bu=-1;for(const id in GOALS){const u=utility(n,id);if(u>bu){bu=u;best=id;}}
   if(bu<0){best=n.visitor?'work':freeAct(n,'window')?'window':'stretch';}
   setGoal(n,best);
@@ -263,7 +263,8 @@ function notify(n,type,b){
 }
 const moodFace=n=>n.mood>.62?'😊':n.mood>.38?'😐':'😠';
 function sched(n){return n.want;}
-function begin(n){const A=ACT[n.act];n.phase='go';n.repath=0;n.wait=0;
+function begin(n){let A=ACT[n.act];if(!A){setGoal(n,n.visitor?'work':'window');n.act=n.want;A=ACT[n.act];if(!A)return;}   // never head for a spot that does not exist
+  n.phase='go';n.repath=0;n.wait=0;
   n.path=A.chase?[]:(findPath(n.pos.x,n.pos.z,A.ap[0],A.ap[1])||[[A.ap[0],A.ap[1]]]);}
 people.forEach((n,i)=>{const H=houses[n.home];if(n.guard){setGoal(n,'patrol');const A=ACT[n.want];n.act=n.want;n.pos.set(A.ap[0],0,A.ap[1]);n.phase='at';n.root.position.set(A.ap[0],n.stand,A.ap[1]);return;}
   if(H)n.pos.set((H.x0+H.x1)/2,0,(H.z0+H.z1)/2);else n.pos.set(i%2?WB.x1:WB.x0,0,i%3?5:14);       // start from home so 'nearest spot' means something
