@@ -137,6 +137,7 @@ function doorArea(d){return d.open?d.openC:d.shut;}
 const houseKeys={};   // house number -> true
 function doorLocked(H){if(!H||H.lot.tpl==='shop'||H.lot.forSale||H.no===1||houseKeys[H.no])return false;
   const r=myRoom();if(r&&r.house===H)return false;
+  if(quest&&quest.from&&quest.from.home>=0&&houses[quest.from.home]===H)return false;   // they asked you to do something in their house: they left the door open for you
   const fam=people.filter(n=>houses[n.home]===H);if(!fam.length)return false;
   return clock>=23||clock<6||fam.every(n=>n.hidden);}
 function lockedDoor(H){tone(180,.06,.12,'square');setTimeout(()=>tone(160,.06,.12,'square'),90);stats.locked=(stats.locked||0)+1;

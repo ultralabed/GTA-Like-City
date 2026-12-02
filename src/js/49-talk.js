@@ -87,6 +87,19 @@ function hungry(n){return n.need.food<.35;}
 function giveFood(n,k){if(!food[k])return '';food[k]--;stats.gave=(stats.gave||0)+1;const was=hungry(n);n.need.food=Math.min(1,n.need.food+(k==='bento'?.7:.3)+(was?.2:0));
   n.like=Math.min(5,n.like+(was?2:1));n.mood=Math.min(1,n.mood+(was?.25:.1));addRep(was?1:0);
   const what=k==='bento'?'便當':'茶葉蛋';return was?(n.o.kid?'哇！我肚子好餓喔，謝謝你！':'我正好肚子餓了！這個'+what+'來得剛剛好，謝謝你。'):(n.o.kid?'謝謝！我等一下再吃。':'謝謝你，我現在還不餓，等一下再吃。');}
+// --- walking into a neighbour's house: whoever is awake in there notices you, and how they take it depends on how well they know you and the hour
+let visitHouse=null;
+function visitStep(){const r=myRoom(),H=r&&r.house;if(H===visitHouse)return;const from=visitHouse;visitHouse=H;
+  if(!H||from===H||H.no===1||H.lot.tpl==='shop'||H.lot.forSale)return;const now=performance.now()/1000;if((H.visitAt||0)>now)return;
+  const fam=people.filter(n=>houses[n.home]===H&&!n.hidden&&!n.lie&&!n.react&&inHouse(n,H)&&n.goal&&n.goal.id!=='sleep');if(!fam.length)return;
+  const n=fam.sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z))[0];H.visitAt=now+60;stats.visits=(stats.visits||0)+1;
+  const night=clock>=22||clock<6,asked=quest&&quest.from&&houses[quest.from.home]===H;
+  if(asked)react(n,'你來幫忙啦！謝謝你。',2,'wave');
+  else if(night){if(n.like>=3)react(n,'嚇我一跳！原來是你啊。這麼晚了，要不要坐一下、喝杯茶？',2.6,'startle');
+    else{n.like=Math.max(-5,n.like-.3);react(n,'哇！你怎麼這麼晚跑進我家？嚇死我了。',2.4,'startle');}}
+  else if(n.like>=2)react(n,n.o.kid?'哇，你來我家玩！':'歡迎歡迎！進來坐，不用客氣。',2.2,'wave');
+  else if(n.like<=-2){n.like=Math.max(-5,n.like-.2);react(n,'誰讓你進來的？請你出去。',2.2,'glare');}
+  else react(n,n.o.kid?'你是誰？你要找我爸爸媽媽嗎？':'喔，你好……有什麼事嗎？',2,'idle');}
 // --- a friend who gave you their key texts you from work: they left the TV or the lamp on. Let yourself in, switch it off, and they thank you.
 let forgotDay=-1,forgot=null;
 function forgotStep(){
@@ -426,7 +439,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
