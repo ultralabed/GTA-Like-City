@@ -327,7 +327,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
@@ -824,6 +824,21 @@ function clerkStep(){const q=quest;if(!q||q.type!=='clerk')return;clerkText();co
   const bonus=!left&&q.served>=3?15:0;cash+=bonus;stCash=cash;quest=null;stats.clerk=(stats.clerk||0)+1;stats.served=(stats.served||0)+q.served;if(q.served>=3)addRep(1);sfxBell();
   const xf=people.find(n=>n.o.name==='小芳');if(xf)xf.like=Math.min(5,xf.like+(q.served?.8:0));
   say((left?'你離開商店了，今天的打工就到這裡。':'時間到了！小芳回來接手了。')+'你幫 '+q.served+' 位客人結帳，賺了 $'+(q.earned+bonus)+(bonus?'（包含做得好的 $15 獎金）':'')+'。'+(q.served?'小芳：「謝謝你，明天也可以再來喔！」':'小芳：「今天客人比較少，沒關係。」'));}
+// --- timed delivery: the food stall needs a hot lunch box taken to someone's door. The box cools as you go: get there fast for a good tip.
+//     Up to three runs a day. Running, a bike or a car all help; arrive slowly enough to hand it over ---
+let deliverN=0,deliverDay=-1;
+function deliverStart(){if(deliverDay!==day){deliverDay=day;deliverN=0;}const st=[23.5,16.2];
+  const hs=houses.filter(h=>h.front&&!h.lot.forSale&&h.lot.tpl!=='shop'&&Math.hypot(h.front.x-st[0],h.front.z-st[1])>15).sort(()=>Math.random()-.5);const H=hs[0];if(!H)return;
+  const dist=Math.hypot(H.front.x-st[0],H.front.z-st[1]),lim=Math.round(25+dist*1.15),own=people.find(n=>houses[n.home]===H&&!n.o.kid);
+  quest={type:'deliver',house:H,who:own,t0:performance.now(),lim,reward:15,text:''};deliverN++;deliverStep();
+  say('老闆：「這個便當要送到 '+H.no+' 號'+(own?'給'+own.o.name:'')+'！趁熱送，'+lim+' 秒內到，越快小費越多。」騎車或開車比較快喔。');}
+function deliverStep(){const q=quest;if(!q||q.type!=='deliver')return;const H=q.house,f=H.front,left=q.lim-(performance.now()-q.t0)/1000,hot=Math.max(0,Math.min(1,left/q.lim));
+  q.text='外送熱便當到 '+H.no+' 號：'+(left>0?'還有 '+Math.ceil(left)+' 秒（熱度 '+Math.round(hot*100)+'%）':'便當涼掉了，還是送過去吧');
+  if(Math.hypot(f.x+f.dx*.8-pos.x,f.z+f.dz*.8-pos.z)>2.6||onBus||(ride&&Math.abs(ride.v)>3))return;
+  const tip=left>0?Math.round(5+20*hot):0,pay=left>0?15:8;cash+=pay+tip;stCash=cash;quest=null;sfxCoin();stats.deliveries=(stats.deliveries||0)+1;
+  if(q.who){q.who.like=Math.min(5,q.who.like+(left>0?.6:-.1));}if(left>0&&hot>.5)addRep(1);
+  say(left>0?'叮咚！'+(q.who?q.who.o.name:H.no+' 號')+'：「哇，還熱熱的！謝謝！」（$'+pay+' + 小費 $'+tip+'）'+(deliverN<3?'回小吃攤還可以再接。':'今天的外送做完了。'):
+    (q.who?q.who.o.name:H.no+' 號')+'：「嗯…有點涼了。」（只拿到 $'+pay+'，沒有小費）');}
 function buyCoffee(){if(cash<12){say('咖啡一杯 $12，你的錢不夠。');return;}cash-=12;stam=1;buzzUntil=performance.now()+90000;sfxCoin();stats.coffee=(stats.coffee||0)+1;say('你買了一杯熱咖啡（$12）。好香！體力全滿，接下來 90 秒跑步不太會累。');}
 function eatSnack(free){if(!free){if(cash<15){say('點心一份 $15，你的錢不夠。');return false;}cash-=15;}stam=Math.min(1,stam+.6);sfxCoin();return true;}
 function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;
@@ -836,6 +851,7 @@ function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=n
     add('買一份點心 $15',()=>{if(eatSnack(false)){el.hidden=true;say('你買了一份點心吃掉了（剩 $'+cash+'）。體力恢復了一些。');}});
     if(homeOwned)add('買下這個攤子 $800',()=>{if(cash<800){say('買攤子要 $800，你只有 $'+cash+'。多接任務、打工、開車載客存錢吧。');return;}cash-=800;stallOwned=true;stallTill=0;stallSold=0;sfxCoin();sfxBell();el.hidden=true;saveGame();
       say('恭喜！小吃攤是你的了。鄰居來吃東西你就有收入，記得常常回來點「收帳」。');});}
+  if(!quest&&deliverN<3)add('打工：外送熱便當（限時，今天還能送 '+(3-deliverN)+' 次）',()=>{deliverStart();el.hidden=true;});
   if(sickWho&&!bag.soup){const c=stallOwned?0:15;add('外帶一碗熱湯'+(c?' $'+c:'（老闆免費）')+'：給感冒的'+sickWho.o.name,()=>{if(cash<c){say('熱湯一碗 $'+c+'，你的錢不夠。');return;}cash-=c;bag.soup=true;if(c)sfxCoin();el.hidden=true;
     say('你買了一碗熱湯，用蓋子蓋好。趁熱送到 '+houses[sickWho.home].no+' 號給'+sickWho.o.name+'吧（走進去，點床上的他）。');});}
   add('離開',()=>{el.hidden=true;});}
