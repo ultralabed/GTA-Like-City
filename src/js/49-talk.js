@@ -118,6 +118,7 @@ function startForgot(H,n){forgotDay=day;H.S.tv=true;applySwitches();forgot={H,n}
   say('📱 '+n.o.name+'傳訊息：「我出門的時候忘記關'+H.no+'號家裡的電視了！你有我家的鑰匙，可以幫我進去關掉嗎？」（進門後點電視就能關）');}
 // --- the speed camera: past it at over 40 km/h in anything with an engine and it flashes; a $30 ticket comes in the post (or straight out of your wallet if you have no home yet)
 const SPEEDCAM={x:-18,lim:40};let camAt=0,camFlashT=0;
+function camAhead(){const r=ride;if(!r||!r.S||!r.S.tank)return false;const S=WORLD.street;if(r.z<S.z0||r.z>S.z1)return false;const dx=SPEEDCAM.x-r.x,fx=Math.cos(r.h)*Math.sign(r.v||1);return Math.abs(dx)<35&&(Math.abs(dx)<2||dx*fx>0);}   // driving towards the camera on the main street, within 35 m
 function speedCamStep(dt){if(camFlashT>0){camFlashT-=dt;const k=Math.max(0,camFlashT/.25);camFlashes.forEach(f=>{f.fl.intensity=k*9;f.lens.material.color.setHex(k>.1?0xffffff:0x223344);});}
   const r=ride;if(!r||!r.S||!r.S.tank||quest&&quest.type==='race')return;const S=WORLD.street;if(Math.abs(r.x-SPEEDCAM.x)>1.3||r.z<S.z0||r.z>S.z1)return;
   const kmh=Math.abs(r.v)*3.6,now=performance.now();if(kmh<=SPEEDCAM.lim+2||now-camAt<6000)return;camAt=now;camFlashT=.25;stats.camFines=(stats.camFines||0)+1;
@@ -574,7 +575,7 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
   if(++saveNo%40===0)saveGame();                                                          // the game saves itself every 10 seconds or so
   const q=$('quest');q.hidden=!quest;if(quest)q.textContent=quest.type==='race'?quest.text:'任務：'+quest.text+'（做完給 $'+quest.reward+'）';
   rideQuest();parcelQuest();moveQuest();paperQuest();askFavor();storyQuest();dogQuest();waterQuest();trackStats();
-  $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'');
+  $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'')+(camAhead()?'　📸 測速 40'+(Math.abs(ride.v)*3.6>42?' 慢一點！':''):'');
   if(talkN&&(talkN.hidden||talkN.lie||Math.hypot(talkN.pos.x-pos.x,talkN.pos.z-pos.z)>4.2))closeTalk();}
 // running uses up your breath; walking, and especially sitting, brings it back
 let swimNote=0,swamAt=-1e9,swimOut=0,raftAt=-1e9;
