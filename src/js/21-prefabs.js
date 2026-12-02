@@ -226,6 +226,18 @@ PREFAB.tree=o=>{const s=o.s||1,seed=treeTops.length;
   return{solid:[[-.24,.24,-.24,.24]],boxes:[[-.17,.17,0,2.3*s,-.17,.17]]};
 };
 // street lamp: the arm reaches toward +z
+// a speed camera on the main road: a grey box on a pole looking along the road, a round 40 sign under it. Over 40 km/h past it and it flashes.
+const camFlashes=[];
+PREFAB.speedCam=()=>{
+  cyl(.06,.08,3.4,M.steel,0,1.7,0,10);box(.34,.3,.5,M.steel,0,3.3,.12,{r:.03});box(.36,.04,.56,M.black,0,3.47,.12);                     // pole, the camera box and its little roof
+  const lens=box(.2,.14,.02,new THREE.MeshBasicMaterial({color:0x223344}),0,3.3,.38);lens.castShadow=false;
+  const c=cv(128,128),g=c.getContext('2d');g.fillStyle='#fff';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.lineWidth=14;g.strokeStyle='#d02a2a';g.beginPath();g.arc(64,64,52,0,7);g.stroke();
+  g.fillStyle='#111';g.font='bold 58px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('40',64,68);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  const sign=new THREE.Mesh(new THREE.CircleGeometry(.3,24),new THREE.MeshBasicMaterial({map:t}));sign.position.set(0,2.4,.07);add(sign);
+  const back=new THREE.Mesh(new THREE.CircleGeometry(.3,24),M.steel);back.position.set(0,2.4,.06);back.rotation.y=Math.PI;add(back);
+  const fl=new THREE.PointLight(0xffffff,0,14,2);fl.position.set(0,3.3,.6);add(fl);camFlashes.push({fl,lens});
+  return{solid:[[-.08,.08,-.08,.08]],boxes:[[-.06,.06,0,3.2,-.06,.06]]};
+};
 PREFAB.streetLamp=()=>{
   cyl(.1,.14,.3,M.steel,0,.15,0,10);cyl(.045,.075,3.75,M.steel,0,2.15,0,10);                                    // a flanged foot and a pole that tapers
   {const g=new THREE.TorusGeometry(.5,.04,6,8,Math.PI/2);g.rotateZ(Math.PI/2);const m=new THREE.Mesh(g,M.steel);m.rotation.y=-Math.PI/2;m.position.set(0,4.0,.5);add(m);}   // the arm curves over the road

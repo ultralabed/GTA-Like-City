@@ -116,6 +116,14 @@ function forgotStep(){
   startForgot(H,n);}
 function startForgot(H,n){forgotDay=day;H.S.tv=true;applySwitches();forgot={H,n};sfxBell();
   say('📱 '+n.o.name+'傳訊息：「我出門的時候忘記關'+H.no+'號家裡的電視了！你有我家的鑰匙，可以幫我進去關掉嗎？」（進門後點電視就能關）');}
+// --- the speed camera: past it at over 40 km/h in anything with an engine and it flashes; a $30 ticket comes in the post (or straight out of your wallet if you have no home yet)
+const SPEEDCAM={x:-18,lim:40};let camAt=0,camFlashT=0;
+function speedCamStep(dt){if(camFlashT>0){camFlashT-=dt;const k=Math.max(0,camFlashT/.25);camFlashes.forEach(f=>{f.fl.intensity=k*9;f.lens.material.color.setHex(k>.1?0xffffff:0x223344);});}
+  const r=ride;if(!r||!r.S||!r.S.tank||quest&&quest.type==='race')return;const S=WORLD.street;if(Math.abs(r.x-SPEEDCAM.x)>1.3||r.z<S.z0||r.z>S.z1)return;
+  const kmh=Math.abs(r.v)*3.6,now=performance.now();if(kmh<=SPEEDCAM.lim+2||now-camAt<6000)return;camAt=now;camFlashT=.25;stats.camFines=(stats.camFines||0)+1;
+  tone(2400,.05,.08,'square');const fine=30;
+  if(homeOwned&&mailBox.length<6){mailBox.push({k:'bill',amt:fine,t:'超速罰單（'+Math.round(kmh)+' km/h，限速 40）'});const H=houses.find(h=>h.lot.forSale);if(H&&H.mailFlag)H.mailFlag.visible=true;say('📸 喀嚓！你開到 '+Math.round(kmh)+' km/h，被測速照相拍到了（這裡限速 40）。$'+fine+' 的罰單會寄到你家信箱。');}
+  else{cash=Math.max(0,cash-fine);stCash=cash;say('📸 喀嚓！你開到 '+Math.round(kmh)+' km/h，被測速照相拍到了（這裡限速 40）。罰單 $'+fine+'，直接從錢包扣掉了。');}}
 function kioskStep(t){if(!kiosk.clerk){const K=KIOSK,c=makePerson(person('便利亭店員小林',1.7,0xe3b48e,0x1c1410,0x2a9d6a,0x2b2b33,0x111111,false,null,null,.8,.6,{}));   // made on the first frame: people can only be built once their parts are ready
     interact[interact.length-1].userData={tip:'點一下：跟店員小林買東西',act:()=>kioskMenu()};c.root.position.set(K.x+.6,c.stand,K.z-.45);c.root.rotation.y=Math.PI;c.tag.hidden=true;kiosk.clerk=c;}
   const night=dark>.4;kiosk.light.intensity=night?2.2:.3;kiosk.glass.emissive.setHex(night?0x5a7468:0x000000);const c=kiosk.clerk;c.root.visible=Math.hypot(KIOSK.x-pos.x,KIOSK.z-pos.z)<60;
