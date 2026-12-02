@@ -96,9 +96,9 @@ function visitStep(){const r=myRoom(),H=r&&r.house;if(H===visitHouse)return;cons
   const n=fam.sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z))[0];H.visitAt=now+60;stats.visits=(stats.visits||0)+1;
   const night=clock>=22||clock<6,asked=quest&&quest.from&&houses[quest.from.home]===H;
   if(asked)react(n,'你來幫忙啦！謝謝你。',2,'wave');
-  else if(night){if(n.like>=3)react(n,'嚇我一跳！原來是你啊。這麼晚了，要不要坐一下、喝杯茶？',2.6,'startle');
+  else if(night){if(n.like>=3){n.teaAt=now+40;react(n,'嚇我一跳！原來是你啊。這麼晚了，要不要坐一下、喝杯茶？',2.6,'startle');}
     else{n.like=Math.max(-5,n.like-.3);react(n,'哇！你怎麼這麼晚跑進我家？嚇死我了。',2.4,'startle');}}
-  else if(n.like>=2)react(n,n.o.kid?'哇，你來我家玩！':'歡迎歡迎！進來坐，不用客氣。',2.2,'wave');
+  else if(n.like>=2){if(!n.o.kid)n.teaAt=now+40;react(n,n.o.kid?'哇，你來我家玩！':'歡迎歡迎！進來坐，不用客氣。要喝杯茶嗎？',2.2,'wave');}
   else if(n.like<=-2){n.like=Math.max(-5,n.like-.2);react(n,'誰讓你進來的？請你出去。',2.2,'glare');}
   else react(n,n.o.kid?'你是誰？你要找我爸爸媽媽嗎？':'喔，你好……有什麼事嗎？',2,'idle');}
 // --- a friend who gave you their key texts you from work: they left the TV or the lamp on. Let yourself in, switch it off, and they thank you.
@@ -898,6 +898,8 @@ function showTalk(n,line,opts){
     if(gift==='drink'){drinks--;actKey='';}else if(gift==='fish')fishBag-=Math.min(fishBag,12);n.like=Math.min(5,n.like+(gift?2:1));n.mood=1;stats.bdays=(stats.bdays||0)+1;
     if(gift){stam=1;addRep(1);}showTalk(n,gift?(partyHost()===n?'哇，還有禮物！謝謝你來參加我的派對！來，吃一塊蛋糕。（你吃了蛋糕，體力補滿了）':'謝謝你記得我的生日，還送我禮物！晚上來派對，我留一塊蛋糕給你。'):'謝謝你！'+(partyHost()===n?'很高興你來了，隨便坐喔。':'晚上 6 點半來我家玩喔！'));});
   {const H=houses[n.home];if(H&&n.like>=4&&!n.o.kid&&!n.visitor&&H.no!==1&&H.lot.tpl!=='shop'&&!H.lot.forSale&&!houseKeys[H.no])add('🔑 收下'+n.o.name+'家的備用鑰匙（'+H.no+'號）',()=>{houseKeys[H.no]=true;stats.keys=(stats.keys||0)+1;sfxCoin();showTalk(n,'你常常幫我們，我們都把你當家人了。這是我家的備用鑰匙，門鎖著的時候也可以進來坐坐，記得幫我們關好門喔！');});}
+  if((n.teaAt||0)>performance.now()/1000&&inHouse(n,houses[n.home]))add('好啊，來喝杯茶 🍵',()=>{n.teaAt=0;stam=Math.min(1,stam+.4);n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.1);n.need.fun=Math.min(1,n.need.fun+.15);stats.tea=(stats.tea||0)+1;sfxBell();
+    showTalk(n,(clock>=22||clock<6?'這麼晚了，喝點不會睡不著的麥茶好了。':'這是朋友從山上帶來的烏龍茶，你喝喝看。')+'……你們坐著聊了一會兒，覺得好放鬆。（體力恢復一點、好感 +0.5）');});
   for(const k of ['dish','bento','egg'])if(food[k])add((k==='dish'?'請你吃我煮的菜':k==='bento'?'請你吃便當':'請你吃茶葉蛋')+(hungry(n)?'（你看起來肚子餓了）':''),()=>{showTalk(n,giveFood(n,k));});
   if(drinks&&!(quest&&quest.type==='drink'&&quest.from===n))add('請你喝飲料',()=>{if(!drinks){showTalk(n,'咦，你的飲料呢？');return;}drinks--;actKey='';n.like=Math.min(5,n.like+2);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);addRep(1);showTalk(n,'哇，謝謝！你人真好。');});
   add('再見',closeTalk);

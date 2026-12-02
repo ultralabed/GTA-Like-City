@@ -160,7 +160,9 @@ PREFAB.nightstand=()=>{
   box(.16,.035,.12,M.coral,-.04,.15,0);                                                                       // a book lying on the shelf
   [[-.16,-.16],[-.16,.16],[.16,-.16],[.16,.16]].forEach(p=>box(.04,.05,.04,M.walnut,p[0],.025,p[1]));         // little feet
   cyl(.05,.06,.03,M.brass,.05,.545,.08,14);cyl(.008,.008,.2,M.brass,.05,.66,.08,6);                            // the lamp: a brass foot and stem
-  const shade=cyl(.06,.1,.13,M.linen,.05,.79,.08,16);shade.castShadow=false;
+  const H=bH,sm=new THREE.MeshStandardMaterial({color:0xf4ecd8,roughness:.8,emissive:0xffc070,emissiveIntensity:0}),shade=cyl(.06,.1,.13,sm,.05,.79,.08,16);shade.castShadow=false;
+  dev.lamps.push({light:{},shade:sm,bulb:new THREE.Color()});                                                   // glows whenever the house's lamps are on (no light of its own: too many for the graphics card)
+  shade.userData={get tip(){return'點一下：'+(H.S.lamp?'關燈':'開燈');},act:()=>userLamp(H)};interact.push(shade);
   box(.06,.06,.035,M.black,-.08,.56,-.1,{r:.01});{const d=box(.002,.025,.025,new THREE.MeshBasicMaterial({color:0xff6a3a}),-.111,.565,-.1);d.castShadow=false;}   // an alarm clock with its glowing face
   return{solid:[[-.21,.21,-.21,.21]],boxes:[[-.21,.21,0,.53,-.21,.21]]};
 };
