@@ -468,6 +468,10 @@ function neighbourChat(){
 // people who know you say something when you walk past: friends wave, people you have upset turn away
 function passingHello(){
   if(ride||talkN)return;const now=performance.now()/1000;
+  for(const n of people){if(n.hidden||n.lie||n.react||n.riding||n.like<0||n.need.food>=.3||(n.hungryAt||0)>now||n.goal&&GOALS[n.goal.id]&&GOALS[n.goal.id].need==='food')continue;   // someone hungry (and not already off to eat) says so as you pass
+    if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.6)continue;const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;
+    n.hungryAt=now+150;n.helloAt=now+90;stats.hungrySeen=(stats.hungrySeen||0)+1;react(n,n.o.kid?'肚子咕嚕咕嚕叫……好餓喔。':'唉，肚子好餓喔……早知道剛剛先吃點東西。',2,'idle');
+    const k=food.bento?'便當':food.egg?'茶葉蛋':'';say(k?'💡 '+n.o.name+'肚子餓了。你背包裡有'+k+'：跟他說話，或打開背包（I）送給他。':'💡 '+n.o.name+'肚子餓了。便利亭（第二條馬路口）有賣茶葉蛋和便當，買了可以送他。');return;}
   for(const n of people){if(n.hidden||n.lie||n.react||n.riding||Math.abs(n.like)<2||(n.helloAt||0)>now)continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.4)continue;
     const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;

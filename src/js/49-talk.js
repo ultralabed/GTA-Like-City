@@ -844,6 +844,7 @@ function showTalk(n,line,opts){
   if(partyHostOf(day)===n&&partyWished!==day)add((drinks||fishBag>=5)?'生日快樂！這是送你的禮物 🎁':'生日快樂！🎂',()=>{partyWished=day;const gift=drinks?'drink':fishBag>=5?'fish':null;
     if(gift==='drink'){drinks--;actKey='';}else if(gift==='fish')fishBag-=Math.min(fishBag,12);n.like=Math.min(5,n.like+(gift?2:1));n.mood=1;stats.bdays=(stats.bdays||0)+1;
     if(gift){stam=1;addRep(1);}showTalk(n,gift?(partyHost()===n?'哇，還有禮物！謝謝你來參加我的派對！來，吃一塊蛋糕。（你吃了蛋糕，體力補滿了）':'謝謝你記得我的生日，還送我禮物！晚上來派對，我留一塊蛋糕給你。'):'謝謝你！'+(partyHost()===n?'很高興你來了，隨便坐喔。':'晚上 6 點半來我家玩喔！'));});
+  for(const k of ['bento','egg'])if(food[k])add((k==='bento'?'請你吃便當':'請你吃茶葉蛋')+(hungry(n)?'（你看起來肚子餓了）':''),()=>{showTalk(n,giveFood(n,k));});
   if(drinks&&!(quest&&quest.type==='drink'&&quest.from===n))add('請你喝飲料',()=>{if(!drinks){showTalk(n,'咦，你的飲料呢？');return;}drinks--;actKey='';n.like=Math.min(5,n.like+2);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);addRep(1);showTalk(n,'哇，謝謝！你人真好。');});
   add('再見',closeTalk);
 }
