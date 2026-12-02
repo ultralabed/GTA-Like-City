@@ -218,6 +218,12 @@ function notify(n,type,b){
     n.tvOffs=(now-n.tvOffAt<90?n.tvOffs:0)+1;n.tvOffAt=now;
     if(n.tvOffs<2)react(n,'欸，我在看耶',1.8,'glare',()=>{const S=houses[n.home].S;if(!S.tv){S.tv=true;applySwitches();}});          // turns it back on
     else{n.mood-=.2;react(n,'好吧，不看了…',1.8,null,()=>{n.cool.tv=1;endGoal(n,false);});}                 // gives up, finds something else
+  }else if(type==='tvChan'&&g.id==='tv'&&n.phase==='at'&&b){const fav=tvFav(n);                // someone watching, and you changed the channel
+    if(b.was===fav&&b.now!==fav){n.tvChs=(now-(n.tvChAt||-99)<90?n.tvChs||0:0)+1;n.tvChAt=now;
+      if(n.tvChs<2)react(n,'欸！我在看'+TVCH[fav]+'耶！',1.8,'glare',()=>{if(b.H.S.tv&&b.H.S.ch!==fav){b.H.S.ch=fav;}});   // and changes it back
+      else{n.mood-=.15;n.like=Math.max(-5,n.like-.2);react(n,'算了，不看了…',1.8,null,()=>{n.cool.tv=1;endGoal(n,false);});}}
+    else if(b.now===fav){n.mood=Math.min(1,n.mood+.1);react(n,'哇，'+TVCH[fav]+'！我最喜歡這台了。',1.6,'wave');}
+    else if(Math.random()<.5)react(n,'嗯……這台也還可以。',1.3,null);
   }else if(type==='lampOff'&&dark>.5)react(n,'好暗！',1.5,'startle',()=>{const S=houses[n.home].S;if(!S.lamp){S.lamp=true;applySwitches();}});
 }
 const moodFace=n=>n.mood>.62?'😊':n.mood>.38?'😐':'😠';

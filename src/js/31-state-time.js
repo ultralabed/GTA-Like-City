@@ -8,6 +8,9 @@ const asHouse=H=>(H&&H.S)?H:curHouse();
 const inHouse=(n,H)=>{const r=roomAt(n.pos.x,n.pos.z);return!n.hidden&&r&&r.house===H;};
 function userLamp(H){H=asHouse(H);H.S.lamp=!H.S.lamp;applySwitches();if(!H.S.lamp)people.forEach(n=>inHouse(n,H)&&notify(n,'lampOff'));}
 function userTv(H){H=asHouse(H);H.S.tv=!H.S.tv;applySwitches();if(!H.S.tv)people.forEach(n=>inHouse(n,H)&&notify(n,'tvOff'));}
+function tvClick(H){H=asHouse(H);if(!H.S.tv){H.S.ch=0;userTv(H);say('📺 開電視：'+TVCH[0]);return;}const was=H.S.ch||0;
+  if(was>=3){H.S.ch=0;userTv(H);return;}H.S.ch=was+1;say('📺 換到'+TVCH[H.S.ch]+'（第 '+(H.S.ch+1)+' 台，共 4 台）',true);
+  people.forEach(n=>inHouse(n,H)&&notify(n,'tvChan',{was,now:H.S.ch,H}));}
 function userNeon(H){H=asHouse(H);H.S.neon=!H.S.neon;applySwitches();}
 function applySwitches(){
   for(const H of houses){const S=H.S,on=H===activeHouse;                 // only the nearest house has real lights; the others just glow

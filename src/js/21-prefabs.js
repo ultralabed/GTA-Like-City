@@ -12,7 +12,7 @@ PREFAB.tvConsole=()=>{
   const c=cv(256,144),tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
   const mat=new THREE.MeshBasicMaterial({map:tex});
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.72),mat);scr.rotation.y=Math.PI/2;scr.position.set(.124,1.25,0);cur.add(scr);
-  const H=bH;scr.userData={label:'電視',act:()=>userTv(H)};interact.push(scr);
+  const H=bH;scr.userData={label:'電視',get tip(){return!H.S.tv?'點一下：開電視':(H.S.ch||0)>=3?'點一下：關電視（現在是'+TVCH[3]+'）':'點一下：換台（現在是'+TVCH[H.S.ch||0]+'）';},act:()=>tvClick(H)};interact.push(scr);
   const light=new THREE.PointLight(0x9f8cff,0,5,2);light.position.set(.7,1.2,0);cur.add(light);
   dev.tvs.push({mat,tex,g:c.getContext('2d'),light});
   box(.12,.2,.12,M.ceramic,.28,.64,-.75,{r:.03});                     // vase
