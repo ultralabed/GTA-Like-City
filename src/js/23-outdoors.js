@@ -6,6 +6,15 @@
   flat(LEN,S.z1-S.z0,M.asphalt,0,-.02,mid,4);                                                  // the road
   flat(LEN,S.walk,M.concrete,0,-.012,S.z0-S.walk/2,1.5);flat(LEN,S.walk,M.concrete,0,-.012,S.z1+S.walk/2,1.5);   // sidewalks
   for(let x=-110;x<=110;x+=4)flat(1.7,.14,M.paint,x,-.008,mid);                                  // centre dashes
+  {const lane=new THREE.MeshStandardMaterial({color:0x3f8f5a,roughness:.85});                     // bike lanes: a green strip along each kerb, with a white bike painted on it every so often
+    const cuts=[[1.9-3.3-.6,1.9+3.3+.6]],segs=(z,side)=>{let x=-110;const ends=cuts.concat(side?[[WORLD.side.x0-.3,WORLD.side.x1+.3]]:[]).sort((a,b)=>a[0]-b[0]);for(const c of ends){if(c[0]>x)flat(c[0]-x,.9,lane,(x+c[0])/2,-.011,z);x=c[1];}flat(110-x,.9,lane,(x+110)/2,-.011,z);};
+    segs(S.z0+.55,0);segs(S.z1-.55,1);
+    const cv2=cv(64,64),g2=cv2.getContext('2d');g2.strokeStyle='#fff';g2.lineWidth=4;g2.beginPath();g2.arc(16,40,10,0,7);g2.stroke();g2.beginPath();g2.arc(48,40,10,0,7);g2.stroke();
+    g2.beginPath();g2.moveTo(16,40);g2.lineTo(28,22);g2.lineTo(44,22);g2.lineTo(48,40);g2.moveTo(28,22);g2.lineTo(34,40);g2.lineTo(44,22);g2.moveTo(26,16);g2.lineTo(32,16);g2.stroke();
+    const tex=new THREE.CanvasTexture(cv2),im=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,color:0xf2f2f2}),geo=new THREE.PlaneGeometry(.75,.75);geo.rotateX(-Math.PI/2);
+    const xs=[];for(let x=-100;x<=100;x+=16)if(!(x>-3&&x<7)&&!(x>WORLD.side.x0-2&&x<WORLD.side.x1+2))xs.push(x);const ins=new THREE.InstancedMesh(geo,im,xs.length*2),d=new THREE.Object3D();let i=0;
+    for(const x of xs)for(const [z,r] of [[S.z0+.55,Math.PI/2],[S.z1-.55,-Math.PI/2]]){d.position.set(x,-.006,z);d.rotation.set(0,r,0);d.updateMatrix();ins.setMatrixAt(i++,d.matrix);}
+    ins.receiveShadow=true;scene.add(ins);}
   [S.z0+.25,S.z1-.25].forEach(z=>flat(LEN,.1,M.paint,0,-.008,z));                              // edge lines
   for(let i=0;i<7;i++)flat(.5,S.z1-S.z0-.9,M.paint,1.9-3+i,-.008,mid);
   for(let x=JX0+.55;x<JX1-.2;x+=1)flat(.5,3,M.paint,x,-.006,WORLD.zebra2);                      // and one across the side street                         // zebra crossing in front of number 1

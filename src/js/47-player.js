@@ -316,7 +316,7 @@ function rideStep(dt,f,s){
   const st=-Math.max(-1,Math.min(1,s));r.st=st;
   hbT=Math.max(0,hbT-dt);const hb=(keys.Space||hbT>0)&&r.kind!=='bike'&&!S.water&&Math.abs(r.v)>1.5;                 // handbrake: the back end lets go, so it turns much tighter while it scrubs off speed
   if(hb){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1900+Math.random()*500,3,.1);}if(!toldHb){toldHb=true;say('手煞車！後輪抓不住地面，車尾會甩出去，所以轉彎變得很急，速度也掉得很快。掉頭的時候很好用。');}}
-  r.v+=a*(a*r.v<0?14:a>0?S.acc:S.rev*.9)*dt;r.v*=Math.exp(-(S.water?.25:hb?1.5:.5)*dt);r.v=Math.max(-S.rev,Math.min(S.max,r.v));
+  r.v+=a*(a*r.v<0?14:a>0?S.acc:S.rev*.9)*dt;r.v*=Math.exp(-(S.water?.25:hb?1.5:.5)*dt);const bl=r.kind==='bike'&&onBikeLane(r.x,r.z);if(bl&&!toldLane){toldLane=true;say('你騎進綠色的腳踏車道了！在這裡騎可以快一點，也比較不會擋到汽車。');}r.v=Math.max(-S.rev,Math.min(S.max*(bl?1.15:1),r.v));
   if(Math.abs(a)<.05&&Math.abs(r.v)<.2)r.v=0;
   const nh=r.h+st*Math.max(-1,Math.min(1,r.v/4))*S.turn*(hb?1.9:1)*dt,nx=r.x+Math.cos(nh)*r.v*dt,nz=r.z-Math.sin(nh)*r.v*dt;
   const hit=r.v?rideHit(r,nx,nz,nh):false;r.bumped-=dt;
@@ -405,6 +405,7 @@ function wave(){if(ride||onBus||seat)return;emote='wave';emoteT=1.8;const now=pe
   if(!k)say(nearFolk(7).length?'你揮揮手。他們剛剛已經跟你打過招呼了。':'你揮揮手，可是附近沒有人。',true);}
 // --- crouching: you go low and slow. Animals are not afraid of someone small and quiet ---
 let crouch=false,crouchK=0;let fastAt=-99,wrongT=0,wrongAt=-99;
+let toldLane=false;const onBikeLane=(x,z)=>{const S=WORLD.street;return x>-110&&x<110&&(Math.abs(z-(S.z0+.55))<.75||Math.abs(z-(S.z1-.55))<.75);};
 function toggleCrouch(){if(ride||onBus||seat||aloft||waterDepth()>.3)return;crouch=!crouch;actKey='';if(crouch){runLock=false;say('你蹲下來了，走得很慢、很安靜。小橘不會怕蹲著的人。再按 C 站起來。');}}
 function crouchStep(dt){if(crouch&&(ride||onBus||seat||jumpY>0||waterDepth()>.3)){crouch=false;actKey='';}crouchK+=((crouch?1:0)-crouchK)*(1-Math.exp(-dt*9));}
 function dance(){if(ride||onBus||seat)return;if(emote==='dance'){emote='';return;}emote='dance';emoteT=1e9;danceTick=0;say('你開始跳舞！動一下就會停。愛玩的人看到可能會跟你一起跳'+(myRoom()?'。':'；在外面跳，路過的人覺得好看還會丟零錢給你（一天最多 $60）。'));}
