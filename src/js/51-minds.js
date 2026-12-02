@@ -25,6 +25,7 @@ const GOALS={                                                           // type 
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
+  latesnack:{label:'去便利亭買宵夜',type:'kioskSpot',need:'food',gain:2,dur:.25,outside:true},
   booth:{label:'在巡守亭守夜',type:'boothSpot',need:'calm',gain:.2,dur:2},
   dinner:{label:'跟家人吃晚餐',type:'snack',need:'food',gain:2.6,dur:.6,also:'calm'},
   date:{label:'去約會',type:'dateSpot',need:'calm',gain:1,dur:1.2,outside:true,also:'fun'},
@@ -71,6 +72,7 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
+  if(id==='latesnack'){if(!(clock>=21.5||clock<1)||n.o.kid||n.need.food>.6||rainOn&&!n.brolly||n.cool[id]>0||!freeAct(n,id))return -1;return 1.5+(1-n.need.food);}   // late at night, a bit peckish: down to the kiosk
   if(id==='dinner'){if(clock<18.6||clock>=19.7||n.home<0||n.guard||n.visitor||n.need.food>.9||n.cool[id]>0||n.ateWith===day||!mates(n).some(m=>!m.hidden)||!freeAct(n,id))return -1;return 2.45;}   // seven o'clock: the household eats together
   if(id==='date'){const P=datePair();if(!P||!P.includes(n)||!dateNow()||n.cool[id]>0||!freeAct(n,id))return -1;return 2.7;}   // their evening together: nothing else comes close
   if(id==='flea'){if(!fleaOn()||n.o.kid||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+n.o.playful*.5+(1-n.need.fun)*.4;}   // Sunday morning: a browse round the flea market
@@ -556,3 +558,4 @@ function familyStep(){for(const n of people){if(n.home<0||n.guard||n.visitor)con
 
 // --- the neighbourhood watch booth, in the gap between number 1 and number 3 ---
 ACT['booth1']={type:'boothSpot',ap:[BOOTH.x,BOOTH.z+1.05],yaw:0,pose:'window',label:'在巡守亭守夜',owner:-1200,pub:true};
+ACT['kiosk1']={type:'kioskSpot',ap:[KIOSK.x-.7,KIOSK.z-1.9],yaw:0,pose:'read',label:'在便利亭買東西',owner:-1300,pub:true};ACT['kiosk2']={type:'kioskSpot',ap:[KIOSK.x+.7,KIOSK.z-1.9],yaw:0,pose:'read',label:'在便利亭買東西',owner:-1301,pub:true};

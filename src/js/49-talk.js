@@ -55,6 +55,33 @@ function boothMenu(line){if(Math.hypot(pos.x-BOOTH.x,pos.z-BOOTH.z)>4){say('走�
   add('問路（打開地圖）',()=>{el.hidden=true;if(!use.phone)toggleItem('phone');});
   add('沒事，謝謝',()=>{el.hidden=true;});}
 function boothStep(){const night=dark>.45;booth.lamp.intensity=night?1.6:0;booth.glass.emissive.setHex(night?0x6a5a30:0x000000);}
+// --- the 24-hour corner kiosk on the side street: a little shop with a lit glass front and a clerk who never closes. Handy at night when the main shop is shut ---
+const KIOSK={x:61,z:16.6};
+const kiosk=(function(){const pc=cur;cur=scene;const K=KIOSK,wall=new THREE.MeshStandardMaterial({color:0xf1efe8,roughness:.7}),band=new THREE.MeshStandardMaterial({color:0x2a9d6a,roughness:.5}),
+  glass=new THREE.MeshStandardMaterial({color:0xcfe8f2,roughness:.08,metalness:.1,emissive:0x000000,transparent:true,opacity:.55});
+  box(3.2,2.5,2.4,wall,K.x,1.25,K.z+.2);box(3.3,.36,2.5,band,K.x,2.32,K.z+.2);box(2.6,1.5,.05,glass,K.x,1.2,K.z-1.01);
+  const sc=cv(256,64),g=sc.getContext('2d');g.fillStyle='#2a9d6a';g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 32px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('夕陽便利亭 24H',128,34);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.32),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc)}));sign.position.set(K.x,2.32,K.z-1.06);sign.rotation.y=Math.PI;scene.add(sign);
+  for(let i=0;i<4;i++)box(.55,.06,.3,new THREE.MeshStandardMaterial({color:[0xe85d4a,0xf2c14e,0x4aa3df,0x7bc96f][i],roughness:.6}),K.x-1+i*.66,.95+(i%2)*.4,K.z-.6);   // goods on the shelves behind the glass
+  const light=new THREE.PointLight(0xf4fff8,0,8,2);light.position.set(K.x,1.8,K.z-1.6);scene.add(light);
+  colliders.push([K.x-1.6,K.x+1.6,K.z-1,K.z+1.4]);
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.5,2.5),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(K.x,1.25,K.z+.2);hit.userData={tip:'點一下：夕陽便利亭（24 小時）',act:()=>kioskMenu()};scene.add(hit);interact.push(hit);
+  cur=pc;return{glass,light,clerk:null};})();
+function kioskMenu(line){if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)>4.5){say('走近一點，到便利亭門口再買。');return;}
+  const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🏪 夕陽便利亭（24 小時）';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  const night=clock>=22||clock<6;p.textContent=line||'店員小林：「歡迎光臨！'+(night?'這麼晚還沒睡啊？':'')+'」你有 $'+cash+'。';
+  const buy=(name,c,fn)=>add(name+' $'+c,()=>{if(cash<c){kioskMenu('小林：「不好意思，'+name+'要 $'+c+'喔。」');return;}cash-=c;stCash=cash;sfxCoin();stats.kiosk=(stats.kiosk||0)+1;fn();});
+  buy('一罐飲料',22,()=>{drinks++;actKey='';kioskMenu('小林：「飲料給你，要冰的喔。」（放進背包）');});
+  buy('茶葉蛋',10,()=>{stam=Math.min(1,stam+.3);kioskMenu('你吃了一顆熱熱的茶葉蛋，香香的。（體力恢復一點）');});
+  buy('微波便當',30,()=>{stam=1;kioskMenu('小林幫你把便當微波熱了。你吃得飽飽的！（體力補滿）');});
+  buy('熱咖啡',16,()=>{stam=1;buzzUntil=performance.now()+90000;kioskMenu('一杯熱咖啡。接下來 90 秒跑步不太會累。');});
+  if(!bag.umbrella)buy('一把透明雨傘',25,()=>{bag.umbrella=true;actKey='';showItems&&showItems();kioskMenu('小林：「最近天氣怪怪的，帶把傘比較安心。」（按 2 拿出來）');});
+  add('不用了，謝謝',()=>{el.hidden=true;});}
+function kioskStep(t){if(!kiosk.clerk){const K=KIOSK,c=makePerson(person('便利亭店員小林',1.7,0xe3b48e,0x1c1410,0x2a9d6a,0x2b2b33,0x111111,false,null,null,.8,.6,{}));   // made on the first frame: people can only be built once their parts are ready
+    interact[interact.length-1].userData={tip:'點一下：跟店員小林買東西',act:()=>kioskMenu()};c.root.position.set(K.x+.6,c.stand,K.z-.45);c.root.rotation.y=Math.PI;c.tag.hidden=true;kiosk.clerk=c;}
+  const night=dark>.4;kiosk.light.intensity=night?2.2:.3;kiosk.glass.emissive.setHex(night?0x5a7468:0x000000);const c=kiosk.clerk;c.root.visible=Math.hypot(KIOSK.x-pos.x,KIOSK.z-pos.z)<60;
+  if(c.root.visible){c.J.neck.rotation.y=Math.sin(t*.4)*.5;c.J.ar.rotation.x=-.5+Math.sin(t*1.3)*.1;}}
 function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   if(!c.on){if(heat>=2&&r&&r.S.tank&&onAnyRoad(r.x,r.z)&&!(quest&&quest.type==='race')&&now-c.offAt>20000){const S=WORLD.street,back=Math.cos(r.h)*Math.sign(r.v||1)>=0?-1:1;
       c.x=cl(r.x+back*46,-100,100);c.z=(S.z0+S.z1)/2;c.h=back<0?0:Math.PI;c.v=7;c.on=true;c.g.visible=true;c.lost=0;c.stopT=0;c.doneT=0;c.sir=0;say('🚨 巡邏車追來了！把車停下來，讓巡邏員開單（越多顆星罰越多）。想跑也可以：它只走馬路，開上草地、沙灘或開船離它遠一點，撐 9 秒就甩掉了。');}
@@ -232,6 +259,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   {const T=weeklyToday().filter(W=>clock<W[3]);if(T.length)add('📅 今天（星期'+DAYNAME[day%7]+'）大家的固定行程：'+T.map(W=>W[0]+' '+Math.floor(W[2])+(W[2]%1?':30':'')+' 點'+GOALS[W[4]].label).join('、')+'。');}
   {const P0=partyHostOf(day);if(P0&&clock<21.5){const H=houses[P0.home],f=H.front;add('🎂 今天是'+P0.o.name+'的生日：'+(clock<18.5?'晚上 6 點半':'現在')+'在 '+H.no+' 號開派對'+(partyWished===day?'。':'，記得跟'+P0.o.name+'說生日快樂（帶飲料或魚當禮物更好）。'),f?[f.x,f.z,H.no+' 號的生日派對']:null);}}
   if(myBday())add('🎂 今天是你的生日！'+(homeOwned?(clock<21.5?'晚上 6 點半到 9 點半待在家裡，好朋友會來幫你慶生。':''):'朋友在路上遇到你會祝你生日快樂。'));
+  if(!shopOpen()&&(clock>=20||clock<9))add('🏪 夕陽商店關門了；第二條馬路口的「夕陽便利亭」24 小時都開：飲料、便當、茶葉蛋、雨傘。',[KIOSK.x,KIOSK.z-1.8,'夕陽便利亭']);
   if(typhoonNow())add('🌀 今天颱風天：停班停課，商店沒開，公車和計程車都停駛。待在屋子裡最安全，雨傘拿出來會被吹翻。');else if(day===typhoonDay-1)add('🌀 明天有颱風：商店明天不開，今天先去買飲料。');
   if(homeOwned&&mailBox.length){const H=houses.find(h=>h.lot.forSale),f=H&&H.front;add('📬 你家信箱有 '+mailBox.length+' 封信'+(mailBox.some(m=>m.k==='bill')?'（有帳單要繳）':'')+'：走到門口的信箱點一下。',f?[f.x,f.z,'你家的信箱']:null);}
   if(brokeCar)add('🚗 馬路上有車拋錨了：走到它旁邊站 2 秒，幫忙推一把（$20，名聲 +1）。',[brokeCar.x,brokeCar.z,'拋錨的車']);
