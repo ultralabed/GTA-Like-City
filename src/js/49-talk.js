@@ -111,6 +111,8 @@ function litterStep(dt){const k=(marketOn?2:1)*(windS>4?2:1);
     if(ride||onBus||Math.hypot(s.m.position.x-pos.x,s.m.position.z-pos.z)>.9)continue;
     s.on=false;s.m.visible=false;s.t=rnd(60,150);litterBag++;tone(784,.07,.1,'triangle');
     say('你撿起一個垃圾（手上有 '+litterBag+' 個）。'+(litterTold?'':'走到任何一個綠色垃圾桶旁邊，就會把手上的垃圾丟進去：每個 $2，名聲也會變好。'),litterTold);litterTold=true;}
+  if(cans&&!ride&&!onBus)for(const b of bodies){if(b.kind!=='bin'||b.held||Math.hypot(b.p.x-pos.x,b.p.z-pos.z)>1.3)continue;   // empty cans you are carrying go in the first bin you pass
+    if(tidyUp.set(0,1,0).applyQuaternion(b.mesh.quaternion).y<.8)continue;const n=cans;cans=0;stats.cansBinned=(stats.cansBinned||0)+n;tone(660,.06,.1,'triangle');say('你把 '+n+' 個空罐丟進垃圾桶。乾乾淨淨！',true);break;}
   if(litterBag&&!ride&&!onBus)for(const b of bodies){if(b.kind!=='bin'||b.held||Math.hypot(b.p.x-pos.x,b.p.z-pos.z)>1.3)continue;
     if(tidyUp.set(0,1,0).applyQuaternion(b.mesh.quaternion).y<.8){if(performance.now()-(b.toldAt||0)>6000){b.toldAt=performance.now();say('這個垃圾桶倒了，要先扶起來才能丟（點它一下踢正，或等鄰居來扶）。',true);}continue;}
     const n=litterBag,before=Math.floor(litterDone/5);litterBag=0;litterDone+=n;stats.litter=litterDone;cash+=n*2;stCash=cash;const up=Math.floor(litterDone/5)-before;if(up>0)rep=Math.min(20,rep+up);sfxCoin();
@@ -135,6 +137,17 @@ function branchStep(){if(typhoonNow()&&branchDay!==day)scatterBranches();
     const n=branchBag;branchBag=0;branchDone+=n;stats.branches=branchDone;cash+=n*6;stCash=cash;sfxCoin();if(branchDone>=6&&!stats.branchRep){stats.branchRep=1;addRep(2);}
     const w=people.find(m=>!m.hidden&&!m.lie&&!m.react&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<9);if(w){w.like=Math.min(5,w.like+.4);react(w,w.o.kid?'哇，你把樹枝都撿走了，我可以出來玩了！':'謝謝你幫忙清樹枝，路上好走多了！',2.4,'wave');}
     const left=BRANCHES.filter(s=>s.on).length;say('你把 '+n+' 根樹枝放在垃圾桶旁邊（+$'+n*6+'）。'+(left?'街上還有 '+left+' 根。':'街上的樹枝都清乾淨了！')+(stats.branchRep===1&&branchDone>=6&&branchDone-n<6?'大家都看到你在幫忙：名聲 +2。':''));break;}}
+// --- littering: drop an empty can in the street and whoever is out there and sees it tells you off; if the patrol officer sees, it is a fine ---
+let cans=0,canTold=false;
+function dropCan(){if(!cans)return;cans--;const s=LITTER.find(q=>!q.on&&q.m.geometry.type==='CylinderGeometry')||LITTER.find(q=>!q.on);
+  if(s){s.m.position.set(pos.x-Math.sin(yaw)*1.3,.038,pos.z-Math.cos(yaw)*1.3);s.m.rotation.set(0,rnd(0,6),Math.PI/2);s.m.visible=true;s.on=true;s.t=0;}
+  stats.littered=(stats.littered||0)+1;noise(.12,900,1.5,.15);
+  const seen=myRoom()?[]:people.filter(m=>!m.hidden&&!m.lie&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<11);
+  const g=seen.find(m=>m.guard);
+  for(const m of seen){m.like=Math.max(-5,m.like-.3);if(!m.react)react(m,m.guard?'喂！亂丟垃圾要罰錢！':m.o.kid?'老師說不可以亂丟垃圾！':'欸！不要亂丟垃圾啦！',2,'glare');}
+  if(g){const f=Math.min(cash,30);cash-=f;stCash=cash;stats.fines=(stats.fines||0)+1;sfxBump();say('巡邏員阿國當場看到你亂丟垃圾，開了一張罰單：$'+f+'。把罐子撿起來丟到垃圾桶吧。');}
+  else if(seen.length){say(seen[0].o.name+(seen.length>1?'他們':'')+'都看到你亂丟垃圾了，大家對你的印象變差。');addRep(-1);}
+  else say('你把空罐丟在地上…沒有人看到，可是街上變髒了。');}
 // --- a dropped wallet: now and then someone walking along loses theirs. Pick it up and you choose: take it back to them, or keep the money ---
 const wallet={m:new THREE.Mesh(new THREE.BoxGeometry(.17,.04,.12),new THREE.MeshStandardMaterial({color:0x7a4f2a,roughness:.55,emissive:0x3a2208,emissiveIntensity:.5})),n:null,on:false,held:false,t:0,next:rnd(120,260)};wallet.m.visible=false;wallet.m.castShadow=true;scene.add(wallet.m);
 function walletDrop(force){const c=people.filter(n=>!n.hidden&&!n.lie&&!n.guard&&n.phase==='go'&&!n.react&&!roomAt(n.pos.x,n.pos.z)&&n!==buddy&&(force||(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>6&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<34)));
@@ -223,9 +236,10 @@ function bagMenu(line){if(ride||onBus)return;const el=$('talk');el.hidden=false;
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const rows=['💵 錢 $'+cash];
   for(const k of Object.keys(ITEM))if(bag[k])rows.push((k==='phone'?'📱 ':k==='flashlight'?'🔦 ':k==='umbrella'?'☂️ ':k==='board'?'🛹 ':'🪁 ')+ITEM[k].name+(use[k]?'（正在用）':'')+'　按 '+ITEM[k].key);
-  if(bag.rod)rows.push('🎣 釣竿');if(drinks)rows.push('🥤 飲料 × '+drinks);if(bag.soup)rows.push('🍲 一碗熱湯（要送給感冒的鄰居）');
+  if(bag.rod)rows.push('🎣 釣竿');if(drinks)rows.push('🥤 飲料 × '+drinks);if(cans)rows.push('🥫 空罐 × '+cans+'（經過垃圾桶會丟掉）');if(bag.soup)rows.push('🍲 一碗熱湯（要送給感冒的鄰居）');
   if(fishBag)rows.push('🐟 釣到的魚（拿去商店可以賣 $'+fishBag+'）');const ph=Object.keys(album).length;if(ph)rows.push('📷 相簿裡有 '+ph+' 張照片');if(shells)rows.push('🐚 撿過 '+shells+' 個貝殼（已經換成錢了）');
   p.textContent=line||rows.join('\n');p.style.whiteSpace='pre-line';p.style.fontSize='13px';
+  if(cans&&!myRoom())add('🥫 把空罐丟在地上（亂丟垃圾）',()=>{el.hidden=true;dropCan();});
   if(drinks)add('🥤 喝一罐飲料（體力補滿）',()=>{drinkUp();bagMenu('咕嚕咕嚕，體力補滿了！還剩 '+drinks+' 罐。');});
   for(const k of Object.keys(ITEM))if(bag[k]&&k!=='phone'&&!(k==='umbrella'&&myRoom()))add((use[k]?'收起':'拿出')+ITEM[k].name,()=>{toggleItem(k);el.hidden=true;});
   const n=nearFolk(2.6).filter(n=>!n.react).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z))[0];
@@ -458,7 +472,7 @@ function moveSpeed(dt,want){const wd=waterDepth();
   stam=Math.max(0,Math.min(1,stam+(run?(performance.now()<buzzUntil?-.035:-.09):seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}
 function buyDrink(){if(cash<20){say('飲料一罐 $20，你的錢不夠。幫鄰居做事可以賺錢。');return;}
   cash-=20;drinks++;sfxCoin();actKey='';say('你買了一罐飲料（剩 $'+cash+'）。按右下角「喝飲料」補體力，或在聊天時請別人喝。');}
-function drinkUp(){if(!drinks)return;drinks--;stam=1;actKey='';say('咕嚕咕嚕。體力補滿了，可以繼續跑。');}
+function drinkUp(){if(!drinks)return;drinks--;stam=1;actKey='';cans++;say('咕嚕咕嚕。體力補滿了，可以繼續跑。'+(cans===1&&!canTold?'手上留下一個空罐：經過垃圾桶就會丟進去。':''));canTold=true;}
 function describe(n){const g=n.goal,G=GOALS[g.id],pr=progress(n);
   let low='energy';for(const k in NEED_ZH)if(n.need[k]<n.need[low])low=k;
   const feel={food:'我肚子餓了。',energy:'我有點累了。',fun:'我好無聊。',fit:'我想動一動。',calm:'我想安靜一下。',care:'我還有家事沒做。'}[low];
