@@ -2827,6 +2827,13 @@ const TRACKS={
   chase:{name:'被巡邏員追',bpm:140,swing:0,prog:[[50,'min'],[50,'min'],[46,'maj'],[45,'maj']],pad:.03,padType:'sawtooth',cut:1200,
     bass:pat('1.11.11.1.11.112'),arp:pat('5.4.5.7.5.4.3.2.'),arpVol:.04,arpType:'square',arpLen:.1,kick:pat('1...1...1...1...'),snare:pat('....1.......1.11'),hat:pat('1111111111111111'),drum:.6}
 };
+// every house has its own kind of music: the same quiet idea, played in a different style and key in each home (your own home keeps the original)
+{const H0=TRACKS.home,shift=(T,k)=>Object.assign({},T,{prog:T.prog.map(c=>[c[0]+k,c[1]])});
+  TRACKS.home1=Object.assign(shift(H0,-3),{name:'在家：鋼琴',bpm:64,swing:0,pad:.035,padType:'sine',arp:pat('1.3.5.3.2.4.6.4.'),arpVol:.06,arpType:'sine',arpLen:.9,drum:0});
+  TRACKS.home2=Object.assign(shift(H0,2),{name:'在家：搖滾',bpm:122,swing:0,pad:.03,padType:'sawtooth',cut:1700,bass:pat('1.1.1.1.1.1.1.2.'),arp:pat('5..5..4.5..7..5.'),arpVol:.04,arpType:'square',arpLen:.18,kick:pat('1...1...1...1...'),snare:pat('....1.......1..1'),hat:pat('1.1.1.1.1.1.1.1.'),drum:.55});
+  TRACKS.home3=Object.assign(shift(H0,5),{name:'在家：民謠吉他',bpm:88,swing:.08,pad:.02,padType:'triangle',arp:pat('1.3.2.3.1.3.2.3.'),arpVol:.06,arpType:'triangle',arpLen:.35,kick:pat('1.......1.......'),snare:pat('................'),hat:pat('................'),drum:.3});
+  TRACKS.home4=Object.assign(shift(H0,-5),{name:'在家：電子',bpm:116,swing:0,pad:.04,padType:'sawtooth',cut:2400,bass:pat('1.1.1.1.1.1.1.1.'),arp:pat('1357135713571357'),arpVol:.03,arpType:'square',arpLen:.1,kick:pat('1...1...1...1...'),snare:pat('....1.......1...'),hat:pat('..1...1...1...1.'),drum:.5});
+  TRACKS.home5=Object.assign(shift(H0,7),{name:'在家：輕音樂',bpm:70,swing:.04,pad:.06,padType:'sine',cut:1100,arp:pat('....5.......3...'),arpVol:.05,arpType:'sine',arpLen:1.4,kick:pat('................'),snare:pat('................'),hat:pat('....1.......1...'),drum:.15});}
 function mNote(f,t,dur,vol,type,att,cut){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
   if(cut){const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=cut;o.connect(lp);lp.connect(g);}else o.connect(g);
@@ -2852,7 +2859,7 @@ function musicScene(){
   if(ride&&ride.kind==='car')return RADIO[radioIdx]==='news'?'':RADIO[radioIdx];
   if(onBus)return'drive';
   const r=myRoom();
-  if(r)return r.id==='shop'?'shop':'home';
+  if(r){if(r.id==='shop')return'shop';const H=r.house;if(!H||H.lot.forSale)return'home';const k=H.id%6;return k?'home'+k:'home';}   // each house its own music; yours keeps the original
   if(rain>.4)return'rain';
   if(pos.z<-3.5&&dark<.75)return'beach';
   if(dark>.75)return'night';
