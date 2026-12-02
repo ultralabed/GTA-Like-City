@@ -101,6 +101,8 @@ houses.forEach(H=>{
   if(H.front){root=H.shell;cur=H.shell;const f=H.front,shop=L.tpl==='shop',wd=shop?3.4:1.5,along=Math.abs(f.dx)>.5;           // by the front door: a canopy, a step and a lamp
     const bx2=(a,h,b,mat,off,y,side)=>box(along?b:a,h,along?a:b,mat,f.x+f.dx*off+(along?0:side||0),y,f.z+f.dz*off+(along?side||0:0));
     bx2(wd,.07,.85,shop?H.mats.accent:H.mats.roof,.42,2.34,0);[-1,1].forEach(k=>bx2(.05,.05,.8,M.black,.4,2.28,k*(wd/2-.08)));
+    if(!shop){const bell=bx2(.05,.13,.09,M.black,.03,1.25,(along?-1:1)*(wd/2+.22));const btn=bx2(.03,.04,.04,new THREE.MeshBasicMaterial({color:0xffe9a8}),.06,1.27,(along?-1:1)*(wd/2+.22));   // a doorbell beside the door
+      for(const m of [bell,btn])m.userData={tip:'點一下：按門鈴',act:()=>ringBell(H)};interact.push(bell,btn);}
     if(shop){const c=document.createElement('canvas');c.width=512;c.height=96;const g2=c.getContext('2d');g2.fillStyle='#'+new THREE.Color(L.accent).getHexString();g2.fillRect(0,0,512,96);g2.strokeStyle='#f6e7c8';g2.lineWidth=5;g2.strokeRect(7,7,498,82);
       g2.fillStyle='#fff3d6';g2.font='bold 58px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText('夕 陽 商 店',256,50);
       const t=new THREE.CanvasTexture(c);if('colorSpace' in t)t.colorSpace='srgb';else t.encoding=THREE.sRGBEncoding;

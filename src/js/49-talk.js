@@ -906,6 +906,22 @@ function deliverStep(){const q=quest;if(!q||q.type!=='deliver')return;const H=q.
   if(q.who){q.who.like=Math.min(5,q.who.like+(left>0?.6:-.1));}if(left>0&&hot>.5)addRep(1);
   say(left>0?'叮咚！'+(q.who?q.who.o.name:H.no+' 號')+'：「哇，還熱熱的！謝謝！」（$'+pay+' + 小費 $'+tip+'）'+(deliverN<3?'回小吃攤還可以再接。':'今天的外送做完了。'):
     (q.who?q.who.o.name:H.no+' 號')+'：「嗯…有點涼了。」（只拿到 $'+pay+'，沒有小費）');}
+// --- doorbells: ring and whoever is at home comes to the door, in whatever mood the hour and you have put them in ---
+function ringBell(H){const f=H.front;if(Math.hypot(f.x-pos.x,f.z-pos.z)>3.2){say('走到門口才按得到門鈴。');return;}
+  tone(988,.25,.16,'sine');setTimeout(()=>tone(784,.4,.16,'sine'),260);
+  if(H.lot.forSale){say(homeOwned?'這是你家，直接開門進去就好。':'叮咚～這間房子沒有人住（門上貼著出售的牌子）。');return;}
+  const now=performance.now()/1000,again=H.rangAt&&now-H.rangAt<25;H.rangAt=now;stats.bells=(stats.bells||0)+1;
+  const inside=people.filter(n=>houses[n.home]===H&&!n.hidden&&roomAt(n.pos.x,n.pos.z)&&roomAt(n.pos.x,n.pos.z).house===H);
+  if(!inside.length){const out=people.some(n=>houses[n.home]===H&&n.hidden);setTimeout(()=>say('叮咚～沒有人來開門。'+(out?'大家好像都出門上班、上學去了。':'可能出去外面了。')),900);return;}
+  const n=inside.find(m=>!m.lie)||inside[0],night=clock>=22||clock<7,name=n.o.name;let line,pose='wave',open=false;
+  if(again){n.like=Math.max(-5,n.like-.3);n.mood=Math.max(0,n.mood-.08);line='好啦好啦，不要一直按！';pose='glare';}
+  else if(n.lie){n.mood=Math.max(0,n.mood-.15);n.like=Math.max(-5,n.like-(night?.3:.1));line=night?'……誰啊？現在幾點了啦…':'我在睡午覺耶……什麼事？';pose='glare';if(n.goal&&n.goal.id==='sleep'&&night){}else open=true;}
+  else if(night){line='這麼晚了，有什麼急事嗎？';pose=null;open=true;}
+  else if(n.like>=2){line='是你啊！要進來坐坐嗎？';n.like=Math.min(5,n.like+.1);open=true;}
+  else if(n.like<=-1){line='……你又要幹嘛？';pose='glare';open=true;}
+  else{line=n.o.kid?'誰呀～？我去開門！':'來了來了～有什麼事嗎？';open=true;}
+  setTimeout(()=>{if(!n.react)react(n,line,2.2,pose);say(name+'（在屋裡）：「'+line+'」');
+    if(open&&!again)setTimeout(()=>{if(Math.hypot(f.x-pos.x,f.z-pos.z)<4&&$('talk').hidden&&!n.lie){n.react=null;n.pos.set(f.x-f.dx*.8,0,f.z-f.dz*.8);if(n.y!=null)n.y=0;if(n.act&&ACT[n.act])begin(n);talk(n);}},1800);},900);}
 function buyCoffee(){if(cash<12){say('咖啡一杯 $12，你的錢不夠。');return;}cash-=12;stam=1;buzzUntil=performance.now()+90000;sfxCoin();stats.coffee=(stats.coffee||0)+1;say('你買了一杯熱咖啡（$12）。好香！體力全滿，接下來 90 秒跑步不太會累。');}
 function eatSnack(free){if(!free){if(cash<15){say('點心一份 $15，你的錢不夠。');return false;}cash-=15;}stam=Math.min(1,stam+.6);sfxCoin();return true;}
 function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;
