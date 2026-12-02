@@ -126,7 +126,7 @@ function drawMap(radar){
   for(const n of people)if(!n.hidden)dot(n.pos.x,n.pos.z,k*.55,'#'+n.o.top.toString(16).padStart(6,'0'));
   g.fillStyle='#35c9a0';g.fillRect(X(PUMP.x)-k*.7,Y(PUMP.z)-k*.7,k*1.4,k*1.4);
   if(wallet.on){g.fillStyle='#ffd77a';g.strokeStyle='#5a3a1c';g.lineWidth=2;g.beginPath();g.arc(X(wallet.m.position.x),Y(wallet.m.position.z),Math.max(4,k*.8),0,7);g.fill();g.stroke();}   // a dropped wallet shows as a gold dot                        // the petrol pump
-  let qt=null;if(!quest&&invite)qt=[invite.n.pos.x,invite.n.pos.z];if(quest){const q=quest;qt=q.type==='ride'?(q.in?[q.dest[1],q.dest[2]]:[q.from.pos.x,q.from.pos.z]):q.type==='race'?q.gates[q.i]:(q.type==='parcel'||q.type==='move')?[q.house.front.x,q.house.front.z]:q.type==='story'?(q.i<q.steps.length?q.steps[q.i].at:[q.who.pos.x,q.who.pos.z]):q.type==='papers'?(()=>{let b=q.left[0];for(const h of q.left)if(Math.hypot(h.front.x-pos.x,h.front.z-pos.z)<Math.hypot(b.front.x-pos.x,b.front.z-pos.z))b=h;return[b.front.x,b.front.z];})():(q.type==='find'||q.type==='dog')&&!q.got?[q.at[1],q.at[2]]:q.type==='water'?q.plants[q.done].ap:q.type==='letter'?[q.to.pos.x,q.to.pos.z]:[q.from.pos.x,q.from.pos.z];}
+  let qt=null;if(!quest&&invite)qt=[invite.n.pos.x,invite.n.pos.z];if(quest){const q=quest;qt=q.type==='ride'?(q.in?[q.dest[1],q.dest[2]]:[q.from.pos.x,q.from.pos.z]):q.type==='race'?q.gates[q.i]:(q.type==='parcel'||q.type==='move')?[q.house.front.x,q.house.front.z]:q.type==='story'?(q.i<q.steps.length?q.steps[q.i].at:[q.who.pos.x,q.who.pos.z]):q.type==='papers'?(()=>{let b=q.left[0];for(const h of q.left)if(Math.hypot(h.front.x-pos.x,h.front.z-pos.z)<Math.hypot(b.front.x-pos.x,b.front.z-pos.z))b=h;return[b.front.x,b.front.z];})():(q.type==='find'||q.type==='dog')&&!q.got?[q.at[1],q.at[2]]:q.type==='water'?q.plants[q.done].ap:q.type==='letter'?[q.to.pos.x,q.to.pos.z]:q.type==='clerk'?(()=>{const A=clerkSpot();return A?A.ap:null;})():q.from?[q.from.pos.x,q.from.pos.z]:null;}
   if(qt&&!(quest&&(quest.type==='race'||quest.type==='papers'))){const rt=wpRoute(qt).pts;g.strokeStyle='rgba(255,154,77,.8)';g.lineWidth=radar?4:3;g.lineJoin='round';g.setLineDash(radar?[9,7]:[6,5]);g.beginPath();rt.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.stroke();g.setLineDash([]);}   // the way to the job, in orange
   if(quest&&quest.type==='ride'&&quest.in){g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(quest.dest[1]),Y(quest.dest[2]),k*2.2,0,7);g.stroke();}
   else if(quest&&(quest.type==='parcel'||quest.type==='move')){const f=quest.house.front;g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(f.x),Y(f.z),k*2,0,7);g.stroke();}
@@ -135,7 +135,7 @@ function drawMap(radar){
   else if(quest&&quest.type==='water'){}
   else if(quest&&quest.type==='race'){g.strokeStyle='#ffd23d';g.lineWidth=3;const c=quest.gates[quest.i];g.beginPath();g.arc(X(c[0]),Y(c[1]),k*2.6,0,7);g.stroke();}
   else if(quest&&quest.type==='story'){const a2=quest.i<quest.steps.length?quest.steps[quest.i].at:[quest.who.pos.x,quest.who.pos.z];g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(a2[0]),Y(a2[1]),k*2,0,7);g.stroke();}
-  else if(quest){const n=quest.type==='letter'?quest.to:quest.from;if(!n.hidden){g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(n.pos.x),Y(n.pos.z),k*1.6,0,7);g.stroke();}}   // where your job is
+  else if(quest){const n=quest.type==='letter'?quest.to:quest.from;if(n&&!n.hidden){g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(n.pos.x),Y(n.pos.z),k*1.6,0,7);g.stroke();}}   // where your job is
   if(waypoint){const rt=wpRoute().pts;g.strokeStyle='rgba(216,107,255,.85)';g.lineWidth=radar?5:4;g.lineJoin='round';g.setLineDash(radar?[10,7]:[7,5]);g.beginPath();rt.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.stroke();g.setLineDash([]);}   // the way there, as a dashed purple line
   if(waypoint){const wx=X(waypoint.x),wy=Y(waypoint.z),q=radar?Math.max(5,k*1.9):10;g.fillStyle='#d86bff';g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.moveTo(wx,wy-q);g.lineTo(wx+q*.8,wy);g.lineTo(wx,wy+q);g.lineTo(wx-q*.8,wy);g.closePath();g.fill();g.stroke();}   // your own marker: a purple diamond
   g.save();g.translate(X(pos.x),Y(pos.z));g.rotate(-yaw);g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=2;      // you: an arrow showing which way you face
@@ -581,12 +581,12 @@ function playerStep(dt,f,s){
   return false;
 }
 // --- the action buttons ---
-const KEY={call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J'};
+const KEY={serve:'F',call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J'};
 const RADIO=['drive','dusk','day','shop','beach','news',''];let radioIdx=0;                // the car radio: pick your own tune, or silence
 function nextRadio(){radioIdx=(radioIdx+1)%RADIO.length;wantSince=-9;newsAt=0;say('收音機：'+(RADIO[radioIdx]==='news'?'夕陽街新聞台（會播報天氣、活動和街上發生的事）':RADIO[radioIdx]?TRACKS[RADIO[radioIdx]].name:'關掉'));}
 let runLock=false;                                                          // the Run button: stays on until you press it again
 function toggleRun(){runLock=!runLock;say(runLock?'跑步：開。體力用完會自動變回走路。':'跑步：關。');}
-const ACTS={call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',putDown],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],off:['',leaveBus]};
+const ACTS={serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',putDown],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],off:['',leaveBus]};
 let actKey='x';
 function mkBtn(text,key,fn,on){const b=document.createElement('button');b.type='button';b.textContent=text;if(on!=null)b.setAttribute('aria-pressed',on);
   if(!isTouch&&key){const k=document.createElement('kbd');k.textContent=key;b.appendChild(k);}
@@ -602,6 +602,7 @@ function updateActs(){
     if(held)list.push('throw','drop');else if(it||nb)list.push('pick');
     if(!seat&&waterDepth()<.5)list.push('jump');
     if(nearTower()||nearLadder())list.push('climb');
+    if(clerkCustomer())list.push('serve');
     if(!seat&&!buddy&&phoneFriends().length)list.push('call');
     if(!seat&&waterDepth()<.3)list.push('run','crouch');
     if(!seat&&nearFolk(4).length)list.push('wave','dance');
@@ -618,7 +619,7 @@ function updateActs(){
 addEventListener('keydown',e=>{if(e.repeat)return;
   if(e.code==='Space')jump();
   else if(e.code==='KeyE'){if(held)putDown();else pickUp();}
-  else if(e.code==='KeyF'){if(onBus)leaveBus();else if(ride)getOut();else if(nearVan())buyIce();else if(nearBus())boardBus();else getIn();}
+  else if(e.code==='KeyF'){if(onBus)leaveBus();else if(ride)getOut();else if(clerkCustomer())clerkServe();else if(nearVan())buyIce();else if(nearBus())boardBus();else getIn();}
   else if(e.code==='KeyQ'){if(seat)standUp();else sitDown();}
   else if(e.code==='KeyZ'){if(seat)standUp();else lieDown();}
   else if(e.code==='Digit1')toggleItem('flashlight');

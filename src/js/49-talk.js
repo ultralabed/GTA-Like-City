@@ -308,7 +308,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
@@ -706,6 +706,8 @@ function shopMenu(line){
     const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;el2.appendChild(b);};
     mk('好，交給我！',()=>{quest={type:'story',S,who,reward:S.reward,i:0,steps:S.steps(who)};quest.text=quest.steps[0].text;el2.hidden=true;say('任務開始：'+quest.text+'。小雷達的橘點會帶路。');});
     mk('現在沒空',()=>{el2.hidden=true;});});break;}                                   // one story on offer at a time
+  if(!quest&&clerkDay!==day&&clock<18.5)add('打工：幫小芳顧櫃台一個半小時（每天一次）',()=>{clerkDay=day;quest={type:'clerk',until:clock+1.5,served:0,earned:0,text:''};clerkText();el.hidden=true;
+    say('小芳：「太好了，我腰好痠，正想休息一下！你站在櫃台後面，客人逛完會來結帳，幫他們結帳就好（按 F）。一位客人 $10，結滿 3 位再多 $15。」');});
   if(!quest&&paperDay!==day)add('打工：送報紙（每天一次）',()=>{const hs=houses.filter(h=>h.front&&h.lot.tpl!=='shop').sort(()=>Math.random()-.5).slice(0,5);
     paperDay=day;quest={type:'papers',left:hs,n:hs.length,got:0,until:performance.now()+170000,reward:0,text:''};paperQuest();el.hidden=true;
     say('送報紙：把報紙送到 '+hs.map(h=>h.no).join('、')+' 號門口，順序隨便。每家 $12；170 秒內全部送完再加 $40。騎腳踏車或溜滑板比較快。');});
@@ -785,6 +787,21 @@ function mailbox(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.
   mailBox=keep;stCash=cash;stats.mail=(stats.mail||0)+1;if(paid)stats.bills=(stats.bills||0)+paid;H.mailFlag&&(H.mailFlag.visible=mailBox.length>0);
   const b=document.createElement('button');b.type='button';b.textContent='好';b.onclick=()=>{el.hidden=true;canvas.focus({preventScroll:true});};el.appendChild(b);
   if(paid||gifts)sfxCoin();}
+// --- a shift behind the shop counter: stand at the till, and whoever has been browsing comes to pay; check each one out (F). While you are on,
+//     the street is told the shop is busy, so more people drop in. Leave the shop and the shift ends there ---
+let clerkDay=-1;
+function clerkSpot(){const SH=houses.find(h=>h.lot.tpl==='shop');for(const k in ACT){const A=ACT[k];if(A.type!=='serve')continue;const r=roomAt(A.ap[0],A.ap[1]);if(r&&r.house===SH)return A;}return null;}
+function clerkText(){const q=quest;if(!q||q.type!=='clerk')return;const left=Math.max(0,Math.round((q.until-clock)*60));q.text='顧櫃台：已經結帳 '+q.served+' 位（$'+q.earned+'），還有 '+left+' 分鐘'+(clerkCustomer()?'。有客人在等結帳，按 F！':'');}
+function clerkCustomer(){const q=quest;if(!q||q.type!=='clerk'||ride||onBus||seat)return null;const A=clerkSpot();if(!A||Math.hypot(pos.x-A.ap[0],pos.z-A.ap[1])>2.2)return null;
+  return people.find(n=>!n.hidden&&!n.react&&n.goal&&n.goal.id==='shop'&&n.phase==='at'&&n.clerkPaid!==q.until)||null;}
+function clerkServe(){const n=clerkCustomer();if(!n)return;const q=quest;n.clerkPaid=q.until;q.served++;q.earned+=10;cash+=10;stCash=cash;sfxCoin();n.like=Math.min(5,n.like+.3);
+  react(n,n.o.kid?'我要買這個糖果！謝謝哥哥姊姊！':['謝謝，下次再來！','你是新來的店員嗎？做得很好喔。','麻煩幫我裝袋，謝謝。'][q.served%3],2,'wave',()=>{if(n.goal&&n.goal.id==='shop')endGoal(n,true);});
+  say('叮！你幫'+n.o.name+'結帳了（+$10）。',true);clerkText();}
+function clerkStep(){const q=quest;if(!q||q.type!=='clerk')return;clerkText();const r=myRoom(),SH=houses.find(h=>h.lot.tpl==='shop');
+  const left=!r||r.house!==SH,done=clock>=q.until||clock<q.until-2;if(!left&&!done)return;
+  const bonus=!left&&q.served>=3?15:0;cash+=bonus;stCash=cash;quest=null;stats.clerk=(stats.clerk||0)+1;stats.served=(stats.served||0)+q.served;if(q.served>=3)addRep(1);sfxBell();
+  const xf=people.find(n=>n.o.name==='小芳');if(xf)xf.like=Math.min(5,xf.like+(q.served?.8:0));
+  say((left?'你離開商店了，今天的打工就到這裡。':'時間到了！小芳回來接手了。')+'你幫 '+q.served+' 位客人結帳，賺了 $'+(q.earned+bonus)+(bonus?'（包含做得好的 $15 獎金）':'')+'。'+(q.served?'小芳：「謝謝你，明天也可以再來喔！」':'小芳：「今天客人比較少，沒關係。」'));}
 function buyCoffee(){if(cash<12){say('咖啡一杯 $12，你的錢不夠。');return;}cash-=12;stam=1;buzzUntil=performance.now()+90000;sfxCoin();stats.coffee=(stats.coffee||0)+1;say('你買了一杯熱咖啡（$12）。好香！體力全滿，接下來 90 秒跑步不太會累。');}
 function eatSnack(free){if(!free){if(cash<15){say('點心一份 $15，你的錢不夠。');return false;}cash-=15;}stam=Math.min(1,stam+.6);sfxCoin();return true;}
 function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;

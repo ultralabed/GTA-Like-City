@@ -83,7 +83,8 @@ function utility(n,id){
   else if(n.need.energy<.25)u*=(id==='dance'||id==='ball'||id==='stretch')?.2:.7;   // too tired for sport
   if(g.outside){if(rainOn)return -1;if(id==='watch')return fwOn?2.4+Math.random()*.3:-1;u*=dark>.6?.2:isWeekend()?1.25:.85;}   // fireworks tonight: nearly everyone wants to go and look       // more people are out and about at the weekend
   if(id==='flowers'&&(n.o.w.calm||1)>=1.2)u+=.18;                                               // the new flower beds are the talk of the street
-  if(id==='shop'&&!shopOpen())return -1;                                  // nobody behind the counter: closed                                        // few people go out after dark
+  if(id==='shop'&&!shopOpen())return -1;
+  if(id==='shop'&&quest&&quest.type==='clerk')u+=.9;                      // you are behind the till: the street hears the shop has a new face, and drops in                                  // nobody behind the counter: closed                                        // few people go out after dark
   if((id==='tv'||id==='dance')&&mates(n).some(m=>m.goal&&m.goal.id===id))u+=.15;   // more fun together
   if(id==='swing'){if(dark>.5)return -1;if(!n.o.kid)u*=n.o.playful>.75?.75:.25;}                          // mostly for the children; a playful grown-up has a go now and then
   if(n.o.kid&&(id==='ball'||id==='hoops'||id==='kite'||id==='dance'||id==='swing'))u+=.45;                            // what children would rather be doing
