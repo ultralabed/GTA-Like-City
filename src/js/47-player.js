@@ -407,12 +407,17 @@ function wave(){if(ride||onBus||seat)return;emote='wave';emoteT=1.8;const now=pe
 let crouch=false,crouchK=0;let fastAt=-99,wrongT=0,wrongAt=-99;
 function toggleCrouch(){if(ride||onBus||seat||aloft||waterDepth()>.3)return;crouch=!crouch;actKey='';if(crouch){runLock=false;say('你蹲下來了，走得很慢、很安靜。小橘不會怕蹲著的人。再按 C 站起來。');}}
 function crouchStep(dt){if(crouch&&(ride||onBus||seat||jumpY>0||waterDepth()>.3)){crouch=false;actKey='';}crouchK+=((crouch?1:0)-crouchK)*(1-Math.exp(-dt*9));}
-function dance(){if(ride||onBus||seat)return;if(emote==='dance'){emote='';return;}emote='dance';emoteT=1e9;danceTick=0;say('你開始跳舞！動一下就會停。愛玩的人看到可能會跟你一起跳。');}
+function dance(){if(ride||onBus||seat)return;if(emote==='dance'){emote='';return;}emote='dance';emoteT=1e9;danceTick=0;say('你開始跳舞！動一下就會停。愛玩的人看到可能會跟你一起跳'+(myRoom()?'。':'；在外面跳，路過的人覺得好看還會丟零錢給你（一天最多 $60）。'));}
 function emoteStep(dt){if(!emote)return;emoteT-=dt;if(emoteT<=0||ride||onBus||seat||(emote==='dance'&&Math.hypot(vel.x,vel.z)>.5)){emote='';return;}
   if(emote!=='dance')return;stam=Math.max(0,stam-.01*dt);danceTick-=dt;if(danceTick>0)return;danceTick=2.2;const now=performance.now()/1000;
   for(const n of nearFolk(5.5)){if(n.react||n.guard||(n.dancedAt&&n.dancedAt>now-18)||!n.goal||n.goal.id==='work'||n.goal.id==='sleep')continue;n.dancedAt=now;
-    if(n.o.playful>.5&&n.mood>.4){react(n,'哈哈，一起跳！',3.2,'dance');n.need.fun=Math.min(1,n.need.fun+.08);n.like=Math.min(5,n.like+.15);n.mood=Math.min(1,n.mood+.05);}
-    else react(n,n.mood>.5?'你在跳舞？跳得不錯嘛。':'…在路上跳舞？',1.8,n.mood>.5?'wave':null);}}
+    const liked=n.o.playful>.5&&n.mood>.4;
+    if(liked){react(n,'哈哈，一起跳！',3.2,'dance');n.need.fun=Math.min(1,n.need.fun+.08);n.like=Math.min(5,n.like+.15);n.mood=Math.min(1,n.mood+.05);}
+    else react(n,n.mood>.5?'你在跳舞？跳得不錯嘛。':'…在路上跳舞？',n.mood>.5?2.6:1.8,n.mood>.5?'wave':null);
+    if((liked||n.mood>.5)&&!myRoom()&&!n.o.kid&&Math.random()<.55){if(tipDay!==day){tipDay=day;tipToday=0;}               // out in the street, a good dance earns a coin or two
+      if(tipToday<60){const v=Math.min(60-tipToday,2+Math.floor(Math.random()*4));tipToday+=v;cash+=v;stCash=cash;stats.tips=(stats.tips||0)+v;tone(1318,.08,.12,'triangle');
+        say(n.o.name+'丟了 $'+v+' 在你腳邊！（今天街頭表演賺了 $'+tipToday+(tipToday>=60?'，今天差不多了':'')+'）',true);}}}}
+let tipDay=-1,tipToday=0;
 // --- taking the bus: get on while it waits at a stop, ring the bell (or wait for the next stop) to get off ---
 let onBus=null,busBell=false,isleSeen=false,hbT=0,skidT=0,toldHb=false;
 function nearBus(){if(ride||onBus)return null;for(const c of cars)if((c.bus||c.taxi)&&c.on&&c.dwell>0&&Math.hypot(c.x-pos.x,c.z-pos.z)<5.2)return c;return null;}
