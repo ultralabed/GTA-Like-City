@@ -176,6 +176,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
   for(const d of daily.list){const D=DAILY.find(q=>q[0]===d.id);if(!D)continue;const now=Math.min(D[3],Math.max(0,D[2]()-d.base));add((d.done?'✅ 今日挑戰（完成了）：':'🎯 今日挑戰（$40）：')+D[1]+(d.done?'':'　目前 '+(D[3]>=50?Math.round(now):Math.floor(now))+' / '+D[3]));}
   {const nb=BRANCHES.filter(s=>s.on).length;if(branchBag)add('🌿 你抱著 '+branchBag+' 根樹枝：拿到綠色垃圾桶旁邊放好（每根 $6）。');else if(nb&&!typhoonNow())add('🌿 颱風吹斷的樹枝還有 '+nb+' 根在人行道和公園：撿起來拿去垃圾桶旁邊（每根 $6）。');}
+  if(day%7===0&&clock<12)add('🧺 星期天早上 8 點到 12 點，公園旁邊有二手市集：便宜的雨傘、手電筒、風箏、滑板，魚也可以賣比較高的價錢。',[27,15,'二手市集']);
   {const T=weeklyToday().filter(W=>clock<W[3]);if(T.length)add('📅 今天（星期'+DAYNAME[day%7]+'）大家的固定行程：'+T.map(W=>W[0]+' '+Math.floor(W[2])+(W[2]%1?':30':'')+' 點'+GOALS[W[4]].label).join('、')+'。');}
   {const P0=partyHostOf(day);if(P0&&clock<21.5){const H=houses[P0.home],f=H.front;add('🎂 今天是'+P0.o.name+'的生日：'+(clock<18.5?'晚上 6 點半':'現在')+'在 '+H.no+' 號開派對'+(partyWished===day?'。':'，記得跟'+P0.o.name+'說生日快樂（帶飲料或魚當禮物更好）。'),f?[f.x,f.z,H.no+' 號的生日派對']:null);}}
   if(typhoonNow())add('🌀 今天颱風天：停班停課，商店沒開，公車和計程車都停駛。待在屋子裡最安全，雨傘拿出來會被吹翻。');else if(day===typhoonDay-1)add('🌀 明天有颱風：商店明天不開，今天先去買飲料。');

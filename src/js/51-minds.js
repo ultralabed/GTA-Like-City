@@ -25,6 +25,7 @@ const GOALS={                                                           // type 
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
+  flea:{label:'去逛二手市集',type:'fleaSpot',need:'fun',gain:1.1,dur:.35,outside:true,also:'calm'},
   walkdog:{label:'帶小黃去散步',type:'stroll',need:'care',gain:1.6,dur:.45,outside:true,also:'fit'},
   volley:{label:'去沙灘打排球',type:'volley',need:'fit',gain:1.3,dur:.6,outside:true,also:'fun'},
   listen:{label:'去聽街頭藝人彈吉他',type:'audience',need:'fun',gain:1.2,dur:.5,outside:true,also:'calm'},
@@ -66,6 +67,7 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
+  if(id==='flea'){if(!fleaOn()||n.o.kid||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+n.o.playful*.5+(1-n.need.fun)*.4;}   // Sunday morning: a browse round the flea market
   if(id==='walkdog'){const dg=pets[0];if(!dg||dg.owner!==n||dg.lost||dg.lead||dg.carry||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;   // morning and evening: out with the dog
     const win=(clock>=7&&clock<8.6)||(clock>=17.5&&clock<20);if(!win||n.walkedDog===day+(clock<12?.1:.2))return -1;return 2.2;}
   if(id==='volley'){if(clock<9||clock>18||rainOn||windS>7||seasonIdx===3||n.cool[id]>0||!freeAct(n,id))return -1;   // a game on the beach: better with company
@@ -498,3 +500,8 @@ function audienceStep(){if(typeof buskOn==='undefined'||!buskOn)return;const now
 // --- beach volleyball: a net on the sand and four places to play, two each side ---
 const VNET={x:-30,z:-9.6,half:2.6};
 {let i=0;for(const [dx,dz] of [[-2.6,1],[-2.6,-1.1],[2.6,1],[2.6,-1.1]])ACT['volley'+(++i)]={type:'volley',ap:[VNET.x+dx,VNET.z+dz],yaw:dx<0?Math.PI/2:-Math.PI/2,pose:'window',label:'打排球',owner:-900-i,pub:true,side:dx<0?0:1};}
+
+// --- the Sunday flea market by the park: two blankets of second-hand things, and room for a few people to browse ---
+const FLEA={mats:[[25.8,15.95],[28.2,15.95]],sellerAt:[27,16.95]};
+let fleaForce=false;const fleaOn=()=>fleaForce||(day%7===0&&clock>=8&&clock<12&&!rainOn);
+{let i=0;for(const [x,z] of [[25.2,14.95],[26.4,14.95],[27.6,14.95],[28.8,14.95]])ACT['flea'+(++i)]={type:'fleaSpot',ap:[x,z],yaw:0,pose:'read',label:'逛二手市集',owner:-950-i,pub:true};}

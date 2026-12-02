@@ -195,3 +195,31 @@ function volleyStep(dt){const L=vPlayers(),d=Math.hypot(pos.x-VNET.x,pos.z-VNET.
     vg.miss++;say('哎呀，沒接到！'+(vg.rally?'剛剛連續 '+vg.rally+' 球。':'')+'球快掉下來的時候按空白鍵跳。',true);vg.rally=0;vg.to=null;vg.rest=1.6;vg.hit=false;return;}
   const n=to.n;if(n&&!n.react)react(n,null,.4,'wave');if(Math.random()<.08&&!L.some(q=>q.me)){vg.to=null;vg.rest=1.8;if(n&&Math.random()<.5)react(n,'哎呀！',1,'startle');return;}   // now and then someone fluffs it
   const B=L.filter(q=>q.side!==to.side);vg.from=to;vg.to=B[Math.floor(Math.random()*B.length)];vg.t=0;vg.hit=false;vg.dur=rnd(1.1,1.5);}
+
+// --- the flea market itself: blankets, odds and ends on them, and the lady who runs it. Click a blanket to see what is for sale ---
+let fleaTold=-1;
+const FLEA_ITEMS=[['umbrella','一把舊雨傘',8],['flashlight','一支二手手電筒',10],['kite','一個補過的風箏',15],['board','一塊有點刮傷的滑板',35]];
+const fleaG=new THREE.Group();fleaG.visible=false;scene.add(fleaG);
+const fleaSeller=(function(){const n=makePerson(person('二手攤的阿珠',1.58,0xe6b896,0x6a6a6a,0x8a5a9a,0x3a3a4a,0x222222,true,null,null,.9,.6,{}));
+  n.root.position.set(FLEA.sellerAt[0],n.stand,FLEA.sellerAt[1]);n.root.rotation.y=Math.PI;n.root.visible=false;n.tag.hidden=true;return n;})();
+{const cols=[0xc0392b,0x2e86c1,0xf1c40f,0x27ae60,0x8e44ad,0xe67e22,0xecf0f1,0x7f8c8d];let k=0;
+  for(const [x,z] of FLEA.mats){const mat=new THREE.Mesh(new THREE.BoxGeometry(2,.03,1.2),new THREE.MeshStandardMaterial({color:k?0x3d6b8f:0x9b4a3a,roughness:.95}));mat.position.set(x,.015,z);mat.receiveShadow=true;fleaG.add(mat);
+    for(let i=0;i<7;i++){const w=.12+((i*37+k*11)%5)*.04,h=.06+((i*17+k)%4)*.05,m=new THREE.Mesh(i%3?new THREE.BoxGeometry(w,h,w*.8):new THREE.CylinderGeometry(w*.5,w*.5,h,10),new THREE.MeshStandardMaterial({color:cols[(i+k*3)%cols.length],roughness:.6}));
+      m.position.set(x-.8+(i%4)*.52+(k?.1:0),.03+h/2,z-.35+Math.floor(i/4)*.55);m.rotation.y=i*.7;m.castShadow=true;fleaG.add(m);}
+    const hit=new THREE.Mesh(new THREE.BoxGeometry(2,.5,1.2),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(x,.25,z);hit.userData={tip:'點一下：看看二手攤賣什麼',act:()=>fleaMenu()};fleaG.add(hit);interact.push(hit);k++;}}
+function fleaMenu(line){if(!fleaOn()){say('二手市集只在星期天早上 8 點到 12 點開（下雨不開）。');return;}if(Math.hypot(pos.x-27,pos.z-15.5)>5){say('走近一點再看。');return;}
+  const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🧺 二手市集（阿珠的攤子）';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  p.textContent=line||'阿珠：「來看看喔，都是鄰居不要的好東西，便宜賣！」你有 $'+cash+'。';
+  const left=FLEA_ITEMS.filter(it=>!bag[it[0]]);
+  for(const it of left)add(it[1]+' $'+it[2],()=>{if(cash<it[2]){fleaMenu('阿珠：「'+it[1]+'要 $'+it[2]+'，你的錢不太夠喔。」');return;}cash-=it[2];stCash=cash;bag[it[0]]=true;actKey='';sfxCoin();stats.flea=(stats.flea||0)+1;
+    showItems&&showItems();fleaMenu('阿珠：「謝謝！'+it[1]+'給你，好好用喔。」（放進背包了，按 '+ITEM[it[0]].key+' 拿出來）');});
+  if(!left.length)p.textContent=(line?line+'\n':'')+'阿珠：「我這裡的東西你都有了耶！下個星期天再來看看。」';
+  if(fishBag)add('把釣到的魚賣給阿珠 +$'+Math.round(fishBag*1.2)+'（比商店多兩成）',()=>{const v=Math.round(fishBag*1.2);fishBag=0;cash+=v;stCash=cash;sfxCoin();fleaMenu('阿珠：「好新鮮的魚！中午可以加菜了。」（+$'+v+'）');});
+  add('只是看看',()=>{el.hidden=true;});}
+function fleaStep(t){const on=fleaOn(),near=Math.hypot(pos.x-27,pos.z-16)<70;fleaG.visible=on&&near;fleaSeller.root.visible=on&&near;
+  if(!on){fleaSeller.tag.hidden=true;return;}
+  if(fleaTold!==day&&Math.hypot(pos.x-27,pos.z-16)<40){fleaTold=day;say('🧺 今天星期天，公園旁邊有二手市集！走過去點一下攤子，看看有什麼便宜的好東西。');}
+  fleaSeller.J.neck.rotation.y=Math.sin(t*.7)*.5;fleaSeller.J.ar.rotation.x=-.4+Math.sin(t*1.9)*.15;
+  pv3.set(FLEA.sellerAt[0],2,FLEA.sellerAt[1]).project(camera);const show=Math.hypot(FLEA.sellerAt[0]-pos.x,FLEA.sellerAt[1]-pos.z)<9&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1;fleaSeller.tag.hidden=!show;
+  if(show){fleaSeller.tag.style.left=((pv3.x+1)/2*canvas.clientWidth)+'px';fleaSeller.tag.style.top=((1-pv3.y)/2*canvas.clientHeight)+'px';const s2='二手攤的阿珠 · 便宜賣喔！';if(fleaSeller.tag.textContent!==s2)fleaSeller.tag.textContent=s2;}}
