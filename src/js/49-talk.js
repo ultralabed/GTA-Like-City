@@ -26,6 +26,9 @@ const amb=(function(){const m=carMesh(0xf6f6f2,'van');m.g.visible=false;m.rider.
 function ambStep(dt,t){const c=amb,S=WORLD.street;
   if(!c.on){c.next-=dt;if(c.next>0||clock<6.5||clock>23)return;c.next=rnd(300,600);c.dir=Math.random()<.5?1:-1;c.x=c.dir>0?-75:120;c.z=(S.z0+S.z1)/2;c.h=c.dir>0?0:Math.PI;c.v=12;c.on=true;c.g.visible=true;c.seen=false;return;}
   const fl=Math.floor(t*6)%2;c.r1.color.setRGB(fl?4:.2,.02,.02);c.r2.color.setRGB(fl?.2:4,.02,.02);
+  if(c.forN){const n=c.forN,d=(n.pos.x-c.x)*c.dir;if(c.stopT>0){c.v=0;c.stopT-=dt;if(c.stopT<=0){n.hidden=true;n.faint=false;n.ambOn=false;faintWho=null;c.forN=null;c.v=12;addRep(1);stats.firstAid=(stats.firstAid||0)+1;
+        say('救護人員把'+n.o.name+'扶上救護車，送去診所檢查。你做得很好！（名聲 +1）');setTimeout(()=>{const H=houses[n.home];if(H){const r=H.rooms[0];n.pos.set(r.cx,0,r.cz);}n.hidden=false;n.like=Math.min(5,n.like+2);},60000);}}
+    else if(d<3){c.v=Math.max(0,c.v-20*dt);if(c.v<.5){c.v=0;c.stopT=4;sfxDoor(c.x,c.z);}}else c.v=Math.min(12,Math.max(4,d*.8));}
   c.x+=c.dir*c.v*dt;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.wheels&&c.wheels.forEach(w=>w.rotation.z-=c.v*dt/.34);
   c.sirT-=dt;const near=hear(c.x,c.z,70);if(c.sirT<=0){c.sirT=.42;const hi=Math.floor(t/.42)%2;tone(hi?960:740,.4,.13*near,'sawtooth');}
   for(const k of cars){if(!k.on||k.bus&&k.dwell>0)continue;if(Math.abs(k.x-c.x)<22&&Math.abs(k.z-c.z)<6)k.v=Math.min(k.v,2.2);}   // everyone slows and lets it by
@@ -315,6 +318,7 @@ function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidd
   add('📋 現在可以做什麼？',()=>{todoMenu();});
   add('🎒 打開背包',()=>{bagMenu();});
   if(waypoint)add('📍 取消導航（'+waypoint.name+'）',()=>{el.hidden=true;setWaypoint(null);});
+  if(faintWho&&!faintWho.ambOn)add('🚑 叫救護車：'+faintWho.o.name+'中暑了',()=>{el.hidden=true;callAmbFor(faintWho);});
   add('修車廠：把我的車開過來（$30）',()=>{sfxBell();const no=callCar();if(no){phoneMenu('修車廠：「'+no+'」');return;}el.hidden=true;say('📱 修車廠：「好，馬上開過去！」（$30）你的車會沿著大馬路開過來，停在你旁邊。');});
   add('掛斷',()=>{el.hidden=true;});}
 function buddyLine(n){const z=pos.z,x=pos.x;
@@ -393,7 +397,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
@@ -810,6 +814,7 @@ function sickTalk(n){if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3.4){say('太遠
   else{p.textContent='咳咳…我感冒了，今天沒辦法出門。喉嚨好痛，好想喝一碗熱熱的湯…';add('我去幫你買',()=>{el.hidden=true;say('公園的小吃攤有賣熱湯（$15）。買到再回來找'+n.o.name+'。');});}
   add('好好休息',()=>{el.hidden=true;});}
 function talk(n){
+  if(n.faint&&!ride){faintTalk(n);return;}
   if(n.sick>0&&!ride){sickTalk(n);return;}
   if(wallet.held&&wallet.n===n&&!ride&&!n.lie){if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3.4){say('太遠了，走近一點再把錢包還給'+n.o.name+'。');return;}walletGive(n);return;}
   if(n.lie||ride||n.react&&!n.react.talk){notify(n,'greet');return;}          // asleep, or busy reacting to something: just a wave
@@ -965,6 +970,28 @@ function ringBell(H){const f=H.front;if(Math.hypot(f.x-pos.x,f.z-pos.z)>3.2){say
   else{line=n.o.kid?'誰呀～？我去開門！':'來了來了～有什麼事嗎？';open=true;}
   setTimeout(()=>{if(!n.react)react(n,line,2.2,pose);say(name+'（在屋裡）：「'+line+'」');
     if(open&&!again)setTimeout(()=>{if(Math.hypot(f.x-pos.x,f.z-pos.z)<4&&$('talk').hidden&&!n.lie){n.react=null;n.pos.set(f.x-f.dx*.8,0,f.z-f.dz*.8);if(n.y!=null)n.y=0;if(n.act&&ACT[n.act])begin(n);talk(n);}},1800);},900);}
+// --- heatstroke: on a hot summer afternoon someone out in the sun gets dizzy and has to stop. Give them a drink, help them into the shade,
+//     or phone for the ambulance (it comes and stops for them). Left alone, they slowly come round by themselves ---
+let faintAt=0,faintWho=null;
+function faintStep(){const now=performance.now()/1000;
+  if(faintWho){const n=faintWho;if(!n.faint){faintWho=null;return;}n.faintT-=.25;if(!n.react)react(n,n.faintT>20?'頭好暈……好熱……':'好像……好一點了……',3,'bend');
+    if(n.faintT<=0&&!n.ambOn){n.faint=false;faintWho=null;react(n,'呼……好多了。下次要記得多喝水。',2.4,null);}return;}
+  if(now<faintAt||seasonIdx!==1||clock<12||clock>16||rainOn||dark>.3)return;faintAt=now+rnd(240,420);
+  const c=people.filter(n=>!n.hidden&&!n.lie&&!n.react&&!n.guard&&!n.o.kid&&!n.riding&&n.phase==='go'&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<35&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>4);
+  if(!c.length)return;const n=c[Math.floor(Math.random()*c.length)];n.faint=true;n.faintT=75;faintWho=n;stats.faints=(stats.faints||0)+1;
+  react(n,'頭好暈……好熱……',3,'bend');say('⚠️ '+n.o.name+'在大太陽下頭暈、走不動了！走過去跟他說話幫幫他（給他喝飲料、扶他到陰涼處），或用手機叫救護車。');}
+function faintHelp(n,how){n.faint=false;faintWho=null;n.like=Math.min(5,n.like+(how==='drink'?2:1.5));n.mood=Math.min(1,n.mood+.2);addRep(1);stats.firstAid=(stats.firstAid||0)+1;sfxCoin();
+  for(const m of people)if(m!==n&&!m.hidden&&!m.lie&&!m.react&&Math.hypot(m.pos.x-n.pos.x,m.pos.z-n.pos.z)<12)react(m,'還好有你在！',1.8,'wave');}
+function faintTalk(n){const el=$('talk');el.hidden=false;el.textContent='';talkN=n;const h=document.createElement('strong');h.textContent=n.o.name+' 🥵';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3.4){el.hidden=true;say('走近一點才能幫'+n.o.name+'。');return;}
+  p.textContent=n.o.name+'臉紅紅的、滿頭大汗：「頭好暈……太陽好大……」';
+  if(drinks)add('🥤 給他喝一罐飲料',()=>{drinks--;actKey='';faintHelp(n,'drink');el.hidden=true;react(n,'咕嚕咕嚕……啊，活過來了！謝謝你，你救了我。',2.6,'wave');say('你讓'+n.o.name+'慢慢喝水，他的臉色好多了。（好感 +2、名聲 +1）');});
+  add('🌳 扶他到陰涼的地方坐一下',()=>{faintHelp(n,'shade');el.hidden=true;n.pos.x+=(Math.random()-.5)*1.2;react(n,'坐在樹蔭下好多了……謝謝你扶我過來。',2.6,null);say('你扶'+n.o.name+'到陰涼的地方，陪他休息一下。（好感 +1.5、名聲 +1）');});
+  add('📞 幫他叫救護車',()=>{el.hidden=true;callAmbFor(n);});
+  add('等一下再來',()=>{el.hidden=true;talkN=null;});}
+function callAmbFor(n){if(amb.on&&amb.forN){say('救護車已經在路上了。');return;}const S=WORLD.street;amb.forN=n;n.ambOn=true;amb.dir=n.pos.x>0?-1:1;amb.x=Math.max(-78,Math.min(122,amb.dir>0?n.pos.x-70:n.pos.x+70));amb.z=(S.z0+S.z1)/2;amb.h=amb.dir>0?0:Math.PI;amb.v=12;amb.on=true;amb.g.visible=true;amb.seen=true;amb.stopT=0;
+  say('📞 你打給救護車：「這裡有人中暑了！」救護車馬上出發，喔咿喔咿——');stats.ambCalls=(stats.ambCalls||0)+1;}
 function buyCoffee(){if(cash<12){say('咖啡一杯 $12，你的錢不夠。');return;}cash-=12;stam=1;buzzUntil=performance.now()+90000;sfxCoin();stats.coffee=(stats.coffee||0)+1;say('你買了一杯熱咖啡（$12）。好香！體力全滿，接下來 90 秒跑步不太會累。');}
 function eatSnack(free){if(!free){if(cash<15){say('點心一份 $15，你的錢不夠。');return false;}cash-=15;}stam=Math.min(1,stam+.6);sfxCoin();return true;}
 function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;
