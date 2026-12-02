@@ -463,9 +463,15 @@ function callCar(){const r=rides[0],S=WORLD.street;
   r.away=true;r.g.visible=false;r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);stats.valet=(stats.valet||0)+1;return null;}
 // leaving your car standing in the road: after a while the patrol officer writes it a parking ticket
 let parkT=0,parkAt=-1e9;
-function parkStep(dt){const r=rides[0];if(ride===r||r.away||!onAnyRoad(r.x,r.z)||Math.hypot(r.x-pos.x,r.z-pos.z)<12||valet.on||crash){parkT=0;return;}
+// on the pavement: the strip either side of the main street, and either side of the side street
+const onSidewalk=(x,z)=>{const S=WORLD.street;if(x>JX0-2.2&&x<JX1+2.2&&z>S.z1+.2)return(x>JX0-2&&x<JX0-.2)||(x>JX1+.2&&x<JX1+2);return(z>S.z0-1.8&&z<S.z0-.2)||(z>S.z1+.2&&z<S.z1+1.8);};
+let walkGrumble=-1e9;
+function parkStep(dt){const r=rides[0],walk=!onAnyRoad(r.x,r.z)&&onSidewalk(r.x,r.z);
+  if(walk&&ride!==r&&!r.away&&performance.now()-walkGrumble>60000){const n=people.find(m=>!m.hidden&&!m.riding&&!m.react&&!m.lie&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<2.6);   // people squeezing past it grumble
+    if(n){walkGrumble=performance.now();react(n,n.o.kid?'這台車擋住路了，我要從旁邊鑽過去……':'誰把車停在人行道上啊！這樣大家怎麼走？',2.4,'glare');}}
+  if(ride===r||r.away||!(onAnyRoad(r.x,r.z)||walk)||Math.hypot(r.x-pos.x,r.z-pos.z)<12||valet.on||crash){parkT=0;return;}
   parkT+=dt;if(parkT<45||performance.now()-parkAt<150000)return;parkT=0;parkAt=performance.now();const fee=Math.min(cash,20);cash-=fee;stats.parkTickets=(stats.parkTickets||0)+1;sfxBump();
-  say('📝 你的車停在馬路中間擋到別人，巡邏員開了一張違規停車的罰單'+(fee?'（$'+fee+'）':'（你沒錢，這次先記著）')+'。把車停在自己家門口、加油機旁邊或路邊的空地，就不會被開單。');}
+  say('📝 你的車'+(walk?'停在人行道上擋住大家走路':'停在馬路中間擋到別人')+'，巡邏員開了一張違規停車的罰單'+(fee?'（$'+fee+'）':'（你沒錢，這次先記著）')+'。把車停在自己家門口、加油機旁邊或路邊的空地，就不會被開單。');}
 // --- jumping off the swing: let go on the way forward and you fly; how far you land from the swing is measured ---
 let toldSwing=false,swingFly=null;
 function swingJump(){const A=seat.A,th=A.pv.rotation.x,w=A.amp*Math.cos(A.ph)*2.25,vf=-Math.cos(th)*A.L*w;
