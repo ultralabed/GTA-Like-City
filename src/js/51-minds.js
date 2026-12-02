@@ -111,6 +111,7 @@ const WEEKLY=[['阿傑',3,18,20,'hoops','星期三晚上是我固定打球的時
   ['大衛',2,19,20.5,'stroll','每個星期二晚上我都要散步一大圈。'],['莉莉',5,17.5,19.5,'eatout','星期五下班，去小吃攤犒賞自己！'],['小美',4,19,21,'dance','星期四是我的跳舞之夜！'],
   ['春嬌',1,10,12,'shop','星期一上午，去商店逛逛。'],['志明',6,15,17,'ball','星期六下午固定踢球！'],['阿寬',0,16,18,'fish','星期天下午去海邊釣魚，最放鬆了。'],['怡君',3,10,12,'read','星期三上午是我的看書時間。']];
 const DAYNAME='日一二三四五六';
+const OUTINGS=[['bench','去公園坐坐'],['eatout','去小吃攤吃東西'],['hoops','去公園投籃'],['fish','去海邊釣魚'],['stroll','去散步'],['swing','去盪鞦韆',()=>true],['kite','去沙灘放風箏',()=>windS>=4]].sort(()=>Math.random()-.5);
 function weeklyNow(n){const d=day%7;for(const W of WEEKLY)if(W[0]===n.o.name&&W[1]===d&&clock>=W[2]&&clock<W[3])return W;return null;}
 function weeklyToday(){const d=day%7;return WEEKLY.filter(W=>W[1]===d&&people.some(n=>n.o.name===W[0]));}
 
@@ -427,6 +428,13 @@ function neighbourChat(){
         else{const L=[['哼，又是你。','彼此彼此。'],['你家的音樂昨天很吵。','你家的狗才吵！'],['借過。','路又不是你的。']][Math.floor(Math.random()*3)];REL[k]=Math.max(-3,r-.1);
           a.react={say:L[0],t:3,pose:'glare',at:b};b.react={say:L[1],t:3.2,pose:'glare',at:a};a.mood-=.06;b.mood-=.06;}
         break;}
+      {const busy=n=>!n.goal||['work','sleep','party','trash','visit','guest','lift','catch','patrol'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
+        const plan=!plain&&r>=1.5&&!busy(a)&&!busy(b)&&clock>9&&clock<20&&!rainOn&&dark<.5&&Math.random()<.4&&OUTINGS.filter(o=>(!o[2]||o[2]())).sort(()=>Math.random()-.5)
+          .find(o=>utility(a,o[0])>-1&&utility(b,o[0])>-1&&freeAct(a,o[0])&&freeAct(b,o[0]));
+        if(plan){const id=plan[0];if(!plain)REL[k]=Math.min(3,r+.2);stats.outings=(stats.outings||0)+1;
+          a.react={say:'要不要一起'+plan[1]+'？',t:2.8,pose:'wave',at:b,after:()=>{a.resume=null;setGoal(a,id);a.mate=b;}};
+          b.react={say:'好啊，走吧！',t:3,pose:'wave',at:a,after:()=>{b.resume=null;setGoal(b,id);b.mate=a;}};
+          a.mood=Math.min(1,a.mood+.1);b.mood=Math.min(1,b.mood+.1);break;}}
       const L=!plain&&r>=1.5&&Math.random()<.6?[['嗨！正想找你呢。','我也是！等一下一起去走走？'],['你今天看起來氣色很好。','看到你就開心啊。'],['上次謝謝你幫忙。','朋友嘛，應該的。']][Math.floor(Math.random()*3)]:chatLines(a,b);
       if(!plain)REL[k]=Math.min(3,r+(r>=1.5?.05:.15));const warm=!plain&&r>=1.5?.08:.04;
       a.react={say:L[0],t:3.4,pose:'wave',at:b};b.react={say:L[1],t:3.6,pose:r>=1.5?'wave':null,at:a};
