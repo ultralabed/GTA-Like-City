@@ -19,6 +19,16 @@ const pets=[];
   hit.userData={tip:'點一下：摸摸小黃',act:()=>{if(Math.hypot(d.x-pos.x,d.z-pos.z)>3){say('太遠了，走近一點才摸得到小黃。');return;}d.happy=2.5;bark(d);say('小黃搖尾巴：「汪！」');}};interact.push(hit);
   pets.push(d);
 })();
+// --- the lead: while 小黃's owner walks him, a thin line runs from the owner's hand to his collar; people out walking stop to say hello to him ---
+const leash=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3)),new THREE.LineBasicMaterial({color:0xc0392b}));leash.frustumCulled=false;leash.visible=false;scene.add(leash);
+let dogHiAt=0;
+function leashStep(){const d=pets[0],o=d&&d.owner;const on=!!o&&!o.hidden&&o.goal&&o.goal.id==='walkdog'&&!roomAt(o.pos.x,o.pos.z)&&Math.hypot(o.pos.x-d.x,o.pos.z-d.z)<3.2;leash.visible=on;if(!on)return;
+  const A=leash.geometry.attributes.position,hx=o.pos.x+Math.cos(o.yaw)*.22,hz=o.pos.z-Math.sin(o.yaw)*.22,cx=d.x+Math.cos(d.h)*.3,cz=d.z-Math.sin(d.h)*.3;
+  A.setXYZ(0,hx,.86,hz);A.setXYZ(1,(hx+cx)/2,.5,(hz+cz)/2);A.setXYZ(2,cx,.52,cz);A.needsUpdate=true;
+  const now=performance.now()/1000;if(now<dogHiAt)return;dogHiAt=now+8;
+  const m=people.find(q=>q!==o&&!q.hidden&&!q.react&&!q.lie&&!roomAt(q.pos.x,q.pos.z)&&Math.hypot(q.pos.x-d.x,q.pos.z-d.z)<2.4&&!(q.dogHi>now-120));
+  if(m){m.dogHi=now;react(m,m.o.kid?'小黃！小黃！好可愛！':['帶小黃出來散步啊？','小黃今天好有精神。','哈囉，小黃！'][Math.floor(Math.random()*3)],1.8,'wave');d.happy=1.5;bark(d);
+    if(!o.react)react(o,m.o.kid?'牠很乖，可以摸摸牠喔。':'是啊，牠每天都要出來走走。',2,null);}}
 function bark(d){const v=.25*hear(d.x,d.z,25);tone(520,.09,v,'square',.7);setTimeout(()=>tone(440,.11,v,'square',.6),120);}
 // --- 小橘, the street cat. Her list: get out of the rain, keep away from the dog, then nap in the sun or wander to another favourite place ---
 const CAT_AT=[[19.9,17.2,'在長椅旁邊曬太陽'],[-21,4.9,'窩在公車亭下面'],[14.3,14.1,'窩在公車亭下面'],[35.6,14.8,'在商店門口等魚'],[6,-8.2,'在沙灘上看海鷗'],[-6.3,3.6,'在販賣機旁邊打盹'],[24.6,15.4,'在小吃攤旁邊聞香味']];
