@@ -25,6 +25,7 @@ const GOALS={                                                           // type 
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
+  booth:{label:'在巡守亭守夜',type:'boothSpot',need:'calm',gain:.2,dur:2},
   dinner:{label:'跟家人吃晚餐',type:'snack',need:'food',gain:2.6,dur:.6,also:'calm'},
   date:{label:'去約會',type:'dateSpot',need:'calm',gain:1,dur:1.2,outside:true,also:'fun'},
   flea:{label:'去逛二手市集',type:'fleaSpot',need:'fun',gain:1.1,dur:.35,outside:true,also:'calm'},
@@ -66,7 +67,7 @@ function freeAct(n,id){                                                 // find 
 }
 function utility(n,id){
   const g=GOALS[id];
-  if(n.guard)return id==='patrol'?1:-1;                                   // the patrol officer only patrols (and comes after you: see brain)
+  if(n.guard)return id==='booth'?((clock>=22||clock<6)?2:-1):id==='patrol'?1:-1;   // the patrol officer walks his round; at night he keeps watch at the booth                                   // the patrol officer only patrols (and comes after you: see brain)
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
@@ -552,3 +553,6 @@ function familyStep(){for(const n of people){if(n.home<0||n.guard||n.visitor)con
   for(const H of houses){const fam=people.filter(n=>houses[n.home]===H&&!n.hidden&&n.goal&&n.goal.id==='dinner'&&n.phase==='at');if(fam.length<2||dinnerSaid[H.id]===day)continue;dinnerSaid[H.id]=day;
     const [a,...rest]=fam;react(a,'開動了！',1.6,null);rest.forEach((m,i)=>setTimeout(()=>{if(!m.react)react(m,m.o.kid?'我要多吃一碗！':['好好吃！','今天的菜好香。'][i%2],1.8,null);},900+i*700));
     fam.forEach(m=>{m.mood=Math.min(1,m.mood+.1);for(const o of fam)if(o!==m&&!o.o.kid&&!m.o.kid){const k=relKey(m,o);REL[k]=Math.min(3,rel(m,o)+.05);}});}}
+
+// --- the neighbourhood watch booth, in the gap between number 1 and number 3 ---
+ACT['booth1']={type:'boothSpot',ap:[BOOTH.x,BOOTH.z+1.05],yaw:0,pose:'window',label:'在巡守亭守夜',owner:-1200,pub:true};

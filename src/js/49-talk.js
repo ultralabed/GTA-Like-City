@@ -32,6 +32,29 @@ function ambStep(dt,t){const c=amb,S=WORLD.street;
   if(!c.seen&&Math.hypot(c.x-pos.x,c.z-pos.z)<30){c.seen=true;say(ride?'🚑 救護車來了！慢下來，讓它先過。':'🚑 喔咿喔咿——救護車開過去了。',true);
     for(const n of people)if(!n.hidden&&!n.react&&!n.lie&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<25&&Math.random()<.5)react(n,n.o.kid?'哇，救護車！':['救護車…希望大家都平安。','是救護車，讓一讓。'][Math.floor(Math.random()*2)],1.8,null);}
   if(c.x<-80||c.x>125){c.on=false;c.g.visible=false;}}
+// --- the booth itself: a little hut with a lit window and a sign. Click it to turn yourself in (pay a fine and the stars go), hand in a wallet you found, or ask the way ---
+const BOOTH={x:8.8,z:3.1};
+const booth=(function(){const pc=cur;cur=scene;const B=BOOTH,wall=new THREE.MeshStandardMaterial({color:0xe8e2d2,roughness:.8}),trim=new THREE.MeshStandardMaterial({color:0x2c4a7a,roughness:.6}),
+  glass=new THREE.MeshStandardMaterial({color:0x9fc7e6,roughness:.1,metalness:.1,emissive:0x000000});
+  box(1.5,2.3,1.3,wall,B.x,1.15,B.z);box(1.62,.14,1.42,trim,B.x,2.37,B.z);box(1.1,.7,.04,glass,B.x,1.45,B.z+.66);box(1.2,.08,.12,trim,B.x,1.06,B.z+.7);
+  const sc=cv(256,64),g=sc.getContext('2d');g.fillStyle='#2c4a7a';g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 34px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('夕陽街巡守亭',128,34);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.32),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc)}));sign.position.set(B.x,2.08,B.z+.66);scene.add(sign);
+  const lamp=new THREE.PointLight(0xfff0c8,0,6,2);lamp.position.set(B.x,2.1,B.z+1.1);scene.add(lamp);
+  colliders.push([B.x-.75,B.x+.75,B.z-.65,B.z+.65]);
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(1.6,2.4,1.4),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(B.x,1.2,B.z);hit.userData={tip:'點一下：巡守亭',act:()=>boothMenu()};scene.add(hit);interact.push(hit);
+  cur=pc;return{glass,lamp};})();
+function boothMenu(line){if(Math.hypot(pos.x-BOOTH.x,pos.z-BOOTH.z)>4){say('走近一點再跟巡守亭說話。');return;}
+  const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🏠 夕陽街巡守亭';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  const g=people.find(n=>n.guard),here=g&&!g.hidden&&Math.hypot(g.pos.x-BOOTH.x,g.pos.z-BOOTH.z)<6;
+  p.textContent=line||(here?'巡邏員阿國：「有什麼事嗎？」':'巡守亭裡沒有人，桌上有一本登記簿和一支電話。（晚上 10 點以後阿國會在這裡守夜）');
+  if(heat>0){const f=25*heat;add('自首：付罰款 $'+f+'，把星星清掉',()=>{if(cash<f){boothMenu('你的錢不夠付罰款（要 $'+f+'）。先去打工賺錢吧。');return;}cash-=f;stCash=cash;heat=0;stats.surrender=(stats.surrender||0)+1;sfxCoin();
+    boothMenu((here?'阿國：「':'你在登記簿上寫下名字，放了罰款。電話那頭的阿國說：「')+'好，知錯能改就好。以後小心一點喔。」（星星清掉了）');});}
+  if(wallet.held&&wallet.n){add('把撿到的錢包交給巡守亭',()=>{const n=wallet.n;wallet.held=false;wallet.next=rnd(300,520);cash+=10;stCash=cash;n.like=Math.min(5,n.like+.8);addRep(1);stats.walletDesk=(stats.walletDesk||0)+1;
+    boothMenu('「謝謝你！我會轉交給'+n.o.name+'。」（拿到 $10 的感謝金，名聲 +1）');});}
+  add('問路（打開地圖）',()=>{el.hidden=true;if(!use.phone)toggleItem('phone');});
+  add('沒事，謝謝',()=>{el.hidden=true;});}
+function boothStep(){const night=dark>.45;booth.lamp.intensity=night?1.6:0;booth.glass.emissive.setHex(night?0x6a5a30:0x000000);}
 function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   if(!c.on){if(heat>=2&&r&&r.S.tank&&onAnyRoad(r.x,r.z)&&!(quest&&quest.type==='race')&&now-c.offAt>20000){const S=WORLD.street,back=Math.cos(r.h)*Math.sign(r.v||1)>=0?-1:1;
       c.x=cl(r.x+back*46,-100,100);c.z=(S.z0+S.z1)/2;c.h=back<0?0:Math.PI;c.v=7;c.on=true;c.g.visible=true;c.lost=0;c.stopT=0;c.doneT=0;c.sir=0;say('🚨 巡邏車追來了！把車停下來，讓巡邏員開單（越多顆星罰越多）。想跑也可以：它只走馬路，開上草地、沙灘或開船離它遠一點，撐 9 秒就甩掉了。');}
