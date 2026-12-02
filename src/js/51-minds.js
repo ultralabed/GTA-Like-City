@@ -25,6 +25,7 @@ const GOALS={                                                           // type 
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
+  date:{label:'去約會',type:'dateSpot',need:'calm',gain:1,dur:1.2,outside:true,also:'fun'},
   flea:{label:'去逛二手市集',type:'fleaSpot',need:'fun',gain:1.1,dur:.35,outside:true,also:'calm'},
   walkdog:{label:'帶小黃去散步',type:'stroll',need:'care',gain:1.6,dur:.45,outside:true,also:'fit'},
   volley:{label:'去沙灘打排球',type:'volley',need:'fit',gain:1.3,dur:.6,outside:true,also:'fun'},
@@ -67,6 +68,7 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
+  if(id==='date'){const P=datePair();if(!P||!P.includes(n)||!dateNow()||n.cool[id]>0||!freeAct(n,id))return -1;return 2.7;}   // their evening together: nothing else comes close
   if(id==='flea'){if(!fleaOn()||n.o.kid||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+n.o.playful*.5+(1-n.need.fun)*.4;}   // Sunday morning: a browse round the flea market
   if(id==='walkdog'){const dg=pets[0];if(!dg||dg.owner!==n||dg.lost||dg.lead||dg.carry||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;   // morning and evening: out with the dog
     const win=(clock>=7&&clock<8.6)||(clock>=17.5&&clock<20);if(!win||n.walkedDog===day+(clock<12?.1:.2))return -1;return 2.2;}
@@ -505,3 +507,20 @@ const VNET={x:-30,z:-9.6,half:2.6};
 const FLEA={mats:[[25.8,15.95],[28.2,15.95]],sellerAt:[27,16.95]};
 let fleaForce=false;const fleaOn=()=>fleaForce||(day%7===0&&clock>=8&&clock<12&&!rainOn);
 {let i=0;for(const [x,z] of [[25.2,14.95],[26.4,14.95],[27.6,14.95],[28.8,14.95]])ACT['flea'+(++i)]={type:'fleaSpot',ap:[x,z],yaw:0,pose:'read',label:'逛二手市集',owner:-950-i,pub:true};}
+
+// --- dates: the two grown-ups (from different homes) who get on best of all go out together every other evening, 7 to half past 9:
+//     they stand side by side at the end of the pier looking at the sea and say sweet things; anyone passing teases them a little ---
+const DATE_AT=[[19.65,-20.6],[20.75,-20.6]];
+{let i=0;for(const [x,z] of DATE_AT)ACT['date'+(++i)]={type:'dateSpot',ap:[x,z],yaw:Math.PI,pose:'window',label:'約會',owner:-990-i,pub:true};}
+let datePairC=null,datePairD=-1;function datePair(){if(datePairD===day)return datePairC;datePairD=day;datePairC=datePair0();return datePairC;}   // decided once a day
+function datePair0(){let best=null,bv=1.99;const A=people.filter(n=>n.home>=0&&!n.guard&&!n.visitor&&!n.o.kid);
+  for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(a.home===b.home)continue;const r=rel(a,b);if(r>bv){bv=r;best=[a,b];}}return best;}
+const dateNow=()=>day%2===0&&clock>=19&&clock<21.5&&!rainOn&&!(typeof typhoonNow==='function'&&typhoonNow());
+let dateLineAt=0,dateTold=-1;
+function dateStep(){if(!dateNow())return;const P=datePair();if(!P)return;const now=performance.now()/1000;
+  if(dateTold!==day&&Math.hypot(pos.x-20.2,pos.z-18)<200&&P.every(n=>n.goal&&n.goal.id==='date')){dateTold=day;}
+  const both=P.every(n=>n.goal&&n.goal.id==='date'&&n.phase==='at'&&!n.hidden);if(!both||now<dateLineAt)return;dateLineAt=now+rnd(10,16);
+  const L=[['今天的海好漂亮。','嗯，跟你一起看更漂亮。'],['你看，燈塔亮了。','好像在跟我們打招呼。'],['明天也一起出來好不好？','好啊，我等你。'],['風有點冷耶。','那我們站近一點。']][Math.floor(Math.random()*4)];
+  if(!P[0].react)react(P[0],L[0]+' ❤',3,null);setTimeout(()=>{if(!P[1].react)react(P[1],L[1]+' ❤',3,null);},1500);
+  const m=people.find(q=>!P.includes(q)&&!q.hidden&&!q.react&&!q.lie&&Math.hypot(q.pos.x-P[0].pos.x,q.pos.z-P[0].pos.z)<6);
+  if(m&&Math.random()<.5)setTimeout(()=>{if(!m.react)react(m,m.o.kid?'哇～他們在約會！':'哎呀，'+P[0].o.name+'跟'+P[1].o.name+'在約會呢。',2,'wave');},3200);}
