@@ -581,6 +581,20 @@ function waterQuest(){const q=quest;if(!q||q.type!=='water')return;const now=per
   const n=q.from;quest=null;cash+=q.reward;addRep(2);n.like=Math.min(5,n.like+2);n.mood=Math.min(1,n.mood+.15);n.need.care=Math.min(1,n.need.care+.5);
   say('盆栽都澆好了！任務完成，'+n.o.name+'把 $'+q.reward+' 放在桌上給你。');}
 // --- each good friend has a little trouble of their own: ask「你最近有什麼煩惱嗎？」once they like you a lot, and help them out (once each) ---
+// --- second chapters: a day after you helped them, four of your friends have something more (it follows on from the first) ---
+const PSTORIES2={
+  '老陳':{name:'老歌的唱片',reward:90,intro:'收音機修好以後，我好想再聽一首年輕時的老歌……聽說星期天早上的二手市集有舊唱片。你可以幫我去找找看嗎？',
+    steps:()=>[{at:[27,15],r:3,col:0x222222,big:1,when:()=>fleaOn(),wait:'老歌的唱片 1/1：二手市集只有星期天早上 8 點到 12 點才開，到時候再去',text:'老歌的唱片 1/1：去公園旁邊的二手市集找舊唱片（星期天早上）',done:'阿珠：「這張？很老了喔，就算你便宜一點。」唱片封面上寫著〈夕陽之歌〉。'}],
+    ask:'我找到〈夕陽之歌〉的唱片了',thanks:'就是這首！……我年輕的時候，就是聽著這首歌在海邊散步的。謝謝你，真的。'},
+  '秀蘭':{name:'送風鈴',reward:70,intro:'貝殼風鈴做好了！我多做了一個，想送給住在第二條馬路的雅婷。你可以幫我送過去嗎？',
+    steps:()=>{const H=houses.find(h=>people.some(n=>n.o.name==='雅婷'&&houses[n.home]===h))||houses[0],f=H.front;return[{at:[f.x+f.dx*.9,f.z+f.dz*.9],col:0xffd9e6,big:1.2,text:'送風鈴 1/1：把秀蘭的貝殼風鈴送到 '+H.no+' 號（雅婷家）門口',done:'你把風鈴掛在雅婷家門口，風一吹，叮叮噹噹。'}];},
+    ask:'風鈴送到雅婷家了',thanks:'雅婷剛剛打電話來說好喜歡！謝謝你幫我跑一趟。'},
+  '阿傑':{name:'找隊友',reward:60,intro:'我想組一隊打籃球，聽說阿豪也很會打。你可以幫我去他家問問看嗎？',
+    steps:()=>{const H=houses.find(h=>people.some(n=>n.o.name==='阿豪'&&houses[n.home]===h))||houses[0],f=H.front;return[{at:[f.x+f.dx*.9,f.z+f.dz*.9],col:0xe0692a,big:1.2,text:'找隊友 1/1：去 '+H.no+' 號（阿豪家）問他要不要一起打球',done:'阿豪家門上貼著紙條：「打籃球？好啊！週末公園見。——阿豪」'}];},
+    ask:'阿豪說他要一起打球',thanks:'太好了！這下我們有兩個人了，再找幾個就能比賽！'},
+  '小美':{name:'加班的晚餐',reward:60,intro:'又要加班了……晚餐來不及吃。你可以幫我去便利亭買一個微波便當嗎？',
+    steps:()=>[{at:[61,14.5],r:3,col:0xf2c14e,big:1,text:'加班的晚餐 1/1：去第二條馬路口的夕陽便利亭買微波便當',done:'小林把便當微波好：「趁熱吃喔！」'}],
+    ask:'妳的便當買來了',thanks:'哇，還熱熱的！有你這個朋友真好。'}};
 const PSTORIES={
   '老陳':{name:'老收音機',reward:70,intro:'我那台老收音機不會響了，聽說商店的小芳會修。可以幫我拿去給她看看嗎？修好再拿回來給我。',
     steps:()=>[{at:[31.9,18.7],col:0x8a5a34,big:1.2,when:()=>shopOpen(),wait:'老收音機 1/1：商店現在沒開，等小芳顧店（9 點到 20 點）再拿去',text:'老收音機 1/1：拿去夕陽商店的櫃台給小芳修',done:'小芳敲一敲、轉一轉：「好了！」收音機又唱起歌來。拿回去給老陳吧。'}],
@@ -798,7 +812,7 @@ function showTalk(n,line,opts){
     if(drinks)add('你要的飲料買來了',()=>{drinks--;actKey='';n.need.food=Math.min(1,n.need.food+.25);finishQuest(n,'啊，好涼！謝謝你，這是飲料錢和跑腿費。');});
     else add('哪裡買得到飲料？',()=>showTalk(n,'公園旁邊有販賣機，夕陽商店也有賣，一罐 $20。'));}
   else if(quest&&quest.type==='story'&&quest.who===n){
-    if(quest.i>=quest.steps.length)add(quest.S.ask,()=>{const q=quest,S=q.S;quest=null;stats.done[S.id]=1;cash+=q.reward;addRep(3);n.like=Math.min(5,n.like+3);n.mood=1;sfxCoin();
+    if(quest.i>=quest.steps.length)add(quest.S.ask,()=>{const q=quest,S=q.S;quest=null;stats.done[S.id]=1;if(S.personal)stats.done[S.id+'_day']=day;cash+=q.reward;addRep(3);n.like=Math.min(5,n.like+3);n.mood=1;sfxCoin();
       for(const m of people)if(m!==n&&!m.hidden&&!m.lie&&Math.hypot(m.pos.x-n.pos.x,m.pos.z-n.pos.z)<25){m.react={say:S.cheer(n),t:3,pose:'wave'};m.like=Math.min(5,m.like+.5);}
       say('任務完成！'+S.end(n)+(S.personal?n.o.name:'小芳')+'給你 $'+q.reward+'，附近的鄰居也都看到了。');showTalk(n,S.thanks);});
     else add('（事情還沒做完，等一下再說）',closeTalk);}
@@ -809,6 +823,8 @@ function showTalk(n,line,opts){
   else if(!quest)add('需要幫忙嗎？',()=>{if(n.mood<.35||n.like<=-2){showTalk(n,'現在不用，謝謝。');return;}const q=offer(n);
     showTalk(n,q.ask,[['好，我幫你',()=>{quest=q;if(q.start)q.start();showTalk(n,'謝謝！做完我給你 $'+q.reward+'。');}],['下次吧',()=>showTalk(n,'沒關係。')]]);});
   {const P=parked.find(q=>q.owner===n&&!q.away);if(P)add('可以載我一程嗎？',()=>liftMenu(n,P));}
+  {const P=PSTORIES2[n.o.name];if(P&&!quest&&n.like>=3&&stats.done['p_'+n.o.name]&&!stats.done['p2_'+n.o.name]&&(stats.done['p_'+n.o.name+'_day']??-1)<day)add('上次之後還好嗎？還有什麼需要幫忙的嗎？',()=>{const S={id:'p2_'+n.o.name,name:P.name,reward:P.reward,ask:P.ask,thanks:P.thanks,personal:true,cheer:()=>'你真是個好鄰居！',end:()=>n.o.name+'的心願完成了。'};
+    showTalk(n,P.intro,[['好，交給我！',()=>{quest={type:'story',S,who:n,reward:P.reward,i:0,steps:P.steps()};quest.text=quest.steps[0].text;closeTalk();say('任務開始：'+quest.text+'。小雷達的橘點會帶路。');}],['下次吧',()=>showTalk(n,'沒關係，有空再說。')]]);});}
   {const P=PSTORIES[n.o.name];if(P&&!quest&&n.like>=2.5&&!stats.done['p_'+n.o.name]&&!n.guard)add('你最近有什麼煩惱嗎？',()=>{const S={id:'p_'+n.o.name,name:P.name,reward:P.reward,ask:P.ask,thanks:P.thanks,personal:true,cheer:()=>'你真是個好鄰居！',end:()=>n.o.name+'的煩惱解決了。'};
     showTalk(n,P.intro,[['好，交給我！',()=>{quest={type:'story',S,who:n,reward:P.reward,i:0,steps:P.steps()};quest.text=quest.steps[0].text;closeTalk();say('任務開始：'+quest.text+'。小雷達的橘點會帶路。');}],['下次吧',()=>showTalk(n,'沒關係，有空再說。')]]);});}
   if(fishBag>=5)add('送你一條我釣的魚',()=>{if(!giveFish(n)){showTalk(n,'咦，魚呢？');return;}showTalk(n,n.o.kid?'好大的魚！我要拿回家給媽媽看！':'一條魚！今天晚上可以煮魚湯了，謝謝你！');});
