@@ -62,6 +62,7 @@ function utility(n,id){
   if(n.guard)return id==='patrol'?1:-1;                                   // the patrol officer only patrols (and comes after you: see brain)
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
+  {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
   if(id==='party'){const P=partyHost();if(!P||!partyGuest(n,P)||n.cool[id]>0||!freeAct(n,id))return -1;return 2.6;}   // a friend's birthday party tonight: almost nothing beats it
   if(n.o.kid&&id!=='sleep'){                                               // children: no errands, and nowhere far from home unless a grown-up from their own house is going
     if(id==='trash'||id==='shop'||id==='fish'||id==='visit'||id==='read'||id==='plant'||id==='guest'||id==='cook')return -1;
@@ -102,7 +103,17 @@ function choose(n){
   let best='window',bu=-1;for(const id in GOALS){const u=utility(n,id);if(u>bu){bu=u;best=id;}}
   if(bu<0){best=n.visitor?'work':freeAct(n,'window')?'window':'stretch';}
   setGoal(n,best);
+  const W=weeklyNow(n);if(W&&W[4]===best&&n.weekSaid!==day){n.weekSaid=day;stats.weekSeen=(stats.weekSeen||0)+(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<15?1:0);react(n,W[5],1.8,'wave');}   // off to their weekly thing, and glad of it
 }
+// --- everyone's week: a few people keep a fixed habit on one day of the week (Wednesday evening hoops, Saturday morning fishing...).
+//     In that window it beats almost anything they would otherwise choose, unless rain spoils an outdoor plan ---
+const WEEKLY=[['阿傑',3,18,20,'hoops','星期三晚上是我固定打球的時間！'],['老陳',6,7,10,'fish','星期六早上，當然是去釣魚。'],['秀蘭',0,9,11,'bench','星期天早上去公園坐坐，看大家運動。'],
+  ['大衛',2,19,20.5,'stroll','每個星期二晚上我都要散步一大圈。'],['莉莉',5,17.5,19.5,'eatout','星期五下班，去小吃攤犒賞自己！'],['小美',4,19,21,'dance','星期四是我的跳舞之夜！'],
+  ['春嬌',1,10,12,'shop','星期一上午，去商店逛逛。'],['志明',6,15,17,'ball','星期六下午固定踢球！'],['阿寬',0,16,18,'fish','星期天下午去海邊釣魚，最放鬆了。'],['怡君',3,10,12,'read','星期三上午是我的看書時間。']];
+const DAYNAME='日一二三四五六';
+function weeklyNow(n){const d=day%7;for(const W of WEEKLY)if(W[0]===n.o.name&&W[1]===d&&clock>=W[2]&&clock<W[3])return W;return null;}
+function weeklyToday(){const d=day%7;return WEEKLY.filter(W=>W[1]===d&&people.some(n=>n.o.name===W[0]));}
+
 function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(const k in n.need)n.need[k]=rnd(.25,.6);n.need.energy=1;}   // a visitor arriving: fresh, with things they feel like doing
   const was=n.goal.id;if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:.6;}n.goal=null;choose(n);
   if(ok&&was==='picnic')react(n,'吃飽了，在外面吃東西特別香。',1.8,null);
