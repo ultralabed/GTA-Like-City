@@ -25,6 +25,7 @@ const GOALS={                                                           // type 
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
+  dinner:{label:'跟家人吃晚餐',type:'snack',need:'food',gain:2.6,dur:.6,also:'calm'},
   date:{label:'去約會',type:'dateSpot',need:'calm',gain:1,dur:1.2,outside:true,also:'fun'},
   flea:{label:'去逛二手市集',type:'fleaSpot',need:'fun',gain:1.1,dur:.35,outside:true,also:'calm'},
   walkdog:{label:'帶小黃去散步',type:'stroll',need:'care',gain:1.6,dur:.45,outside:true,also:'fit'},
@@ -48,7 +49,8 @@ const mates=n=>people.filter(m=>m!==n&&m.home===n.home&&!m.hidden);
 function freeAct(n,id){                                                 // find a spot of the right kind that nobody else is using
   const type=id==='work'&&n.o.job?'serve':GOALS[id].type;let best=null,bs=-1e9;   // someone with a job on the street works there instead of leaving
   if(type==='exit'){for(const k in ACT)if(ACT[k].only===n.o.name)return k;}                      // someone with a car of their own drives; everyone else takes the bus
-  for(const k in ACT){const A=ACT[k];if(A.type!==type)continue;if(A.only)continue;if(A.market&&!marketOn)continue;                       // the night market stalls only serve when it is open
+  const types=id==='dinner'?['snack','tv']:null;                                // family dinner: the table, and the sofa when the table is full
+  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only)continue;if(A.market&&!marketOn)continue;                       // the night market stalls only serve when it is open
     if(type==='bedside'&&(!sickWho||A.house!==sickWho.home))continue;
     if(type==='party'){const P=partyHost();if(!P||A.house!==P.home)continue;}                       // only the birthday house has a party on                               // the only bedside worth visiting is the one with someone ill in it
     if(A.house!=null&&A.house!==n.home&&!A.pub&&type!=='serve')continue;                         // other people's houses are off limits
@@ -68,6 +70,7 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
+  if(id==='dinner'){if(clock<18.6||clock>=19.7||n.home<0||n.guard||n.visitor||n.need.food>.9||n.cool[id]>0||n.ateWith===day||!mates(n).some(m=>!m.hidden)||!freeAct(n,id))return -1;return 2.45;}   // seven o'clock: the household eats together
   if(id==='date'){const P=datePair();if(!P||!P.includes(n)||!dateNow()||n.cool[id]>0||!freeAct(n,id))return -1;return 2.7;}   // their evening together: nothing else comes close
   if(id==='flea'){if(!fleaOn()||n.o.kid||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+n.o.playful*.5+(1-n.need.fun)*.4;}   // Sunday morning: a browse round the flea market
   if(id==='walkdog'){const dg=pets[0];if(!dg||dg.owner!==n||dg.lost||dg.lead||dg.carry||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;   // morning and evening: out with the dog
@@ -131,6 +134,7 @@ function weeklyToday(){const d=day%7;return WEEKLY.filter(W=>W[1]===d&&people.so
 function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(const k in n.need)n.need[k]=rnd(.25,.6);n.need.energy=1;}   // a visitor arriving: fresh, with things they feel like doing
   const was=n.goal.id;if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:.6;}n.goal=null;choose(n);
   if(ok&&was==='picnic')react(n,'吃飽了，在外面吃東西特別香。',1.8,null);
+  if(was==='dinner')n.ateWith=day;
   if(was==='walkdog'){n.walkedDog=day+(clock<12?.1:.2);n.cool.walkdog=1;}
   if(ok&&was==='listen'&&typeof busker!=='undefined'&&buskOn){busker.thanks=2.5;busker.tips=(busker.tips||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)tone(1318,.08,.08,'triangle');react(n,'（丟了一個銅板到吉他盒裡）',1.4,'bend');}   // a coin in the guitar case on the way out
   if(ok&&was==='eatout'&&stallOwned&&ACT[n.act]&&!ACT[n.act].market&&!ACT[n.act].cafe){stallEarn(8);stallSold++;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)say(n.o.name+'在你的攤子吃完了，錢箱 +$8。',true);}   // a neighbour ate at your stall
@@ -524,3 +528,13 @@ function dateStep(){if(!dateNow())return;const P=datePair();if(!P)return;const n
   if(!P[0].react)react(P[0],L[0]+' ❤',3,null);setTimeout(()=>{if(!P[1].react)react(P[1],L[1]+' ❤',3,null);},1500);
   const m=people.find(q=>!P.includes(q)&&!q.hidden&&!q.react&&!q.lie&&Math.hypot(q.pos.x-P[0].pos.x,q.pos.z-P[0].pos.z)<6);
   if(m&&Math.random()<.5)setTimeout(()=>{if(!m.react)react(m,m.o.kid?'哇～他們在約會！':'哎呀，'+P[0].o.name+'跟'+P[1].o.name+'在約會呢。',2,'wave');},3200);}
+
+// --- family: whoever comes home from work or school is welcomed by whoever is already in; at dinner time the household sits down together ---
+const dinnerSaid={};
+function familyStep(){for(const n of people){if(n.home<0||n.guard||n.visitor)continue;
+    if(n.hidden){n.wasAway=true;continue;}
+    if(n.wasAway){const r=roomAt(n.pos.x,n.pos.z);if(r&&r.house===houses[n.home]){n.wasAway=false;const m=mates(n).find(q=>!q.hidden&&!q.lie&&!q.react&&roomAt(q.pos.x,q.pos.z)&&roomAt(q.pos.x,q.pos.z).house===r.house);
+        if(m&&!n.react){react(n,n.o.kid?'我放學回來了！':'我回來了！',1.8,'wave');setTimeout(()=>{if(!m.react)react(m,m.o.kid?'你回來了！陪我玩！':'歡迎回家！今天累不累？',2,'wave');},900);}}}}
+  for(const H of houses){const fam=people.filter(n=>houses[n.home]===H&&!n.hidden&&n.goal&&n.goal.id==='dinner'&&n.phase==='at');if(fam.length<2||dinnerSaid[H.id]===day)continue;dinnerSaid[H.id]=day;
+    const [a,...rest]=fam;react(a,'開動了！',1.6,null);rest.forEach((m,i)=>setTimeout(()=>{if(!m.react)react(m,m.o.kid?'我要多吃一碗！':['好好吃！','今天的菜好香。'][i%2],1.8,null);},900+i*700));
+    fam.forEach(m=>{m.mood=Math.min(1,m.mood+.1);for(const o of fam)if(o!==m&&!o.o.kid&&!m.o.kid){const k=relKey(m,o);REL[k]=Math.min(3,rel(m,o)+.05);}});}}
