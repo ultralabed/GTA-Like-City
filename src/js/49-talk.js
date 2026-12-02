@@ -16,6 +16,22 @@ const pcar=(function(){const m=carMesh(0xf1f0ea,'sedan');m.g.visible=false;m.rid
   return Object.assign(m,{x:0,z:0,h:0,v:0,on:false,lost:0,stopT:0,sir:0,doneT:0,offAt:-1e9,red,blue});})();
 function ticket(){const amt=Math.min(cash,40*heat),h=heat;heat=0;cash-=amt;sfxBump();stats.tickets=(stats.tickets||0)+1;pcar.doneT=3;
   say('🚨 巡邏員下車開了一張罰單（'+'★'.repeat(h)+'）：'+(amt?'罰款 $'+amt+'。':'你身上沒錢，這次先警告。')+'「開車請遵守規則。」');}
+// --- an ambulance: every few minutes one races down the middle of the main street with its siren going and its lights flashing.
+//     Cars in both directions slow right down to let it through; people nearby stop and look ---
+const amb=(function(){const m=carMesh(0xf6f6f2,'van');m.g.visible=false;m.rider.visible=true;const redS=new THREE.MeshStandardMaterial({color:0xd0202a,roughness:.5}),
+  r1=new THREE.MeshBasicMaterial({color:0x330808}),r2=new THREE.MeshBasicMaterial({color:0x330808});const add3=(w,h,d,mat,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);b.position.set(x,y,z);m.g.add(b);return b;};
+  add3(3.9,.16,2.02,redS,-.1,.78,0);add3(.08,.36,.36,redS,-1.9,1.3,0);add3(.08,.36,.1,redS,-1.92,1.3,0).scale.set(1,.28,3.6);   // a red band, and a cross on the back
+  add3(.24,.12,.46,r1,m.roofX+.6,m.roofY+.08,-.3);add3(.24,.12,.46,r2,m.roofX+.6,m.roofY+.08,.3);
+  return Object.assign(m,{x:0,z:0,h:0,v:0,on:false,next:rnd(150,300),dir:1,r1,r2,sirT:0,seen:false});})();
+function ambStep(dt,t){const c=amb,S=WORLD.street;
+  if(!c.on){c.next-=dt;if(c.next>0||clock<6.5||clock>23)return;c.next=rnd(300,600);c.dir=Math.random()<.5?1:-1;c.x=c.dir>0?-75:120;c.z=(S.z0+S.z1)/2;c.h=c.dir>0?0:Math.PI;c.v=12;c.on=true;c.g.visible=true;c.seen=false;return;}
+  const fl=Math.floor(t*6)%2;c.r1.color.setRGB(fl?4:.2,.02,.02);c.r2.color.setRGB(fl?.2:4,.02,.02);
+  c.x+=c.dir*c.v*dt;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.wheels&&c.wheels.forEach(w=>w.rotation.z-=c.v*dt/.34);
+  c.sirT-=dt;const near=hear(c.x,c.z,70);if(c.sirT<=0){c.sirT=.42;const hi=Math.floor(t/.42)%2;tone(hi?960:740,.4,.13*near,'sawtooth');}
+  for(const k of cars){if(!k.on||k.bus&&k.dwell>0)continue;if(Math.abs(k.x-c.x)<22&&Math.abs(k.z-c.z)<6)k.v=Math.min(k.v,2.2);}   // everyone slows and lets it by
+  if(!c.seen&&Math.hypot(c.x-pos.x,c.z-pos.z)<30){c.seen=true;say(ride?'🚑 救護車來了！慢下來，讓它先過。':'🚑 喔咿喔咿——救護車開過去了。',true);
+    for(const n of people)if(!n.hidden&&!n.react&&!n.lie&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<25&&Math.random()<.5)react(n,n.o.kid?'哇，救護車！':['救護車…希望大家都平安。','是救護車，讓一讓。'][Math.floor(Math.random()*2)],1.8,null);}
+  if(c.x<-80||c.x>125){c.on=false;c.g.visible=false;}}
 function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   if(!c.on){if(heat>=2&&r&&r.S.tank&&onAnyRoad(r.x,r.z)&&!(quest&&quest.type==='race')&&now-c.offAt>20000){const S=WORLD.street,back=Math.cos(r.h)*Math.sign(r.v||1)>=0?-1:1;
       c.x=cl(r.x+back*46,-100,100);c.z=(S.z0+S.z1)/2;c.h=back<0?0:Math.PI;c.v=7;c.on=true;c.g.visible=true;c.lost=0;c.stopT=0;c.doneT=0;c.sir=0;say('🚨 巡邏車追來了！把車停下來，讓巡邏員開單（越多顆星罰越多）。想跑也可以：它只走馬路，開上草地、沙灘或開船離它遠一點，撐 9 秒就甩掉了。');}

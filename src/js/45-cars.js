@@ -243,6 +243,8 @@ const STOPS={east:[zebraE,{p:[JX0-2.6,LN.e],st:()=>jE}],eastSouth:[zebraE,{p:[JX
   west:[{p:[JX1+2.6,LN.w],st:()=>jW},zebraW],westSouth:[{p:[JX1+2.6,LN.w],st:()=>jWL}],
   northLeft:[{p:[LN.n,ST.z1+2.6],st:()=>jS},zebraW],northRight:[{p:[LN.n,ST.z1+2.6],st:()=>jS}]};
 const onAnyRoad=(x,z)=>onRoad(z)||(x>JX0&&x<JX1&&z>=ST.z1);
+// rush hour: on weekday mornings (7 to 9) and evenings (5 to 7) the cars come round far more often
+const rushK=()=>!isWeekend()&&((clock>=7&&clock<9)||(clock>=17&&clock<19))?.38:1;
 function startCar(c){
   if(c.van&&(dark>.45||rainOn))return false;                                          // no ice cream at night or in the rain
   if(typeof typhoonNow==='function'&&typhoonNow()&&(c.bus||c.line||c.taxi||c.van||(!c.truck&&!c.valet&&Math.random()<.75)))return false;   // a typhoon day: buses and taxis are off the road, and only a few cars go out
@@ -273,7 +275,7 @@ function updateCars(dt){
       if(c===onBus){busTurn(c);continue;}
       if(c.bus){c.busDir=c.home;c.stopX=BUS_STOP[c.home];}
       if(c.truck&&c.pass<3){const name=c.pass===1?'eastSouth':'northLeft',R2=ROUTES[name];c.pass=c.pass===1?2:3;c.route=R2;c.stops=STOPS[name];c.wi=1;c.x=R2[0][0];c.z=R2[0][1];c.h=Math.atan2(-(R2[1][1]-c.z),R2[1][0]-c.x);c.v=2.8;c.dwell=0;continue;}   // the rubbish truck's round: east along the main street, back west, then down the side street and back up it
-      c.on=false;c.g.visible=false;c.tag.hidden=true;c.t=c.taxi||c.truck||c.valet?1e9:c.van?rnd(150,260):c.line?rnd(45,75):c.bus?rnd(14,26):rnd(4,14)*(1+dark*1.5);continue;}tp=c.route[c.wi];}
+      c.on=false;c.g.visible=false;c.tag.hidden=true;c.t=c.taxi||c.truck||c.valet?1e9:c.van?rnd(150,260):c.line?rnd(45,75):c.bus?rnd(14,26):rnd(4,14)*(1+dark*1.5)*rushK();continue;}tp=c.route[c.wi];}
     const turn=angDiff(Math.atan2(-(tp[1]-c.z),tp[0]-c.x),c.h),maxT=(c.v/3.3+.05)*dt;c.h+=Math.max(-maxT,Math.min(maxT,turn));
     const fx=Math.cos(c.h),fz=-Math.sin(c.h),px0=c.x+fx*c.hl,pz0=c.z+fz*c.hl;c.dir=Math.abs(fx)>.9&&onRoad(c.z)?Math.sign(fx):0;   // dir: +1/-1 while running along the main street, 0 otherwise
     let gap=1e9;
