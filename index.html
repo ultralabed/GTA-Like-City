@@ -3162,6 +3162,10 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   {const P0=partyHostOf(day);if(P0&&clock<21.5){const H=houses[P0.home],f=H.front;add('🎂 今天是'+P0.o.name+'的生日：'+(clock<18.5?'晚上 6 點半':'現在')+'在 '+H.no+' 號開派對'+(partyWished===day?'。':'，記得跟'+P0.o.name+'說生日快樂（帶飲料或魚當禮物更好）。'),f?[f.x,f.z,H.no+' 號的生日派對']:null);}}
   if(myBday())add('🎂 今天是你的生日！'+(homeOwned?(clock<21.5?'晚上 6 點半到 9 點半待在家裡，好朋友會來幫你慶生。':''):'朋友在路上遇到你會祝你生日快樂。'));
   if(!shopOpen()&&(clock>=20||clock<9))add('🏪 夕陽商店關門了；第二條馬路口的「夕陽便利亭」24 小時都開：飲料、便當、茶葉蛋、雨傘。',[KIOSK.x,KIOSK.z-1.8,'夕陽便利亭']);
+  if(!quest){const P1=people.filter(n=>PSTORIES[n.o.name]&&!n.hidden&&n.like>=2.5&&!stats.done['p_'+n.o.name]).map(n=>n.o.name),
+    P2=people.filter(n=>PSTORIES2[n.o.name]&&!n.hidden&&n.like>=3&&stats.done['p_'+n.o.name]&&!stats.done['p2_'+n.o.name]&&(stats.done['p_'+n.o.name+'_day']??-1)<day).map(n=>n.o.name);
+    if(P1.length)add('💬 '+P1.slice(0,4).join('、')+(P1.length>4?'等人':'')+'好像有煩惱：跟他們聊天，問「你最近有什麼煩惱嗎？」');
+    if(P2.length)add('💬 '+P2.join('、')+'的故事還有下文：跟他們聊天，問「上次之後還好嗎？」');}
   if(typhoonNow())add('🌀 今天颱風天：停班停課，商店沒開，公車和計程車都停駛。待在屋子裡最安全，雨傘拿出來會被吹翻。');else if(day===typhoonDay-1)add('🌀 明天有颱風：商店明天不開，今天先去買飲料。');
   if(homeOwned&&mailBox.length){const H=houses.find(h=>h.lot.forSale),f=H&&H.front;add('📬 你家信箱有 '+mailBox.length+' 封信'+(mailBox.some(m=>m.k==='bill')?'（有帳單要繳）':'')+'：走到門口的信箱點一下。',f?[f.x,f.z,'你家的信箱']:null);}
   if(brokeCar)add('🚗 馬路上有車拋錨了：走到它旁邊站 2 秒，幫忙推一把（$20，名聲 +1）。',[brokeCar.x,brokeCar.z,'拋錨的車']);
