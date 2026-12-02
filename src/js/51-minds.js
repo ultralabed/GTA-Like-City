@@ -25,6 +25,7 @@ const GOALS={                                                           // type 
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
+  volley:{label:'去沙灘打排球',type:'volley',need:'fit',gain:1.3,dur:.6,outside:true,also:'fun'},
   listen:{label:'去聽街頭藝人彈吉他',type:'audience',need:'fun',gain:1.2,dur:.5,outside:true,also:'calm'},
   party:{label:'參加生日派對',type:'party',need:'fun',gain:.9,dur:1.4,also:'calm'},
   visit:{label:'去探望感冒的鄰居',type:'bedside',need:'care',gain:1.2,dur:.14,also:'calm'},
@@ -64,6 +65,8 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
+  if(id==='volley'){if(clock<9||clock>18||rainOn||windS>7||seasonIdx===3||n.cool[id]>0||!freeAct(n,id))return -1;   // a game on the beach: better with company
+    const on=people.filter(m=>m!==n&&m.goal&&m.goal.id==='volley').length;return (.6+n.o.playful*.8)*(1-n.need.fit*.5)+(on?.5:0)+(isWeekend()?.2:0);}
   if(id==='listen'){if(typeof buskOn==='undefined'||!buskOn||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;   // the guitarist is playing in the park: a crowd draws a crowd
     const crowd=people.filter(m=>m!==n&&m.goal&&m.goal.id==='listen').length;return (.85+n.o.playful*.7)*(1-n.need.fun*.45)+Math.min(.6,crowd*.2);}
   if(id==='party'){const P=partyHost();if(!P||!partyGuest(n,P)||n.cool[id]>0||!freeAct(n,id))return -1;return 2.6;}   // a friend's birthday party tonight: almost nothing beats it
@@ -366,7 +369,7 @@ function updNPC(n,dt,t){
   const pr0=myRoom(),nr0=roomAt(n.pos.x,n.pos.z);               // no name tags through walls: indoors people only show to someone in the same house
   const show=dP<16&&(!nr0||(pr0&&pr0.house===nr0.house))&&hv.z<1&&Math.abs(hv.x)<1.1&&Math.abs(hv.y)<1.1;n.tag.hidden=!show;
   if(show){n.tag.style.left=((hv.x+1)/2*canvas.clientWidth)+'px';n.tag.style.top=((1-hv.y)/2*canvas.clientHeight)+'px';
-    if(R)label=R.say;else if(n.phase==='at'&&n.act===n.want){const pr=progress(n);if(pr>=0)label+=' '+Math.min(99,Math.round(pr*100))+'%';}
+    if(R&&R.say)label=R.say;else if(n.phase==='at'&&n.act===n.want){const pr=progress(n);if(pr>=0)label+=' '+Math.min(99,Math.round(pr*100))+'%';}
     const txt=n.o.name+' '+moodFace(n)+(label?' · '+label:'');if(txt!==n.tagText){n.tagText=txt;n.tag.textContent=txt;}}
 }
 // the people run the house: lamp on when it is dark and someone is up, TV on only while someone watches
@@ -487,3 +490,7 @@ function audienceStep(){if(typeof buskOn==='undefined'||!buskOn)return;const now
   const L=people.filter(m=>m.goal&&m.goal.id==='listen'&&m.phase==='at'&&!m.react&&!m.hidden);if(!L.length)return;
   const m=L[Math.floor(Math.random()*L.length)];react(m,L.length>=3?['好棒！👏','再來一首！','安可！'][Math.floor(Math.random()*3)]:['好好聽喔。','👏👏'][Math.floor(Math.random()*2)],1.6,'wave');
   if(L.length>=3&&Math.random()<.4){busker.thanks=2.5;busker.tips=(busker.tips||0)+1;}}
+
+// --- beach volleyball: a net on the sand and four places to play, two each side ---
+const VNET={x:-30,z:-9.6,half:2.6};
+{let i=0;for(const [dx,dz] of [[-2.6,1],[-2.6,-1.1],[2.6,1],[2.6,-1.1]])ACT['volley'+(++i)]={type:'volley',ap:[VNET.x+dx,VNET.z+dz],yaw:dx<0?Math.PI/2:-Math.PI/2,pose:'window',label:'打排球',owner:-900-i,pub:true,side:dx<0?0:1};}

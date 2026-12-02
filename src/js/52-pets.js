@@ -158,3 +158,30 @@ function updatePets(dt,t){
     if(show){d.tag.style.left=((pv3.x+1)/2*canvas.clientWidth)+'px';d.tag.style.top=((1-pv3.y)/2*canvas.clientHeight)+'px';const s=d.name+' · '+d.mood;if(d.tag.textContent!==s)d.tag.textContent=s;}
   }
 }
+
+// --- the beach volleyball game: whoever is standing at the court passes the ball over the net. Stand on a free place (the white marks) and
+//     you are in: when the ball comes to you, jump (Space) just as it arrives to send it back. Count how many passes in a row you keep up ---
+const vball=new THREE.Mesh(new THREE.SphereGeometry(.11,14,10),new THREE.MeshStandardMaterial({color:0xf6f1e4,roughness:.55}));vball.castShadow=true;vball.visible=false;scene.add(vball);
+{const pm=new THREE.MeshStandardMaterial({color:0xd8d8d8,roughness:.5,metalness:.4}),nm=new THREE.MeshBasicMaterial({color:0x222222,transparent:true,opacity:.35,side:THREE.DoubleSide}),tm=new THREE.MeshStandardMaterial({color:0xf4f4f4,roughness:.7});
+  for(const s2 of[-1,1]){const p2=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.45,8),pm);p2.position.set(VNET.x,1.22,VNET.z+s2*VNET.half);p2.castShadow=true;scene.add(p2);}
+  const net=new THREE.Mesh(new THREE.PlaneGeometry(VNET.half*2,.8),nm);net.rotation.y=Math.PI/2;net.position.set(VNET.x,1.95,VNET.z);scene.add(net);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(.03,.06,VNET.half*2),tm);top.position.set(VNET.x,2.36,VNET.z);scene.add(top);
+  const mk=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55});for(const k in ACT)if(ACT[k].type==='volley'){const m=new THREE.Mesh(new THREE.RingGeometry(.28,.36,18),mk);m.rotation.x=-Math.PI/2;m.position.set(ACT[k].ap[0],.03,ACT[k].ap[1]);scene.add(m);}}
+const vg={from:null,to:null,t:0,dur:1.3,rest:2,rally:0,best:0,told:false,miss:0};
+function vPlayers(){const L=[];for(const k in ACT){const A=ACT[k];if(A.type!=='volley')continue;const n=people.find(m=>m.act===k&&m.phase==='at'&&!m.hidden&&m.goal&&m.goal.id==='volley');
+    if(n)L.push({n,x:A.ap[0],z:A.ap[1],side:A.side});else if(!ride&&!onBus&&!seat&&Math.hypot(pos.x-A.ap[0],pos.z-A.ap[1])<.75)L.push({me:true,x:pos.x,z:pos.z,side:A.side});}
+  return L;}
+function volleyStep(dt){const L=vPlayers(),d=Math.hypot(pos.x-VNET.x,pos.z-VNET.z);const meIn=L.find(q=>q.me);
+  if(meIn&&!vg.told){vg.told=true;say('你站上排球場了！球飛過來的時候，在它快到的那一下按空白鍵跳起來，就會把球打回去。看你能來回幾次！');}
+  if(!L.some(q=>q.side===0)||!L.some(q=>q.side===1)){vball.visible=false;vg.from=vg.to=null;if(!meIn)vg.rally=0;return;}
+  vball.visible=d<70;
+  if(!vg.to){vg.rest-=dt;if(vg.rest>0)return;const a=L[Math.floor(Math.random()*L.length)],B=L.filter(q=>q.side!==a.side);vg.from=a;vg.to=B[Math.floor(Math.random()*B.length)];vg.t=0;vg.dur=rnd(1.1,1.5);return;}
+  vg.t+=dt;const k=Math.min(1,vg.t/vg.dur),f=vg.from,to=vg.to,fx=f.me?pos.x:f.n?f.n.pos.x:f.x,fz=f.me?pos.z:f.n?f.n.pos.z:f.z,tx=to.me?pos.x:to.n.pos.x,tz=to.me?pos.z:to.n.pos.z;
+  vball.position.set(fx+(tx-fx)*k,1.6+Math.sin(k*Math.PI)*2.6,fz+(tz-fz)*k);
+  if(to.me&&k>.72&&jumpY>.05&&!vg.hit){vg.hit=true;}                                   // you jumped as it came down: a good hit
+  if(k<1)return;
+  if(to.me){if(vg.hit){vg.rally++;stats.volleyBest=Math.max(stats.volleyBest||0,vg.rally);tone(523+vg.rally*20,.07,.12,'square');say('打回去了！連續 '+vg.rally+' 球'+(vg.rally===(stats.volleyBest)&&vg.rally>2?'（你的新紀錄！）':''),true);
+      const B=L.filter(q=>q.side!==to.side);vg.from=to;vg.to=B[Math.floor(Math.random()*B.length)];vg.t=0;vg.hit=false;vg.dur=rnd(1.1,1.5);return;}
+    vg.miss++;say('哎呀，沒接到！'+(vg.rally?'剛剛連續 '+vg.rally+' 球。':'')+'球快掉下來的時候按空白鍵跳。',true);vg.rally=0;vg.to=null;vg.rest=1.6;vg.hit=false;return;}
+  const n=to.n;if(n&&!n.react)react(n,null,.4,'wave');if(Math.random()<.08&&!L.some(q=>q.me)){vg.to=null;vg.rest=1.8;if(n&&Math.random()<.5)react(n,'哎呀！',1,'startle');return;}   // now and then someone fluffs it
+  const B=L.filter(q=>q.side!==to.side);vg.from=to;vg.to=B[Math.floor(Math.random()*B.length)];vg.t=0;vg.hit=false;vg.dur=rnd(1.1,1.5);}
