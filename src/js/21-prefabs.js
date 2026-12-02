@@ -8,7 +8,12 @@ PREFAB.rug=o=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(o.w||2.5,o.d||3.1)
 PREFAB.tvConsole=()=>{
   box(.45,.42,1.9,M.walnut,.28,.33,0,{r:.015});
   [-.75,.75].forEach(z=>box(.35,.12,.05,M.black,.28,.06,z));
-  box(.04,.78,1.36,M.black,.1,1.25,0,{r:.012});
+  [-.62,0,.62].forEach((z,i)=>{box(.014,.34,.6,M.walnut,.512,.33,z,{r:.006,shadow:false});box(.02,.018,.16,M.brass,.524,i===1?.45:.33,z+(i===1?0:i?-.2:.2));});   // three fronts: a drop-down flap in the middle, a cupboard door either side
+  [-.31,.31].forEach(z=>box(.01,.36,.012,M.black,.513,.33,z,{shadow:false}));box(.01,.012,1.86,M.black,.513,.155,0,{shadow:false});   // dark shadow gaps between the fronts and under them
+  box(.04,.78,1.36,M.black,.1,1.25,0,{r:.012});box(.05,.03,1.37,M.steel,.1,.875,0,{shadow:false});                 // the screen, with a thin brushed strip along its bottom edge
+  box(.06,.3,.08,M.black,.14,.7,0);box(.24,.02,.42,M.black,.24,.56,0,{r:.01});                                      // the stand holding it up off the cabinet
+  box(.07,.06,.9,M.black,.43,.58,0,{r:.02});                                                                         // a soundbar in front of the stand
+  box(.22,.05,.3,M.black,.3,.575,-.38,{r:.01});{const led=box(.005,.012,.012,new THREE.MeshBasicMaterial({color:0x33ff77}),.412,.58,-.3);led.castShadow=false;}   // a set-top box with a little green light
   const c=cv(256,144),tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
   const mat=new THREE.MeshBasicMaterial({map:tex});
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.72),mat);scr.rotation.y=Math.PI/2;scr.position.set(.124,1.25,0);cur.add(scr);
@@ -57,15 +62,20 @@ PREFAB.bookshelf=()=>{
   const bx=-.2;
   box(.34,2.0,.03,M.walnut,bx,1.0,-.62);box(.34,2.0,.03,M.walnut,bx,1.0,.62);
   for(let i=0;i<5;i++)box(.34,.03,1.24,M.walnut,bx,.03+i*.49,0);
-  box(.02,2.0,1.24,M.walnut,-.04,1.0,0);
+  box(.02,2.0,1.24,M.trim,-.04,1.0,0);                                                     // a pale back panel, so the books stand out
+  box(.38,.05,1.32,M.walnut,bx,2.02,0,{r:.01});box(.36,.09,1.26,M.walnut,bx-.005,.045,0);      // a cornice on top and a kick board at the foot
   const books=[];
   for(let s=0;s<4;s++){let z=-.58;const y0=.045+s*.49;
     while(z<.5){const w=rnd(.025,.06),hh=rnd(.24,.38),d=rnd(.18,.26);
-      if(Math.random()<.14){z+=rnd(.1,.22);continue;}
+      if(Math.random()<.14){const g=rnd(.16,.24),c=z+g/2,k=Math.floor(rnd(0,3));                    // a gap on the shelf, with something in it
+        if(k===0)for(let j=0;j<3;j++)books.push([rnd(.18,.22),.035,rnd(.13,.17),bx-.03,y0+.018+j*.036,c,bookCols[Math.floor(rnd(0,8))],0]);   // a few books lying flat in a pile
+        else if(k===1){cyl(.045,.035,.1,M.terracotta,bx-.04,y0+.05,c,14);cyl(.05,.03,.07,M.leaf||M.teal,bx-.04,y0+.13,c,10);}             // a small pot plant
+        else{box(.02,.16,.12,M.brass,bx-.05,y0+.08,c,{rz:-.12});box(.004,.12,.09,M.ceramic,bx-.062,y0+.08,c,{rz:-.12});}               // a framed photo leaning back
+        z+=g;continue;}
       books.push([d,hh,w,bx-.02,y0+hh/2,z+w/2,bookCols[Math.floor(rnd(0,8))],Math.random()<.1?.12:0]);
       z+=w+.004;}}
   boxBatch(books);
-  cyl(.09,.06,.16,M.terracotta,bx-.02,2.07,-.3,20);cyl(.07,.07,.2,M.brass,bx-.02,2.09,.3,20);
+  cyl(.09,.06,.16,M.terracotta,bx-.02,2.125,-.3,20);cyl(.07,.07,.2,M.brass,bx-.02,2.145,.3,20);
   return{solid:[[-.42,0,-.7,.7]],boxes:[[-.38,-.03,0,2.0,-.64,.64]],
     spots:[{type:'read',ap:[-.85,0],yaw:Math.PI/2,pose:'read',label:'看書'}]};
 };
