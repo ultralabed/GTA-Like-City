@@ -109,6 +109,17 @@ function cloudStep(dt){const C=clouds,d=C.d,sp=.6+windS*.5,wn=Math.hypot(windX,w
     for(const b of c.blobs){d.position.set(c.x+b[0],c.y+b[1],c.z+b[2]);d.rotation.set(0,b[4],0);d.scale.set(b[3],b[3]*.42,b[3]*.8);d.updateMatrix();C.im.setMatrixAt(i++,d.matrix);}}
   C.im.instanceMatrix.needsUpdate=true;C.im.count=Math.round(C.NC*(.7+.3*Math.max(rain,mist*.6)))*C.per;C.im.visible=mist<.85;
   const day=1-dark,g=1-.5*rain,h=skyU.cHor.value;C.mat.color.setRGB((.1+.9*day)*g,(.11+.89*day)*g,(.16+.84*day)*g);C.mat.emissive.setRGB(h.r*.32*(1-.6*rain),h.g*.3*(1-.6*rain),h.b*.3*(1-.6*rain));}
+// --- cloud shadows: each cloud throws a big soft dark patch on the ground, straight down the line from the sun, so the patches drift
+//     across the street with the clouds. Only in sunshine (not at night, in rain or fog), and only out of doors ---
+const cloudShade=(function(){const c=cv(128,128),g=c.getContext('2d'),gr=g.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.55,'rgba(255,255,255,.75)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
+  const tex=new THREE.CanvasTexture(c),mat=new THREE.MeshBasicMaterial({color:0x0b1020,alphaMap:tex,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const geo=new THREE.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);const im=new THREE.InstancedMesh(geo,mat,clouds.NC);im.frustumCulled=false;im.renderOrder=1;im.count=0;scene.add(im);return{im,mat,d:new THREE.Object3D()};})();
+function cloudShadeStep(){const S=cloudShade,sy=sunDir.y;const k=Math.max(0,Math.min(1,(sy-.12)/.25))*(1-rain)*(1-mist)*(1-dark);S.im.visible=k>.02&&!myRoom()&&!onBus;if(!S.im.visible)return;
+  S.mat.opacity=.36*k;let i=0;const n=Math.round(clouds.NC*(.7+.3*Math.max(rain,mist*.6)));
+  const wrap=(v,p0)=>p0+((((v-p0+70)%140)+140)%140)-70;                   // the sky is huge and the clouds far apart: fold their shadows into the 140 m around you so a few are always about
+  for(let j=0;j<n;j++){const c=clouds.list[j],gx=wrap(c.x-sunDir.x/sy*c.y,pos.x),gz=wrap(c.z-sunDir.z/sy*c.y,pos.z);
+    const w=c.blobs[0][3]*1.3;S.d.position.set(gx,.07,gz);S.d.rotation.set(0,c.blobs[0][4]*.3,0);S.d.scale.set(w*1.1,1,w*.7);S.d.updateMatrix();S.im.setMatrixAt(i++,S.d.matrix);}
+  S.im.count=i;S.im.instanceMatrix.needsUpdate=true;}
 // --- the seasons: every three days the street changes its colours. Spring has blossom, summer is green, autumn turns gold and red, winter frosts the roofs and trees. ---
 const SEASONS=[{n:'春',leaf:[0x7fc46a,0xf3a9c6,0x66b05a],grass:[1,1.04,.96],roof:0,line:'春天到了：有些樹開滿粉紅色的花。'},{n:'夏',leaf:[0x55a04c,0x6cb354,0x458a43],grass:[1,1,1],roof:0,line:'夏天到了：到處綠油油的。'},
   {n:'秋',leaf:[0xd9772b,0xe0a030,0xb8472a],grass:[1.12,1.0,.72],roof:0,line:'秋天到了：樹葉變成金黃色和紅色。'},{n:'冬',leaf:[0xdfe8ee,0xc9d6dd,0xeef3f6],grass:[1.3,1.42,1.5],roof:.5,line:'冬天到了：樹和屋頂都結了一層白白的霜。'}];
