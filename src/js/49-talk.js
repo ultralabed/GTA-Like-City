@@ -87,6 +87,21 @@ function hungry(n){return n.need.food<.35;}
 function giveFood(n,k){if(!food[k])return '';food[k]--;stats.gave=(stats.gave||0)+1;const was=hungry(n);n.need.food=Math.min(1,n.need.food+(k==='bento'?.7:.3)+(was?.2:0));
   n.like=Math.min(5,n.like+(was?2:1));n.mood=Math.min(1,n.mood+(was?.25:.1));addRep(was?1:0);
   const what=k==='bento'?'便當':'茶葉蛋';return was?(n.o.kid?'哇！我肚子好餓喔，謝謝你！':'我正好肚子餓了！這個'+what+'來得剛剛好，謝謝你。'):(n.o.kid?'謝謝！我等一下再吃。':'謝謝你，我現在還不餓，等一下再吃。');}
+// --- a friend who gave you their key texts you from work: they left the TV or the lamp on. Let yourself in, switch it off, and they thank you.
+let forgotDay=-1,forgot=null;
+function forgotStep(){
+  if(forgot){const H=forgot.H,fam=people.filter(n=>houses[n.home]===H);
+    if(!H.S.tv&&!H.S.lamp){const n=forgot.n;forgot=null;cash+=30;stCash=cash;sfxCoin();fam.forEach(m=>m.like=Math.min(5,m.like+1));stats.forgot=(stats.forgot||0)+1;addRep(1);
+      say('📱 '+n.o.name+'：「家裡的電視和燈都關好了？太感謝你了！這 $30 給你買飲料。」（'+H.no+'號一家都更喜歡你了）');return;}
+    if(fam.some(n=>!n.hidden)){const n=forgot.n;forgot=null;say('📱 '+n.o.name+'：「我們回家了，電視還開著……沒關係啦，下次再麻煩你。」');}
+    return;}
+  if(forgotDay===day||clock<9.5||clock>15||Math.random()>1/400)return;
+  const Hs=houses.filter(H=>houseKeys[H.no]&&!H.S.tv&&!H.S.lamp);if(!Hs.length)return;
+  const H=Hs[Math.floor(Math.random()*Hs.length)],fam=people.filter(n=>houses[n.home]===H);if(!fam.length||!fam.every(n=>n.hidden))return;
+  const n=fam.filter(m=>!m.o.kid).sort((a,b)=>b.like-a.like)[0];if(!n)return;
+  startForgot(H,n);}
+function startForgot(H,n){forgotDay=day;H.S.tv=true;applySwitches();forgot={H,n};sfxBell();
+  say('📱 '+n.o.name+'傳訊息：「我出門的時候忘記關'+H.no+'號家裡的電視了！你有我家的鑰匙，可以幫我進去關掉嗎？」（進門後點電視就能關）');}
 function kioskStep(t){if(!kiosk.clerk){const K=KIOSK,c=makePerson(person('便利亭店員小林',1.7,0xe3b48e,0x1c1410,0x2a9d6a,0x2b2b33,0x111111,false,null,null,.8,.6,{}));   // made on the first frame: people can only be built once their parts are ready
     interact[interact.length-1].userData={tip:'點一下：跟店員小林買東西',act:()=>kioskMenu()};c.root.position.set(K.x+.6,c.stand,K.z-.45);c.root.rotation.y=Math.PI;c.tag.hidden=true;kiosk.clerk=c;}
   const night=dark>.4;kiosk.light.intensity=night?2.2:.3;kiosk.glass.emissive.setHex(night?0x5a7468:0x000000);const c=kiosk.clerk;c.root.visible=Math.hypot(KIOSK.x-pos.x,KIOSK.z-pos.z)<60;
@@ -257,6 +272,7 @@ function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&
 // the phone's to-do list: what you could go and do right now, worked out from the state of the game
 function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),shop=SH&&SH.front?[SH.front.x,SH.front.z,'夕陽商店門口']:null,pump=[PUMP.x,PUMP.z+1.6,'加油機'],add=(t,at)=>L.push({t,at:at||null});
   if(quest)add('▶ 正在做：'+quest.text);
+  if(forgot&&forgot.H.front)add('📺 幫'+forgot.n.o.name+'關掉'+forgot.H.no+'號家裡的電視（你有鑰匙）',[forgot.H.front.x,forgot.H.front.z,forgot.H.no+'號']);
   if(crash)add('⚠ 你剛撞到別人的車：把車停在旁邊 3 秒，就能道歉賠錢。');
   if(heat>0)add('⚠ 巡邏員在找你（'+'★'.repeat(heat)+'）：乖乖的一陣子，星星就會消失。');
   if(ride!==r&&!r.away&&onAnyRoad(r.x,r.z)&&Math.hypot(r.x-pos.x,r.z-pos.z)>=12)add('📝 你的車還停在馬路中間，停太久會被開罰單（$20）：去把它移到路邊。',[r.x,r.z,'你的車']);
@@ -410,7 +426,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
