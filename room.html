@@ -1809,6 +1809,8 @@ function startCar(c){
   if(typeof typhoonNow==='function'&&typhoonNow()&&(c.bus||c.line||c.taxi||c.van||(!c.truck&&!c.valet&&Math.random()<.75)))return false;   // a typhoon day: buses and taxis are off the road, and only a few cars go out
   const name=c.van?'east':c.line==='south'?'eastSouth':c.bus||c.taxi||c.valet||c.truck?(c.busDir>0?'east':'west'):['east','west','east','west','northLeft','northRight','eastSouth','westSouth'][Math.floor(Math.random()*8)];
   const R=ROUTES[name];if(cars.some(o=>o!==c&&o.on&&Math.hypot(o.x-R[0][0],o.z-R[0][1])<24))return false;
+  c.parkX=null;c.parkDone=false;c.dwellP=0;                                                     // now and then an ordinary car is only going as far as a house on the street: it pulls up, hazards on, and waits a while
+  if(!c.bus&&!c.taxi&&!c.van&&!c.valet&&!c.truck&&!c.line&&(name==='east'||name==='west')&&Math.random()<.3){for(let k=0;k<6;k++){const x=rnd(-30,38);if(x>-4&&x<8)continue;c.parkX=x;break;}}
   c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.broke=false;c.hold=0;c.served=!!(c.taxi||c.valet)&&c.served;c.served2=false;c.dwell=0;return true;
 }
 // you are aboard: the bus goes round the block off the end of the street and comes back the other way
@@ -1860,6 +1862,9 @@ function updateCars(dt){
       if(c.dwell>0){c.dwell-=dt;gap=0;}
       else if(!c.served){if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.2){c.dwell=c.van?22:c.taxi?(onBus===c?3:25):6;c.served=true;sfxDoor(c.x,c.z);if(c.taxi)taxiStopped(c);if(c.van)vanArrived(c);if(c.valet)c.swap=true;}}
       if(c.van&&c.dwell>0){c.jing-=dt;if(c.jing<=0){c.jing=3.2;sfxJingle(c.x,c.z);}}}
+    if(c.parkX!=null&&!c.parkDone&&c.dir){const d=(c.parkX-px0)*c.dir;
+      if(c.dwellP>0){c.dwellP-=dt;gap=0;if(c.dwellP<=0){c.parkDone=true;stats.carsParked=(stats.carsParked||0)+1;}}
+      else{if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.2&&Math.abs(d)<1.8)c.dwellP=rnd(12,30);}}
     if(c.truck){c.jing-=dt;if(c.jing<=0){c.jing=4.2;trashTune(c.x,c.z);}                                 // it never stops playing its tune
       const along=(x,z)=>(x-c.x)*fx+(z-c.z)*fz,beside=(x,z)=>Math.abs(-(x-c.x)*fz+(z-c.z)*fx)<3.4;
       if(!(c.dwell>0)&&trashMine!==day&&!ride&&!onBus&&!aloft&&beside(pos.x,pos.z)&&!myRoom()){const d=along(pos.x,pos.z);        // you, waiting at the kerb like everyone else
@@ -1894,7 +1899,7 @@ function updateCars(dt){
     c.box[0]=c.X-hx;c.box[1]=c.X+hx;c.box[2]=c.Z-hz;c.box[3]=c.Z+hz;
     carLights(c,want<c.v-.5);
     {let bd=0;const nx=c.route[c.wi+1];                                                                                         // indicate before and through a bend, when pulling in to stop, and flash both after a bump
-      if(c.hold>0)bd=2;else if(c.passing&&(c.off||0)<3)bd=-1;else if(!c.passing&&(c.off||0)>.4)bd=1;else if(c.truck&&c.dwell>0)bd=2;else if((c.bus||c.taxi||c.van||c.valet)&&(c.dwell>0||(!c.served&&(c.stopX-c.x)*c.busDir<14&&(c.stopX-c.x)*c.busDir>-1)))bd=1;
+      if(c.hold>0)bd=2;else if(c.passing&&(c.off||0)<3)bd=-1;else if(!c.passing&&(c.off||0)>.4)bd=1;else if(c.truck&&c.dwell>0)bd=2;else if(c.dwellP>0)bd=2;else if((c.bus||c.taxi||c.van||c.valet)&&(c.dwell>0||(!c.served&&(c.stopX-c.x)*c.busDir<14&&(c.stopX-c.x)*c.busDir>-1)))bd=1;
       else if(nx&&tp){const sx2=nx[0]-tp[0],sz2=nx[1]-tp[1],L2=Math.hypot(sx2,sz2)||1,cr=(sx2*fz-sz2*fx)/L2;if(Math.abs(cr)>.2&&Math.hypot(tp[0]-c.x,tp[1]-c.z)<16)bd=cr>0?-1:1;}
       carBlink(c,bd);}
     if(c.broke&&!(c.hold>0))c.broke=false;
