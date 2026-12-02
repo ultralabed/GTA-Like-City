@@ -25,6 +25,7 @@ const GOALS={                                                           // type 
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
+  listen:{label:'去聽街頭藝人彈吉他',type:'audience',need:'fun',gain:1.2,dur:.5,outside:true,also:'calm'},
   party:{label:'參加生日派對',type:'party',need:'fun',gain:.9,dur:1.4,also:'calm'},
   visit:{label:'去探望感冒的鄰居',type:'bedside',need:'care',gain:1.2,dur:.14,also:'calm'},
   kite:{label:'去沙灘放風箏',type:'kiteSpot',need:'fun',gain:1.3,dur:.5,outside:true,also:'calm'},
@@ -63,6 +64,8 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
+  if(id==='listen'){if(typeof buskOn==='undefined'||!buskOn||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;   // the guitarist is playing in the park: a crowd draws a crowd
+    const crowd=people.filter(m=>m!==n&&m.goal&&m.goal.id==='listen').length;return (.85+n.o.playful*.7)*(1-n.need.fun*.45)+Math.min(.6,crowd*.2);}
   if(id==='party'){const P=partyHost();if(!P||!partyGuest(n,P)||n.cool[id]>0||!freeAct(n,id))return -1;return 2.6;}   // a friend's birthday party tonight: almost nothing beats it
   if(n.o.kid&&id!=='sleep'){                                               // children: no errands, and nowhere far from home unless a grown-up from their own house is going
     if(id==='trash'||id==='shop'||id==='fish'||id==='visit'||id==='read'||id==='plant'||id==='guest'||id==='cook')return -1;
@@ -473,3 +476,13 @@ function partyStep(){const P=partyHost();balloons.visible=!!P;
   if(!P)return;if(partyDay!==day){partyDay=day;const H=houses[P.home],R=H.rooms.find(r=>r.id==='living');if(R)balloons.position.set(R.cx,RH-.55,R.cz);
     for(const n of people){if(n.hidden||n.lie||!partyGuest(n,P)||(n.goal&&(n.goal.id==='work'||n.goal.id==='sleep')))continue;if(freeAct(n,'party')){n.resume=null;setGoal(n,'party');}}}
   balloons.children.forEach((b,i)=>{if(b.geometry.type==='SphereGeometry')b.position.y=Math.sin(performance.now()/900+i)*.04;});}
+
+// --- the audience in front of the guitarist in the park: a half-ring of places to stand and listen ---
+{const X=21.2,Z=18.4;let i=0;for(let k=0;k<21&&i<8;k++){const a=(-70+(k%7)*140/6)*Math.PI/180,r=[2,2.7,3.4][Math.floor(k/7)],x=X+Math.sin(a)*r,z=Z-Math.cos(a)*r;
+  if(!inWorld(x,z,.3)||colliders.some(c=>x>c[0]-.35&&x<c[1]+.35&&z>c[2]-.35&&z<c[3]+.35))continue;
+  ACT['audience'+(++i)]={type:'audience',ap:[x,z],yaw:Math.atan2(X-x,Z-z),pose:'window',label:'聽阿樂彈吉他',owner:-800-i,pub:true};}}
+let clapAt=0;
+function audienceStep(){if(typeof buskOn==='undefined'||!buskOn)return;const now=performance.now()/1000;if(now<clapAt)return;clapAt=now+rnd(6,12);
+  const L=people.filter(m=>m.goal&&m.goal.id==='listen'&&m.phase==='at'&&!m.react&&!m.hidden);if(!L.length)return;
+  const m=L[Math.floor(Math.random()*L.length)];react(m,L.length>=3?['好棒！👏','再來一首！','安可！'][Math.floor(Math.random()*3)]:['好好聽喔。','👏👏'][Math.floor(Math.random()*2)],1.6,'wave');
+  if(L.length>=3&&Math.random()<.4){busker.thanks=2.5;busker.tips=(busker.tips||0)+1;}}
