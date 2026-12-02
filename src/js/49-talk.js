@@ -208,6 +208,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(day%7===0&&clock<12)add('🧺 星期天早上 8 點到 12 點，公園旁邊有二手市集：便宜的雨傘、手電筒、風箏、滑板，魚也可以賣比較高的價錢。',[27,15,'二手市集']);
   {const T=weeklyToday().filter(W=>clock<W[3]);if(T.length)add('📅 今天（星期'+DAYNAME[day%7]+'）大家的固定行程：'+T.map(W=>W[0]+' '+Math.floor(W[2])+(W[2]%1?':30':'')+' 點'+GOALS[W[4]].label).join('、')+'。');}
   {const P0=partyHostOf(day);if(P0&&clock<21.5){const H=houses[P0.home],f=H.front;add('🎂 今天是'+P0.o.name+'的生日：'+(clock<18.5?'晚上 6 點半':'現在')+'在 '+H.no+' 號開派對'+(partyWished===day?'。':'，記得跟'+P0.o.name+'說生日快樂（帶飲料或魚當禮物更好）。'),f?[f.x,f.z,H.no+' 號的生日派對']:null);}}
+  if(myBday())add('🎂 今天是你的生日！'+(homeOwned?(clock<21.5?'晚上 6 點半到 9 點半待在家裡，好朋友會來幫你慶生。':''):'朋友在路上遇到你會祝你生日快樂。'));
   if(typhoonNow())add('🌀 今天颱風天：停班停課，商店沒開，公車和計程車都停駛。待在屋子裡最安全，雨傘拿出來會被吹翻。');else if(day===typhoonDay-1)add('🌀 明天有颱風：商店明天不開，今天先去買飲料。');
   if(homeOwned&&mailBox.length){const H=houses.find(h=>h.lot.forSale),f=H&&H.front;add('📬 你家信箱有 '+mailBox.length+' 封信'+(mailBox.some(m=>m.k==='bill')?'（有帳單要繳）':'')+'：走到門口的信箱點一下。',f?[f.x,f.z,'你家的信箱']:null);}
   if(brokeCar)add('🚗 馬路上有車拋錨了：走到它旁邊站 2 秒，幫忙推一把（$20，名聲 +1）。',[brokeCar.x,brokeCar.z,'拋錨的車']);
@@ -341,7 +342,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
@@ -807,6 +808,7 @@ function mailStep(){if(!homeOwned||mailDay===day||clock<8)return;mailDay=day;con
   const fr=people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.home>=0&&n.like>=3);if(fr.length&&Math.random()<.65){const n=fr[Math.floor(Math.random()*fr.length)];
     add({k:'card',from:n.o.name,gift:Math.random()<.5?10+Math.floor(Math.random()*3)*5:0,t:n.o.name+'寄來的卡片',
       line:['謝謝你常常幫忙，街上有你真好。','上次聊天很開心，改天再一起去海邊！','天氣變了，記得多穿一點。','我種的花開了，有空來看看。'][Math.floor(Math.random()*4)]});}
+  if(myBday())for(const n of people.filter(n=>!n.guard&&!n.visitor&&n.home>=0&&n.like>=2).slice(0,3))add({k:'card',from:n.o.name,gift:10,t:n.o.name+'寄來的生日卡',line:'生日快樂！祝你天天開心，夕陽街有你真好。'});
   add({k:'flyer',t:'夕陽街小報',line:(day===typhoonDay-1?'🌀 明天颱風要來！停班停課，請待在家裡，把陽台的東西收好。':typhoonNow()?'🌀 今天颱風天，停班停課，不要出門。':'')+(day%7===4||day%7===5?'週末快到了：週五、六、日晚上 6 點海邊有夜市，週六、日晚上 8 點放煙火。':'今天是平常日，大家白天去上班。')+'天氣：'+forecast().replace(/。$/,'')+'。'});
   {const H=houses.find(h=>h.lot.forSale);if(H&&H.mailFlag)H.mailFlag.visible=mailBox.length>0;}}
 function mailbox(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;

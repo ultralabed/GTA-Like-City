@@ -87,6 +87,7 @@ function utility(n,id){
 
   if(id==='visit'){if(!sickWho||n===sickWho||n.visitor||n.o.job||n.sawSick===day||sickVisits>=3||clock<9||clock>20.5||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+(n.o.w&&n.o.w.care||1)*.25;}   // a neighbour is ill: the caring ones look in on them, once each, three visitors at most
   if(id==='guest'){const r=myRoom();                           // friends drop in, but only while you are at home, in the daytime
+    if(myBdayParty()&&homeOwned&&r&&r.house.lot.forSale&&n.like>=2&&!n.guard&&!n.o.kid&&!(n.goal&&n.goal.id==='work')&&freeAct(n,id))return 2.65;   // your birthday evening: friends come round
     if(!homeOwned||n.like<3||n.guard||n.o.job||clock<10||clock>20.5||!r||!r.house.lot.forSale||!freeAct(n,id)||n.cool[id]>0)return -1;return 1.3+n.like*.1;}
   if(id==='eatout'&&marketOn&&!rainOn&&n.need.food<.8&&!n.cool[id]&&freeAct(n,id))return 1.6+Math.random()*.4;   // market night: most people fancy a bite out
   if(id==='swim'){if(seasonIdx!==1||rainOn||dark>.25||clock<10||clock>17.5||windS>6.5||n.sick>0||n.cool[id]>0||!freeAct(n,id))return -1;return (.75+n.o.playful*.9)*(1-n.need.fun*.5);}   // a fine summer's day: the playful ones go and splash about in the sea
@@ -468,6 +469,7 @@ function passingHello(){
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.4)continue;
     const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;
     n.helloAt=now+90;
+    if(myBday()&&n.like>=1.5&&n.bdayWish!==day){n.bdayWish=day;const g=n.like>=3?5+Math.floor(Math.random()*4)*5:0;if(g){cash+=g;stCash=cash;}stats.bdayWishes=(stats.bdayWishes||0)+1;react(n,'生日快樂！🎂'+(g?'這個小紅包給你（$'+g+'）':''),2.2,'wave');continue;}   // your birthday: friends who meet you say so
     if(n.like>0)react(n,n.like>=4?'嗨，老朋友！':'嗨！又見面了。',1.8,'wave');else react(n,n.like<=-4?'離我遠一點。':'哼。',1.6,'glare');
     return;}
 }
@@ -476,7 +478,8 @@ function passingHello(){
 //     lives with them) walk over and stand about in the living room chatting; balloons go up. You are invited if they like you, and can wish them
 //     a happy birthday, or bring a present (a drink or a fish) and get a slice of cake ---
 const partyHosts=()=>people.filter(n=>n.home>=0&&!n.guard&&!n.visitor&&!n.o.kid&&houses[n.home]&&!houses[n.home].lot.forSale);
-function partyHostOf(d){if(d%3!==1)return null;const L=partyHosts();return L.length?L[Math.floor(d/3)%L.length]:null;}
+function partyHostOf(d){if(d%3!==1||d%14===10)return null;   // nobody else has a birthday on yours
+const L=partyHosts();return L.length?L[Math.floor(d/3)%L.length]:null;}
 function partyHost(){if(clock<18.5||clock>21.5||typeof typhoonNow==='function'&&typhoonNow())return null;return partyHostOf(day);}
 function partyGuest(n,P){return n===P||n.home===P.home||(!n.o.kid&&!n.guard&&rel(n,P)>=.5)||(n.o.kid&&mates(n).some(m=>m.goal&&m.goal.id==='party'));}
 {let pid=0;for(const H of houses){if(H.lot.forSale||H.lot.tpl==='shop')continue;const R=H.rooms.find(r=>r.id==='living');if(!R)continue;let got=0;
@@ -487,7 +490,18 @@ const balloons=new THREE.Group();balloons.visible=false;scene.add(balloons);
 {const g=new THREE.SphereGeometry(.17,12,9),str=new THREE.MeshBasicMaterial({color:0xeeeeee});[0xff5a6e,0xffd23f,0x5ac8fa,0x9b6bff,0x6bd96b].forEach((c,i)=>{const b=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.35}));
   const a=i/5*Math.PI*2;b.position.set(Math.cos(a)*.35,0,Math.sin(a)*.35);b.scale.y=1.18;balloons.add(b);const s2=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.6,3),str);s2.position.set(b.position.x,-.45,b.position.z);balloons.add(s2);});}
 let partyDay=-1,partyTold=-1,partyWished=-1;
-function partyStep(){const P=partyHost();balloons.visible=!!P;
+// --- your own birthday: every fourteenth day. Friends wish you happy birthday when they meet you (good friends slip you a little red envelope),
+//     cards come in the post, and in the evening your good friends come round to your house, where the balloons are up ---
+const myBday=()=>day%14===10;
+const myBdayParty=()=>myBday()&&clock>=18.5&&clock<21.5&&!(typeof typhoonNow==='function'&&typhoonNow());
+let bdayTold=-1;
+function myBdayStep(){if(!myBday())return;if(bdayTold!==day&&clock>=7){bdayTold=day;say('🎂 今天是你的生日！路上遇到的朋友會祝你生日快樂'+(homeOwned?'；晚上 6 點半在家的話，好朋友會來你家幫你慶生。':'。（有自己的家的話，晚上朋友還會來幫你慶生）'));}
+  if(myBdayParty()&&homeOwned){const H=houses.find(h=>h.lot.forSale),R=H&&H.rooms.find(r=>r.id==='living');if(R){balloons.position.set(R.cx,RH-.55,R.cz);balloons.visible=true;}
+    const r=myRoom();if(r&&r.house===H&&!myBdayStep.sung){const g=people.filter(n=>n.goal&&n.goal.id==='guest'&&n.phase==='at'&&!n.hidden);if(g.length>=2){myBdayStep.sung=day;
+      g.forEach((n,i)=>setTimeout(()=>{if(!n.react)react(n,i?'生日快樂！🎉':'祝你生日快樂～祝你生日快樂～',2.4,'wave');},i*600));stam=1;addRep(1);stats.myParty=(stats.myParty||0)+1;
+      say('大家一起唱生日快樂歌給你聽！你吹熄了蛋糕上的蠟燭（體力補滿、名聲 +1）。');}}}
+  if(myBdayStep.sung&&myBdayStep.sung!==day)myBdayStep.sung=0;}
+function partyStep(){const P=partyHost();balloons.visible=!!P||(myBdayParty()&&homeOwned);
   const H0=partyHostOf(day);if(H0&&partyTold!==day&&clock>=8&&clock<21.5){partyTold=day;const H=houses[H0.home];if(H0.like>=1)say('🎂 今天是'+H0.o.name+'的生日！'+H0.o.name+'邀請你晚上 6 點半到 '+H.no+' 號參加生日派對。帶個小禮物（飲料或魚）去會更開心。');}
   if(!P)return;if(partyDay!==day){partyDay=day;const H=houses[P.home],R=H.rooms.find(r=>r.id==='living');if(R)balloons.position.set(R.cx,RH-.55,R.cz);
     for(const n of people){if(n.hidden||n.lie||!partyGuest(n,P)||(n.goal&&(n.goal.id==='work'||n.goal.id==='sleep')))continue;if(freeAct(n,'party')){n.resume=null;setGoal(n,'party');}}}
