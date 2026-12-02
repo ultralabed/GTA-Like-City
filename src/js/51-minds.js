@@ -163,7 +163,7 @@ function litterNpc(){for(const s of LITTER){if(!s.on||s.taking)continue;const x=
       if(Math.random()>.5){s.taking=true;setTimeout(()=>{s.taking=false;},20000);break;}                                   // walked past without noticing; give it a while before anyone looks again
       s.taking=true;react(n,'地上有垃圾，我撿起來。',1.7,'bend',()=>{s.taking=false;if(s.on){s.on=false;s.m.visible=false;s.t=rnd(60,150);}});n.react.at={pos:s.m.position};break;}}}
 // steam rises from the pan in a kitchen while someone is cooking there (little pale puffs that shrink as they go up; a see-through cloud does not show against the walls)
-function steamStep(t){for(const k in ACT){const A=ACT[k];if(!A.puffs)continue;const on=people.some(n=>n.act===k&&n.phase==='at'&&!n.hidden);
+function steamStep(t){for(const k in ACT){const A=ACT[k];if(!A.puffs)continue;const on=performance.now()<(A.cookUntil||0)||people.some(n=>n.act===k&&n.phase==='at'&&!n.hidden);
     A.puffs.forEach((m,i)=>{m.visible=on;if(!on)return;const u=(t*.55+i/4)%1;m.position.set(-.3+Math.sin(t*1.3+i*2)*.03*u,1.06+u*.55,.07+Math.cos(t*1.1+i)*.04*u);m.scale.setScalar((1-u)*.9+.1);});}}
 // --- the swings: a seat swings while someone is on it, and slows to a stop when they get off ---
 const swDir=new THREE.Vector3(),swQ=new THREE.Quaternion();

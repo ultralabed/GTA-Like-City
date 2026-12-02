@@ -1,7 +1,7 @@
 /* ---------- talking, favours, money ---------- */
 // Click a person to talk. You can say hello, ask what they are doing, offer help (they may give you a job),
 // or give them a drink. Jobs pay money; being kind raises your name on the street, being a nuisance lowers it.
-let cash=60,rep=0,drinks=0,stam=1,quest=null,talkN=null;const food={egg:0,bento:0};   // food bought at the kiosk waits in the backpack: eat it later or give it to someone hungry
+let cash=60,rep=0,drinks=0,stam=1,quest=null,talkN=null;const food={egg:0,bento:0,dish:0};   // food bought at the kiosk waits in the backpack: eat it later or give it to someone hungry
 // heat: how much trouble you are in right now (0 to 3 stars). Each time you hit or scare someone it goes up;
 // the patrol officer then comes after you, faster the more stars you have. Stay out of trouble for a while and it fades.
 let heat=0,heatAt=0,saveNo=0;
@@ -78,14 +78,15 @@ function kioskMenu(line){if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)>4.5){say('�
   buy('一罐飲料',22,()=>{drinks++;actKey='';kioskMenu('小林：「飲料給你，要冰的喔。」（放進背包）');});
   buy('茶葉蛋',10,()=>{food.egg++;kioskMenu('小林幫你把茶葉蛋裝進小袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送給肚子餓的人）');});
   buy('微波便當',30,()=>{food.bento++;kioskMenu('小林幫你把便當微波熱了，裝進袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送人）');});
-  if(food.egg||food.bento)add('🍽️ 在門口把背包裡的食物吃掉',()=>{const k=food.bento?'bento':'egg';eatFood(k);kioskMenu(k==='bento'?'你坐在便利亭門口把便當吃光了。（體力補滿）':'你剝了一顆茶葉蛋，香香的。（體力恢復一點）');});
+  if(food.egg||food.bento)add('🍽️ 在門口把便利亭買的食物吃掉',()=>{const k=food.bento?'bento':'egg';eatFood(k);kioskMenu(k==='bento'?'你坐在便利亭門口把便當吃光了。（體力補滿）':'你剝了一顆茶葉蛋，香香的。（體力恢復一點）');});
   buy('熱咖啡',16,()=>{stam=1;buzzUntil=performance.now()+90000;kioskMenu('一杯熱咖啡。接下來 90 秒跑步不太會累。');});
   if(!bag.umbrella)buy('一把透明雨傘',25,()=>{bag.umbrella=true;actKey='';showItems&&showItems();kioskMenu('小林：「最近天氣怪怪的，帶把傘比較安心。」（按 2 拿出來）');});
   add('不用了，謝謝',()=>{el.hidden=true;});}
-function eatFood(k){if(!food[k])return false;food[k]--;stam=k==='bento'?1:Math.min(1,stam+.3);stats.ate=(stats.ate||0)+1;return true;}
+function eatFood(k){if(!food[k])return false;food[k]--;stam=k==='egg'?Math.min(1,stam+.3):1;if(k==='dish')buzzUntil=performance.now()+60000;stats.ate=(stats.ate||0)+1;return true;}
 function hungry(n){return n.need.food<.35;}
 function giveFood(n,k){if(!food[k])return '';food[k]--;stats.gave=(stats.gave||0)+1;const was=hungry(n);n.need.food=Math.min(1,n.need.food+(k==='bento'?.7:.3)+(was?.2:0));
   n.like=Math.min(5,n.like+(was?2:1));n.mood=Math.min(1,n.mood+(was?.25:.1));addRep(was?1:0);
+  if(k==='dish'){n.like=Math.min(5,n.like+1);addRep(1);return n.o.kid?'這是你自己煮的嗎？好好吃喔！':'你自己煮的？好香！'+(was?'我正好餓了，':'')+'吃起來就像家裡的味道，謝謝你。';}
   const what=k==='bento'?'便當':'茶葉蛋';return was?(n.o.kid?'哇！我肚子好餓喔，謝謝你！':'我正好肚子餓了！這個'+what+'來得剛剛好，謝謝你。'):(n.o.kid?'謝謝！我等一下再吃。':'謝謝你，我現在還不餓，等一下再吃。');}
 // --- walking into a neighbour's house: whoever is awake in there notices you, and how they take it depends on how well they know you and the hour
 let visitHouse=null;
@@ -139,7 +140,7 @@ if(heat)say('你甩掉巡邏車了。不過星星還在，再被看到違規它�
 const SAVE_KEY='sunset-street-save-1';
 function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,food,houseKeys,stam,bag,x:onRoofTop?ROOF.fx:pos.x,z:onRoofTop?ROOF.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,stallOwned,stallTill,stallSold,decorOwn,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d.cash!=='number')return false;
-  clock=d.clock;cash=d.cash;rep=d.rep;drinks=d.drinks||0;food.egg=d.food&&d.food.egg||0;if(d.houseKeys)Object.assign(houseKeys,d.houseKeys);food.bento=d.food&&d.food.bento||0;stam=d.stam;Object.assign(bag,d.bag);pos.x=d.x;pos.z=d.z;yaw=d.yaw;
+  clock=d.clock;cash=d.cash;rep=d.rep;drinks=d.drinks||0;for(const k in food)food[k]=d.food&&d.food[k]||0;if(d.houseKeys)Object.assign(houseKeys,d.houseKeys);stam=d.stam;Object.assign(bag,d.bag);pos.x=d.x;pos.z=d.z;yaw=d.yaw;
   for(const n of people)if(d.likes&&d.likes[n.o.name]!=null)n.like=d.likes[n.o.name];
   if(d.third)setView(true);if(d.wear){wearOwned=d.wear.filter(k=>k>=0&&k<SHOP_WEAR.length);railSync();}if(d.outfit&&(d.outfit<WEAR_FREE||wearOwned.includes(d.outfit-WEAR_FREE)))wear(d.outfit);if(d.hairIdx!=null)setHair(d.hairIdx,d.hairCol||0);if(d.day)day=d.day;if(typeof d.typhoon==='number')typhoonDay=d.typhoon;if(typeof d.catTrust==='number')cat.trust=d.catTrust;if(d.mail){mailDay=d.mail[0];mailBox=d.mail[1]||[];const H=houses.find(h=>h.lot.forSale);if(H&&H.mailFlag)H.mailFlag.visible=mailBox.length>0;}{const w=typeof d.wallet==='string'?people.find(n=>n.o.name===d.wallet):null;if(w){wallet.n=w;wallet.held=true;}}if(d.litter){litterBag=d.litter[0]||0;litterDone=d.litter[1]||0;litterTold=litterDone>0;}if(d.sick&&!sickWho){const n=typeof d.sick[0]==='string'?people.find(m=>m.o.name===d.sick[0]):null;if(n){n.sick=d.sick[1];sickWho=n;sickTold=true;}}if(d.wp){waypoint={x:d.wp[0],z:d.wp[1],name:d.wp[2]};wpBeam.position.set(d.wp[0],20,d.wp[1]);wpBeam.visible=true;}fishBag=d.fishBag||0;walks=d.walks||0;if(d.REL)Object.assign(REL,d.REL);if(d.stats&&d.stats.done&&d.stats.done.citizen)$('title').textContent='夕陽街 · 榮譽市民';if(d.album)Object.assign(album,d.album);shells=d.shells||0;if(d.gifted)Object.assign(gifted,d.gifted);iceCreams=d.iceCreams||0;if(d.fishGot)Object.assign(fishGot,d.fishGot);isleSeen=!!d.isleSeen;if(d.carUp)Object.assign(carUp,d.carUp);if(d.carKind&&d.carKind!=='sedan')setCarKind(d.carKind);carDmg=d.carDmg||0;carDirt=d.carDirt||0;showDirt();applyTune();fares=d.fares||0;if(d.daily&&d.daily.list)daily=d.daily;waves=d.waves||0;homeOwned=!!d.homeOwned;stallOwned=!!d.stallOwned;stallTill=d.stallTill||0;stallSold=d.stallSold||0;if(d.decorOwn){Object.assign(decorOwn,d.decorOwn);showDecor();}if(d.starGot)Object.assign(starGot,d.starGot);raceBest=d.raceBest||0;seaBest=d.seaBest||0;paperDay=d.paperDay||0;if(d.paintIdx)setPaint(d.paintIdx);if(d.stats)Object.assign(stats,d.stats);busTrips=d.busTrips||0;taxiTrips=d.taxiTrips||0;fishCount=d.fishCount||0;baskets=d.baskets||0;
   (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r){r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});return true;}catch(e){return false;}}
@@ -330,11 +331,12 @@ function bagMenu(line){if(ride||onBus)return;const el=$('talk');el.hidden=false;
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const rows=['💵 錢 $'+cash];
   for(const k of Object.keys(ITEM))if(bag[k])rows.push((k==='phone'?'📱 ':k==='flashlight'?'🔦 ':k==='umbrella'?'☂️ ':k==='board'?'🛹 ':'🪁 ')+ITEM[k].name+(use[k]?'（正在用）':'')+'　按 '+ITEM[k].key);
-  if(bag.rod)rows.push('🎣 釣竿');if(drinks)rows.push('🥤 飲料 × '+drinks);if(cans)rows.push('🥫 空罐 × '+cans+'（經過垃圾桶會丟掉）');if(bag.soup)rows.push('🍲 一碗熱湯（要送給感冒的鄰居）');if(food.egg)rows.push('🥚 茶葉蛋 × '+food.egg);{const ks=Object.keys(houseKeys).sort((a,b)=>a-b);if(ks.length)rows.push('🔑 備用鑰匙：'+ks.map(k=>k+'號').join('、'));}if(food.bento)rows.push('🍱 便當 × '+food.bento);
+  if(bag.rod)rows.push('🎣 釣竿');if(drinks)rows.push('🥤 飲料 × '+drinks);if(cans)rows.push('🥫 空罐 × '+cans+'（經過垃圾桶會丟掉）');if(bag.soup)rows.push('🍲 一碗熱湯（要送給感冒的鄰居）');if(food.egg)rows.push('🥚 茶葉蛋 × '+food.egg);{const ks=Object.keys(houseKeys).sort((a,b)=>a-b);if(ks.length)rows.push('🔑 備用鑰匙：'+ks.map(k=>k+'號').join('、'));}if(food.bento)rows.push('🍱 便當 × '+food.bento);if(food.dish)rows.push('🍲 自己煮的家常菜 × '+food.dish);
   if(fishBag)rows.push('🐟 釣到的魚（拿去商店可以賣 $'+fishBag+'）');const ph=Object.keys(album).length;if(ph)rows.push('📷 相簿裡有 '+ph+' 張照片');if(shells)rows.push('🐚 撿過 '+shells+' 個貝殼（已經換成錢了）');
   p.textContent=line||rows.join('\n');p.style.whiteSpace='pre-line';p.style.fontSize='13px';
   if(cans&&!myRoom())add('🥫 把空罐丟在地上（亂丟垃圾）',()=>{el.hidden=true;dropCan();});
   if(drinks)add('🥤 喝一罐飲料（體力補滿）',()=>{drinkUp();bagMenu('咕嚕咕嚕，體力補滿了！還剩 '+drinks+' 罐。');});
+  if(food.dish)add('🍲 吃自己煮的菜（體力補滿，60 秒跑步不累）',()=>{eatFood('dish');bagMenu('自己煮的最好吃了！'+(food.dish?'還剩 '+food.dish+' 盤。':''));});
   if(food.bento)add('🍱 吃一個便當（體力補滿）',()=>{eatFood('bento');bagMenu('你把便當吃光了，好飽！'+(food.bento?'還剩 '+food.bento+' 個便當。':''));});
   if(food.egg)add('🥚 吃一顆茶葉蛋（體力恢復一點）',()=>{eatFood('egg');bagMenu('香香的茶葉蛋。'+(food.egg?'還剩 '+food.egg+' 顆。':''));});
   for(const k of Object.keys(ITEM))if(bag[k]&&k!=='phone'&&!(k==='umbrella'&&myRoom()))add((use[k]?'收起':'拿出')+ITEM[k].name,()=>{toggleItem(k);el.hidden=true;});
@@ -342,9 +344,9 @@ function bagMenu(line){if(ride||onBus)return;const el=$('talk');el.hidden=false;
   if(n){if(drinks)add('🎁 送'+n.o.name+'一罐飲料',()=>{drinks--;actKey='';n.like=Math.min(5,n.like+2);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);addRep(1);stats.gave=(stats.gave||0)+1;
       el.hidden=true;react(n,n.o.kid?'哇！是飲料！謝謝！':'哇，謝謝！你人真好。',2.4,'wave');});
     if(fishBag>=5)add('🎁 送'+n.o.name+'一條魚',()=>{giveFish(n);el.hidden=true;react(n,n.o.kid?'好大的魚！我要拿回家給媽媽看！':'一條魚！今天晚上可以煮魚湯了，謝謝你！',2.6,'wave');});
-    for(const k of ['bento','egg'])if(food[k])add('🎁 送'+n.o.name+(k==='bento'?'一個便當':'一顆茶葉蛋')+(hungry(n)?'（他看起來肚子餓了）':''),()=>{const line=giveFood(n,k);el.hidden=true;react(n,line,2.6,'wave');});
-    if(!drinks&&fishBag<5&&!food.egg&&!food.bento)rows.push('（旁邊的'+n.o.name+'：你身上沒有可以送的東西。買飲料、便利亭的食物或釣魚，就可以送人了。）');}
-  else if(drinks||fishBag>=5||food.egg||food.bento){const q=document.createElement('p');q.style.fontSize='12px';q.textContent='想送東西給別人？走到他旁邊再打開背包（按 I）。';el.appendChild(q);}
+    for(const k of ['dish','bento','egg'])if(food[k])add('🎁 送'+n.o.name+(k==='dish'?'一盤你煮的菜':k==='bento'?'一個便當':'一顆茶葉蛋')+(hungry(n)?'（他看起來肚子餓了）':''),()=>{const line=giveFood(n,k);el.hidden=true;react(n,line,2.6,'wave');});
+    if(!drinks&&fishBag<5&&!food.egg&&!food.bento&&!food.dish)rows.push('（旁邊的'+n.o.name+'：你身上沒有可以送的東西。買飲料、便利亭的食物或釣魚，就可以送人了。）');}
+  else if(drinks||fishBag>=5||food.egg||food.bento||food.dish){const q=document.createElement('p');q.style.fontSize='12px';q.textContent='想送東西給別人？走到他旁邊再打開背包（按 I）。';el.appendChild(q);}
   if(!line)p.textContent=rows.join('\n');
   add('關上背包',()=>{el.hidden=true;});}
 function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📱 手機';const p=document.createElement('p');el.append(h,p);
@@ -874,7 +876,7 @@ function showTalk(n,line,opts){
     if(gift==='drink'){drinks--;actKey='';}else if(gift==='fish')fishBag-=Math.min(fishBag,12);n.like=Math.min(5,n.like+(gift?2:1));n.mood=1;stats.bdays=(stats.bdays||0)+1;
     if(gift){stam=1;addRep(1);}showTalk(n,gift?(partyHost()===n?'哇，還有禮物！謝謝你來參加我的派對！來，吃一塊蛋糕。（你吃了蛋糕，體力補滿了）':'謝謝你記得我的生日，還送我禮物！晚上來派對，我留一塊蛋糕給你。'):'謝謝你！'+(partyHost()===n?'很高興你來了，隨便坐喔。':'晚上 6 點半來我家玩喔！'));});
   {const H=houses[n.home];if(H&&n.like>=4&&!n.o.kid&&!n.visitor&&H.no!==1&&H.lot.tpl!=='shop'&&!H.lot.forSale&&!houseKeys[H.no])add('🔑 收下'+n.o.name+'家的備用鑰匙（'+H.no+'號）',()=>{houseKeys[H.no]=true;stats.keys=(stats.keys||0)+1;sfxCoin();showTalk(n,'你常常幫我們，我們都把你當家人了。這是我家的備用鑰匙，門鎖著的時候也可以進來坐坐，記得幫我們關好門喔！');});}
-  for(const k of ['bento','egg'])if(food[k])add((k==='bento'?'請你吃便當':'請你吃茶葉蛋')+(hungry(n)?'（你看起來肚子餓了）':''),()=>{showTalk(n,giveFood(n,k));});
+  for(const k of ['dish','bento','egg'])if(food[k])add((k==='dish'?'請你吃我煮的菜':k==='bento'?'請你吃便當':'請你吃茶葉蛋')+(hungry(n)?'（你看起來肚子餓了）':''),()=>{showTalk(n,giveFood(n,k));});
   if(drinks&&!(quest&&quest.type==='drink'&&quest.from===n))add('請你喝飲料',()=>{if(!drinks){showTalk(n,'咦，你的飲料呢？');return;}drinks--;actKey='';n.like=Math.min(5,n.like+2);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);addRep(1);showTalk(n,'哇，謝謝！你人真好。');});
   add('再見',closeTalk);
 }
@@ -976,6 +978,25 @@ function clothesMenu(line){
 }
 // the fridge: in your own home it is yours to raid (a bite to eat fills you up, a few times a day); a friend lets you; anyone else minds
 let fridgeDay=-1,fridgeN=0;
+// --- cooking: at the hob in your own home, cook a fish stew from your catch or noodles from the fridge. It takes a few seconds (the pan steams),
+//     and the dish goes in your backpack: eat it yourself, or give it to a neighbour (home cooking pleases anyone, hungry or not)
+let cooking=0;
+function cookMenu(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;const r=myRoom();if(!r||r.house!==H){say('走進屋子裡，站到爐子前面才能煮。');return;}
+  if(H.lot.forSale&&!homeOwned){say('這間房子還沒有人住。買下它（$500）當你的家，就可以在這裡煮飯。');return;}
+  if(!(H.lot.forSale&&homeOwned)){const n=people.find(m=>m.home===H.id&&!m.hidden&&inHouse(m,H)&&!m.lie);say('這是'+(n?n.o.name:H.no+'號')+'家的廚房，不好意思亂用。買了自己的家（14 號）以後，就可以在家裡煮飯。');return;}
+  if(performance.now()<cooking){say('鍋子裡還在煮，等一下……');return;}
+  const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🍳 你家的廚房';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  if(fridgeDay!==day){fridgeDay=day;fridgeN=0;}
+  p.textContent='要煮什麼？煮好的菜會放進背包，可以自己吃，也可以送人。';
+  const go=(what,use)=>{use();el.hidden=true;cooking=performance.now()+4000;const A=Object.values(ACT).find(A=>A.type==='cook'&&A.house===H.id);if(A)A.cookUntil=cooking;
+    stats.cooked=(stats.cooked||0)+1;say('🍳 滋滋滋……你在煮'+what+'，香味飄出來了。');let k=0;const iv=setInterval(()=>{tone(90+Math.random()*60,.08,.05,'sawtooth');if(++k>12)clearInterval(iv);},300);
+    setTimeout(()=>{food.dish++;sfxBell();say('🍲 '+what+'煮好了！放進背包了（按 I 打開背包，可以吃，也可以送給鄰居）。');},4000);};
+  if(fishBag>=5)add('🐟 煮魚湯（用掉釣到的魚）',()=>go('魚湯',()=>{fishBag-=Math.min(fishBag,12);}));
+  else add('🐟 煮魚湯（要先去海邊釣魚）',()=>{p.textContent='你身上沒有魚。去海邊釣魚（按 G），釣到的魚就可以拿來煮。';});
+  if(fridgeN<3)add('🍜 煮一碗湯麵（用冰箱的材料，今天還能 '+(3-fridgeN)+' 次）',()=>go('湯麵',()=>{fridgeN++;}));
+  else add('🍜 煮湯麵（冰箱今天空了）',()=>{p.textContent='冰箱今天的材料用完了，明天會再補滿。';});
+  add('不煮了',()=>{el.hidden=true;});}
 function fridge(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;sfxDoor(pos.x,pos.z);
   if(H.lot.forSale){if(!homeOwned){say('這間房子還沒有人住，冰箱是空的。');return;}if(fridgeDay!==day){fridgeDay=day;fridgeN=0;}
     if(fridgeN>=3){say('冰箱裡今天的東西被你吃完了。明天會再補滿，或去小吃攤、商店買吃的。');return;}fridgeN++;stam=1;stats.fridge=(stats.fridge||0)+1;say('你打開自己家的冰箱，拿了點東西吃。體力全滿！（今天還能再拿 '+(3-fridgeN)+' 次）');return;}
