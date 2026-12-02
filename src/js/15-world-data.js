@@ -47,6 +47,7 @@ const TEMPLATES={
         furniture:[
           {type:'rug',x:-.6,z:.3,w:1.6,d:2.2},
           {type:'bed',x:.88,z:-.3,rot:1},
+          {type:'nightstand',x:1.72,z:-1.44},
           {type:'wardrobe',x:-.9,z:2},
           {type:'lampCorner',x:1.3,z:1.35},
           {type:'plant',x:-1.55,z:-1.55},

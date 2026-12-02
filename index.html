@@ -366,6 +366,7 @@ const TEMPLATES={
         furniture:[
           {type:'rug',x:-.6,z:.3,w:1.6,d:2.2},
           {type:'bed',x:.88,z:-.3,rot:1},
+          {type:'nightstand',x:1.72,z:-1.44},
           {type:'wardrobe',x:-.9,z:2},
           {type:'lampCorner',x:1.3,z:1.35},
           {type:'plant',x:-1.55,z:-1.55},
@@ -694,6 +695,8 @@ PREFAB.coffeeTable=()=>{
   box(.2,.025,.27,M.teal,-.08,.423,.25,{ry:.3});box(.19,.02,.26,M.coral,-.08,.446,.25,{ry:.1});
   cyl(.1,.07,.05,M.brass,0,.435,-.1,28);                              // bowl
   box(.2,.02,.2,M.ceramic,-.12,.42,-.42);box(.1,.05,.1,M.coral,-.12,.45,-.42,{r:.02});                  // a plate with a snack
+  box(.05,.016,.17,M.black,.18,.418,.06,{r:.008,ry:.25});                                              // the TV remote
+  cyl(.03,.04,.13,M.ceramic,.17,.475,.42,14);[[0,0],[.025,.02],[-.02,.025]].forEach((q,i)=>{cyl(.003,.003,.12,M.leaf,.17+q[0]*.5,.58,.42+q[1]*.5,4);const f=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),i===1?M.ceramic:M.coral);f.position.set(.17+q[0],.645+i*.012,.42+q[1]);add(f);});   // a small vase with three flowers
   return{solid:[[-.33,.33,-.6,.6]],boxes:[[-.31,.31,.39,.41,-.575,.575],[-.28,.28,.145,.175,-.545,.545]],
     spots:[{type:'snack',ap:[-.75,-.3],an:[-.72,.3,-.3],yaw:Math.PI/2,pose:'eat',label:'坐在地毯上吃點心'}]};
 };
@@ -792,6 +795,18 @@ const mirrorHDR=renderer.capabilities.isWebGL2&&(renderer.extensions.has('EXT_co
 const mirrors=[],mirrorRT=new THREE.WebGLRenderTarget(256,768,mirrorHDR?{samples:4,type:THREE.HalfFloatType}:{samples:4});if(!mirrorHDR)mirrorRT.texture.encoding=THREE.sRGBEncoding;
 const mirrorMat=new THREE.MeshBasicMaterial({map:mirrorRT.texture,color:0xe4eaee});
 // wardrobe. Stands against a wall; the doors face -z.
+// a bedside table by the head of the bed: one drawer with a knob, an open shelf, a little lamp, a clock and a book. Its drawer faces -x.
+PREFAB.nightstand=()=>{
+  box(.4,.46,.4,M.walnut,0,.27,0,{r:.012});box(.42,.03,.42,M.walnut,0,.515,0,{r:.008});                       // the body and a slightly wider top
+  box(.012,.15,.34,M.walnut,-.206,.41,0,{r:.004});cyl(.016,.016,.02,M.brass,-.218,.41,0,10).rotation.z=Math.PI/2;   // the drawer front and its knob
+  box(.01,.012,.36,M.black,-.2,.33,0,{shadow:false});box(.012,.18,.34,M.black,-.198,.2,0,{shadow:false});       // the shadow under the drawer, and the dark open shelf below
+  box(.16,.035,.12,M.coral,-.04,.15,0);                                                                       // a book lying on the shelf
+  [[-.16,-.16],[-.16,.16],[.16,-.16],[.16,.16]].forEach(p=>box(.04,.05,.04,M.walnut,p[0],.025,p[1]));         // little feet
+  cyl(.05,.06,.03,M.brass,.05,.545,.08,14);cyl(.008,.008,.2,M.brass,.05,.66,.08,6);                            // the lamp: a brass foot and stem
+  const shade=cyl(.06,.1,.13,M.linen,.05,.79,.08,16);shade.castShadow=false;
+  box(.06,.06,.035,M.black,-.08,.56,-.1,{r:.01});{const d=box(.002,.025,.025,new THREE.MeshBasicMaterial({color:0xff6a3a}),-.111,.565,-.1);d.castShadow=false;}   // an alarm clock with its glowing face
+  return{solid:[[-.21,.21,-.21,.21]],boxes:[[-.21,.21,0,.53,-.21,.21]]};
+};
 PREFAB.wardrobe=()=>{
   box(1.4,2.1,.55,M.walnut,0,1.05,-.275,{r:.012});
   [-.35,.35].forEach(x=>{const dr=box(.66,1.98,.02,M.trim,x,1.06,-.56);dr.userData=x>0?{tip:'點一下：換衣服（左邊這扇門）',act:nextOutfit}:{tip:'點一下：換髮型（右邊這扇門有鏡子）',act:nextHair};interact.push(dr);if(x<0){box(.5,1.54,.006,M.steel,x,1.12,-.572,{shadow:false});const mg=new THREE.PlaneGeometry(.46,1.5),uv=mg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));const mm=new THREE.Mesh(mg,mirrorMat);mm.position.set(x,1.12,-.5756);mm.rotation.y=Math.PI;mm.userData={tip:'點一下：換髮型（鏡子裡是你自己）',act:nextHair};cur.add(mm);interact.push(mm);mirrors.push({mesh:mm,hw:.23,hh:.75});}cyl(.012,.012,.3,M.brass,x<0?x+.27:x-.27,1.05,-.585,10);});
