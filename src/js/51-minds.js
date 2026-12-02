@@ -25,6 +25,7 @@ const GOALS={                                                           // type 
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
+  party:{label:'參加生日派對',type:'party',need:'fun',gain:.9,dur:1.4,also:'calm'},
   visit:{label:'去探望感冒的鄰居',type:'bedside',need:'care',gain:1.2,dur:.14,also:'calm'},
   kite:{label:'去沙灘放風箏',type:'kiteSpot',need:'fun',gain:1.3,dur:.5,outside:true,also:'calm'},
   swing:{label:'去公園盪鞦韆',type:'swing',need:'fun',gain:1.5,dur:.3,outside:true},
@@ -43,7 +44,8 @@ function freeAct(n,id){                                                 // find 
   const type=id==='work'&&n.o.job?'serve':GOALS[id].type;let best=null,bs=-1e9;   // someone with a job on the street works there instead of leaving
   if(type==='exit'){for(const k in ACT)if(ACT[k].only===n.o.name)return k;}                      // someone with a car of their own drives; everyone else takes the bus
   for(const k in ACT){const A=ACT[k];if(A.type!==type)continue;if(A.only)continue;if(A.market&&!marketOn)continue;                       // the night market stalls only serve when it is open
-    if(type==='bedside'&&(!sickWho||A.house!==sickWho.home))continue;                               // the only bedside worth visiting is the one with someone ill in it
+    if(type==='bedside'&&(!sickWho||A.house!==sickWho.home))continue;
+    if(type==='party'){const P=partyHost();if(!P||A.house!==P.home)continue;}                       // only the birthday house has a party on                               // the only bedside worth visiting is the one with someone ill in it
     if(A.house!=null&&A.house!==n.home&&!A.pub&&type!=='serve')continue;                         // other people's houses are off limits
     if(!A.shared){let taken=!!seat&&seat.k===k;                           // you might be sitting there
       for(const m of people){if(m===n||!m.want)continue;const O=ACT[m.want];
@@ -60,6 +62,7 @@ function utility(n,id){
   if(n.guard)return id==='patrol'?1:-1;                                   // the patrol officer only patrols (and comes after you: see brain)
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
   if(id==='work')return onShift(n)?5:-1;
+  if(id==='party'){const P=partyHost();if(!P||!partyGuest(n,P)||n.cool[id]>0||!freeAct(n,id))return -1;return 2.6;}   // a friend's birthday party tonight: almost nothing beats it
   if(n.o.kid&&id!=='sleep'){                                               // children: no errands, and nowhere far from home unless a grown-up from their own house is going
     if(id==='trash'||id==='shop'||id==='fish'||id==='visit'||id==='read'||id==='plant'||id==='guest'||id==='cook')return -1;
     if(id==='swim'||id==='eatout'||id==='picnic'||id==='watch'||id==='flowers'||id==='bench'||id==='stroll'){const w=mates(n).some(m=>!m.o.kid&&m.goal&&m.goal.id===id&&!m.lie);
@@ -424,3 +427,24 @@ function passingHello(){
     if(n.like>0)react(n,n.like>=4?'嗨，老朋友！':'嗨！又見面了。',1.8,'wave');else react(n,n.like<=-4?'離我遠一點。':'哼。',1.6,'glare');
     return;}
 }
+
+// --- birthdays: every third day it is one neighbour's birthday. From half past six to half past nine in the evening their friends (and everyone who
+//     lives with them) walk over and stand about in the living room chatting; balloons go up. You are invited if they like you, and can wish them
+//     a happy birthday, or bring a present (a drink or a fish) and get a slice of cake ---
+const partyHosts=()=>people.filter(n=>n.home>=0&&!n.guard&&!n.visitor&&!n.o.kid&&houses[n.home]&&!houses[n.home].lot.forSale);
+function partyHostOf(d){if(d%3!==1)return null;const L=partyHosts();return L.length?L[Math.floor(d/3)%L.length]:null;}
+function partyHost(){if(clock<18.5||clock>21.5||typeof typhoonNow==='function'&&typhoonNow())return null;return partyHostOf(day);}
+function partyGuest(n,P){return n===P||n.home===P.home||(!n.o.kid&&!n.guard&&rel(n,P)>=.5)||(n.o.kid&&mates(n).some(m=>m.goal&&m.goal.id==='party'));}
+{let pid=0;for(const H of houses){if(H.lot.forSale||H.lot.tpl==='shop')continue;const R=H.rooms.find(r=>r.id==='living');if(!R)continue;let got=0;
+  for(let i=0;i<12&&got<5;i++){const a=i/12*Math.PI*2,rr=i%2?1.1:1.6,x=R.cx+Math.cos(a)*rr,z=R.cz+Math.sin(a)*rr;
+    if(x<R.x0+.5||x>R.x1-.5||z<R.z0+.5||z>R.z1-.5||colliders.some(c=>x>c[0]-.4&&x<c[1]+.4&&z>c[2]-.4&&z<c[3]+.4))continue;
+    ACT['party'+(++pid)]={type:'party',ap:[x,z],yaw:Math.atan2(R.cx-x,R.cz-z),pose:'window',label:'參加生日派對',house:H.id,room:'living',owner:-500-pid,pub:true};got++;}}}
+const balloons=new THREE.Group();balloons.visible=false;scene.add(balloons);
+{const g=new THREE.SphereGeometry(.17,12,9),str=new THREE.MeshBasicMaterial({color:0xeeeeee});[0xff5a6e,0xffd23f,0x5ac8fa,0x9b6bff,0x6bd96b].forEach((c,i)=>{const b=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.35}));
+  const a=i/5*Math.PI*2;b.position.set(Math.cos(a)*.35,0,Math.sin(a)*.35);b.scale.y=1.18;balloons.add(b);const s2=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.6,3),str);s2.position.set(b.position.x,-.45,b.position.z);balloons.add(s2);});}
+let partyDay=-1,partyTold=-1,partyWished=-1;
+function partyStep(){const P=partyHost();balloons.visible=!!P;
+  const H0=partyHostOf(day);if(H0&&partyTold!==day&&clock>=8&&clock<21.5){partyTold=day;const H=houses[H0.home];if(H0.like>=1)say('🎂 今天是'+H0.o.name+'的生日！'+H0.o.name+'邀請你晚上 6 點半到 '+H.no+' 號參加生日派對。帶個小禮物（飲料或魚）去會更開心。');}
+  if(!P)return;if(partyDay!==day){partyDay=day;const H=houses[P.home],R=H.rooms.find(r=>r.id==='living');if(R)balloons.position.set(R.cx,RH-.55,R.cz);
+    for(const n of people){if(n.hidden||n.lie||!partyGuest(n,P)||(n.goal&&(n.goal.id==='work'||n.goal.id==='sleep')))continue;if(freeAct(n,'party')){n.resume=null;setGoal(n,'party');}}}
+  balloons.children.forEach((b,i)=>{if(b.geometry.type==='SphereGeometry')b.position.y=Math.sin(performance.now()/900+i)*.04;});}
