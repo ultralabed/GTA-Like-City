@@ -65,7 +65,7 @@ function buildWall(R,side,def){
       const shut=F.span(a,b,-T,0),open=F.span(b-.05,b,-T/2-w,-T/2),mid=F.pt(o.u,-T/2);
       const D={hinge,t:0,open:false,user:false,shut,openC:open,x:mid[0],z:mid[1],y1,pb:[shut[0],shut[1],0,y1,shut[2],shut[3]]};
       pboxes.push(D.pb);doors.push(D);
-      const sale=o.front&&H.lot.forSale;leaf.userData={get tip(){return sale&&!homeOwned?'點一下：這間房子在賣（$500），買了就是你的家':'點一下：開門或關門';},act:()=>{if(sale&&!homeOwned){buyHome(H);return;}D.user=D.t<.5;}};interact.push(leaf);
+      const sale=o.front&&H.lot.forSale;leaf.userData={get tip(){return sale&&!homeOwned?'點一下：這間房子在賣（$500），買了就是你的家':'點一下：開門或關門';},act:()=>{if(sale&&!homeOwned){buyHome(H);return;}if(o.front&&D.t<.5&&doorLocked(H)){lockedDoor(H);return;}D.user=D.t<.5;}};interact.push(leaf);
       if(o.front){                                                                            // the front door: number plate, doorstep, and where the garden path starts
         const pl=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:plateTexture(H.no)}));
         pl.rotation.y=Math.PI;pl.position.set(a-.32,1.6,-T-.04);cur.add(pl);
@@ -132,6 +132,15 @@ for(const H of houses){weldStatic(H.shell);weldStatic(H.inner);}
 
 // doors: you click them; people open them as they walk up and shut them behind themselves
 function doorArea(d){return d.open?d.openC:d.shut;}
+// --- locks: a neighbour's front door is locked late at night (11 pm to 6 am) and while the whole household is out at work or school.
+//     From inside it always opens; a close friend may give you their spare key, and then it opens for you any time.
+const houseKeys={};   // house number -> true
+function doorLocked(H){if(!H||H.lot.tpl==='shop'||H.lot.forSale||H.no===1||houseKeys[H.no])return false;
+  const r=myRoom();if(r&&r.house===H)return false;
+  const fam=people.filter(n=>houses[n.home]===H);if(!fam.length)return false;
+  return clock>=23||clock<6||fam.every(n=>n.hidden);}
+function lockedDoor(H){tone(180,.06,.12,'square');setTimeout(()=>tone(160,.06,.12,'square'),90);stats.locked=(stats.locked||0)+1;
+  const night=clock>=23||clock<6;say('🔒 門鎖著。'+(night?'這麼晚了，'+H.no+'號的人都把門鎖好睡覺了。':H.no+'號的人都出門上班、上學了，家裡沒人。')+'（跟他們變成好朋友，他們會給你備用鑰匙）');}
 function updateDoors(dt){
   for(const d of doors){
     let walker=false,inWay=Math.hypot(pos.x-d.x,pos.z-d.z)<.85;                 // never shut a door on someone standing in it
