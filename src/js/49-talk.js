@@ -298,7 +298,7 @@ function askWalk(n){if(buddy){showTalk(n,'你不是已經跟'+buddy.o.name+'在�
   if(rainOn&&!n.brolly){showTalk(n,'下雨耶，我沒帶傘。等雨停再去好不好？');return;}
   buddy=n;buddyCome=false;buddyT=100;buddySay=6;n.resume=null;setGoal(n,'hang');showTalk(n,'好啊！走吧，你帶路。',[['走吧',closeTalk]]);say(n.o.name+'要跟你一起散步。他會跟著你走，大約一分半鐘。走到不同的地方，他會聊不同的事。');}
 // --- phone a friend: anyone who likes you well enough (2 or more) will come and find you for a walk, wherever they are — unless they are at work, asleep, or it is pouring and they have no umbrella ---
-let buddyCome=false;
+let buddyCome=false,buddyUmb=false;   // buddyUmb: you are walking them home under your umbrella
 function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.home>=0&&n.like>=2);}   // children have no phone
 // the phone's to-do list: what you could go and do right now, worked out from the state of the game
 function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),shop=SH&&SH.front?[SH.front.x,SH.front.z,'夕陽商店門口']:null,pump=[PUMP.x,PUMP.z+1.6,'加油機'],add=(t,at)=>L.push({t,at:at||null});
@@ -388,11 +388,18 @@ function buddyLine(n){const z=pos.z,x=pos.x;
   if(Math.hypot(x-21,z-19)<8)return buskOn?'阿樂今天彈得不錯。':'公園的樹又長高了。';if(Math.hypot(x-35,z-17)<7)return'小芳的店什麼都有賣。';
   if(homeOwned&&Math.hypot(x+33.4,z-17)<7)return'這就是你家啊？門的顏色真好看。';if(dark>.7)return'晚上的街燈好漂亮。';if(wet>.4&&!rainOn)return'雨後的空氣好清新。';
   return['跟你散步很開心。','今天天氣不錯。','這條街住久了，每個人都認識。','你最近幫了大家好多忙。'][Math.floor(Math.random()*4)];}
-function buddyStep(dt){const n=buddy;if(!n)return;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);buddyT-=dt;buddySay-=dt;
-  const end=(line,ok)=>{buddy=null;n.react={say:line,t:3,pose:ok?'wave':null};n.cool={};if(ok){walks++;n.like=Math.min(5,n.like+.4);n.mood=Math.min(1,n.mood+.15);addRep(0);say('散步結束。'+n.o.name+'更喜歡你了。');}};
+function buddyStep(dt){const n=buddy;if(!n){buddyUmb=false;return;}const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);buddyT-=dt;buddySay-=dt;
+  const end=(line,ok)=>{buddy=null;if(buddyUmb){buddyUmb=false;setWaypoint(null);}n.react={say:line,t:3,pose:ok?'wave':null};n.cool={};if(ok){walks++;n.like=Math.min(5,n.like+.4);n.mood=Math.min(1,n.mood+.15);addRep(0);say('散步結束。'+n.o.name+'更喜歡你了。');}};
   if(n.hidden||n.lie||n.goal.id!=='hang'){buddy=null;return;}
   if(buddyCome){if(d<5){buddyCome=false;buddyT=100;buddySay=5;n.react={say:'嗨！我來了。走吧！',t:2.2,pose:'wave'};say(n.o.name+'到了！他會跟著你散步，大約一分半鐘。');}else if(buddyT<=0){end('',false);say(n.o.name+'找不到你，先回去了。');return;}}   // phoned: still on the way over
   if(ride||onBus){end('你要坐車啊？那我先回去了，下次再走。',buddyT<60);return;}if(d>28&&!buddyCome){end('',false);say(n.o.name+'跟不上你，自己先回去了。');return;}
+  if(buddyUmb){const H=houses[n.home],f=H&&H.front;
+    if(!use.umbrella&&rainOn){buddyUmb=false;end('哇，好冷！沒關係，我自己跑回家好了。',false);setWaypoint(null);return;}
+    if(f&&Math.hypot(n.pos.x-f.x,n.pos.z-f.z)<5&&Math.hypot(pos.x-f.x,pos.z-f.z)<3.5){buddyUmb=false;buddy=null;n.cool={};n.like=Math.min(5,n.like+1.5);n.mood=Math.min(1,n.mood+.2);addRep(1);stats.umbrella=(stats.umbrella||0)+1;setWaypoint(null);
+      n.react={say:n.o.kid?'到家了！謝謝你送我回來，我的頭髮都沒濕！':'到了！一點都沒淋濕，真的謝謝你。下次換我請你喝東西！',t:3,pose:'wave'};say('☂️ 你把'+n.o.name+'平安送到家了，他一點都沒淋濕。（好感 +1.5、名聲 +1）');return;}
+    if(buddyT<=0){buddyUmb=false;end('走好久喔……我自己跑回去好了，還是謝謝你！',false);setWaypoint(null);return;}
+    if(d<4.5&&!n.react&&buddySay<=0){buddySay=rnd(10,15);n.react={say:['雨好大喔，幸好有你的傘。','小心地上有水坑。','你的傘好大，兩個人都撐得下耶。','我家快到了，就在前面。'][Math.floor(Math.random()*4)],t:2.8,pose:null};}
+    return;}
   if(rainOn&&!n.brolly){end('下雨了！我先回家，改天再約。',buddyT<60);return;}
   if(buddyT<=0){end('今天謝謝你陪我，下次再約！',true);return;}
   if(d<4.5&&!n.react){n.need.fun=Math.min(1,n.need.fun+.012*dt*4);n.need.fit=Math.min(1,n.need.fit+.008*dt*4);if(buddySay<=0){buddySay=rnd(11,17);n.react={say:buddyLine(n),t:3.2,pose:null};n.like=Math.min(5,n.like+.05);}}}
@@ -875,6 +882,10 @@ function showTalk(n,line,opts){
   add('嗨！',()=>{n.mood=Math.min(1,n.mood+.03);showTalk(n,n.mood>.6?['嗨！今天天氣不錯。','嗨！很高興看到你。','你好啊！'][Math.floor(Math.random()*3)]:n.mood>.38?'嗯，你好。':'…嗯。');});
   add('你在做什麼？',()=>showTalk(n,describe(n)));
   if(!n.guard&&!n.visitor&&!n.o.job&&n.home>=0&&n.like>=2&&buddy!==n)add('要不要一起去走走？',()=>askWalk(n));
+  if(rainOn&&use.umbrella&&!n.brolly&&!buddy&&!quest&&!n.guard&&!n.visitor&&n.home>=0&&n.like>-2&&!roomAt(n.pos.x,n.pos.z)&&houses[n.home].front)add('☂️ 要不要一起撐傘？我送你回家',()=>{
+    const H=houses[n.home];buddy=n;buddyCome=false;buddyUmb=true;buddyT=200;buddySay=6;n.resume=null;setGoal(n,'hang');closeTalk();
+    n.react={say:n.o.kid?'好啊！謝謝你！我家是 '+H.no+' 號。':'真的嗎？太好了，我正愁沒帶傘。我家是 '+H.no+' 號。',t:2.6,pose:'wave'};setWaypoint(H.front.x,H.front.z,H.no+'號（'+n.o.name+'家）');
+    say('☂️ '+n.o.name+'躲到你的傘下了。慢慢走，帶他走到 '+H.no+' 號家門口（傘要一直拿著）。');});
   if(!n.guard&&!n.visitor&&n.home>=0)add('你跟誰比較好？',()=>{const R2=relOf(n),b=R2.best,w=R2.worst;showTalk(n,(b&&rel(n,b)>=1?'我跟'+b.o.name+'最好'+(b.home===n.home?'，我們住一起嘛。':'，常常一起聊天。'):'我跟大家都還好，沒有特別熟的。')+(w&&rel(n,w)<=-1?'至於'+w.o.name+'…我們不太合，見面常常講沒兩句就不高興。':'街上的人我都不討厭。'));});
   if(quest&&quest.type==='letter'&&quest.to===n)add('這是'+quest.from.o.name+'給你的信',()=>finishQuest(n,'啊，謝謝你特地送來！'));
   else if(quest&&quest.type==='ball'&&quest.from===n){const b=ballFor(quest);
