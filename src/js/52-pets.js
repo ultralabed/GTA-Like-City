@@ -48,6 +48,13 @@ const cat=(function(){
 function catGo(c,i,run){c.at=i;c.run=!!run;c.path=findPath(c.x,c.z,CAT_AT[i][0],CAT_AT[i][1])||[];c.mood=run?c.mood:'要去別的地方';}
 function updateCat(dt,t){const c=cat,d=pets[0];c.think-=dt;c.purr-=dt;
   if(c.think<=0){c.think=.5;const dd=d?Math.hypot(d.x-c.x,d.z-c.z):99,pd=Math.hypot(pos.x-c.x,pos.z-c.z);
+    const H=homeOwned&&houses.find(h=>h.lot.forSale);                       // she trusts you and you have a home: at night she comes in and sleeps on your sofa
+    if(H&&c.trust>=4&&dark>.75&&!c.homeNight&&rain<.9){const k=Object.keys(ACT).find(k=>ACT[k].type==='tv'&&ACT[k].house===H.id&&ACT[k].an);
+      if(k){const A=ACT[k];c.homeNight=true;c.sofa=[A.an[0],A.an[1],A.an[2]];c.path=findPath(c.x,c.z,A.an[0],A.an[2])||[];c.run=false;c.mood='回你家睡覺';stats.catHome=(stats.catHome||0)+1;
+        if(Math.hypot(pos.x-c.x,pos.z-c.z)<25||myRoom()&&myRoom().house===H)say(stats.catHome===1?'小橘慢慢走向你家……牠今天晚上想睡在你家的沙發上！':'小橘又來你家過夜了。',true);}}
+    if(c.homeNight){if(dark<.35||(clock>=7&&clock<17)){c.homeNight=false;c.onSofa=false;c.mood='早安，出門曬太陽';catGo(c,0,false);}
+      else if(!c.path.length){c.onSofa=true;c.mood='在你家沙發上睡覺 💤';}}
+    else{
     const scared=dd<4.5||(pd<2.2&&c.trust<1&&!crouch&&(ride||Math.hypot(vel.x,vel.z)>2.6))||(ride&&pd<5&&Math.abs(ride.v)>3);
     if(scared&&!c.run){let best=c.at,bd=-1;CAT_AT.forEach((q,i)=>{const far=Math.min(d?Math.hypot(q[0]-d.x,q[1]-d.z):99,Math.hypot(q[0]-pos.x,q[1]-pos.z));if(i!==c.at&&far>bd&&Math.hypot(q[0]-c.x,q[1]-c.z)<45){bd=far;best=i;}});
       c.mood=dd<4.5?'被小黃嚇到，快跑！':'被嚇到，跑走了';catGo(c,best,true);}
@@ -56,12 +63,12 @@ function updateCat(dt,t){const c=cat,d=pets[0];c.think-=dt;c.purr-=dt;
       if(n){react(n,n.o.playful>.5?'小橘～來，摸摸！':'喔，是小橘啊。',2.2,null);n.mood=Math.min(1,n.mood+.04);n.need.calm=Math.min(1,n.need.calm+.05);c.purr=2.2;}}
     else if(!c.path.length){c.run=false;if(c.mood.includes('跑')||c.mood==='要去別的地方')c.mood=CAT_AT[c.at][2];c.stay-=.5;
       if(rain>.4&&!CAT_AT[c.at][2].includes('公車亭')){catGo(c,Math.hypot(c.x+21,c.z-4.9)<Math.hypot(c.x-14.3,c.z-14.1)?1:2,true);c.mood='下雨了，去躲雨';}
-      else if(c.stay<=0&&rain<.4&&c.purr<=0){c.stay=rnd(14,40);let i=Math.floor(Math.random()*CAT_AT.length);if(i===c.at)i=(i+1)%CAT_AT.length;if(dark>.8)i=5;catGo(c,i,false);}}}
+      else if(c.stay<=0&&rain<.4&&c.purr<=0){c.stay=rnd(14,40);let i=Math.floor(Math.random()*CAT_AT.length);if(i===c.at)i=(i+1)%CAT_AT.length;if(dark>.8)i=5;catGo(c,i,false);}}}}
   const sp=c.run?4.2:1.1;let moving=false;
   if(c.path.length){const q=c.path[0],dx=q[0]-c.x,dz=q[1]-c.z,L=Math.hypot(dx,dz),st=sp*dt;const S=WORLD.street,cross=z=>z>S.z0&&z<S.z1;
     if(!c.run&&!cross(c.z)&&cross(q[1])&&cars.some(k=>k.on&&k.dir&&k.v>1&&(c.x-k.x)*k.dir>-2&&(c.x-k.x)*k.dir<k.v*3+4)){c.mood='等車子過';}
     else{if(L<=st){c.x=q[0];c.z=q[1];c.path.shift();}else{c.x+=dx/L*st;c.z+=dz/L*st;c.h+=angDiff(Math.atan2(-dz,dx),c.h)*(1-Math.exp(-dt*10));}moving=true;c.ph+=dt*sp*7;}}
-  const sit=moving?0:1;c.g.position.set(c.x,-.07*sit,c.z);c.g.rotation.y=c.h;c.g.rotation.z=0;
+  const sit=moving?0:1;c.g.position.set(c.x,-.07*sit+(c.onSofa&&!moving?c.sofa[1]-.05:0),c.z);c.g.rotation.y=c.h;c.g.rotation.z=0;
   c.legs.forEach((L,i)=>{L.rotation.z=moving?Math.sin(c.ph+(i%3?Math.PI:0))*.7:(i<2?-.2:1.1);});c.tail.rotation.y=Math.sin(t*(c.purr>0?9:1.6))*.5;c.tail.rotation.z=c.purr>0?-.5:0;
   const pd=Math.hypot(c.x-pos.x,c.z-pos.z);c.g.visible=pd<60;
   pv3.set(c.x,.75,c.z).project(camera);const show=pd<12&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!myRoom();c.tag.hidden=!show;
