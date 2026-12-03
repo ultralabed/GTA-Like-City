@@ -142,10 +142,13 @@ const DECOR_SAY={plant:['這盆栽養得好綠！你都怎麼澆水的？','有�
 let meSandy=-1;
 function rinseMe(){const M0=marks.shower&&marks.shower[0];if(!M0||!SHOWER)return;if(ride){say('先下車再去沖水。');return;}
   if(Math.hypot(pos.x-M0.x,pos.z-M0.z)>1.8){say('走到沖水台下面再按一次。');return;}
+  {const u=people.find(n=>!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='rinse');if(u){say(u.o.name+'正在沖水，等沖完再輪到你。');return;}}
   if(SHOWER.me>0)return;SHOWER.me=4;stats.rinseMe=(stats.rinseMe||0)+1;
   if(meSandy===day){meSandy=-1;stam=Math.min(1,stam+.2);say('嘩啦啦～身上的海水和沙子都沖掉了，好清爽！體力恢復一點。',true);}
   else say(clock>=11&&clock<16&&seasonIdx===1?'嘩啦啦～大熱天沖一下冷水，好涼快！':'嘩啦啦～水有點冰！',true);}
 function showerStep(dt,t){if(!SHOWER)return;if(inSea(pos.x,pos.z))meSandy=day;SHOWER.me=Math.max(0,(SHOWER.me||0)-dt);
+  const busy=SHOWER.me>0||people.some(n=>!n.hidden&&n.want&&ACT[n.want]&&ACT[n.want].type==='rinse');   // the one waiting in line steps up once the shower is free
+  if(!busy)for(const n of people)if(!n.hidden&&n.goal&&n.goal.id==='rinseQ'&&n.phase==='at'&&!n.react){react(n,n.o.kid?'輪到我了！':'好，換我了。',1.2,null,()=>{if(n.goal&&n.goal.id==='rinseQ'){n.goal=null;setGoal(n,'rinse');}});stats.rinseQueue=(stats.rinseQueue||0)+1;break;}
   const on=SHOWER.me>0||people.some(n=>!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='rinse');SHOWER.water.visible=on;
   if(on){SHOWER.water.children.forEach((m,i)=>{m.scale.x=m.scale.z=.7+.6*Math.abs(Math.sin(t*23+i*1.7));});const M0=marks.shower[0];SHOWER.snd=(SHOWER.snd||0)-dt;
     if(SHOWER.snd<=0&&Math.hypot(pos.x-M0.x,pos.z-M0.z)<14){SHOWER.snd=.45;noise(.5,2600,.9,.05);}}}

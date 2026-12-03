@@ -39,6 +39,7 @@ const GOALS={                                                           // type 
   swing:{label:'去公園盪鞦韆',type:'swing',need:'fun',gain:1.5,dur:.3,outside:true},
   swim:{label:'去海邊玩水',type:'swimSpot',need:'fun',gain:1.4,dur:.45,outside:true,also:'fit'},
   rinse:{label:'去沖水台沖掉沙子',type:'rinse',need:'calm',gain:.5,dur:.05,outside:true},
+  rinseQ:{label:'排隊等沖水',type:'rinseQ',need:'calm',gain:0,dur:.25,outside:true},
   picnic:{label:'去野餐',type:'picnic',need:'food',gain:1.5,dur:.7,outside:true,also:'fun'},
   patrol:{label:'巡邏',type:'patrol',need:'calm',gain:0,dur:.06},
   catch:{label:'找你談談',type:'catch'},
@@ -97,6 +98,7 @@ function utility(n,id){
     if(myBdayParty()&&homeOwned&&r&&r.house.lot.forSale&&n.like>=2&&!n.guard&&!n.o.kid&&!(n.goal&&n.goal.id==='work')&&freeAct(n,id))return 2.65;   // your birthday evening: friends come round
     if(!homeOwned||n.like<3||n.guard||n.o.job||clock<10||clock>20.5||!r||!r.house.lot.forSale||!freeAct(n,id)||n.cool[id]>0)return -1;return 1.3+n.like*.1+cozy()*.06;}   // a cosier home gets more visits
   if(id==='eatout'&&marketOn&&!rainOn&&n.need.food<.8&&!n.cool[id]&&freeAct(n,id))return 1.6+Math.random()*.4;   // market night: most people fancy a bite out
+  if(id==='rinseQ'){if(n.sandy!==day||n.cool[id]>0||freeAct(n,'rinse')||!freeAct(n,id))return -1;return 2.5;}   // someone is already under the shower: wait beside it for your turn
   if(id==='rinse'){if(n.sandy!==day||n.cool[id]>0||!freeAct(n,id))return -1;return 2.6;}   // just out of the sea: rinse the sand off at the beach shower before anything else
   if(id==='swim'){if(seasonIdx!==1||rainOn||dark>.25||clock<10||clock>17.5||windS>6.5||n.sick>0||n.cool[id]>0||!freeAct(n,id))return -1;return (.75+n.o.playful*.9)*(1-n.need.fun*.5);}   // a fine summer's day: the playful ones go and splash about in the sea
   if(id==='kite'){if(windS<4||rainOn||dark>.5||n.cool[id]>0||!freeAct(n,id))return -1;return (.9+n.o.playful*.9)*(1-n.need.fun*.5);}   // a breezy day: the playful ones fancy flying a kite
