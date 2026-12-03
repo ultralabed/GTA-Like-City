@@ -1210,7 +1210,7 @@ function mailbox(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.
   for(const m of mailBox){const p=document.createElement('p');p.style.fontSize='13px';p.style.lineHeight='1.4';
     if(m.k==='bill'){if(cash>=m.amt){cash-=m.amt;paid+=m.amt;if(m.rent)stats.rentPaid=(stats.rentPaid||0)+m.amt;p.textContent='🧾 '+m.t+'：$'+m.amt+'（已經付好了）';}else{short+=m.amt;keep.push(m);p.textContent='🧾 '+m.t+'：$'+m.amt+'——你的錢不夠，先放回信箱，有錢再來繳。';}}
     else if(m.k==='card'){if(m.gift){cash+=m.gift;gifts+=m.gift;}p.textContent='💌 '+m.t+'：「'+m.line+'」'+(m.gift?'卡片裡夾了 $'+m.gift+'。':'');}
-    else p.textContent='📰 '+m.t+'：'+m.line;
+    else p.textContent=(m.warn?'✉️ ':'📰 ')+m.t+'：'+m.line;
     el.appendChild(p);}
   mailBox=keep;stCash=cash;stats.mail=(stats.mail||0)+1;if(paid)stats.bills=(stats.bills||0)+paid;H.mailFlag&&(H.mailFlag.visible=mailBox.length>0);
   const b=document.createElement('button');b.type='button';b.textContent='好';b.onclick=()=>{el.hidden=true;canvas.focus({preventScroll:true});};el.appendChild(b);
