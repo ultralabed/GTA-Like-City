@@ -133,10 +133,11 @@ function carryHello(){const k=carryKind();if(!k||talkN)return;const now=performa
     const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;
     n.carryAt=now+120;carrySaidAt=now;const L=CARRY_SAY[k];react(n,n.o.kid?'那是什麼？給我看看！':L[Math.floor(Math.random()*L.length)],2.2,n.o.kid?'wave':null);stats.carrySeen=(stats.carrySeen||0)+1;return;}}
 // how cosy your home is (0-5): one point for each thing you bought for it, one more once you have arranged them yourself
-const DECOR_NAME={plant:'盆栽',art:'掛畫',tank:'金魚缸',lamp:'立燈'};
+const DECOR_NAME={plant:'盆栽',art:'掛畫',tank:'金魚缸',lamp:'立燈',chair:'單人沙發'};
 function cozy(){if(!homeOwned)return 0;return Object.keys(DECOR_NAME).filter(k=>decorOwn[k]).length+(Object.keys(decorAt).length?1:0);}
 const DECOR_SAY={plant:['這盆栽養得好綠！你都怎麼澆水的？','有植物的房間，感覺空氣都變好了。'],art:['這幅畫好好看，在哪裡買的？','牆上掛一幅畫，整個客廳都不一樣了。'],
-  tank:['金魚好可愛！牠們有名字嗎？','看金魚游來游去，心情都變好了。'],lamp:['這盞立燈好有質感。','立燈開起來好溫暖喔。']};
+  tank:['金魚好可愛！牠們有名字嗎？','看金魚游來游去，心情都變好了。'],lamp:['這盞立燈好有質感。','立燈開起來好溫暖喔。'],
+  chair:['這張單人沙發看起來好好坐！','我可以坐坐看嗎？軟綿綿的。']};
 function guestDecorStep(){if(!homeOwned)return;const now=performance.now()/1000;   // a guest who has settled in looks around and says something about one of your things
   for(const n of people){if(n.hidden||!n.goal||n.goal.id!=='guest'||n.phase!=='at'||n.decorSaid||n.react)continue;
     if(!n.guestAt){n.guestAt=now;continue;}if(now-n.guestAt<5)continue;n.decorSaid=true;n.guestAt=0;
@@ -921,7 +922,7 @@ function showDecor(){for(const k in decorG){const g=decorG[k],on=!!decorOwn[k];d
     if(decorHeld===k){g.visible=false;decorPut(g,at[0],at[1],false);if(g.userData.hit)g.userData.hit.layers.set(1);continue;}
     decorPut(g,at[0],at[1],on,decorAt[k]&&decorAt[k][2]);if(g.userData.hit)g.userData.hit.layers.set(on?0:1);}}
 // pick up a plant, the fish tank or the floor lamp (click it), carry it, and press E to put it down anywhere free in your home
-const MOVABLE={plant:'盆栽',tank:'金魚缸',lamp:'立燈'},decorAt={};let decorHeld=null;
+const MOVABLE={plant:'盆栽',tank:'金魚缸',lamp:'立燈',chair:'單人沙發'},decorAt={};let decorHeld=null;
 function liftDecor(k){const g=decorG[k];if(!decorOwn[k]||decorHeld)return;if(held){say('你手上已經拿著東西了，先放下（E）。');return;}
   if(Math.hypot(pos.x-g.position.x,pos.z-g.position.z)>3){say('走近一點才搬得動'+MOVABLE[k]+'。');return;}
   decorHeld=k;g.visible=false;decorPut(g,g.userData.home[0],g.userData.home[1],false);if(g.userData.hit)g.userData.hit.layers.set(1);sfxBump();
@@ -940,7 +941,7 @@ function decorSpotOk(k,x,z,q){const g=decorG[k],R=roomAt(x,z),H=roomAt(g.userDat
 function dropDecor(){const k=decorHeld;if(!k)return;const x=pos.x+Math.sin(meYaw)*.85,z=pos.z+Math.cos(meYaw)*.85,q=(Math.round((meYaw+Math.PI)/(Math.PI/2))%4+4)%4,why=decorSpotOk(k,x,z,q);
   if(why){say('放不下：'+why);return false;}
   decorHeld=null;decorAt[k]=[+x.toFixed(2),+z.toFixed(2),q];showDecor();sfxBump();stats.decorMoved=(stats.decorMoved||0)+1;say('你把'+MOVABLE[k]+'放好了。'+(stats.decorMoved===1?'不喜歡的話，再點它一下就能搬走。':''));return true;}
-for(const k in MOVABLE){const g=decorG[k];if(!g)continue;const hit=new THREE.Mesh(new THREE.BoxGeometry(k==='tank'?1:.6,1.3,k==='tank'?.5:.6),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.65;
+for(const k in MOVABLE){const g=decorG[k];if(!g)continue;const hit=new THREE.Mesh(new THREE.BoxGeometry(k==='tank'?1:k==='chair'?.85:.6,k==='chair'?1:1.3,k==='tank'?.5:k==='chair'?1:.6),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.65;
   hit.userData={tip:'點一下：把'+MOVABLE[k]+'抱起來，搬到家裡別的地方',act:()=>liftDecor(k)};g.add(hit);g.userData.hit=hit;interact.push(hit);}
 showDecor();
 // --- a home of your own: number 14 is for sale ---
@@ -1064,7 +1065,7 @@ function talk(n){
 // --- the shop ---
 const shopOpen=()=>people.some(n=>!n.hidden&&ACT[n.act]&&ACT[n.act].type==='serve'&&n.phase==='at');
 const GOODS=[['飲料',20,()=>{drinks++;}],['手電筒',60,()=>{bag.flashlight=true;},()=>bag.flashlight],['雨傘',50,()=>{bag.umbrella=true;},()=>bag.umbrella],['滑板',120,()=>{bag.board=true;},()=>bag.board],['好釣竿',90,()=>{bag.rod=true;},()=>bag.rod],['風箏',40,()=>{bag.kite=true;},()=>bag.kite],
-  ['家裡的盆栽',40,()=>{decorOwn.plant=1;showDecor();},()=>!homeOwned||decorOwn.plant],['家裡的掛畫',60,()=>{decorOwn.art=1;showDecor();},()=>!homeOwned||decorOwn.art],['家裡的金魚缸',90,()=>{decorOwn.tank=1;showDecor();},()=>!homeOwned||decorOwn.tank],['家裡的立燈',70,()=>{decorOwn.lamp=1;showDecor();},()=>!homeOwned||decorOwn.lamp]];
+  ['家裡的盆栽',40,()=>{decorOwn.plant=1;showDecor();},()=>!homeOwned||decorOwn.plant],['家裡的掛畫',60,()=>{decorOwn.art=1;showDecor();},()=>!homeOwned||decorOwn.art],['家裡的金魚缸',90,()=>{decorOwn.tank=1;showDecor();},()=>!homeOwned||decorOwn.tank],['家裡的立燈',70,()=>{decorOwn.lamp=1;showDecor();},()=>!homeOwned||decorOwn.lamp],['家裡的單人沙發',80,()=>{decorOwn.chair=1;showDecor();},()=>!homeOwned||decorOwn.chair]];
 // a good name gets you a discount at the counter; a bad one costs you extra
 const shopOff=()=>rep>=10?.8:rep>=5?.9:rep<=-4?1.2:1;
 function shopMenu(line){

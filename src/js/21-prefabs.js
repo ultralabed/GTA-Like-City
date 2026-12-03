@@ -44,6 +44,18 @@ PREFAB.sofa=()=>{
 };
 
 // glass top on brass legs, with a wooden shelf underneath
+// a single armchair you can buy for your own home (same fabric as the sofa; back on +x, so you sit facing -x)
+PREFAB.armchair=()=>{
+  box(.8,.28,.8,M.sofa,0,.24,0,{r:.07});
+  box(.24,.6,.8,M.sofa,.3,.58,0,{r:.09});
+  [-1,1].forEach(s=>box(.8,.46,.16,M.sofa,0,.36,s*.44,{r:.07}));
+  box(.6,.14,.68,M.sofa,-.08,.45,0,{r:.06});
+  box(.18,.42,.66,M.sofa,.14,.74,0,{r:.08,rz:-.14});
+  box(.12,.32,.34,M.coral,.03,.68,0,{r:.05,rz:-.3});                                     // one throw pillow
+  box(.76,.05,.84,M.walnut,0,.1,0);
+  [[-.34,-.4],[-.34,.4],[.36,-.4],[.36,.4]].forEach(p=>cyl(.02,.015,.08,M.brass,p[0],.04,p[1],12));
+  return{solid:[[-.42,.43,-.53,.53]],boxes:[[-.4,.42,0,.52,-.4,.4],[.18,.42,0,.88,-.4,.4],[-.4,.4,0,.59,-.52,-.36],[-.4,.4,0,.59,.36,.52]]};
+};
 PREFAB.coffeeTable=()=>{
   box(.62,.02,1.15,new THREE.MeshPhysicalMaterial({color:0xbfe8e4,roughness:.04,transparent:true,opacity:.28}),0,.4,0,{shadow:false});
   box(.56,.03,1.09,M.walnut,0,.16,0);
