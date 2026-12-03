@@ -188,6 +188,8 @@ function lieDown(){const k=nearBed();if(!k)return;seat={k,A:ACT[k],lie:true};nap
 function standUp(){if(!seat)return;if(seat.lie){speedIdx=napSpeed<0?1:napSpeed;$('bSpeed').textContent='時間：'+SPEEDS[speedIdx][1];stam=1;pitch=-.05;let extra='';
     {const H=houses.find(h=>h.lot.forSale),c=rides[0];                       // your own car parked outside your own home: it gets looked after while you sleep
       if(homeOwned&&H&&(clock-napFrom+24)%24>=3&&Math.hypot(pos.x-H.front.x,pos.z-H.front.z)<14&&Math.hypot(c.x-H.front.x,c.z-H.front.z)<11&&carDmg>.02){carDmg=0;stats.homeFix=(stats.homeFix||0)+1;extra='車子停在家門口，你睡前順手把它修好、擦亮了（免費）。';}}
+    {const r=myRoom(),c=cozy();if(r&&r.house&&r.house.lot.forSale&&homeOwned&&(clock-napFrom+24)%24>=3&&c>=3){const sec=c*30;buzzUntil=performance.now()+sec*1000;stats.cozySleep=(stats.cozySleep||0)+1;   // a cosy home: you sleep better
+      extra+='家裡佈置得很溫馨，你睡得特別好：接下來 '+sec+' 秒跑步不太會累。';}}
     say('你睡醒了，體力全滿。現在是 '+$('clk').textContent+'。'+extra);}
   pos.x=seat.A.ap[0];pos.z=seat.A.ap[1];seat=null;}
 
