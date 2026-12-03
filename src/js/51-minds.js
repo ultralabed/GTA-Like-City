@@ -91,7 +91,7 @@ function utility(n,id){
   if(id==='visit'){if(!sickWho||n===sickWho||n.visitor||n.o.job||n.sawSick===day||sickVisits>=3||clock<9||clock>20.5||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+(n.o.w&&n.o.w.care||1)*.25;}   // a neighbour is ill: the caring ones look in on them, once each, three visitors at most
   if(id==='guest'){const r=myRoom();                           // friends drop in, but only while you are at home, in the daytime
     if(myBdayParty()&&homeOwned&&r&&r.house.lot.forSale&&n.like>=2&&!n.guard&&!n.o.kid&&!(n.goal&&n.goal.id==='work')&&freeAct(n,id))return 2.65;   // your birthday evening: friends come round
-    if(!homeOwned||n.like<3||n.guard||n.o.job||clock<10||clock>20.5||!r||!r.house.lot.forSale||!freeAct(n,id)||n.cool[id]>0)return -1;return 1.3+n.like*.1;}
+    if(!homeOwned||n.like<3||n.guard||n.o.job||clock<10||clock>20.5||!r||!r.house.lot.forSale||!freeAct(n,id)||n.cool[id]>0)return -1;return 1.3+n.like*.1+cozy()*.06;}   // a cosier home gets more visits
   if(id==='eatout'&&marketOn&&!rainOn&&n.need.food<.8&&!n.cool[id]&&freeAct(n,id))return 1.6+Math.random()*.4;   // market night: most people fancy a bite out
   if(id==='swim'){if(seasonIdx!==1||rainOn||dark>.25||clock<10||clock>17.5||windS>6.5||n.sick>0||n.cool[id]>0||!freeAct(n,id))return -1;return (.75+n.o.playful*.9)*(1-n.need.fun*.5);}   // a fine summer's day: the playful ones go and splash about in the sea
   if(id==='kite'){if(windS<4||rainOn||dark>.5||n.cool[id]>0||!freeAct(n,id))return -1;return (.9+n.o.playful*.9)*(1-n.need.fun*.5);}   // a breezy day: the playful ones fancy flying a kite
@@ -143,7 +143,8 @@ function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(c
   if(ok&&was==='listen'&&typeof busker!=='undefined'&&buskOn){busker.thanks=2.5;busker.tips=(busker.tips||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)tone(1318,.08,.08,'triangle');react(n,'（丟了一個銅板到吉他盒裡）',1.4,'bend');}   // a coin in the guitar case on the way out
   if(ok&&was==='eatout'&&stallOwned&&ACT[n.act]&&!ACT[n.act].market&&!ACT[n.act].cafe){stallEarn(8);stallSold++;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)say(n.o.name+'在你的攤子吃完了，錢箱 +$8。',true);}   // a neighbour ate at your stall
   else if(ok&&was==='kite')react(n,'風箏飛得好高，真過癮！',1.8,null);
-  else if(ok&&was==='guest'){const k=Object.keys(decorOwn).length;n.like=Math.min(5,n.like+.3);react(n,k>=3?'你家佈置得好漂亮！我最喜歡那個金魚缸。':k?'你家越來越有樣子了！':'謝謝招待！你家還有點空，可以去商店買些擺設。',2.6,'wave');}
+  else if(ok&&was==='guest'){const c=cozy(),own=Object.keys(DECOR_NAME).filter(k=>decorOwn[k]),fav=own[Math.floor(Math.random()*own.length)];n.like=Math.min(5,n.like+(c>=4?.5:.3));n.decorSaid=false;
+    react(n,c>=4?'你家好溫馨，我都不想走了！最喜歡那個'+DECOR_NAME[fav]+'。':own.length>=2?'你家佈置得好漂亮！我最喜歡那個'+DECOR_NAME[fav]+'。':own.length?'你家越來越有樣子了！':'謝謝招待！你家還有點空，可以去商店買些擺設。',2.6,'wave');}
   else if(ok&&was==='fish')react(n,Math.random()<.7?'釣到一條魚了！':'今天魚都不咬…',1.8,null);else if(ok&&was==='hoops')react(n,'呼，投得真過癮。',1.5,null);}
 // --- catching a cold: now and then someone wakes up ill and spends the day in bed. You can take them hot soup from the snack stall. ---
 let sickWho=null,sickTold=true,sickVisits=0;

@@ -132,6 +132,18 @@ function carryHello(){const k=carryKind();if(!k||talkN)return;const now=performa
   for(const n of people){if(n.hidden||n.lie||n.react||n.riding||n.like<-1||(n.carryAt||0)>now)continue;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.6)continue;
     const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;
     n.carryAt=now+120;carrySaidAt=now;const L=CARRY_SAY[k];react(n,n.o.kid?'那是什麼？給我看看！':L[Math.floor(Math.random()*L.length)],2.2,n.o.kid?'wave':null);stats.carrySeen=(stats.carrySeen||0)+1;return;}}
+// how cosy your home is (0-5): one point for each thing you bought for it, one more once you have arranged them yourself
+const DECOR_NAME={plant:'盆栽',art:'掛畫',tank:'金魚缸',lamp:'立燈'};
+function cozy(){if(!homeOwned)return 0;return Object.keys(DECOR_NAME).filter(k=>decorOwn[k]).length+(Object.keys(decorAt).length?1:0);}
+const DECOR_SAY={plant:['這盆栽養得好綠！你都怎麼澆水的？','有植物的房間，感覺空氣都變好了。'],art:['這幅畫好好看，在哪裡買的？','牆上掛一幅畫，整個客廳都不一樣了。'],
+  tank:['金魚好可愛！牠們有名字嗎？','看金魚游來游去，心情都變好了。'],lamp:['這盞立燈好有質感。','立燈開起來好溫暖喔。']};
+function guestDecorStep(){if(!homeOwned)return;const now=performance.now()/1000;   // a guest who has settled in looks around and says something about one of your things
+  for(const n of people){if(n.hidden||!n.goal||n.goal.id!=='guest'||n.phase!=='at'||n.decorSaid||n.react)continue;
+    if(!n.guestAt){n.guestAt=now;continue;}if(now-n.guestAt<5)continue;n.decorSaid=true;n.guestAt=0;
+    const own=Object.keys(DECOR_SAY).filter(k=>decorOwn[k]&&decorG[k]&&decorHeld!==k);if(!own.length){react(n,'你家好空喔，可以去商店買點擺設，盆栽啊、金魚缸啊。',2.6,null);continue;}
+    let k=own[0],best=1e9;for(const q of own){const g=decorG[q],d=Math.hypot(g.position.x-n.pos.x,g.position.z-n.pos.z);if(d<best){best=d;k=q;}}   // the thing nearest to where they are sitting
+    const L=DECOR_SAY[k];let line=k==='lamp'&&(clock>=18||clock<6)?L[1]:L[Math.floor(Math.random()*L.length)];if(decorAt[k])line+='擺在這裡剛剛好！';
+    react(n,line,2.8,'wave');stats.decorPraise=(stats.decorPraise||0)+1;}}
 function forgotStep(){
   if(forgot){const H=forgot.H,fam=people.filter(n=>houses[n.home]===H);
     if(!H.S.tv&&!H.S.lamp){const n=forgot.n;forgot=null;cash+=30;stCash=cash;sfxCoin();fam.forEach(m=>m.like=Math.min(5,m.like+1));stats.forgot=(stats.forgot||0)+1;addRep(1);
@@ -498,7 +510,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();gameStep(.25);carryHello();if(waterDepth()>1)jolt(3);buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();gameStep(.25);guestDecorStep();carryHello();if(waterDepth()>1)jolt(3);buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
@@ -508,7 +520,7 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
   const km=m=>m<1000?Math.round(m)+' 公尺':(m/1000).toFixed(1)+' 公里',n=BADGES.filter(B=>stats.done[B[0]]).length;
   for(const t of['走路：'+km(stats.walk),'開車和騎車：'+km(stats.drive),'完成任務：'+stats.jobs+' 個','總共賺到：$'+stats.earned,'搭公車 '+busTrips+' 次、計程車 '+taxiTrips+' 次','自己開車載客：'+fares+' 位','撿到的貝殼：'+shells+' 個','釣到 '+fishCount+' 次、投進 '+baskets+' 球','找到的星星：'+Object.keys(starGot).length+' / '+STARS.length,'— 今日挑戰（每個 $40，三個全過再 $60）—'].concat(daily.list.map(d=>{const D=DAILY.find(q=>q[0]===d.id);return(d.done?'✅ ':'⬜ ')+D[1]+(d.done?'':'（'+Math.min(D[3],Math.floor(D[2]()-d.base))+' / '+D[3]+'）');})).concat(['成就：'+n+' / '+BADGES.length])){const p=document.createElement('p');p.textContent=t;p.style.margin='2px 0';box.appendChild(p);}
   {const S=k=>stats[k]||0,L=[['☂️ 撐傘送人回家',S('umbrella'),'次'],['🍳 在家自己煮飯',S('cooked'),'次'],['🍱 吃自己的食物',S('ate'),'次'],['🎁 請別人吃東西',S('gave'),'次'],['🍵 去鄰居家喝茶',S('tea'),'次'],['🚪 去鄰居家拜訪',S('visits'),'次'],
-      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
+      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
     const p=document.createElement('p');p.textContent='— 街坊生活 —';p.style.margin='6px 0 2px';box.appendChild(p);
     for(const r of L){const q=document.createElement('p');q.textContent=r[0]+'：'+r[1]+' '+r[2];q.style.margin='2px 0';q.style.opacity=r[1]?1:.6;box.appendChild(q);}}
   for(const B of BADGES){const p=document.createElement('p');p.textContent=(stats.done[B[0]]?'🏅 ':'⬜ ')+B[2];p.style.opacity=stats.done[B[0]]?1:.6;p.style.margin='2px 0';box.appendChild(p);}
