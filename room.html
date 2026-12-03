@@ -4174,7 +4174,8 @@ function mailStep(){if(!homeOwned||mailDay===day||clock<8)return;mailDay=day;con
   {const H=houses.find(h=>h.lot.forSale);if(H&&H.mailFlag)H.mailFlag.visible=mailBox.length>0;}}
 function evict(){const H=houses.find(h=>h.lot.forSale);homeOwned=false;homeRented=false;decorHeld=null;mailBox=[];if(H&&H.mailFlag)H.mailFlag.visible=false;
   for(const n of people)if(n.goal&&n.goal.id==='guest'&&!n.hidden){n.resume=null;setGoal(n,'window');}
-  showDecor();stats.evicted=(stats.evicted||0)+1;sfxBell();say('😢 兩週的房租都沒繳，房東把 '+(H?H.no:14)+' 號的鑰匙收回去了。你買的擺設還放在裡面，再租或買下來就能回去。');saveGame();}
+  if(seat)standUp();const r=myRoom(),inside=r&&H&&r.house===H;if(inside){const f=H.front;pos.x=f.x+f.dx*1.6;pos.z=f.z+f.dz*1.6;vel.x=vel.z=0;}   // the landlord walks you out to the doorstep
+  showDecor();stats.evicted=(stats.evicted||0)+1;sfxBell();say('😢 兩週的房租都沒繳，房東把 '+(H?H.no:14)+' 號的鑰匙收回去了'+(inside?'，還請你先到門外。':'。')+'你買的擺設還放在裡面，再租或買下來就能回去。');saveGame();}
 function mailbox(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;
   if(!H.lot.forSale){const own=people.find(n=>houses[n.home]===H&&!n.o.kid);say('這是'+(own?own.o.name+'家':'別人家')+'的信箱，不能亂開。');return;}
   if(!homeOwned){say('這間房子還沒有人住，信箱是空的。');return;}
