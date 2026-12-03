@@ -185,6 +185,16 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
         if(k>=1){setP(mA,mB);G.position.y=0;setY(base);for(let i=0;i<4;i++)P.col[i]=P.home[i];P.back=null;}}}
     const moving=(P.away&&P.t<9)||(!P.away&&P.back!=null);P.c.rider.visible=moving;   // someone at the wheel only while it is on the move
     if(P.c.g.visible)carLights(P.c,!P.away&&P.back>5,!moving);}}
+// washing the car at home: a bucket by the wheel and foam on the paint while the owner scrubs, a shine for a while after
+const foamMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,transparent:true,opacity:.9});
+function washStep(dt,t){for(const P of parked){const n=P.owner;if(!n||!n.o)continue;
+    const on=!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='washcar';
+    if(on&&!P.bucket){const A=ACT[n.act],g=new THREE.Group(),b=new THREE.Mesh(new THREE.CylinderGeometry(.17,.13,.3,14),new THREE.MeshStandardMaterial({color:0x3b7fd6,roughness:.5}));b.position.y=.15;b.castShadow=true;g.add(b);
+      const w=new THREE.Mesh(new THREE.CircleGeometry(.15,14),foamMat);w.rotation.x=-Math.PI/2;w.position.y=.29;g.add(w);g.position.set(A.ap[0]+.5,0,A.ap[1]+.5);scene.add(g);P.bucket=g;
+      P.foam=[];for(let i=0;i<10;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.05+.04*((i*7)%3),8,6),foamMat);f.position.set(-1.3+2.6*((i*.37)%1),1.02+.25*((i*.61)%1),-.6+1.2*((i*.83)%1));f.visible=false;P.c.g.add(f);P.foam.push(f);}}
+    if(!P.bucket)continue;P.bucket.visible=on;P.foamK=Math.max(0,Math.min(1,(P.foamK||0)+(on?dt*.5:-dt*.25)));
+    P.foam.forEach((f,i)=>{f.visible=P.foamK>.05&&!P.away;f.scale.setScalar(P.foamK*(.8+.3*Math.sin(t*3+i)));});
+    if(on){P.splashT=(P.splashT||0)-dt;if(P.splashT<=0&&Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<12){P.splashT=1.4;noise(.35,1800,1.2,.03);}}}}
 // one taxi: it only comes when you wave for it, stops beside you, and takes you along the main street
 {const m=carMesh(0x2fb89a);m.g.visible=false;m.rider.visible=true;const sign=new THREE.Mesh(new THREE.BoxGeometry(.4,.3,.95),new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,.85,.05)}));sign.position.set(-.15,1.62,0);m.g.add(sign);
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;tag.textContent='叭叭！';$('tags').appendChild(tag);
