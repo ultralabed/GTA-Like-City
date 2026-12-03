@@ -148,12 +148,17 @@ const parked=marks.parking.map(m=>{const c=carMesh(m.col||0x5b86c9,'hatch');c.g.
   return{m,c,col,home:col.slice(),away:false,t:9,owner:null};});
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
-    if(away&&!P.away){P.away=true;P.t=0;P.wait=0;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
+    if(away&&!P.away){P.away=true;P.t=0;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。他有自己的車，不用等公車。',true);}
     if(!away&&P.away){P.away=false;P.t=9;P.back=0;P.tooted=false;P.c.g.visible=true;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
     const sd=P.m.south?-1:1,dir=P.m.south?1:-1,lane=P.m.south?LN.e:LN.w,base=P.m.south?Math.PI/2:-Math.PI/2,G=P.c.g;   // the near lane: north-side cars head west, south-side ones east
     if(P.away&&P.t<.05&&(P.wait||0)<20){const cx=P.m.x,near=o=>Math.abs(o.z-lane)<2.4&&Math.abs(o.x-cx)<20&&(o.x-cx)*Math.cos(o.h)<1;   // look both ways before backing out: a car (or you) coming along the near lane goes first
       if(cars.some(o=>o.on&&o.v>.5&&near(o))||(ride&&!ride.S.water&&near({z:ride.z,x:ride.x,h:ride.h}))){if(!P.wait){P.waits=(P.waits||0)+1;stats.carYield=(stats.carYield||0)+1;}P.wait=(P.wait||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);continue;}}
+    if(P.away&&P.t<2.1){const z0=G.position.z+sd*1.8,z1=lane+sd*2,zl=Math.min(z0,z1),zh=Math.max(z0,z1),inWay=(x,z)=>Math.abs(x-P.m.x)<1.7&&z>zl&&z<zh;   // someone walking behind the car: the driver stops and waits for them, however long it takes
+      const you=!ride&&!onRoofTop&&inWay(pos.x,pos.z),them=people.some(m=>!m.hidden&&m!==n&&inWay(m.pos.x,m.pos.z))||pets.some(d=>inWay(d.x,d.z))||(cat&&inWay(cat.x,cat.z));
+      if(you||them){P.walkWait=(P.walkWait||0)+dt;if(you)P.youWait=(P.youWait||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);
+        if(you&&!P.asked&&P.youWait>2.5){P.asked=true;sfxHonk(G.position.x,G.position.z);stats.carWaitYou=(stats.carWaitYou||0)+1;say(n.o.name+'從車窗探出頭：「'+(n.like>=2?'嘿，借過一下，我要倒車囉～':'不好意思，可以讓我倒個車嗎？')+'」',true);}
+        continue;}}
     if(P.away&&P.t<9){P.t+=dt;   // backs out to the road, turns into the near lane and drives off along the street, then it is gone
       if(P.t<2.1){const d=Math.min(Math.abs(lane-P.m.z),P.t*P.t*1.6);G.position.z=P.m.z+sd*d;spinWheels(P.c,3,dt,0);}
       else{const u=P.t-2.1,k=Math.min(1,u/.8);if(!P.tooted&&u>.8){P.tooted=true;const dd=Math.hypot(G.position.x-pos.x,G.position.z-pos.z);   // a friend waves you goodbye from the wheel
