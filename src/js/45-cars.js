@@ -148,13 +148,14 @@ const parked=marks.parking.map(m=>{const c=carMesh(m.col||0x5b86c9,'hatch');c.g.
   return{m,c,col,home:col.slice(),away:false,t:9,owner:null};});
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
-    if(away&&!P.away){P.away=true;P.t=0;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
+    if(away&&!P.away){P.away=true;P.t=0;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。他有自己的車，不用等公車。',true);}
     if(!away&&P.away){P.away=false;P.t=9;P.back=0;P.c.g.visible=true;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
     const sd=P.m.south?-1:1,dir=P.m.south?1:-1,lane=P.m.south?LN.e:LN.w,base=P.m.south?Math.PI/2:-Math.PI/2,G=P.c.g;   // the near lane: north-side cars head west, south-side ones east
     if(P.away&&P.t<9){P.t+=dt;   // backs out to the road, turns into the near lane and drives off along the street, then it is gone
       if(P.t<2.1){const d=Math.min(Math.abs(lane-P.m.z),P.t*P.t*1.6);G.position.z=P.m.z+sd*d;spinWheels(P.c,3,dt,0);}
-      else{const u=P.t-2.1,k=Math.min(1,u/.8);P.col[0]=P.col[1]=1e9;G.rotation.y=base-k*Math.PI/2;G.position.z+=(lane-G.position.z)*Math.min(1,dt*6);
+      else{const u=P.t-2.1,k=Math.min(1,u/.8);if(!P.tooted&&u>.8){P.tooted=true;const dd=Math.hypot(G.position.x-pos.x,G.position.z-pos.z);   // a friend waves you goodbye from the wheel
+          if(dd<16&&!ride&&n.like>=2){sfxHonk(G.position.x,G.position.z);setTimeout(()=>sfxHonk(G.position.x,G.position.z),220);say(n.o.name+'從車窗跟你揮揮手，按了兩下喇叭：「叭叭！我出門囉～」',true);stats.carWaves=(stats.carWaves||0)+1;}}P.col[0]=P.col[1]=1e9;G.rotation.y=base-k*Math.PI/2;G.position.z+=(lane-G.position.z)*Math.min(1,dt*6);
         const s=u<2.5?1.6*u*u:10+9*(u-2.5);G.position.x=P.m.x+dir*s;spinWheels(P.c,Math.min(9,3.2*u+1),dt,k<1?-1:0);if(u>6.4){G.visible=false;P.t=9;}}}
     if(!P.away&&P.back!=null){P.back+=dt;const u=P.back;   // coming home: up the near lane, slowing down, then it turns and backs into its space
       if(u<5){const s=40*(1-(1-u/5)*(1-u/5));G.position.set(P.m.x-dir*(40-s),0,lane);G.rotation.y=base-Math.PI/2;spinWheels(P.c,8*(1-u/5)+1,dt,0);}
