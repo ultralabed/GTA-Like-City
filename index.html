@@ -4122,9 +4122,9 @@ function showTalk(n,line,opts){
 // --- a lift from a neighbour who owns a car: free, once a day, but only friends get one ---
 let liftDay=-1;
 function liftMenu(n,P){
-  if(n.like<2){showTalk(n,'呃…我們還不太熟耶，下次吧。（多跟他聊天、幫他的忙、請他喝飲料，變成朋友他就會載你）',[['好吧',closeTalk]]);return;}
+  if(n.like<2){showTalk(n,'呃…我們還不太熟耶，下次吧。（多跟'+n.o.name+'聊天、幫忙、請喝飲料，變成朋友就會載你）',[['好吧',closeTalk]]);return;}
   if(liftDay===day){showTalk(n,'今天載過你一次了啦，明天再說。',[['好',closeTalk]]);return;}
-  const ds=TAXI_TO.filter(D=>Math.abs(D[1]-pos.x)>9);
+  const ds=TAXI_TO.concat([['支線街（公車站旁邊）',47.6,43.5]]).filter(D=>D[2]!=null?Math.hypot(D[1]-pos.x,D[2]-pos.z)>12:Math.abs(D[1]-pos.x)>9||pos.z>16);   // a friend's car can also take you down the side street, which the taxi does not go to
   showTalk(n,'好啊，朋友嘛！上車，要去哪裡？',ds.map(D=>[D[0],()=>doLift(n,P,D)]).concat([['不用了，謝謝',closeTalk]]));}
 function hoseWash(H){if(!homeOwned){say('這是 14 號的水管，要先買下或租下這間房子才能用。');return;}if(ride){say('先下車，再拉水管洗車。');return;}
   const c=rides[0],hx=H.hose[0],hz=H.hose[1];if(Math.hypot(c.x-hx,c.z-hz)>9){say('水管拉不到那麼遠：先把你的車開到家門口（9 公尺內）再洗。');return;}
@@ -4136,7 +4136,7 @@ function washHelp(n){closeTalk();n.washHelp=day;canvas.style.transition='opacity
     if(n.goal&&n.goal.id==='washcar')endGoal(n,true);{const P=parked.find(q=>q.owner===n);if(P&&!P.away)sparkle(P.c.g.position.x,P.c.g.position.z,P.c.g.rotation.y);}react(n,n.like>=3?'兩個人洗快多了！車子亮晶晶的，謝啦！':'哇，謝謝你幫忙！洗得好乾淨。',2.4,'wave');
     say('你拿起海綿幫'+n.o.name+'把車子洗得亮晶晶的。'+n.o.name+'更喜歡你了，名聲 +1。',true);},520);}
 function doLift(n,P,D){liftDay=day;closeTalk();const far=Math.abs(D[1]-pos.x);sfxDoor(pos.x,pos.z);canvas.style.transition='opacity .45s';canvas.style.opacity=0;
-  setTimeout(()=>{let z=5.1;for(const c of[5.1,4.8,14.2,14.6,5.5])if(!blocked(D[1],c,.3)){z=c;break;}
+  setTimeout(()=>{let z=5.1;if(D[2]!=null)z=D[2];else for(const c of[5.1,4.8,14.2,14.6,5.5])if(!blocked(D[1],c,.3)){z=c;break;}
     pos.x=D[1];pos.z=z;vel.x=vel.z=0;clock=(clock+.04+far*.0015)%24;envDirty=true;n.like=Math.min(5,n.like+.2);stats.lifts=(stats.lifts||0)+1;sfxDoor(pos.x,pos.z);canvas.style.opacity=1;
     say(n.o.name+'開車把你載到'+D[0]+'，揮揮手就開回家了。不用錢——朋友真好！（一天一次）');},520);}
 function sickTalk(n){if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3.4){say('太遠了，走到床邊再跟'+n.o.name+'說話。');return;}
