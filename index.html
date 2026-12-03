@@ -4170,6 +4170,7 @@ function fridge(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z
 //     the utility bill every other day, and the street's flyer with tomorrow's news. Open the letterbox to read them; bills are paid as you read ---
 let mailDay=-1,mailBox=[];
 function mailStep(){if(!homeOwned||mailDay===day||clock<8)return;mailDay=day;const add=m=>{if(mailBox.length<6)mailBox.push(m);};
+  if(homeRented&&day>rentDay&&(day-rentDay)%7===6&&mailBox.some(m=>m.rent)&&!mailBox.some(m=>m.warn))add({k:'flyer',warn:true,t:'房東的催繳信',line:'房租已經晚了快一個星期囉。明天下一張帳單到的時候還沒繳，我就要把鑰匙收回來了。——房東 敬上'});   // a last warning, the day before
   if(homeRented&&day>rentDay&&(day-rentDay)%7===0){const late=mailBox.filter(m=>m.rent).length;
     if(late>=1){evict();return;}                                                                  // last week's rent is still in the box: the landlord comes for the key
     mailBox.push({k:'bill',amt:RENT,t:'房租帳單（一週）',rent:true});say('📬 這週的房租帳單（$'+RENT+'）寄到你家信箱了。');}
