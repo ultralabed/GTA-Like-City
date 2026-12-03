@@ -3883,16 +3883,20 @@ function liftDecor(k){const g=decorG[k];if(!decorOwn[k]||decorHeld)return;if(hel
   if(Math.hypot(pos.x-g.position.x,pos.z-g.position.z)>3){say('走近一點才搬得動'+MOVABLE[k]+'。');return;}
   decorHeld=k;g.visible=false;decorPut(g,g.userData.home[0],g.userData.home[1],false);if(g.userData.hit)g.userData.hit.layers.set(1);sfxBump();
   say('你把'+MOVABLE[k]+'抱起來了。走到家裡想放的地方，按 E（或「放下」）放在你前面。');}
-function decorSpotOk(k,x,z){const g=decorG[k],R=roomAt(x,z),H=roomAt(g.userData.home[0],g.userData.home[1]);
+function decorSpotOk(k,x,z,q){const g=decorG[k],R=roomAt(x,z),H=roomAt(g.userData.home[0],g.userData.home[1]);
   if(!R||!H||R.house!==H.house)return '只能放在你家裡面。';
   if(x<R.x0+.3||x>R.x1-.3||z<R.z0+.3||z>R.z1-.3)return '太靠牆了，往房間中間一點。';
   if(colliders.some(c=>x>c[0]-.3&&x<c[1]+.3&&z>c[2]-.3&&z<c[3]+.3))return '那裡已經有東西了，換個空一點的地方。';
+  {const h=g.userData.home;for(const o of g.userData.cols0||[]){let a=[o[0]-h[0],o[2]-h[1]],b=[o[1]-h[0],o[3]-h[1]];for(let i=0;i<(q||0);i++){a=[a[1],-a[0]];b=[b[1],-b[0]];}   // the whole footprint, turned the way it will face
+    const r=[Math.min(a[0],b[0])+x,Math.max(a[0],b[0])+x,Math.min(a[1],b[1])+z,Math.max(a[1],b[1])+z];
+    if(r[0]<R.x0+.05||r[1]>R.x1-.05||r[2]<R.z0+.05||r[3]>R.z1-.05)return '轉這個方向會碰到牆，換個方向或位置。';
+    if(colliders.some(c=>c[0]<1e8&&r[0]<c[1]-.02&&r[1]>c[0]+.02&&r[2]<c[3]-.02&&r[3]>c[2]+.02))return '這樣擺會碰到旁邊的家具，換個方向或位置。';}}
   if(doors.some(d=>{const c=d.shut;return x>c[0]-.9&&x<c[1]+.9&&z>c[2]-.9&&z<c[3]+.9;}))return '放在門口會擋路，換個地方。';
   if(Object.values(ACT).some(A=>A.ap&&A.house===H.house.id&&Math.hypot(A.ap[0]-x,A.ap[1]-z)<.55))return '那裡是大家要站或坐的地方，換個地方。';
   return '';}
-function dropDecor(){const k=decorHeld;if(!k)return;const x=pos.x+Math.sin(meYaw)*.85,z=pos.z+Math.cos(meYaw)*.85,why=decorSpotOk(k,x,z);
+function dropDecor(){const k=decorHeld;if(!k)return;const x=pos.x+Math.sin(meYaw)*.85,z=pos.z+Math.cos(meYaw)*.85,q=(Math.round((meYaw+Math.PI)/(Math.PI/2))%4+4)%4,why=decorSpotOk(k,x,z,q);
   if(why){say('放不下：'+why);return false;}
-  decorHeld=null;decorAt[k]=[+x.toFixed(2),+z.toFixed(2),(Math.round((meYaw+Math.PI)/(Math.PI/2))%4+4)%4];showDecor();sfxBump();stats.decorMoved=(stats.decorMoved||0)+1;say('你把'+MOVABLE[k]+'放好了。'+(stats.decorMoved===1?'不喜歡的話，再點它一下就能搬走。':''));return true;}
+  decorHeld=null;decorAt[k]=[+x.toFixed(2),+z.toFixed(2),q];showDecor();sfxBump();stats.decorMoved=(stats.decorMoved||0)+1;say('你把'+MOVABLE[k]+'放好了。'+(stats.decorMoved===1?'不喜歡的話，再點它一下就能搬走。':''));return true;}
 for(const k in MOVABLE){const g=decorG[k];if(!g)continue;const hit=new THREE.Mesh(new THREE.BoxGeometry(k==='tank'?1:.6,1.3,k==='tank'?.5:.6),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.65;
   hit.userData={tip:'點一下：把'+MOVABLE[k]+'抱起來，搬到家裡別的地方',act:()=>liftDecor(k)};g.add(hit);g.userData.hit=hit;interact.push(hit);}
 showDecor();
