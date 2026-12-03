@@ -68,6 +68,7 @@ function place(item,R){
   (d.solid||[]).forEach(q=>colliders.push(span(q[0],q[1],q[2],q[3])));
   if(item.decor)g.userData.cols=colliders.slice(g.userData.c0);
   (d.boxes||[]).forEach(q=>{const r=span(q[0],q[1],q[4],q[5]);pboxes.push([r[0],r[1],q[2],q[3],r[2],r[3]]);});
+  if(item.decor)g.userData.pbs=pboxes.slice(pboxes.length-(d.boxes||[]).length);   // a bought thing's ball boxes move (and vanish) with it too
   const id=++furnSeq;
   (d.spots||[]).forEach(sp=>{const n=spotCount[sp.type]=(spotCount[sp.type]||0)+1,o=Object.assign({},sp,{owner:id,room:R?R.id:null,house:R?R.house.id:null});
     o.ap=pt(sp.ap[0],sp.ap[1]);
