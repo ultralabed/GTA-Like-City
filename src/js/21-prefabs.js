@@ -327,8 +327,8 @@ PREFAB.blanket=()=>{                                                       // a 
   const seat=(x,yaw)=>({type:'picnic',ap:[x*1.9,.2],an:[x,.2,.25],yaw,pose:'ground',label:'在野餐'});
   return{spots:[seat(-.75,Math.PI/2),seat(.75,-Math.PI/2)]};
 };
-PREFAB.parking=o=>{flat(2.8,5.8,M.concrete,0,-.011,0,1.4);flat(1.2,1.4,M.concrete,0,-.011,3.5,1.2);
-  return{spots:[{type:'exit',ap:[1.75,1.4],yaw:-Math.PI/2,pose:'idle',hide:true,only:o.owner,car:true,label:'開車去上班'}],marks:[{kind:'parking',x:0,z:0,owner:o.owner}]};};
+PREFAB.parking=o=>{const s=o.south?-1:1;flat(2.8,5.8,M.concrete,0,-.011,0,1.4);flat(1.2,1.4,M.concrete,0,-.011,3.5*s,1.2);   // south: the road is on the -z side, so the apron and the way out face that way
+  return{spots:[{type:'exit',ap:o.south?[0,-3.4]:[1.75,1.4],yaw:o.south?Math.PI:-Math.PI/2,pose:'idle',hide:true,only:o.owner,car:true,label:'開車去上班'}],marks:[{kind:'parking',x:0,z:0,owner:o.owner,south:!!o.south,col:o.col}]};};
 // a picture painted on a little canvas and used as a material: signs, screens, posters, striped awnings
 const FONT='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
 function cardMat(w,h,draw,o){o=o||{};const c=document.createElement('canvas');c.width=o.px||256;c.height=Math.max(8,Math.round(c.width*h/w));const g=c.getContext('2d');draw(g,c.width,c.height);
