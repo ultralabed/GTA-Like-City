@@ -4574,7 +4574,7 @@ function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(c
   if(ok&&was==='listen'&&typeof busker!=='undefined'&&buskOn){busker.thanks=2.5;busker.tips=(busker.tips||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)tone(1318,.08,.08,'triangle');react(n,'（丟了一個銅板到吉他盒裡）',1.4,'bend');}   // a coin in the guitar case on the way out
   if(ok&&was==='eatout'&&stallOwned&&ACT[n.act]&&!ACT[n.act].market&&!ACT[n.act].cafe){stallEarn(8);stallSold++;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)say(n.o.name+'在你的攤子吃完了，錢箱 +$8。',true);}   // a neighbour ate at your stall
   else if(ok&&was==='kite')react(n,'風箏飛得好高，真過癮！',1.8,null);
-  else if(ok&&was==='guest'){const c=cozy(),own=Object.keys(DECOR_NAME).filter(k=>decorOwn[k]),fav=own[Math.floor(Math.random()*own.length)];n.like=Math.min(5,n.like+(c>=4?.5:.3));n.decorSaid=false;
+  else if(ok&&was==='guest'){const c=cozy(),own=Object.keys(DECOR_NAME).filter(k=>decorOwn[k]),fav=own[Math.floor(Math.random()*own.length)];n.like=Math.min(5,n.like+(c>=4?.5:.3));n.mood=Math.min(1,n.mood+c*.04);n.decorSaid=false;   // a cosy visit cheers them up
     react(n,c>=4?'你家好溫馨，我都不想走了！最喜歡那個'+DECOR_NAME[fav]+'。':own.length>=2?'你家佈置得好漂亮！我最喜歡那個'+DECOR_NAME[fav]+'。':own.length?'你家越來越有樣子了！':'謝謝招待！你家還有點空，可以去商店買些擺設。',2.6,'wave');}
   else if(ok&&was==='fish')react(n,Math.random()<.7?'釣到一條魚了！':'今天魚都不咬…',1.8,null);else if(ok&&was==='hoops')react(n,'呼，投得真過癮。',1.5,null);}
 // --- catching a cold: now and then someone wakes up ill and spends the day in bed. You can take them hot soup from the snack stall. ---
