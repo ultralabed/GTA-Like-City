@@ -132,7 +132,7 @@ const WEEKLY=[['阿傑',3,18,20,'hoops','星期三晚上是我固定打球的時
   ['春嬌',1,10,12,'shop','星期一上午，去商店逛逛。'],['志明',6,15,17,'ball','星期六下午固定踢球！'],['阿寬',0,16,18,'fish','星期天下午去海邊釣魚，最放鬆了。'],['怡君',3,10,12,'read','星期三上午是我的看書時間。']];
 const DAYNAME='日一二三四五六';
 const OUTINGS=[['bench','去公園坐坐'],['eatout','去小吃攤吃東西'],['hoops','去公園投籃'],['fish','去海邊釣魚'],['stroll','去散步'],['swing','去盪鞦韆',()=>true],['kite','去沙灘放風箏',()=>windS>=4]].sort(()=>Math.random()-.5);
-function weeklyNow(n){const d=day%7;for(const W of WEEKLY)if(W[0]===n.o.name&&W[1]===d&&clock>=W[2]&&clock<W[3])return W;return null;}
+function weeklyNow(n){const d=day%7;for(const W of WEEKLY)if(W[0]===n.o.name&&W[1]===d&&clock>=W[2]&&clock<W[3])return W;return gameW(n);}   // the Saturday match counts as a weekly habit
 function weeklyToday(){const d=day%7;return WEEKLY.filter(W=>W[1]===d&&people.some(n=>n.o.name===W[0]));}
 
 function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(const k in n.need)n.need[k]=rnd(.25,.6);n.need.energy=1;}   // a visitor arriving: fresh, with things they feel like doing

@@ -103,6 +103,22 @@ function visitStep(){const r=myRoom(),H=r&&r.house;if(H===visitHouse)return;cons
   else react(n,n.o.kid?'你是誰？你要找我爸爸媽媽嗎？':'喔，你好……有什麼事嗎？',2,'idle');}
 // --- a friend who gave you their key texts you from work: they left the TV or the lamp on. Let yourself in, switch it off, and they thank you.
 let forgotDay=-1,forgot=null;
+// --- the park basketball match: once 阿傑's chapter three is done, every Saturday 3 to 5 pm his team plays at the park hoop ---
+const HOOP={x:19.2,z:23.4},GAME_TEAM=['阿傑','阿豪','大衛','阿寬'];let game={day:-1};
+const gameOn=()=>!!stats.done['p3_阿傑']&&day%7===6&&clock>=15&&clock<17&&!rainOn&&!typhoonNow();
+function gameW(n){if(!gameOn())return null;
+  if(GAME_TEAM.includes(n.o.name))return[n.o.name,6,15,17,'hoops',n.o.name==='阿傑'?'今天是公園籃球賽！我先去熱身！':'籃球賽要開始了，我上場囉！'];
+  if(n.o.kid||n.o.name==='秀蘭'||n.o.name==='老陳')return[n.o.name,6,15,17,'bench','公園有籃球賽，去幫他們加油！'];return null;}
+function gameStep(dt){const near=Math.hypot(pos.x-HOOP.x,pos.z-HOOP.z)<10&&!ride;
+  if(gameOn()){if(game.day!==day){game={day,base:baskets,last:baskets,my:0,seen:0,over:false,joined:false};say('🏀 公園籃球賽開始了！（星期六下午 3 點到 5 點，公園的球框）'+(near?'':'去幫阿傑加油吧！'));}
+    if(near)game.seen+=dt;
+    if(baskets>game.last){const got=baskets-game.last;game.last=baskets;if(near){game.my+=got;tone(784,.12,.12,'triangle');setTimeout(()=>tone(1047,.2,.12,'triangle'),120);
+      let k=0;for(const n of people)if(!n.hidden&&!n.lie&&!n.react&&Math.hypot(n.pos.x-HOOP.x,n.pos.z-HOOP.z)<12&&k<3){k++;react(n,['好球！！','進了！太帥了！','再來一球！'][k-1],1.8,'wave');}}}
+    return;}
+  if(game.day===day&&!game.over){game.over=true;const J=people.find(n=>n.o.name==='阿傑');
+    if(game.my>0){const pay=Math.min(game.my,3)*20;cash+=pay;stCash=cash;sfxCoin();addRep(1);stats.games=(stats.games||0)+1;if(J)J.like=Math.min(5,J.like+.8);
+      say('🏀 比賽結束！你投進 '+game.my+' 球，大家都在講你（+$'+pay+'、名聲 +1）。');if(J&&!J.hidden)J.react={say:'你今天投得太準了！下星期六再來！',t:3,pose:'wave'};}
+    else if(game.seen>=30){if(J)J.like=Math.min(5,J.like+.4);stats.games=(stats.games||0)+1;say('🏀 比賽結束了。阿傑很高興你來幫他加油。'+(J&&J.like<5?'（好感 +0.4）':''));}}}
 function forgotStep(){
   if(forgot){const H=forgot.H,fam=people.filter(n=>houses[n.home]===H);
     if(!H.S.tv&&!H.S.lamp){const n=forgot.n;forgot=null;cash+=30;stCash=cash;sfxCoin();fam.forEach(m=>m.like=Math.min(5,m.like+1));stats.forgot=(stats.forgot||0)+1;addRep(1);
@@ -320,6 +336,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(!quest){const P1=people.filter(n=>PSTORIES[n.o.name]&&!n.hidden&&n.like>=2.5&&!stats.done['p_'+n.o.name]).map(n=>n.o.name),
     P2=people.filter(n=>PSTORIES2[n.o.name]&&!n.hidden&&n.like>=3&&stats.done['p_'+n.o.name]&&!stats.done['p2_'+n.o.name]&&(stats.done['p_'+n.o.name+'_day']??-1)<day).map(n=>n.o.name);
     if(P1.length)add('💬 '+P1.slice(0,4).join('、')+(P1.length>4?'等人':'')+'好像有煩惱：跟他們聊天，問「你最近有什麼煩惱嗎？」');
+    if(gameOn())add('🏀 公園籃球賽進行中（到 5 點）：去公園的球框旁邊幫阿傑加油，拿球投進去更好。',[HOOP.x,HOOP.z-2,'公園的籃球賽']);else if(stats.done['p3_阿傑']&&day%7===6&&clock<15)add('🏀 今天下午 3 點公園有籃球賽，阿傑邀你去看。',[HOOP.x,HOOP.z-2,'公園的籃球賽']);
     if(P2.length)add('💬 '+P2.join('、')+'的故事還有下文：跟他們聊天，問「上次之後還好嗎？」');
     const P3=people.filter(n=>PSTORIES3[n.o.name]&&!n.hidden&&n.like>=3.5&&stats.done['p2_'+n.o.name]&&!stats.done['p3_'+n.o.name]&&(stats.done['p2_'+n.o.name+'_day']??-1)<day).map(n=>n.o.name);
     if(P3.length)add('💬 '+P3.join('、')+'有新鮮事想跟你說（故事第三章）：跟他們聊天，問「最近又有什麼新鮮事嗎？」');}
@@ -468,7 +485,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();gameStep(.25);buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
@@ -478,7 +495,7 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
   const km=m=>m<1000?Math.round(m)+' 公尺':(m/1000).toFixed(1)+' 公里',n=BADGES.filter(B=>stats.done[B[0]]).length;
   for(const t of['走路：'+km(stats.walk),'開車和騎車：'+km(stats.drive),'完成任務：'+stats.jobs+' 個','總共賺到：$'+stats.earned,'搭公車 '+busTrips+' 次、計程車 '+taxiTrips+' 次','自己開車載客：'+fares+' 位','撿到的貝殼：'+shells+' 個','釣到 '+fishCount+' 次、投進 '+baskets+' 球','找到的星星：'+Object.keys(starGot).length+' / '+STARS.length,'— 今日挑戰（每個 $40，三個全過再 $60）—'].concat(daily.list.map(d=>{const D=DAILY.find(q=>q[0]===d.id);return(d.done?'✅ ':'⬜ ')+D[1]+(d.done?'':'（'+Math.min(D[3],Math.floor(D[2]()-d.base))+' / '+D[3]+'）');})).concat(['成就：'+n+' / '+BADGES.length])){const p=document.createElement('p');p.textContent=t;p.style.margin='2px 0';box.appendChild(p);}
   {const S=k=>stats[k]||0,L=[['☂️ 撐傘送人回家',S('umbrella'),'次'],['🍳 在家自己煮飯',S('cooked'),'次'],['🍱 吃自己的食物',S('ate'),'次'],['🎁 請別人吃東西',S('gave'),'次'],['🍵 去鄰居家喝茶',S('tea'),'次'],['🚪 去鄰居家拜訪',S('visits'),'次'],
-      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
+      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
     const p=document.createElement('p');p.textContent='— 街坊生活 —';p.style.margin='6px 0 2px';box.appendChild(p);
     for(const r of L){const q=document.createElement('p');q.textContent=r[0]+'：'+r[1]+' '+r[2];q.style.margin='2px 0';q.style.opacity=r[1]?1:.6;box.appendChild(q);}}
   for(const B of BADGES){const p=document.createElement('p');p.textContent=(stats.done[B[0]]?'🏅 ':'⬜ ')+B[2];p.style.opacity=stats.done[B[0]]?1:.6;p.style.margin='2px 0';box.appendChild(p);}
