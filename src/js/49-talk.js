@@ -193,7 +193,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['ice',()=>iceCreams>=1,'吃到冰淇淋車的冰淇淋',5],
   ['isle',()=>isleSeen,'登上燈塔島',30],
   ['home',()=>homeOwned,'有自己的家了',0],
-  ['rich',()=>cash>=500,'小富翁：身上有 $500',0],['photo',()=>Object.keys(album).length>=4,'小小攝影師：相簿收集 4 張',30],['walk3',()=>walks>=3,'好夥伴：跟朋友散步 3 次',30],['shell',()=>shells>=15,'貝殼收藏家：撿了 15 個貝殼',30],['best',()=>Object.keys(gifted).length>=1,'有了第一個最好的朋友（♥♥♥♥♥）',0],['friend',()=>people.filter(n=>n.like>=3).length>=3,'好人緣：有 3 個好朋友（♥♥♥）',40]];
+  ['rich',()=>cash>=500,'小富翁：身上有 $500',0],['photo',()=>Object.keys(album).length>=4,'小小攝影師：相簿收集 4 張',30],['walk3',()=>walks>=3,'好夥伴：跟朋友散步 3 次',30],['shell',()=>shells>=15,'貝殼收藏家：撿了 15 個貝殼',30],['best',()=>Object.keys(gifted).length>=1,'有了第一個最好的朋友（♥♥♥♥♥）',0],['friend',()=>people.filter(n=>n.like>=3).length>=3,'好人緣：有 3 個好朋友（♥♥♥）',40],['story3',()=>Object.keys(PSTORIES3).every(k=>stats.done['p3_'+k]),'街坊的老朋友：陪 8 位鄰居走完故事第三章',150]];
 // --- three small goals a day, picked fresh each morning ---
 let waves=0;
 const DAILY=[['fish','釣到 2 條魚',()=>fishCount,2],['walk','走路 400 公尺',()=>stats.walk,400],['drive','開車或騎車 800 公尺',()=>stats.drive,800],['hoop','投進 2 球',()=>baskets,2],
@@ -722,7 +722,21 @@ const PSTORIES3={   // chapter three: opens the day after chapter two, for good 
   '淑芬':{name:'分蛋糕',reward:75,intro:'這次的蛋糕烤成功了，一點都沒焦！我想分給老陳和老王，他們以前常常幫我。你可以幫我各送一塊過去嗎？',
     steps:()=>{const a=doorOf('老陳'),b=doorOf('老王');return[{at:a.at,col:0xf4e2c0,big:1,text:'分蛋糕 1/2：把一塊蛋糕送到 '+a.H.no+' 號（老陳家）門口',done:'老陳咬了一口：「嗯！比外面買的還好吃，幫我謝謝淑芬。」'},
       {at:b.at,col:0xf4e2c0,big:1,text:'分蛋糕 2/2：把另一塊蛋糕送到 '+b.H.no+' 號（老王家）門口',done:'老王：「蛋糕？那我下棋的時候配著吃，一定贏！」'}];},
-    ask:'蛋糕都送到了，他們都說好吃',thanks:'太好了！下次我想學做麵包，到時候第一個給你吃。'}};
+    ask:'蛋糕都送到了，他們都說好吃',thanks:'太好了！下次我想學做麵包，到時候第一個給你吃。'},
+  '秀蘭':{name:'市集的風鈴攤',reward:95,intro:'雅婷說好多人想要貝殼風鈴，叫我去二手市集擺攤！可是我的貝殼不夠了。你可以幫我去沙灘找漂亮的貝殼，星期天早上再幫我把攤子擺好嗎？',
+    steps:()=>[{at:[-5,-10.5],r:3,col:0xffd9e6,big:1,text:'市集的風鈴攤 1/2：去沙灘幫秀蘭找漂亮的貝殼',done:'你在沙子裡找到幾個粉紅色、亮亮的小貝殼，放進口袋裡。'},
+      {at:[27,15],r:3,col:0xe8c66a,big:1.2,when:()=>fleaOn(),wait:'市集的風鈴攤 2/2：二手市集只有星期天早上 8 點到 12 點才開，到時候再去幫秀蘭擺攤',text:'市集的風鈴攤 2/2：星期天早上去二手市集，幫秀蘭把風鈴攤擺好',done:'風鈴一掛上去就叮叮噹噹響，馬上有人停下來問：「這個怎麼賣？」',
+        fx:()=>{[1568,1760,2093,1760].forEach((f,i)=>setTimeout(()=>tone(f,.4,.05,'sine'),i*260));}}],
+    ask:'風鈴攤擺好了，大家都在看',thanks:'一個早上就賣掉一半！下次做新的，第一個送你。'},
+  '莉莉':{name:'夕陽下的照片',reward:80,intro:'帽子補好以後，我好想戴著它拍一張照片。聽說傍晚碼頭盡頭的夕陽最漂亮……你可以幫我去那裡拍一張嗎？',
+    steps:()=>[{at:[20.2,-22.6],r:2.6,col:0xff9a5a,big:1.2,when:()=>clock>=16.5&&clock<19.5,wait:'夕陽下的照片 1/1：要等傍晚 4 點半到 7 點半，夕陽出來的時候，再去碼頭盡頭拍',text:'夕陽下的照片 1/1：傍晚去碼頭盡頭，幫莉莉拍一張戴草帽的照片',done:'喀嚓！照片裡莉莉的草帽被夕陽照成金黃色，後面是燈塔和大海。',
+      fx:()=>{tone(1800,.04,.08,'square');setTimeout(()=>tone(1200,.05,.06,'square'),60);}}],
+    ask:'照片拍好了，妳看',thanks:'哇……這是我拍過最好看的照片！我要把它貼在房間裡。'},
+  '老王':{name:'公園的棋桌',reward:85,intro:'跟阿國下了幾盤以後，我想教小朋友下棋。你可以幫我去家裡拿棋盤，白天擺到公園的長椅旁邊嗎？小朋友放學會經過那裡。',
+    steps:()=>{const a=doorOf('老王');return[{at:a.at,col:0x6a4a2a,big:1,text:'公園的棋桌 1/2：去 '+a.H.no+' 號（老王家）門口拿棋盤',done:'老王的棋盤好重，上面的格子已經磨得有點淡了。'},
+      {at:[19.5,15.2],r:2.6,col:0x6a4a2a,big:1.2,when:()=>clock>=9&&clock<18,wait:'公園的棋桌 2/2：小朋友白天才會在公園，早上 9 點到晚上 6 點之間再把棋盤擺過去',text:'公園的棋桌 2/2：白天把棋盤擺到公園的長椅旁邊',done:'你把棋盤擺好，旁邊立刻圍了幾個好奇的小朋友。',
+        fx:()=>{for(const n of people)if(n.o.kid&&!n.hidden&&!n.lie&&!n.riding&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20)react(n,'這是什麼？我也要玩！',2.6,'wave');}}];},
+    ask:'棋盤擺好了，小朋友都圍過來了',thanks:'好！今天就從「馬怎麼走」開始教。你也一起來學吧！'}};
 const PSTORIES={
   '老陳':{name:'老收音機',reward:70,intro:'我那台老收音機不會響了，聽說商店的小芳會修。可以幫我拿去給她看看嗎？修好再拿回來給我。',
     steps:()=>[{at:[31.9,18.7],col:0x8a5a34,big:1.2,when:()=>shopOpen(),wait:'老收音機 1/1：商店現在沒開，等小芳顧店（9 點到 20 點）再拿去',text:'老收音機 1/1：拿去夕陽商店的櫃台給小芳修',done:'小芳敲一敲、轉一轉：「好了！」收音機又唱起歌來。拿回去給老陳吧。'}],
