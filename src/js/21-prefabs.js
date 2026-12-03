@@ -327,6 +327,15 @@ PREFAB.blanket=()=>{                                                       // a 
   const seat=(x,yaw)=>({type:'picnic',ap:[x*1.9,.2],an:[x,.2,.25],yaw,pose:'ground',label:'在野餐'});
   return{spots:[seat(-.75,Math.PI/2),seat(.75,-Math.PI/2)]};
 };
+let SHOWER=null;
+PREFAB.shower=()=>{                                                        // a beach shower: a steel post with a rose on an arm, on a little concrete pad with a drain
+  flat(1.5,1.5,M.concrete,0,.012,0,1.2);cyl(.09,.09,.01,M.black,0,.02,.05,12);
+  const post=cyl(.05,.05,2.3,M.steel,0,1.15,-.5,10);box(.04,.04,.48,M.steel,0,2.28,-.28);const rose=cyl(.11,.07,.06,M.steel,0,2.22,-.05,14);box(.06,.1,.05,M.steel,0,.95,-.44);   // the post, the arm, the rose, and the push tap
+  const tip={get tip(){return'點一下：沖水（沖掉身上的沙子和海水）';},act:()=>rinseMe()};post.userData=tip;rose.userData=tip;interact.push(post,rose);
+  const wm=new THREE.MeshBasicMaterial({color:0xcfeaff,transparent:true,opacity:.42,depthWrite:false}),water=new THREE.Group();
+  for(let i=0;i<9;i++){const a=i*2.4,r=i?.05+.06*(i%3)/2:0,m=new THREE.Mesh(new THREE.CylinderGeometry(.007,.012,2.1,4,1,true),wm);m.position.set(Math.cos(a)*r,1.12,-.05+Math.sin(a)*r);water.add(m);}
+  water.visible=false;cur.add(water);SHOWER={water,t:0};
+  return{solid:[[-.1,.1,-.6,-.4]],spots:[{type:'rinse',ap:[0,.55],an:[0,0,-.02],yaw:Math.PI,pose:'idle',label:'在沖水台沖掉沙子'}],marks:[{kind:'shower',x:0,z:-.05}]};};
 PREFAB.parking=o=>{const s=o.south?-1:1;flat(2.8,5.8,M.concrete,0,-.011,0,1.4);flat(1.2,1.4,M.concrete,0,-.011,3.5*s,1.2);   // south: the road is on the -z side, so the apron and the way out face that way
   return{spots:[{type:'exit',ap:o.south?[0,-3.4]:[1.75,1.4],yaw:o.south?Math.PI:-Math.PI/2,pose:'idle',hide:true,only:o.owner,car:true,label:'開車去上班'}],marks:[{kind:'parking',x:0,z:0,owner:o.owner,south:!!o.south,col:o.col}]};};
 // a picture painted on a little canvas and used as a material: signs, screens, posters, striped awnings
