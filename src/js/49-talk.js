@@ -122,6 +122,16 @@ function gameStep(dt){const near=Math.hypot(pos.x-HOOP.x,pos.z-HOOP.z)<10&&!ride
 function carryKind(){const q=quest;if(!q||ride||onBus||seat)return null;   // what your hands are full of right now, for the third-person view
   if(q.type==='parcel')return 'box';if(q.type==='deliver')return 'bag';if(q.type==='papers')return q.left&&q.left.length?'papers':null;
   if(q.type==='story'){const s=q.steps&&q.steps[q.i];return s&&s.carry||null;}return null;}
+function jolt(k){const q=quest;if(carryKind()!=='cake')return;const was=q.squash||0;q.squash=Math.min(3,was+k);   // jumping (or swimming) with a cake box squashes the cake a little each time
+  if(was<2&&q.squash>=2&&q.squash<3)say('🎂 蛋糕盒裡晃了一下……小心！再跳一次蛋糕就要歪了。');
+  if(was<3&&q.squash>=3)say(waterDepth()>1?'🎂 糟糕，蛋糕盒泡到水了！蛋糕壓歪了，送到的時候會少拿一點錢。':'🎂 啪！蛋糕歪掉了……送到的時候會少拿一點錢。走路就好，不要跳。');}
+const CARRY_SAY={box:['看起來好重，要不要幫忙？','又在幫人送東西啊？真勤勞。'],bag:['好香喔！是便當嗎？','那袋子裡是吃的嗎？聞起來好好吃。'],papers:['今天的報紙來了！','送報紙啊，辛苦了！'],
+  cake:['哇，蛋糕！小心拿，不要跑喔。','那盒子綁著緞帶，是蛋糕嗎？'],board:['拿著棋盤，要去下棋嗎？','這棋盤好眼熟……是老王的吧？']};
+let carrySaidAt=-1e9;
+function carryHello(){const k=carryKind();if(!k||talkN)return;const now=performance.now()/1000;if(now-carrySaidAt<12)return;   // people you pass notice what you are carrying
+  for(const n of people){if(n.hidden||n.lie||n.react||n.riding||n.like<-1||(n.carryAt||0)>now)continue;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.6)continue;
+    const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;
+    n.carryAt=now+120;carrySaidAt=now;const L=CARRY_SAY[k];react(n,n.o.kid?'那是什麼？給我看看！':L[Math.floor(Math.random()*L.length)],2.2,n.o.kid?'wave':null);stats.carrySeen=(stats.carrySeen||0)+1;return;}}
 function forgotStep(){
   if(forgot){const H=forgot.H,fam=people.filter(n=>houses[n.home]===H);
     if(!H.S.tv&&!H.S.lamp){const n=forgot.n;forgot=null;cash+=30;stCash=cash;sfxCoin();fam.forEach(m=>m.like=Math.min(5,m.like+1));stats.forgot=(stats.forgot||0)+1;addRep(1);
@@ -488,7 +498,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();gameStep(.25);buddyStep(.25);citizenStep();tidyStep();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();gameStep(.25);carryHello();if(waterDepth()>1)jolt(3);buddyStep(.25);citizenStep();tidyStep();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;sfxCoin();say('🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'));break;}}
@@ -725,7 +735,7 @@ const PSTORIES3={   // chapter three: opens the day after chapter two, for good 
   '淑芬':{name:'分蛋糕',reward:75,intro:'這次的蛋糕烤成功了，一點都沒焦！我想分給老陳和老王，他們以前常常幫我。你可以幫我各送一塊過去嗎？',
     steps:()=>{const a=doorOf('老陳'),b=doorOf('老王');return[{at:a.at,col:0xf4e2c0,big:1,carry:'cake',text:'分蛋糕 1/2：把一塊蛋糕送到 '+a.H.no+' 號（老陳家）門口',done:'老陳咬了一口：「嗯！比外面買的還好吃，幫我謝謝淑芬。」'},
       {at:b.at,col:0xf4e2c0,big:1,carry:'cake',text:'分蛋糕 2/2：把另一塊蛋糕送到 '+b.H.no+' 號（老王家）門口',done:'老王：「蛋糕？那我下棋的時候配著吃，一定贏！」'}];},
-    ask:'蛋糕都送到了，他們都說好吃',thanks:'太好了！下次我想學做麵包，到時候第一個給你吃。'},
+    ask:'蛋糕都送到了，他們都說好吃',thanks:'太好了！下次我想學做麵包，到時候第一個給你吃。',thanksBad:'聽說蛋糕有點歪掉了？哈哈，沒關係，味道一樣好！下次走路小心一點喔。'},
   '秀蘭':{name:'市集的風鈴攤',reward:95,intro:'雅婷說好多人想要貝殼風鈴，叫我去二手市集擺攤！可是我的貝殼不夠了。你可以幫我去沙灘找漂亮的貝殼，星期天早上再幫我把攤子擺好嗎？',
     steps:()=>[{at:[-5,-10.5],r:3,col:0xffd9e6,big:1,text:'市集的風鈴攤 1/2：去沙灘幫秀蘭找漂亮的貝殼',done:'你在沙子裡找到幾個粉紅色、亮亮的小貝殼，放進口袋裡。'},
       {at:[27,15],r:3,col:0xe8c66a,big:1.2,when:()=>fleaOn(),wait:'市集的風鈴攤 2/2：二手市集只有星期天早上 8 點到 12 點才開，到時候再去幫秀蘭擺攤',carry:'box',text:'市集的風鈴攤 2/2：星期天早上去二手市集，幫秀蘭把風鈴攤擺好',done:'風鈴一掛上去就叮叮噹噹響，馬上有人停下來問：「這個怎麼賣？」',
@@ -867,7 +877,7 @@ function storyQuest(){gardenStep();const q=quest;if(!q||q.type!=='story')return;
   const s=q.steps[q.i];
   if(ride&&Math.abs(ride.v)>(s.r?4:2)||onBus||Math.hypot(pos.x-s.at[0],pos.z-s.at[1])>(s.r||2.2))return;
   if(s.when&&!s.when()){q.text=s.wait;return;}
-  q.i++;sfxCoin();say(s.done);if(s.fx)s.fx();q.text=q.i<q.steps.length?q.steps[q.i].text:q.S.name+'：去找'+q.who.o.name+'，跟他說話';}
+  q.i++;sfxCoin();say(s.carry==='cake'&&(q.squash||0)>=3?'蛋糕盒打開……奶油歪到一邊了。「沒關係啦，還是很好吃！」':s.done);if(s.fx)s.fx();q.text=q.i<q.steps.length?q.steps[q.i].text:q.S.name+'：去找'+q.who.o.name+'，跟他說話';}
 // --- ten hidden stars: tucked away at the edges of the map (two of them out at sea), to reward looking around ---
 const STARS=[[-36,-9.5],[31,-10],[-36.9,-4],[40.5,21],[52.5,70],[21.5,24.5],[-21,3],[8,24],[72,-52],[-50.5,-58.5]],starGot={},starM=[];
 {const geo=new THREE.OctahedronGeometry(.28),mat=new THREE.MeshBasicMaterial({color:new THREE.Color(3.2,2.6,.6)});
@@ -961,9 +971,9 @@ function showTalk(n,line,opts){
     if(drinks)add('你要的飲料買來了',()=>{drinks--;actKey='';n.need.food=Math.min(1,n.need.food+.25);finishQuest(n,'啊，好涼！謝謝你，這是飲料錢和跑腿費。');});
     else add('哪裡買得到飲料？',()=>showTalk(n,'公園旁邊有販賣機，夕陽商店也有賣，一罐 $20。'));}
   else if(quest&&quest.type==='story'&&quest.who===n){
-    if(quest.i>=quest.steps.length)add(quest.S.ask,()=>{const q=quest,S=q.S;quest=null;stats.done[S.id]=1;if(S.personal)stats.done[S.id+'_day']=day;cash+=q.reward;addRep(3);n.like=Math.min(5,n.like+3);n.mood=1;sfxCoin();
+    if(quest.i>=quest.steps.length)add(quest.S.ask,()=>{const q=quest,S=q.S,bad=(q.squash||0)>=3;quest=null;stats.done[S.id]=1;if(S.personal)stats.done[S.id+'_day']=day;if(bad)q.reward=Math.round(q.reward*.7);cash+=q.reward;addRep(3);n.like=Math.min(5,n.like+3);n.mood=1;sfxCoin();
       for(const m of people)if(m!==n&&!m.hidden&&!m.lie&&Math.hypot(m.pos.x-n.pos.x,m.pos.z-n.pos.z)<25){m.react={say:S.cheer(n),t:3,pose:'wave'};m.like=Math.min(5,m.like+.5);}
-      say('任務完成！'+S.end(n)+(S.personal?n.o.name:'小芳')+'給你 $'+q.reward+'，附近的鄰居也都看到了。');showTalk(n,S.thanks);});
+      say('任務完成！'+S.end(n)+(S.personal?n.o.name:'小芳')+'給你 $'+q.reward+(bad?'（蛋糕壓歪了，少給一點）':'')+'，附近的鄰居也都看到了。');showTalk(n,bad&&S.thanksBad||S.thanks);});
     else add('（事情還沒做完，等一下再說）',closeTalk);}
   else if(quest&&quest.type==='water'&&quest.from===n)add('盆栽在哪裡？',()=>showTalk(n,'在我家 '+houses[n.home].no+' 號裡面，綠綠的那幾盆。門沒鎖，直接進去就好。'));
   else if(quest&&quest.type==='cat'&&quest.from===n)add('咪咪在哪裡？',()=>showTalk(n,quest.got?'她不是跟著你嗎？帶她到我家門口就好。':'有人說看到她在'+quest.at[0]+'。記得蹲下來慢慢靠近喔，她很膽小。'));
@@ -974,7 +984,7 @@ function showTalk(n,line,opts){
   {const P=parked.find(q=>q.owner===n&&!q.away);if(P)add('可以載我一程嗎？',()=>liftMenu(n,P));}
   {const P=PSTORIES2[n.o.name];if(P&&!quest&&n.like>=3&&stats.done['p_'+n.o.name]&&!stats.done['p2_'+n.o.name]&&(stats.done['p_'+n.o.name+'_day']??-1)<day)add('上次之後還好嗎？還有什麼需要幫忙的嗎？',()=>{const S={id:'p2_'+n.o.name,name:P.name,reward:P.reward,ask:P.ask,thanks:P.thanks,personal:true,cheer:()=>'你真是個好鄰居！',end:()=>n.o.name+'的心願完成了。'};
     showTalk(n,P.intro,[['好，交給我！',()=>{quest={type:'story',S,who:n,reward:P.reward,i:0,steps:P.steps()};quest.text=quest.steps[0].text;closeTalk();say('任務開始：'+quest.text+'。小雷達的橘點會帶路。');}],['下次吧',()=>showTalk(n,'沒關係，有空再說。')]]);});}
-  {const P=PSTORIES3[n.o.name];if(P&&!quest&&n.like>=3.5&&stats.done['p2_'+n.o.name]&&!stats.done['p3_'+n.o.name]&&(stats.done['p2_'+n.o.name+'_day']??-1)<day)add('最近又有什麼新鮮事嗎？',()=>{const S={id:'p3_'+n.o.name,name:P.name,reward:P.reward,ask:P.ask,thanks:P.thanks,personal:true,cheer:()=>'你真的是夕陽街最好的鄰居！',end:()=>n.o.name+'的故事第三章完成了。'};
+  {const P=PSTORIES3[n.o.name];if(P&&!quest&&n.like>=3.5&&stats.done['p2_'+n.o.name]&&!stats.done['p3_'+n.o.name]&&(stats.done['p2_'+n.o.name+'_day']??-1)<day)add('最近又有什麼新鮮事嗎？',()=>{const S={id:'p3_'+n.o.name,name:P.name,reward:P.reward,ask:P.ask,thanks:P.thanks,thanksBad:P.thanksBad,personal:true,cheer:()=>'你真的是夕陽街最好的鄰居！',end:()=>n.o.name+'的故事第三章完成了。'};
     showTalk(n,P.intro,[['好，交給我！',()=>{quest={type:'story',S,who:n,reward:P.reward,i:0,steps:P.steps()};quest.text=quest.steps[0].text;closeTalk();say('任務開始：'+quest.text+'。小雷達的橘點會帶路。');}],['下次吧',()=>showTalk(n,'沒關係，有空再說。')]]);});}
   {const P=PSTORIES[n.o.name];if(P&&!quest&&n.like>=2.5&&!stats.done['p_'+n.o.name]&&!n.guard)add('你最近有什麼煩惱嗎？',()=>{const S={id:'p_'+n.o.name,name:P.name,reward:P.reward,ask:P.ask,thanks:P.thanks,personal:true,cheer:()=>'你真是個好鄰居！',end:()=>n.o.name+'的煩惱解決了。'};
     showTalk(n,P.intro,[['好，交給我！',()=>{quest={type:'story',S,who:n,reward:P.reward,i:0,steps:P.steps()};quest.text=quest.steps[0].text;closeTalk();say('任務開始：'+quest.text+'。小雷達的橘點會帶路。');}],['下次吧',()=>showTalk(n,'沒關係，有空再說。')]]);});}
