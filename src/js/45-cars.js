@@ -151,13 +151,20 @@ function shooAside(P,G,ppl,ax,away,dt){P.shooT=(P.shooT||0)+dt;   // a neighbour
   if(P.shooed)for(const m of ppl)m.pos[ax]+=away(m)*1.6*dt;}
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
-    if(away&&!P.away){P.away=true;P.t=0;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
+    if(away&&!P.away){P.away=true;P.t=0;P.ls=0;P.lv=0;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。有自己的車，不用等公車。',true);}
-    if(!away&&P.away){P.away=false;P.t=9;P.back=0;P.backWait=0;P.youBack=0;P.askedBack=false;P.shooT=0;P.shooed=false;P.tooted=false;P.c.g.visible=true;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
+    if(!away&&P.away){P.away=false;P.t=9;P.back=0;P.ra=null;P.rv=9;P.yel=P.ystop=null;P.atRed=false;P.backWait=0;P.youBack=0;P.askedBack=false;P.shooT=0;P.shooed=false;P.tooted=false;P.c.g.visible=true;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
     // everything below works in the street's own frame: a runs along the road, b across it (the side street is the main street with x and z swapped)
     const S=!!P.m.side,L=(x,z)=>S?[z,x]:[x,z],G=P.c.g,setP=(a,b)=>{if(S){G.position.x=b;G.position.z=a;}else{G.position.x=a;G.position.z=b;}},setY=y=>{G.rotation.y=S?-Math.PI/2-y:y;},fA=h=>S?-Math.sin(h):Math.cos(h);
     const mA=S?P.m.z:P.m.x,mB=S?P.m.x:P.m.z,lane=S?LN.s:P.m.south?LN.e:LN.w,sd=S?Math.sign(lane-mB):P.m.south?-1:1,dir=S?1:P.m.south?1:-1,base=P.m.south?Math.PI/2:-Math.PI/2,sg=sd*dir,axA=S?'z':'x',axB=S?'x':'z';   // the near lane: north-side cars head west, south-side ones east, side-street ones south out of town
     const gl=L(G.position.x,G.position.z),gA=gl[0],gB=gl[1];
+    // the same red lights as everyone else: the stop lines this car meets on its way out and home (the side street's lane south has none)
+    const LINES=S?[]:dir>0?[[ZEBRA[0]-.7,()=>sigCars],[JX0-2.6,()=>jE]]:[[JX1+2.6,()=>jW],[ZEBRA[1]+.7,()=>sigCars]];
+    const gapAt=(a,v)=>{let g=1e9,red=false;for(const q of LINES){const d=(q[0]-a)*dir-2.1;if(d<-.3){if(P.yel===q[0])P.yel=null;if(P.ystop===q[0])P.ystop=null;continue;}const st=q[1]();if(st==='g'){if(P.ystop===q[0])P.ystop=null;continue;}
+        if(st==='y'&&P.ystop!==q[0]){if(P.yel===q[0]||d<v*v/7+.4){P.yel=q[0];continue;}P.ystop=q[0];}   // yellow: decided once, when it first shows: stop if there is room to stop gently, otherwise carry on through
+        if(P.yel===q[0])continue;if(d<g){g=d;red=true;}}
+      for(const o of cars){if(!o.on)continue;const l=L(o.x,o.z),d=(l[0]-a)*dir;if(d>0&&Math.abs(l[1]-lane)<1.7&&d-6<g){g=d-6;red=false;}}   // and stays behind a car in front
+      P.atLine=red&&g<1.2;return g;};
     if(P.away&&P.t<.05&&(P.wait||0)<20){const near=o=>{const l=L(o.x,o.z);return Math.abs(l[1]-lane)<2.4&&Math.abs(l[0]-mA)<20&&(l[0]-mA)*fA(o.h)<1;};   // look both ways before backing out: a car (or you) coming along the near lane goes first
       if(cars.some(o=>o.on&&o.v>.5&&near(o))||(ride&&!ride.S.water&&near({z:ride.z,x:ride.x,h:ride.h}))){if(!P.wait){P.waits=(P.waits||0)+1;stats.carYield=(stats.carYield||0)+1;}P.wait=(P.wait||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);continue;}}
     if(P.away&&P.t<2.1){const z0=gB+sd*1.8,z1=lane+sd*2,zl=Math.min(z0,z1),zh=Math.max(z0,z1),inWay=(x,z)=>{const l=L(x,z);return Math.abs(l[0]-mA)<1.7&&l[1]>zl&&l[1]<zh;};   // someone walking behind the car: the driver stops and waits for them, however long it takes
@@ -165,26 +172,30 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
       if(you||them){P.walkWait=(P.walkWait||0)+dt;if(you)P.youWait=(P.youWait||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);
         if(you&&!P.asked&&P.youWait>2.5){P.asked=true;sfxHonk(G.position.x,G.position.z);stats.carWaitYou=(stats.carWaitYou||0)+1;say(n.o.name+'從車窗探出頭：「'+(n.like>=2?'嘿，借過一下，我要倒車囉～':'不好意思，可以讓我倒個車嗎？')+'」',true);}
         continue;}}
-    if(P.away&&P.t<9){P.t+=dt;   // backs out to the road, turns into the near lane and drives off along the street, then it is gone
+    if(P.away&&P.t<9){P.t=Math.min(8.9,P.t+dt);   // backs out to the road, turns into the near lane and drives off along the street, then it is gone
       if(P.t<2.1){const d=Math.min(Math.abs(lane-mB),P.t*P.t*1.6);setP(mA,mB+sd*d);spinWheels(P.c,3,dt,0);}
       else{const u=P.t-2.1,k=Math.min(1,u/.8);if(!P.tooted&&u>.8){P.tooted=true;const dd=Math.hypot(G.position.x-pos.x,G.position.z-pos.z);   // a friend waves you goodbye from the wheel
           if(dd<16&&!ride&&n.like>=2){sfxHonk(G.position.x,G.position.z);setTimeout(()=>sfxHonk(G.position.x,G.position.z),220);say(n.o.name+'從車窗跟你揮揮手，按了兩下喇叭：「叭叭！我出門囉～」',true);stats.carWaves=(stats.carWaves||0)+1;}}P.col[0]=P.col[1]=1e9;setY(base+sg*k*Math.PI/2);
-        const s=u<2.5?1.6*u*u:10+9*(u-2.5);setP(mA+dir*s,gB+(lane-gB)*Math.min(1,dt*6));spinWheels(P.c,Math.min(9,3.2*u+1),dt,k<1?-1:0);if(u>6.4){G.visible=false;P.t=9;}}}
+        const g=gapAt(mA+dir*P.ls,P.lv),vt=Math.min(9,Math.sqrt(7*Math.max(0,g-.3)));P.lv=Math.max(0,Math.min(vt,P.lv+3.2*dt));P.ls+=P.lv*dt;P.braking=vt<8&&P.lv<8.5;   // speeds up along the lane, and brakes for a red light or a car ahead
+        if(P.atLine&&P.lv<.2&&!P.atRed){P.atRed=true;stats.carRedStop=(stats.carRedStop||0)+1;}if(P.lv>2)P.atRed=false;
+        setP(mA+dir*P.ls,gB+(lane-gB)*Math.min(1,dt*6));spinWheels(P.c,P.lv+(P.lv>.1?.5:0),dt,k<1?-1:0);if(P.ls>(S?45:62)){G.visible=false;P.t=9;P.braking=false;}}}
     if(!P.away&&P.back!=null){const u0=P.back;let stop=false,you=false;   // on the way home it stops for whatever is in front of it, and for anyone walking behind it while it backs in
       if(u0<5){const inFront=(x,z)=>{const l=L(x,z),a=(l[0]-gA)*dir;return a>0&&a<7&&Math.abs(l[1]-lane)<1.7;};
         you=!!ride&&!ride.S.water&&inFront(ride.x,ride.z)||!ride&&inFront(pos.x,pos.z);const ppl=people.filter(m=>!m.hidden&&m!==n&&inFront(m.pos.x,m.pos.z));stop=you||cars.some(o=>o.on&&inFront(o.x,o.z))||ppl.length>0;if(ppl.length&&!you)shooAside(P,G,ppl,axB,()=>Math.sign(mB-lane)||1,dt);}
       else if(u0<7){const z0=gB-sd*1.8,zl=Math.min(z0,mB-sd*2.6),zh=Math.max(z0,mB-sd*2.6),inWay=(x,z)=>{const l=L(x,z);return Math.abs(l[0]-mA)<1.7&&l[1]>zl&&l[1]<zh;};
         you=!ride&&!onRoofTop&&inWay(pos.x,pos.z);const ppl=people.filter(m=>!m.hidden&&m!==n&&inWay(m.pos.x,m.pos.z));stop=you||ppl.length>0||pets.some(d=>inWay(d.x,d.z))||inWay(cat.x,cat.z);if(ppl.length&&!you)shooAside(P,G,ppl,axA,m=>L(m.pos.x,m.pos.z)[0]>=mA?1:-1,dt);}
-      if(stop){P.backWait=(P.backWait||0)+dt;if(you)P.youBack=(P.youBack||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);
+      if(stop){P.rv=0;P.backWait=(P.backWait||0)+dt;if(you)P.youBack=(P.youBack||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);
         if(you&&!P.askedBack&&P.youBack>2.5){P.askedBack=true;sfxHonk(G.position.x,G.position.z);stats.carWaitYou=(stats.carWaitYou||0)+1;say(n.o.name+'從車窗探出頭：「'+(u0<5?(n.like>=2?'嘿，我要停回家門口，讓我過一下～':'不好意思，可以讓我過去嗎？'):(n.like>=2?'嘿，借過一下，我要停車囉～':'不好意思，我要倒車停進去。'))+'」',true);}
         continue;}
-      P.back+=dt;const u=P.back;
+      if(P.back<5)P.back=Math.min(4.9,P.back+dt);else P.back+=dt;const u=P.back;
       if(!P.tooted&&u>3.6){P.tooted=true;if(Math.hypot(G.position.x-pos.x,G.position.z-pos.z)<16&&!ride&&n.like>=2){sfxHonk(G.position.x,G.position.z);say(n.o.name+'開車回來，看到你按了一下喇叭：「叭！我回來了～」',true);stats.carWaves=(stats.carWaves||0)+1;}}   // and says hello on the way home too
-      if(u<5){const D=S?Math.min(40,mA-16):40,s=D*(1-(1-u/5)*(1-u/5));setP(mA-dir*(D-s),lane);G.position.y=0;setY(base+sg*Math.PI/2);spinWheels(P.c,8*(1-u/5)+1,dt,0);}   // coming home: up the near lane, slowing down, then it turns and backs into its space
+      if(u<5){const D=S?Math.min(40,mA-16):40;if(P.ra==null)P.ra=mA-dir*D;const rem=(mA-P.ra)*dir,gl2=gapAt(P.ra,P.rv),g=Math.min(rem+.3,gl2),vt=Math.min(9,Math.sqrt(5*Math.max(0,g-.3))+(gl2>rem?.4:0));   // coming home: up the near lane, stopping at red lights, slowing down to its space
+        P.rv=Math.max(0,Math.min(vt,P.rv+3.2*dt));P.ra+=dir*Math.min(P.rv*dt,rem);P.braking=vt<8;if(P.atLine&&P.rv<.2&&!P.atRed){P.atRed=true;stats.carRedStop=(stats.carRedStop||0)+1;}if(P.rv>2)P.atRed=false;
+        setP(P.ra,lane);G.position.y=0;setY(base+sg*Math.PI/2);spinWheels(P.c,P.rv+.5,dt,0);if((mA-P.ra)*dir<.05){P.back=5;P.braking=false;}}   // then it turns and backs into its space   // coming home: up the near lane, slowing down, then it turns and backs into its space
       else{const k=Math.min(1,(u-5)/2);setY(base+sg*Math.PI/2*(1-k));setP(mA,lane+(mB-lane)*k);spinWheels(P.c,-2,dt,1);
         if(k>=1){setP(mA,mB);G.position.y=0;setY(base);for(let i=0;i<4;i++)P.col[i]=P.home[i];P.back=null;}}}
     const moving=(P.away&&P.t<9)||(!P.away&&P.back!=null);P.c.rider.visible=moving;   // someone at the wheel only while it is on the move
-    if(P.c.g.visible)carLights(P.c,!P.away&&P.back>5,!moving);}}
+    if(P.c.g.visible)carLights(P.c,!P.away&&P.back>5||moving&&!!P.braking,!moving);}}
 // a freshly washed car twinkles for a few seconds: little stars that flash on and off over the paint
 const SPARK=[],sparkTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(200,235,255,.85)');gr.addColorStop(1,'rgba(160,215,255,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);g.fillStyle='#fff';g.fillRect(15,1,2,30);g.fillRect(1,15,30,2);return new THREE.CanvasTexture(c);})();
 function sparkle(x,z,h){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=h||0;const m=new THREE.SpriteMaterial({map:sparkTex,transparent:true,depthWrite:false,depthTest:false});
