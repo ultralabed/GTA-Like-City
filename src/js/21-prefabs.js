@@ -100,6 +100,7 @@ PREFAB.art=o=>{
   box(.78,1.02,.03,M.black,0,1.55,-.02);
   const p=new THREE.Mesh(new THREE.PlaneGeometry(.7,.94),new THREE.MeshStandardMaterial({map:artTexture(o.seed||0),roughness:.6}));
   p.rotation.y=Math.PI;p.position.set(0,1.55,-.037);p.receiveShadow=true;cur.add(p);
+  if(bH&&!o.decor)(bH.arts=bH.arts||[]).push(cur);   // a photo you give the family can be tucked into this frame later
 };
 
 const leafG=new THREE.SphereGeometry(1,14,8);
