@@ -3108,11 +3108,16 @@ const DECOR_NAME={plant:'盆栽',art:'掛畫',tank:'金魚缸',lamp:'立燈',cha
 function cozy(){if(!homeOwned)return 0;return Object.keys(DECOR_NAME).filter(k=>decorOwn[k]).length+(Object.keys(decorAt).length?1:0);}
 const DECOR_SAY={plant:['這盆栽養得好綠！你都怎麼澆水的？','有植物的房間，感覺空氣都變好了。'],art:['這幅畫好好看，在哪裡買的？','牆上掛一幅畫，整個客廳都不一樣了。'],
   tank:['金魚好可愛！牠們有名字嗎？','看金魚游來游去，心情都變好了。'],lamp:['這盞立燈好有質感。','立燈開起來好溫暖喔。'],
-  chair:['這張單人沙發看起來好好坐！','我可以坐坐看嗎？軟綿綿的。']};
+  chair:['這張單人沙發看起來好好坐！','這張單人沙發軟綿綿的，好舒服。']};
 function guestDecorStep(){if(!homeOwned)return;const now=performance.now()/1000;   // a guest who has settled in looks around and says something about one of your things
-  for(const n of people){if(n.hidden||!n.goal||n.goal.id!=='guest'||n.phase!=='at'||n.decorSaid||n.react)continue;
+  const ck=decorG.chair&&(decorG.chair.userData.acts||[])[0],chairFree=ck&&decorOwn.chair&&decorHeld!=='chair'&&!ACT[ck].decorOff&&!(seat&&seat.k===ck)&&!people.some(m=>m.want===ck&&!m.hidden);
+  for(const n of people){if(n.hidden||!n.goal||n.goal.id!=='guest')continue;
+    if(n.tryChair&&n.phase==='at'&&!n.react){n.tryChair=false;if(n.want===ck){react(n,['哇，真的好舒服！整個人陷進去了。','嗯～這張沙發坐起來剛剛好。'][Math.floor(Math.random()*2)],2.6,'wave');n.like=Math.min(5,n.like+.1);stats.chairTry=(stats.chairTry||0)+1;}continue;}   // they got up to try your armchair, and now they are in it
+    if(n.phase!=='at'||n.decorSaid||n.react)continue;
     if(!n.guestAt){n.guestAt=now;continue;}if(now-n.guestAt<5)continue;n.decorSaid=true;n.guestAt=0;
     const own=Object.keys(DECOR_SAY).filter(k=>decorOwn[k]&&decorG[k]&&decorHeld!==k);if(!own.length){react(n,'你家好空喔，可以去商店買點擺設，盆栽啊、金魚缸啊。',2.6,null);continue;}
+    if(chairFree&&n.want!==ck&&Math.random()<.5){react(n,'那張單人沙發看起來好好坐，我可以坐坐看嗎？',2.6,'wave',()=>{   // they get up, walk over and sit in it (if it is still free by then)
+        if(decorOwn.chair&&!ACT[ck].decorOff&&!(seat&&seat.k===ck)&&!people.some(m=>m!==n&&m.want===ck&&!m.hidden)&&n.goal&&n.goal.id==='guest'){n.want=ck;n.tryChair=true;}});stats.decorPraise=(stats.decorPraise||0)+1;continue;}
     let k=own[0],best=1e9;for(const q of own){const g=decorG[q],d=Math.hypot(g.position.x-n.pos.x,g.position.z-n.pos.z);if(d<best){best=d;k=q;}}   // the thing nearest to where they are sitting
     const L=DECOR_SAY[k];let line=k==='lamp'&&(clock>=18||clock<6)?L[1]:L[Math.floor(Math.random()*L.length)];if(decorAt[k])line+='擺在這裡剛剛好！';
     react(n,line,2.8,'wave');stats.decorPraise=(stats.decorPraise||0)+1;}}
@@ -3492,7 +3497,7 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
   const km=m=>m<1000?Math.round(m)+' 公尺':(m/1000).toFixed(1)+' 公里',n=BADGES.filter(B=>stats.done[B[0]]).length;
   for(const t of['走路：'+km(stats.walk),'開車和騎車：'+km(stats.drive),'完成任務：'+stats.jobs+' 個','總共賺到：$'+stats.earned,'搭公車 '+busTrips+' 次、計程車 '+taxiTrips+' 次','自己開車載客：'+fares+' 位','撿到的貝殼：'+shells+' 個','釣到 '+fishCount+' 次、投進 '+baskets+' 球','找到的星星：'+Object.keys(starGot).length+' / '+STARS.length,'— 今日挑戰（每個 $40，三個全過再 $60）—'].concat(daily.list.map(d=>{const D=DAILY.find(q=>q[0]===d.id);return(d.done?'✅ ':'⬜ ')+D[1]+(d.done?'':'（'+Math.min(D[3],Math.floor(D[2]()-d.base))+' / '+D[3]+'）');})).concat(['成就：'+n+' / '+BADGES.length])){const p=document.createElement('p');p.textContent=t;p.style.margin='2px 0';box.appendChild(p);}
   {const S=k=>stats[k]||0,L=[['☂️ 撐傘送人回家',S('umbrella'),'次'],['🍳 在家自己煮飯',S('cooked'),'次'],['🍱 吃自己的食物',S('ate'),'次'],['🎁 請別人吃東西',S('gave'),'次'],['🍵 去鄰居家喝茶',S('tea'),'次'],['🚪 去鄰居家拜訪',S('visits'),'次'],
-      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
+      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
     const p=document.createElement('p');p.textContent='— 街坊生活 —';p.style.margin='6px 0 2px';box.appendChild(p);
     for(const r of L){const q=document.createElement('p');q.textContent=r[0]+'：'+r[1]+' '+r[2];q.style.margin='2px 0';q.style.opacity=r[1]?1:.6;box.appendChild(q);}}
   for(const B of BADGES){const p=document.createElement('p');p.textContent=(stats.done[B[0]]?'🏅 ':'⬜ ')+B[2];p.style.opacity=stats.done[B[0]]?1:.6;p.style.margin='2px 0';box.appendChild(p);}
