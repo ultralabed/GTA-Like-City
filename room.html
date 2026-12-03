@@ -1729,7 +1729,7 @@ function carMesh(col,kind){                                              // a ca
 // which way a car is indicating: -1 left, 1 right, 2 both (hazards), 0 off. The lamps flash together about three times in two seconds.
 function carBlink(c,dir){if(!c.blL)return;const on=dir&&Math.floor(performance.now()/340)%2===0,L=on&&(dir===-1||dir===2),R=on&&(dir===1||dir===2);
   if(c.blOn!==(L?1:0)+(R?2:0)){c.blOn=(L?1:0)+(R?2:0);c.blL.color.setRGB(L?5:.29,L?2.1:.17,L?.1:.02);c.blR.color.setRGB(R?5:.29,R?2.1:.17,R?.1:.02);}}
-function carLights(c,braking){const k=Math.max(0,Math.min(1,(dark-.2)/.4));
+function carLights(c,braking,off){const k=off?0:Math.max(0,Math.min(1,(dark-.2)/.4));   // off: a parked car with nobody in it
   c.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);c.tailMat.color.setRGB(.35+k*3+(braking?3:0),.02,.02);c.beam.material.opacity=k*.55;carWipe(c,c.route?c.on:c===ride||c===pcar&&pcar.on);}
 [0xc4553b,0x1f6a6e,0xe9e2d6,0x3b4a7a,0x7a2c5a,0x2a2c32].forEach((col,i)=>{
   const m=carMesh(col,['sedan','hatch','sedan','pickup','van','hatch'][i]);m.g.visible=false;m.rider.visible=true;const dir=0;
@@ -1784,7 +1784,8 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
       if(u<5){const s=40*(1-(1-u/5)*(1-u/5));G.position.set(P.m.x-dir*(40-s),0,lane);G.rotation.y=base-Math.PI/2;spinWheels(P.c,8*(1-u/5)+1,dt,0);}
       else{const k=Math.min(1,(u-5)/2);G.rotation.y=base-Math.PI/2*(1-k);G.position.x=P.m.x;G.position.z=lane+(P.m.z-lane)*k;spinWheels(P.c,-2,dt,1);
         if(k>=1){G.position.set(P.m.x,0,P.m.z);G.rotation.y=base;for(let i=0;i<4;i++)P.col[i]=P.home[i];P.back=null;}}}   // pulls out toward the road, then it is gone
-    if(P.c.g.visible)carLights(P.c,false);}}
+    const moving=(P.away&&P.t<9)||(!P.away&&P.back!=null);P.c.rider.visible=moving;   // someone at the wheel only while it is on the move
+    if(P.c.g.visible)carLights(P.c,!P.away&&P.back>5,!moving);}}
 // one taxi: it only comes when you wave for it, stops beside you, and takes you along the main street
 {const m=carMesh(0x2fb89a);m.g.visible=false;m.rider.visible=true;const sign=new THREE.Mesh(new THREE.BoxGeometry(.4,.3,.95),new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,.85,.05)}));sign.position.set(-.15,1.62,0);m.g.add(sign);
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;tag.textContent='叭叭！';$('tags').appendChild(tag);
