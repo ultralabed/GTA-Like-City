@@ -117,6 +117,14 @@ body.photo .hud,body.photo #tags,body.photo #cross,body.photo #tip,body.photo .a
 .tag{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;
   background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
 #err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:15px;line-height:1.6}
+/* standing under the beach shower in first person: water streaks run down the screen */
+#showerFx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;z-index:3;
+  background:repeating-linear-gradient(97deg,rgba(220,240,255,0) 0 22px,rgba(220,240,255,.22) 22px 24px,rgba(220,240,255,0) 24px 61px),
+    radial-gradient(circle at 18% 30%,rgba(230,245,255,.5) 0 5px,transparent 7px),radial-gradient(circle at 72% 22%,rgba(230,245,255,.45) 0 7px,transparent 9px),
+    radial-gradient(circle at 40% 68%,rgba(230,245,255,.4) 0 6px,transparent 8px),radial-gradient(circle at 86% 74%,rgba(230,245,255,.45) 0 5px,transparent 7px),
+    linear-gradient(rgba(190,225,255,.16),rgba(190,225,255,.08));background-size:auto,auto,auto,auto,auto,auto;animation:showerRun .5s linear infinite}
+#showerFx.on{opacity:1}
+@keyframes showerRun{from{background-position:0 0,0 0,0 0,0 0,0 0,0 0}to{background-position:0 60px,0 0,0 0,0 0,0 0,0 0}}
 </style>
 
 <canvas id="view" tabindex="0" aria-label="可以走動探索的 3D 街道和房子"></canvas>
@@ -156,6 +164,7 @@ body.photo .hud,body.photo #tags,body.photo #cross,body.photo #tip,body.photo .a
 <button id="bPhotoEnd" type="button" class="photoend" hidden>結束拍照</button>
 <button id="bShot" type="button" class="photoend" style="right:auto;left:50%;transform:translateX(-50%)" hidden>📷 拍一張（Enter）</button>
 <div id="flash" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s"></div>
+<div id="showerFx" aria-hidden="true"></div>
 <div id="shotNote" class="photoend" style="right:auto;left:50%;top:18px;bottom:auto;transform:translateX(-50%);pointer-events:none" hidden></div>
 <div id="err" hidden></div>
 
@@ -3180,7 +3189,7 @@ let meSandy=-1;
 function rinseMe(){const M0=marks.shower&&marks.shower[0];if(!M0||!SHOWER)return;if(ride){say('先下車再去沖水。');return;}
   if(Math.hypot(pos.x-M0.x,pos.z-M0.z)>1.8){say('走到沖水台下面再按一次。');return;}
   {const u=people.find(n=>!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='rinse');if(u){say(u.o.name+'正在沖水，等沖完再輪到你。');return;}}
-  if(SHOWER.me>0)return;SHOWER.me=4;stats.rinseMe=(stats.rinseMe||0)+1;
+  if(SHOWER.me>0)return;SHOWER.me=4;if(!third){const fx=$('showerFx');if(fx){fx.classList.add('on');clearTimeout(rinseMe.t);rinseMe.t=setTimeout(()=>fx.classList.remove('on'),3800);}}stats.rinseMe=(stats.rinseMe||0)+1;
   if(meSandy===day){meSandy=-1;stam=Math.min(1,stam+.2);say('嘩啦啦～身上的海水和沙子都沖掉了，好清爽！體力恢復一點。',true);}
   else say(clock>=11&&clock<16&&seasonIdx===1?'嘩啦啦～大熱天沖一下冷水，好涼快！':'嘩啦啦～水有點冰！',true);}
 function showerStep(dt,t){if(!SHOWER)return;if(inSea(pos.x,pos.z))meSandy=day;SHOWER.me=Math.max(0,(SHOWER.me||0)-dt);
