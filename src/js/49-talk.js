@@ -542,7 +542,7 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
   const km=m=>m<1000?Math.round(m)+' 公尺':(m/1000).toFixed(1)+' 公里',n=BADGES.filter(B=>stats.done[B[0]]).length;
   for(const t of['走路：'+km(stats.walk),'開車和騎車：'+km(stats.drive),'完成任務：'+stats.jobs+' 個','總共賺到：$'+stats.earned,'搭公車 '+busTrips+' 次、計程車 '+taxiTrips+' 次','自己開車載客：'+fares+' 位','撿到的貝殼：'+shells+' 個','釣到 '+fishCount+' 次、投進 '+baskets+' 球','找到的星星：'+Object.keys(starGot).length+' / '+STARS.length,'— 今日挑戰（每個 $40，三個全過再 $60）—'].concat(daily.list.map(d=>{const D=DAILY.find(q=>q[0]===d.id);return(d.done?'✅ ':'⬜ ')+D[1]+(d.done?'':'（'+Math.min(D[3],Math.floor(D[2]()-d.base))+' / '+D[3]+'）');})).concat(['成就：'+n+' / '+BADGES.length])){const p=document.createElement('p');p.textContent=t;p.style.margin='2px 0';box.appendChild(p);}
   {const S=k=>stats[k]||0,L=[['☂️ 撐傘送人回家',S('umbrella'),'次'],['🍳 在家自己煮飯',S('cooked'),'次'],['🍱 吃自己的食物',S('ate'),'次'],['🎁 請別人吃東西',S('gave'),'次'],['🍵 去鄰居家喝茶',S('tea'),'次'],['🚪 去鄰居家拜訪',S('visits'),'次'],
-      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['🚗 鄰居開車經過按喇叭跟你打招呼',S('carWaves'),'次'],['🚦 鄰居倒車前先停下來讓車',S('carYield'),'次'],['🚦 鄰居開車停下來等紅燈',S('carRedStop'),'次'],['🚶 擋在鄰居車子後面，被請借過',S('carWaitYou'),'次'],['🙇 鄰居被輕按喇叭、說抱歉讓開',S('npcShoo'),'次'],['🚿 在海邊沖水台沖水',S('rinseMe'),'次'],['🧽 幫鄰居洗車',S('washHelp'),'次'],['🚿 在家門口用水管洗自己的車',S('hoseWash'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
+      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['🚗 鄰居開車經過按喇叭跟你打招呼',S('carWaves'),'次'],['🚦 鄰居倒車前先停下來讓車',S('carYield'),'次'],['🚦 鄰居開車停下來等紅燈',S('carRedStop'),'次'],['🖼️ 送鄰居照片',S('photoGift'),'張'],['🚶 擋在鄰居車子後面，被請借過',S('carWaitYou'),'次'],['🙇 鄰居被輕按喇叭、說抱歉讓開',S('npcShoo'),'次'],['🚿 在海邊沖水台沖水',S('rinseMe'),'次'],['🧽 幫鄰居洗車',S('washHelp'),'次'],['🚿 在家門口用水管洗自己的車',S('hoseWash'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
     const p=document.createElement('p');p.textContent='— 街坊生活 —';p.style.margin='6px 0 2px';box.appendChild(p);
     for(const r of L){const q=document.createElement('p');q.textContent=r[0]+'：'+r[1]+' '+r[2];q.style.margin='2px 0';q.style.opacity=r[1]?1:.6;box.appendChild(q);}}
   for(const B of BADGES){const p=document.createElement('p');p.textContent=(stats.done[B[0]]?'🏅 ':'⬜ ')+B[2];p.style.opacity=stats.done[B[0]]?1:.6;p.style.margin='2px 0';box.appendChild(p);}
@@ -550,6 +550,9 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
     for(const c of L){const q=document.createElement('p');q.textContent=(c[1]>=c[2]?'✅ ':'⬜ ')+c[0]+(c[2]>1?'（'+Math.min(c[1],c[2])+' / '+c[2]+'）':'');q.style.margin='2px 0';q.style.opacity=c[1]>=c[2]?1:.7;box.appendChild(q);}}
   {const p=document.createElement('p');p.textContent='— 相簿（'+Object.keys(album).length+' / '+SHOTS.length+'，按 P 進拍照模式，每張 $25，全部 $250）—';p.style.margin='6px 0 2px';box.appendChild(p);
     const q=document.createElement('p');q.textContent=SHOTS.map(S=>(album[S[0]]?'📸':'⬜')+S[0]).join('　');q.style.margin='2px 0';box.appendChild(q);}
+  {const PT=stats.portraits||{},ks=Object.keys(PT),N=people.filter(m=>!m.guard).length,g=ks.filter(k=>PT[k]===2).length;   // portraits of the neighbours who smiled for your camera
+    const p=document.createElement('p');p.textContent='— 鄰居照片（'+ks.length+' / '+N+'，送出 '+g+' 張；對著鏡頭笑的人才拍得到）—';p.style.margin='6px 0 2px';box.appendChild(p);
+    if(ks.length){const q=document.createElement('p');q.textContent=ks.map(k=>(PT[k]===2?'🖼️':'📷')+k).join('　');q.style.margin='2px 0';box.appendChild(q);}}
   {const p=document.createElement('p');p.textContent='— 釣魚圖鑑（'+Object.keys(fishGot).length+' / '+FISH.length+'，全部收集 $200）—';p.style.margin='6px 0 2px';box.appendChild(p);}
   for(const F of FISH){const p=document.createElement('p'),g2=fishGot[F[0]];p.textContent=g2?'🐟 '+F[0].replace(/^一[隻條]/,'')+' ×'+g2+(F[1]?'（$'+F[1]+'）':''):'❔ ？？？（線索：'+FISH_HINT[F[0]]+'）';p.style.opacity=g2?1:.6;p.style.margin='2px 0';box.appendChild(p);}
   const b=document.createElement('button');b.type='button';b.textContent='關閉';b.onclick=()=>{el.hidden=true;canvas.focus({preventScroll:true});};el.appendChild(b);}
@@ -1022,7 +1025,7 @@ function finishQuest(n,line){const q=quest;quest=null;q.from.like=Math.min(5,q.f
 function closeTalk(){if(talkN&&talkN.react&&talkN.react.talk)talkN.react.t=0;talkN=null;$('talk').hidden=true;}
 function showTalk(n,line,opts){
   speak(n,line);talkN=n;const el=$('talk');el.hidden=false;el.textContent='';
-  const h=document.createElement('strong');h.textContent=n.o.name+' '+moodFace(n)+(n.like>0?' '+'♥'.repeat(Math.min(5,Math.round(n.like))):n.like<=-2?' （他不太喜歡你）':'');const p=document.createElement('p');p.textContent=line;el.append(h,p);
+  const h=document.createElement('strong');h.textContent=n.o.name+' '+moodFace(n)+(n.like>0?' '+'♥'.repeat(Math.min(5,Math.round(n.like))):n.like<=-2?' （不太喜歡你）':'');const p=document.createElement('p');p.textContent=line;el.append(h,p);
   if(!n.react||n.react.talk)n.react={say:'在跟你說話',t:45,pose:null,talk:true};       // they stop and face you while you talk
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   if(opts){opts.forEach(o=>add(o[0],o[1]));return;}
@@ -1058,6 +1061,7 @@ function showTalk(n,line,opts){
     showTalk(n,q.ask,[['好，我幫你',()=>{quest=q;if(q.start)q.start();showTalk(n,'謝謝！做完我給你 $'+q.reward+'。');}],['下次吧',()=>showTalk(n,'沒關係。')]]);});
   {const P=parked.find(q=>q.owner===n&&!q.away);if(P)add('可以載我一程嗎？',()=>liftMenu(n,P));}
   if(n.goal&&n.goal.id==='washcar'&&n.phase==='at'&&n.washHelp!==day)add('🧽 我來幫你一起洗車！',()=>washHelp(n));
+  if(stats.portraits&&stats.portraits[n.o.name]===1)add('🖼️ 這是我幫你拍的照片，送給你！',()=>givePhoto(n));
   {const P=PSTORIES2[n.o.name];if(P&&!quest&&n.like>=3&&stats.done['p_'+n.o.name]&&!stats.done['p2_'+n.o.name]&&(stats.done['p_'+n.o.name+'_day']??-1)<day)add('上次之後還好嗎？還有什麼需要幫忙的嗎？',()=>{const S={id:'p2_'+n.o.name,name:P.name,reward:P.reward,ask:P.ask,thanks:P.thanks,personal:true,cheer:()=>'你真是個好鄰居！',end:()=>n.o.name+'的心願完成了。'};
     showTalk(n,P.intro,[['好，交給我！',()=>{quest={type:'story',S,who:n,reward:P.reward,i:0,steps:P.steps()};quest.text=quest.steps[0].text;closeTalk();say('任務開始：'+quest.text+'。小雷達的橘點會帶路。');}],['下次吧',()=>showTalk(n,'沒關係，有空再說。')]]);});}
   {const P=PSTORIES3[n.o.name];if(P&&!quest&&n.like>=3.5&&stats.done['p2_'+n.o.name]&&!stats.done['p3_'+n.o.name]&&(stats.done['p2_'+n.o.name+'_day']??-1)<day)add('最近又有什麼新鮮事嗎？',()=>{const S={id:'p3_'+n.o.name,name:P.name,reward:P.reward,ask:P.ask,thanks:P.thanks,thanksBad:P.thanksBad,personal:true,cheer:()=>'你真的是夕陽街最好的鄰居！',end:()=>n.o.name+'的故事第三章完成了。'};
@@ -1087,6 +1091,10 @@ function hoseWash(H){if(!homeOwned){say('這是 14 號的水管，要先買下�
   if(carDirt<.1){say('車子還很乾淨，不用洗。');return;}
   canvas.style.transition='opacity .45s';canvas.style.opacity=0;noise(1.4,1800,.5,.1);
   setTimeout(()=>{canvas.style.opacity=1;carDirt=0;showDirt();sparkle(c.x,c.z,c.h);stam=Math.max(0,stam-.1);stats.hoseWash=(stats.hoseWash||0)+1;say('你拉出水管，自己把車子刷得亮晶晶的！不用花錢，只是有點累。',true);},520);}
+// a print of the photo you took of them: they keep it, and like you a little more
+function givePhoto(n){stats.portraits[n.o.name]=2;stats.photoGift=(stats.photoGift||0)+1;n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.1);
+  const line=n.o.kid?'哇！是我耶！我要拿給爸爸媽媽看！':n.o.playful>.55?'哈哈，我笑得好開心！要貼在冰箱上。':n.like>=3?'拍得真好，謝謝你。我會好好收著。':'喔…謝謝，拍得還不錯嘛。';
+  showTalk(n,line);react(n,line,2.4,'wave');sfxCoin();say('你把照片送給了'+n.o.name+'。'+n.o.name+'很開心，更喜歡你了。',true);}
 function washHelp(n){closeTalk();n.washHelp=day;canvas.style.transition='opacity .45s';canvas.style.opacity=0;   // you grab a sponge: the job is done in half the time, and they are pleased
   setTimeout(()=>{canvas.style.opacity=1;stam=Math.max(0,stam-.1);n.like=Math.min(5,n.like+.5);addRep(1);stats.washHelp=(stats.washHelp||0)+1;
     if(n.goal&&n.goal.id==='washcar')endGoal(n,true);{const P=parked.find(q=>q.owner===n);if(P&&!P.away)sparkle(P.c.g.position.x,P.c.g.position.z,P.c.g.rotation.y);}react(n,n.like>=3?'兩個人洗快多了！車子亮晶晶的，謝啦！':'哇，謝謝你幫忙！洗得好乾淨。',2.4,'wave');
