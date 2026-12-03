@@ -529,7 +529,7 @@ function tuneMenu(line){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5
   p.textContent=line||'車況 '+Math.round((1-carDmg)*100)+'%。'+(carDirt>.7?'車子很髒。':carDirt>.3?'車子有點髒。':'車子很乾淨。')+'引擎：第 '+carUp.eng+' 級（最多 2 級）。省油裝置：'+(carUp.eco?'已安裝':'還沒裝')+'。你有 $'+cash+'。';el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const buy=(cost,fn,msg)=>{if(cash<cost){tuneMenu('錢不夠，這個要 $'+cost+'，你只有 $'+cash+'。');return;}cash-=cost;fn();applyTune();sfxCoin();noise(.5,300,.8,.2);tuneMenu(msg+' 你還有 $'+cash+'。');};
-  if(carDirt>.1)add('洗車 $8',()=>buy(8,()=>{carDirt=0;showDirt();noise(1.2,1800,.5,.1);},'嘩啦啦——洗好了！車子亮晶晶，載客人的時候他們會多給小費。'));
+  if(carDirt>.1)add('洗車 $8',()=>buy(8,()=>{carDirt=0;showDirt();sparkle(rides[0].x,rides[0].z,rides[0].h);noise(1.2,1800,.5,.1);},'嘩啦啦——洗好了！車子亮晶晶，載客人的時候他們會多給小費。'));
   if(carDmg>.02){const c=Math.max(5,Math.ceil(carDmg*90));add('修車（恢復到 100%）$'+c,()=>buy(c,()=>{carDmg=0;},'修好了！鈑金敲平、引擎也檢查過，跟新的一樣。'));}
   if(carUp.eng<2){const c=carUp.eng?260:160;add('升級引擎（第 '+(carUp.eng+1)+' 級）$'+c,()=>buy(c,()=>{carUp.eng++;},'引擎換好了！車子加速更快、最高速度更高（大約 '+Math.round(SPEC.car.max*(1+.16*(carUp.eng+1))*3.6)+' km/h）。'));}
   if(!carUp.eco)add('省油裝置 $120',()=>buy(120,()=>{carUp.eco=1;},'裝好了！同樣一箱油可以多開六成的路。'));

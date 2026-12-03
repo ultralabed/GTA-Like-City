@@ -185,6 +185,14 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
         if(k>=1){setP(mA,mB);G.position.y=0;setY(base);for(let i=0;i<4;i++)P.col[i]=P.home[i];P.back=null;}}}
     const moving=(P.away&&P.t<9)||(!P.away&&P.back!=null);P.c.rider.visible=moving;   // someone at the wheel only while it is on the move
     if(P.c.g.visible)carLights(P.c,!P.away&&P.back>5,!moving);}}
+// a freshly washed car twinkles for a few seconds: little stars that flash on and off over the paint
+const SPARK=[],sparkTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(200,235,255,.85)');gr.addColorStop(1,'rgba(160,215,255,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);g.fillStyle='#fff';g.fillRect(15,1,2,30);g.fillRect(1,15,30,2);return new THREE.CanvasTexture(c);})();
+function sparkle(x,z,h){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=h||0;const m=new THREE.SpriteMaterial({map:sparkTex,transparent:true,depthWrite:false,depthTest:false});
+  for(let i=0;i<14;i++){const sp=new THREE.Sprite(m);sp.position.set(-1.9+3.8*Math.random(),.7+.8*Math.random(),(Math.random()<.5?-1:1)*(.7+.35*Math.random()));sp.userData.ph=Math.random()*6.3;sp.scale.setScalar(0);g.add(sp);}
+  scene.add(g);SPARK.push({g,m,t:0});}
+function sparkStep(dt,t){for(let i=SPARK.length-1;i>=0;i--){const S=SPARK[i];S.t+=dt;const fade=Math.min(1,(5-S.t)/1.2);
+    S.g.children.forEach(sp=>{const k=Math.max(0,Math.sin(t*5+sp.userData.ph));sp.scale.setScalar(.6*k*k*Math.max(0,fade));});
+    if(S.t>5){scene.remove(S.g);S.m.dispose();SPARK.splice(i,1);}}}
 // washing the car at home: a bucket by the wheel and foam on the paint while the owner scrubs, a shine for a while after
 const foamMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,transparent:true,opacity:.9});
 function washStep(dt,t){for(const P of parked){const n=P.owner;if(!n||!n.o)continue;

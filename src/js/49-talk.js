@@ -1084,10 +1084,10 @@ function hoseWash(H){if(!homeOwned){say('這是 14 號的水管，要先買下�
   const c=rides[0],hx=H.hose[0],hz=H.hose[1];if(Math.hypot(c.x-hx,c.z-hz)>9){say('水管拉不到那麼遠：先把你的車開到家門口（9 公尺內）再洗。');return;}
   if(carDirt<.1){say('車子還很乾淨，不用洗。');return;}
   canvas.style.transition='opacity .45s';canvas.style.opacity=0;noise(1.4,1800,.5,.1);
-  setTimeout(()=>{canvas.style.opacity=1;carDirt=0;showDirt();stam=Math.max(0,stam-.1);stats.hoseWash=(stats.hoseWash||0)+1;say('你拉出水管，自己把車子刷得亮晶晶的！不用花錢，只是有點累。',true);},520);}
+  setTimeout(()=>{canvas.style.opacity=1;carDirt=0;showDirt();sparkle(c.x,c.z,c.h);stam=Math.max(0,stam-.1);stats.hoseWash=(stats.hoseWash||0)+1;say('你拉出水管，自己把車子刷得亮晶晶的！不用花錢，只是有點累。',true);},520);}
 function washHelp(n){closeTalk();n.washHelp=day;canvas.style.transition='opacity .45s';canvas.style.opacity=0;   // you grab a sponge: the job is done in half the time, and they are pleased
   setTimeout(()=>{canvas.style.opacity=1;stam=Math.max(0,stam-.1);n.like=Math.min(5,n.like+.5);addRep(1);stats.washHelp=(stats.washHelp||0)+1;
-    if(n.goal&&n.goal.id==='washcar')endGoal(n,true);react(n,n.like>=3?'兩個人洗快多了！車子亮晶晶的，謝啦！':'哇，謝謝你幫忙！洗得好乾淨。',2.4,'wave');
+    if(n.goal&&n.goal.id==='washcar')endGoal(n,true);{const P=parked.find(q=>q.owner===n);if(P&&!P.away)sparkle(P.c.g.position.x,P.c.g.position.z,P.c.g.rotation.y);}react(n,n.like>=3?'兩個人洗快多了！車子亮晶晶的，謝啦！':'哇，謝謝你幫忙！洗得好乾淨。',2.4,'wave');
     say('你拿起海綿幫'+n.o.name+'把車子洗得亮晶晶的。'+n.o.name+'更喜歡你了，名聲 +1。',true);},520);}
 function doLift(n,P,D){liftDay=day;closeTalk();const far=Math.abs(D[1]-pos.x);sfxDoor(pos.x,pos.z);canvas.style.transition='opacity .45s';canvas.style.opacity=0;
   setTimeout(()=>{let z=5.1;for(const c of[5.1,4.8,14.2,14.6,5.5])if(!blocked(D[1],c,.3)){z=c;break;}
