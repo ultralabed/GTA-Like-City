@@ -150,7 +150,7 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
     if(away&&!P.away){P.away=true;P.t=0;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。他有自己的車，不用等公車。',true);}
-    if(!away&&P.away){P.away=false;P.t=9;P.back=0;P.tooted=false;P.c.g.visible=true;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
+    if(!away&&P.away){P.away=false;P.t=9;P.back=0;P.backWait=0;P.youBack=0;P.askedBack=false;P.tooted=false;P.c.g.visible=true;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
     const sd=P.m.south?-1:1,dir=P.m.south?1:-1,lane=P.m.south?LN.e:LN.w,base=P.m.south?Math.PI/2:-Math.PI/2,G=P.c.g;   // the near lane: north-side cars head west, south-side ones east
     if(P.away&&P.t<.05&&(P.wait||0)<20){const cx=P.m.x,near=o=>Math.abs(o.z-lane)<2.4&&Math.abs(o.x-cx)<20&&(o.x-cx)*Math.cos(o.h)<1;   // look both ways before backing out: a car (or you) coming along the near lane goes first
       if(cars.some(o=>o.on&&o.v>.5&&near(o))||(ride&&!ride.S.water&&near({z:ride.z,x:ride.x,h:ride.h}))){if(!P.wait){P.waits=(P.waits||0)+1;stats.carYield=(stats.carYield||0)+1;}P.wait=(P.wait||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);continue;}}
@@ -164,7 +164,15 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
       else{const u=P.t-2.1,k=Math.min(1,u/.8);if(!P.tooted&&u>.8){P.tooted=true;const dd=Math.hypot(G.position.x-pos.x,G.position.z-pos.z);   // a friend waves you goodbye from the wheel
           if(dd<16&&!ride&&n.like>=2){sfxHonk(G.position.x,G.position.z);setTimeout(()=>sfxHonk(G.position.x,G.position.z),220);say(n.o.name+'從車窗跟你揮揮手，按了兩下喇叭：「叭叭！我出門囉～」',true);stats.carWaves=(stats.carWaves||0)+1;}}P.col[0]=P.col[1]=1e9;G.rotation.y=base-k*Math.PI/2;G.position.z+=(lane-G.position.z)*Math.min(1,dt*6);
         const s=u<2.5?1.6*u*u:10+9*(u-2.5);G.position.x=P.m.x+dir*s;spinWheels(P.c,Math.min(9,3.2*u+1),dt,k<1?-1:0);if(u>6.4){G.visible=false;P.t=9;}}}
-    if(!P.away&&P.back!=null){P.back+=dt;const u=P.back;
+    if(!P.away&&P.back!=null){const u0=P.back;let stop=false,you=false;   // on the way home it stops for whatever is in front of it, and for anyone walking behind it while it backs in
+      if(u0<5){const gx=G.position.x,inFront=(x,z)=>{const a=(x-gx)*dir;return a>0&&a<7&&Math.abs(z-lane)<1.7;};
+        you=!!ride&&!ride.S.water&&inFront(ride.x,ride.z)||!ride&&inFront(pos.x,pos.z);stop=you||cars.some(o=>o.on&&inFront(o.x,o.z))||people.some(m=>!m.hidden&&m!==n&&inFront(m.pos.x,m.pos.z));}
+      else if(u0<7){const z0=G.position.z-sd*1.8,zl=Math.min(z0,P.m.z-sd*2.6),zh=Math.max(z0,P.m.z-sd*2.6),inWay=(x,z)=>Math.abs(x-P.m.x)<1.7&&z>zl&&z<zh;
+        you=!ride&&!onRoofTop&&inWay(pos.x,pos.z);stop=you||people.some(m=>!m.hidden&&m!==n&&inWay(m.pos.x,m.pos.z))||pets.some(d=>inWay(d.x,d.z))||inWay(cat.x,cat.z);}
+      if(stop){P.backWait=(P.backWait||0)+dt;if(you)P.youBack=(P.youBack||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);
+        if(you&&!P.askedBack&&P.youBack>2.5){P.askedBack=true;sfxHonk(G.position.x,G.position.z);stats.carWaitYou=(stats.carWaitYou||0)+1;say(n.o.name+'從車窗探出頭：「'+(u0<5?(n.like>=2?'嘿，我要停回家門口，讓我過一下～':'不好意思，可以讓我過去嗎？'):(n.like>=2?'嘿，借過一下，我要停車囉～':'不好意思，我要倒車停進去。'))+'」',true);}
+        continue;}
+      P.back+=dt;const u=P.back;
       if(!P.tooted&&u>3.6){P.tooted=true;if(Math.hypot(G.position.x-pos.x,G.position.z-pos.z)<16&&!ride&&n.like>=2){sfxHonk(G.position.x,G.position.z);say(n.o.name+'開車回來，看到你按了一下喇叭：「叭！我回來了～」',true);stats.carWaves=(stats.carWaves||0)+1;}}   // and says hello on the way home too   // coming home: up the near lane, slowing down, then it turns and backs into its space
       if(u<5){const s=40*(1-(1-u/5)*(1-u/5));G.position.set(P.m.x-dir*(40-s),0,lane);G.rotation.y=base-Math.PI/2;spinWheels(P.c,8*(1-u/5)+1,dt,0);}
       else{const k=Math.min(1,(u-5)/2);G.rotation.y=base-Math.PI/2*(1-k);G.position.x=P.m.x;G.position.z=lane+(P.m.z-lane)*k;spinWheels(P.c,-2,dt,1);
