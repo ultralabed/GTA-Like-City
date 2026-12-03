@@ -203,11 +203,11 @@ function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>
   c.lost=d>(onAnyRoad(tx,tz)?60:24)?c.lost+dt:0;if(heat===0||c.lost>9){                           // on the road it sees you from far off; off the road (lawns, beach, sea) you only need to get 24 m clear
 if(heat)say('你甩掉巡邏車了。不過星星還在，再被看到違規它會再來。');c.on=false;c.g.visible=false;c.offAt=now;}}
 const SAVE_KEY='sunset-street-save-1';
-function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,food,houseKeys,alarmH,stam,bag,x:onRoofTop?ROOF.fx:pos.x,z:onRoofTop?ROOF.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,stallOwned,stallTill,stallSold,decorOwn,decorAt,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
+function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,food,houseKeys,alarmH,stam,bag,x:onRoofTop?ROOF.fx:pos.x,z:onRoofTop?ROOF.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,rent:[homeRented,rentDay],stallOwned,stallTill,stallSold,decorOwn,decorAt,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d.cash!=='number')return false;
   clock=d.clock;cash=d.cash;rep=d.rep;drinks=d.drinks||0;for(const k in food)food[k]=d.food&&d.food[k]||0;if(d.houseKeys)Object.assign(houseKeys,d.houseKeys);if(d.alarmH>=6&&d.alarmH<=9)alarmH=d.alarmH;stam=d.stam;Object.assign(bag,d.bag);pos.x=d.x;pos.z=d.z;yaw=d.yaw;
   for(const n of people)if(d.likes&&d.likes[n.o.name]!=null)n.like=d.likes[n.o.name];
-  if(d.third)setView(true);if(d.wear){wearOwned=d.wear.filter(k=>k>=0&&k<SHOP_WEAR.length);railSync();}if(d.outfit&&(d.outfit<WEAR_FREE||wearOwned.includes(d.outfit-WEAR_FREE)))wear(d.outfit);if(d.hairIdx!=null)setHair(d.hairIdx,d.hairCol||0);if(d.day)day=d.day;if(typeof d.typhoon==='number')typhoonDay=d.typhoon;if(typeof d.catTrust==='number')cat.trust=d.catTrust;if(d.mail){mailDay=d.mail[0];mailBox=d.mail[1]||[];const H=houses.find(h=>h.lot.forSale);if(H&&H.mailFlag)H.mailFlag.visible=mailBox.length>0;}{const w=typeof d.wallet==='string'?people.find(n=>n.o.name===d.wallet):null;if(w){wallet.n=w;wallet.held=true;}}if(d.litter){litterBag=d.litter[0]||0;litterDone=d.litter[1]||0;litterTold=litterDone>0;}if(d.sick&&!sickWho){const n=typeof d.sick[0]==='string'?people.find(m=>m.o.name===d.sick[0]):null;if(n){n.sick=d.sick[1];sickWho=n;sickTold=true;}}if(d.wp){waypoint={x:d.wp[0],z:d.wp[1],name:d.wp[2]};wpBeam.position.set(d.wp[0],20,d.wp[1]);wpBeam.visible=true;}fishBag=d.fishBag||0;walks=d.walks||0;if(d.REL)Object.assign(REL,d.REL);if(d.stats&&d.stats.done&&d.stats.done.citizen)$('title').textContent='夕陽街 · 榮譽市民';if(d.album)Object.assign(album,d.album);shells=d.shells||0;if(d.gifted)Object.assign(gifted,d.gifted);iceCreams=d.iceCreams||0;if(d.fishGot)Object.assign(fishGot,d.fishGot);isleSeen=!!d.isleSeen;if(d.carUp)Object.assign(carUp,d.carUp);if(d.carKind&&d.carKind!=='sedan')setCarKind(d.carKind);carDmg=d.carDmg||0;carDirt=d.carDirt||0;showDirt();applyTune();fares=d.fares||0;if(d.daily&&d.daily.list)daily=d.daily;waves=d.waves||0;homeOwned=!!d.homeOwned;stallOwned=!!d.stallOwned;stallTill=d.stallTill||0;stallSold=d.stallSold||0;if(d.decorOwn){Object.assign(decorOwn,d.decorOwn);if(d.decorAt)Object.assign(decorAt,d.decorAt);showDecor();}if(d.starGot)Object.assign(starGot,d.starGot);raceBest=d.raceBest||0;seaBest=d.seaBest||0;paperDay=d.paperDay||0;if(d.paintIdx)setPaint(d.paintIdx);if(d.stats)Object.assign(stats,d.stats);busTrips=d.busTrips||0;taxiTrips=d.taxiTrips||0;fishCount=d.fishCount||0;baskets=d.baskets||0;
+  if(d.third)setView(true);if(d.wear){wearOwned=d.wear.filter(k=>k>=0&&k<SHOP_WEAR.length);railSync();}if(d.outfit&&(d.outfit<WEAR_FREE||wearOwned.includes(d.outfit-WEAR_FREE)))wear(d.outfit);if(d.hairIdx!=null)setHair(d.hairIdx,d.hairCol||0);if(d.day)day=d.day;if(typeof d.typhoon==='number')typhoonDay=d.typhoon;if(typeof d.catTrust==='number')cat.trust=d.catTrust;if(d.mail){mailDay=d.mail[0];mailBox=d.mail[1]||[];const H=houses.find(h=>h.lot.forSale);if(H&&H.mailFlag)H.mailFlag.visible=mailBox.length>0;}{const w=typeof d.wallet==='string'?people.find(n=>n.o.name===d.wallet):null;if(w){wallet.n=w;wallet.held=true;}}if(d.litter){litterBag=d.litter[0]||0;litterDone=d.litter[1]||0;litterTold=litterDone>0;}if(d.sick&&!sickWho){const n=typeof d.sick[0]==='string'?people.find(m=>m.o.name===d.sick[0]):null;if(n){n.sick=d.sick[1];sickWho=n;sickTold=true;}}if(d.wp){waypoint={x:d.wp[0],z:d.wp[1],name:d.wp[2]};wpBeam.position.set(d.wp[0],20,d.wp[1]);wpBeam.visible=true;}fishBag=d.fishBag||0;walks=d.walks||0;if(d.REL)Object.assign(REL,d.REL);if(d.stats&&d.stats.done&&d.stats.done.citizen)$('title').textContent='夕陽街 · 榮譽市民';if(d.album)Object.assign(album,d.album);shells=d.shells||0;if(d.gifted)Object.assign(gifted,d.gifted);iceCreams=d.iceCreams||0;if(d.fishGot)Object.assign(fishGot,d.fishGot);isleSeen=!!d.isleSeen;if(d.carUp)Object.assign(carUp,d.carUp);if(d.carKind&&d.carKind!=='sedan')setCarKind(d.carKind);carDmg=d.carDmg||0;carDirt=d.carDirt||0;showDirt();applyTune();fares=d.fares||0;if(d.daily&&d.daily.list)daily=d.daily;waves=d.waves||0;homeOwned=!!d.homeOwned;if(d.rent){homeRented=!!d.rent[0]&&homeOwned;rentDay=d.rent[1]||0;}stallOwned=!!d.stallOwned;stallTill=d.stallTill||0;stallSold=d.stallSold||0;if(d.decorOwn){Object.assign(decorOwn,d.decorOwn);if(d.decorAt)Object.assign(decorAt,d.decorAt);showDecor();}if(d.starGot)Object.assign(starGot,d.starGot);raceBest=d.raceBest||0;seaBest=d.seaBest||0;paperDay=d.paperDay||0;if(d.paintIdx)setPaint(d.paintIdx);if(d.stats)Object.assign(stats,d.stats);busTrips=d.busTrips||0;taxiTrips=d.taxiTrips||0;fishCount=d.fishCount||0;baskets=d.baskets||0;
   (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r){r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});return true;}catch(e){return false;}}
 let noSave=false;
 // --- your record: how far you have gone and what you have done; reaching a mark earns a badge and a little money ---
@@ -223,7 +223,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['fish5',()=>Object.keys(fishGot).length>=5,'釣魚圖鑑收集一半（5 種）',40],
   ['ice',()=>iceCreams>=1,'吃到冰淇淋車的冰淇淋',5],
   ['isle',()=>isleSeen,'登上燈塔島',30],
-  ['home',()=>homeOwned,'有自己的家了',0],
+  ['home',()=>homeOwned&&!homeRented,'有自己的家了',0],
   ['rich',()=>cash>=500,'小富翁：身上有 $500',0],['photo',()=>Object.keys(album).length>=4,'小小攝影師：相簿收集 4 張',30],['walk3',()=>walks>=3,'好夥伴：跟朋友散步 3 次',30],['shell',()=>shells>=15,'貝殼收藏家：撿了 15 個貝殼',30],['best',()=>Object.keys(gifted).length>=1,'有了第一個最好的朋友（♥♥♥♥♥）',0],['friend',()=>people.filter(n=>n.like>=3).length>=3,'好人緣：有 3 個好朋友（♥♥♥）',40],['story3',()=>Object.keys(PSTORIES3).every(k=>stats.done['p3_'+k]),'街坊的老朋友：陪 8 位鄰居走完故事第三章',150]];
 // --- three small goals a day, picked fresh each morning ---
 let waves=0;
@@ -331,7 +331,7 @@ function brokeStep(dt){const q=brokeCar;if(!q){brokeNext-=dt;if(brokeNext<=0)bro
   brokeT+=dt;if(brokeT<2)return;q.hold=1.2;q.broke=false;brokeCar=null;brokeNext=rnd(260,460);cash+=20;stCash=cash;rep=Math.min(20,rep+1);stats.pushed=(stats.pushed||0)+1;sfxCoin();
   say('你在後面用力一推——引擎「轟」一聲發動了！司機搖下車窗：「太感謝了！這 $20 請你喝飲料。」（名聲 +1）');}
 // --- the big goal: become an honorary citizen of the street by doing a bit of everything ---
-const CITIZEN=()=>[['做完四個故事任務',['bday','beach','lunch','bottle'].filter(k=>stats.done[k]).length,4],['買下自己的家',homeOwned?1:0,1],['找到星星',Object.keys(starGot).length,8],['釣魚圖鑑',Object.keys(fishGot).length,7],
+const CITIZEN=()=>[['做完四個故事任務',['bday','beach','lunch','bottle'].filter(k=>stats.done[k]).length,4],['買下自己的家',homeOwned&&!homeRented?1:0,1],['找到星星',Object.keys(starGot).length,8],['釣魚圖鑑',Object.keys(fishGot).length,7],
   ['相簿',Object.keys(album).length,6],['完成任務',stats.jobs,20],['交到好朋友（♥♥♥）',people.filter(n=>n.like>=3).length,4],['登上燈塔島',isleSeen?1:0,1],['計時賽拿到獎牌（陸上或海上）',(raceBest&&raceBest<=70?1:0)+(seaBest&&seaBest<=60?1:0),1]];
 let citizenT=0;
 function citizenStep(){if(citizenT>0){citizenT-=.25;if(citizenT<=0){fwForce=false;}}
@@ -558,7 +558,8 @@ const getGuide=()=>[
   [()=>!seaBest&&isleSeen,'碼頭盡頭外面的紅色浮標旁邊，開船按 B 可以比海上計時賽。'],
   [()=>!bag.board&&cash>=120,'你的錢夠買滑板了（商店 $120），溜起來比跑步快又不累。'],
   [()=>!homeOwned&&cash>=500,'你的錢夠買房子了！大馬路西南角黃色門的 14 號，點門就能買（$500）。'],
-  [()=>!homeOwned&&cash<500,'存到 $500 可以買下 14 號當自己的家（現在有 $'+cash+'）。'],
+  [()=>!homeOwned&&cash<500,'存到 $500 可以買下 14 號當自己的家（現在有 $'+cash+'）。錢不夠也可以先租：一週 $'+RENT+'，點 14 號的門。'],
+  [()=>homeRented,'你現在是租 14 號（每週 $'+RENT+'，帳單寄到信箱）。存到 $500 點門就能整個買下來，不用再繳房租。'],
   [()=>homeOwned&&!stallOwned,'下一個大目標：存 $800 買下公園的小吃攤（點攤子上的收銀機）。鄰居來吃東西，你就有收入。'],
   [()=>stallOwned&&stallTill>=60,'你的小吃攤錢箱裡有錢了，去公園點收銀機「收帳」。'],
   [()=>homeOwned&&Object.keys(decorOwn).length<4,'你有家了！商店現在多賣盆栽、掛畫、金魚缸、立燈，買來佈置客廳。盆栽、魚缸和立燈點一下就能抱起來，搬到家裡任何空的地方（按 E 放下）。'],
@@ -958,9 +959,20 @@ for(const k in MOVABLE){const g=decorG[k];if(!g)continue;const hit=new THREE.Mes
 showDecor();
 // --- a home of your own: number 14 is for sale ---
 let homeOwned=false;
-function buyHome(H){if(Math.hypot(H.front.x-pos.x,H.front.z-pos.z)>4){say('走近一點才看得到門上的出售牌。');return;}
-  if(cash<500){say(H.no+' 號在賣，要 $500。你現在有 $'+cash+'，還差 $'+(500-cash)+'。多做任務、送報紙、釣魚、比賽都可以賺錢。');return;}
-  cash-=500;homeOwned=true;sfxCoin();sfxBell();saveGame();say('恭喜！你買下 '+H.no+' 號了，這裡是你的家。門可以開了；裡面有床可以睡、衣櫃可以換衣服。搭計程車也可以直接說「回家」。');}
+// renting it first: $60 a week. The rent comes as a bill in its letterbox; leave two weeks unpaid and the landlord takes the key back
+let homeRented=false,rentDay=0;const RENT=60;
+function homeMenu(H,line){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🏠 '+H.no+' 號'+(homeRented?'（你租的）':'（出售中）');const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  p.textContent=line||(homeRented?'房東說：「錢存夠了嗎？$500 這間就整個賣給你，以後不用再繳房租。」你有 $'+cash+'。':'門上貼著牌子：「出售 $500，也可以租，一週 $60。」你有 $'+cash+'。');
+  add('買下來 $500',()=>{if(cash<500){homeMenu(H,'買下來要 $500，你現在有 $'+cash+'，還差 $'+(500-cash)+'。'+(homeRented?'':'錢不夠的話，可以先租。'));return;}
+    const was=homeRented;cash-=500;homeOwned=true;homeRented=false;mailBox=mailBox.filter(m=>!m.rent);if(H.mailFlag)H.mailFlag.visible=mailBox.length>0;closeTalk();sfxCoin();sfxBell();saveGame();
+    say(was?'恭喜！'+H.no+' 號現在整個是你的了，以後不用再繳房租。':'恭喜！你買下 '+H.no+' 號了，這裡是你的家。門可以開了；裡面有床可以睡、衣櫃可以換衣服。搭計程車也可以直接說「回家」。');});
+  if(!homeRented)add('先租下來（一週 $'+RENT+'）',()=>{if(cash<RENT){homeMenu(H,'租一週要先付 $'+RENT+'，你現在只有 $'+cash+'。');return;}
+    cash-=RENT;homeOwned=true;homeRented=true;rentDay=day;stats.rentPaid=(stats.rentPaid||0)+RENT;closeTalk();sfxCoin();sfxBell();saveGame();
+    say('你租下 '+H.no+' 號了！第一週的 $'+RENT+' 已經付了。以後每 7 天信箱會收到房租帳單，記得去信箱繳；兩張沒繳，房東就會把鑰匙收回去。存到 $500 可以直接買下來。');});
+  else add('先開門就好',()=>{closeTalk();let D=null,bd=3;for(const d of doors){const e=Math.hypot(d.x-H.front.x,d.z-H.front.z);if(e<bd){bd=e;D=d;}}if(D)D.user=D.t<.5;});
+  add('算了',closeTalk);}
+function buyHome(H){if(Math.hypot(H.front.x-pos.x,H.front.z-pos.z)>4){say('走近一點才看得到門上的出售牌。');return;}homeMenu(H);}
 // --- driving for hire: in your car, take a call; someone on the street wants a lift ---
 let fares=0;
 function startFare(){if(!ride||ride.kind!=='car'){say('要坐在車子裡才能接載客的工作。');return;}if(quest){say('你現在有別的任務，先做完。');return;}
@@ -1173,6 +1185,9 @@ function fridge(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z
 //     the utility bill every other day, and the street's flyer with tomorrow's news. Open the letterbox to read them; bills are paid as you read ---
 let mailDay=-1,mailBox=[];
 function mailStep(){if(!homeOwned||mailDay===day||clock<8)return;mailDay=day;const add=m=>{if(mailBox.length<6)mailBox.push(m);};
+  if(homeRented&&day>rentDay&&(day-rentDay)%7===0){const late=mailBox.filter(m=>m.rent).length;
+    if(late>=1){evict();return;}                                                                  // last week's rent is still in the box: the landlord comes for the key
+    mailBox.push({k:'bill',amt:RENT,t:'房租帳單（一週）',rent:true});say('📬 這週的房租帳單（$'+RENT+'）寄到你家信箱了。');}
   if(day%2===0)add({k:'bill',amt:18+(stallOwned?6:0),t:'水電費帳單'});
   const fr=people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.home>=0&&n.like>=3);if(fr.length&&Math.random()<.65){const n=fr[Math.floor(Math.random()*fr.length)];
     add({k:'card',from:n.o.name,gift:Math.random()<.5?10+Math.floor(Math.random()*3)*5:0,t:n.o.name+'寄來的卡片',
@@ -1180,6 +1195,9 @@ function mailStep(){if(!homeOwned||mailDay===day||clock<8)return;mailDay=day;con
   if(myBday())for(const n of people.filter(n=>!n.guard&&!n.visitor&&n.home>=0&&n.like>=2).slice(0,3))add({k:'card',from:n.o.name,gift:10,t:n.o.name+'寄來的生日卡',line:'生日快樂！祝你天天開心，夕陽街有你真好。'});
   add({k:'flyer',t:'夕陽街小報',line:(day===typhoonDay-1?'🌀 明天颱風要來！停班停課，請待在家裡，把陽台的東西收好。':typhoonNow()?'🌀 今天颱風天，停班停課，不要出門。':'')+(day%7===4||day%7===5?'週末快到了：週五、六、日晚上 6 點海邊有夜市，週六、日晚上 8 點放煙火。':'今天是平常日，大家白天去上班。')+'天氣：'+forecast().replace(/。$/,'')+'。'});
   {const H=houses.find(h=>h.lot.forSale);if(H&&H.mailFlag)H.mailFlag.visible=mailBox.length>0;}}
+function evict(){const H=houses.find(h=>h.lot.forSale);homeOwned=false;homeRented=false;decorHeld=null;mailBox=[];if(H&&H.mailFlag)H.mailFlag.visible=false;
+  for(const n of people)if(n.goal&&n.goal.id==='guest'&&!n.hidden){n.resume=null;setGoal(n,'window');}
+  showDecor();stats.evicted=(stats.evicted||0)+1;sfxBell();say('😢 兩週的房租都沒繳，房東把 '+(H?H.no:14)+' 號的鑰匙收回去了。你買的擺設還放在裡面，再租或買下來就能回去。');saveGame();}
 function mailbox(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)>9)return;
   if(!H.lot.forSale){const own=people.find(n=>houses[n.home]===H&&!n.o.kid);say('這是'+(own?own.o.name+'家':'別人家')+'的信箱，不能亂開。');return;}
   if(!homeOwned){say('這間房子還沒有人住，信箱是空的。');return;}
@@ -1187,7 +1205,7 @@ function mailbox(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📬 你的信（'+mailBox.length+' 封）';el.appendChild(h);
   let paid=0,gifts=0,short=0;const keep=[];
   for(const m of mailBox){const p=document.createElement('p');p.style.fontSize='13px';p.style.lineHeight='1.4';
-    if(m.k==='bill'){if(cash>=m.amt){cash-=m.amt;paid+=m.amt;p.textContent='🧾 '+m.t+'：$'+m.amt+'（已經付好了）';}else{short+=m.amt;keep.push(m);p.textContent='🧾 '+m.t+'：$'+m.amt+'——你的錢不夠，先放回信箱，有錢再來繳。';}}
+    if(m.k==='bill'){if(cash>=m.amt){cash-=m.amt;paid+=m.amt;if(m.rent)stats.rentPaid=(stats.rentPaid||0)+m.amt;p.textContent='🧾 '+m.t+'：$'+m.amt+'（已經付好了）';}else{short+=m.amt;keep.push(m);p.textContent='🧾 '+m.t+'：$'+m.amt+'——你的錢不夠，先放回信箱，有錢再來繳。';}}
     else if(m.k==='card'){if(m.gift){cash+=m.gift;gifts+=m.gift;}p.textContent='💌 '+m.t+'：「'+m.line+'」'+(m.gift?'卡片裡夾了 $'+m.gift+'。':'');}
     else p.textContent='📰 '+m.t+'：'+m.line;
     el.appendChild(p);}
