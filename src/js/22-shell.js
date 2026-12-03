@@ -122,7 +122,9 @@ houses.forEach(H=>{
             box(along?2.7:.012,.012,along?.012:2.7,M.steel,(p0[0]+p1[0])/2,1.74,(p0[1]+p1[1])/2,{shadow:false});
             const cols=(L.people||[]).flatMap(q=>[q.top,q.bottom]).concat([0xf4f0e8,0xe8d9c0,0x9ad0c2,0xf2c23d]);
             for(let i=0;i<4;i++){const q=at(-1.3-i*.62,lat),tall=i%2?.62:.46;LAUNDRY.push([along?.4:.02,tall,along?.02:.4,q[0],1.72-tall/2,q[1],cols[(i*3+H.id)%cols.length]]);}}}
-        {const fl=at(1.38,-sg*.78),flag=box(.02,.12,.07,M.coral,fl[0]+(along?0:.11),1.25,fl[1]+(along?.11:0));flag.userData.dyn=true;flag.visible=false;H.mailFlag=flag;}}}}   // the little red flag goes up when there is post waiting
+        {const fl=at(1.38,-sg*.78),flag=box(.02,.12,.07,M.coral,fl[0]+(along?0:.11),1.25,fl[1]+(along?.11:0));flag.userData.dyn=true;flag.visible=false;H.mailFlag=flag;}
+        {const hq=at(1.38,-sg*1.55);box(.05,.62,.05,M.steel,hq[0],.31,hq[1]);const reel=new THREE.Mesh(new THREE.TorusGeometry(.15,.05,8,18),new THREE.MeshStandardMaterial({color:0x2f9a4c,roughness:.6}));reel.position.set(hq[0],.62,hq[1]);reel.rotation.y=along?Math.PI/2:0;reel.castShadow=true;add(reel);   // a garden hose on a reel by the gate: wash your own car at home
+          reel.userData={tip:'點一下：用水管洗自己的車（車要停在家門口）',act:()=>hoseWash(H)};interact.push(reel);H.hose=hq;}}}}   // the little red flag goes up when there is post waiting
 });
 bH=null;dev=null;root=scene;cur=scene;
 // all the washing on all the lines is one batch (one thing to draw), and it flutters in the wind like the leaves do

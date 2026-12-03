@@ -540,7 +540,7 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
   const km=m=>m<1000?Math.round(m)+' 公尺':(m/1000).toFixed(1)+' 公里',n=BADGES.filter(B=>stats.done[B[0]]).length;
   for(const t of['走路：'+km(stats.walk),'開車和騎車：'+km(stats.drive),'完成任務：'+stats.jobs+' 個','總共賺到：$'+stats.earned,'搭公車 '+busTrips+' 次、計程車 '+taxiTrips+' 次','自己開車載客：'+fares+' 位','撿到的貝殼：'+shells+' 個','釣到 '+fishCount+' 次、投進 '+baskets+' 球','找到的星星：'+Object.keys(starGot).length+' / '+STARS.length,'— 今日挑戰（每個 $40，三個全過再 $60）—'].concat(daily.list.map(d=>{const D=DAILY.find(q=>q[0]===d.id);return(d.done?'✅ ':'⬜ ')+D[1]+(d.done?'':'（'+Math.min(D[3],Math.floor(D[2]()-d.base))+' / '+D[3]+'）');})).concat(['成就：'+n+' / '+BADGES.length])){const p=document.createElement('p');p.textContent=t;p.style.margin='2px 0';box.appendChild(p);}
   {const S=k=>stats[k]||0,L=[['☂️ 撐傘送人回家',S('umbrella'),'次'],['🍳 在家自己煮飯',S('cooked'),'次'],['🍱 吃自己的食物',S('ate'),'次'],['🎁 請別人吃東西',S('gave'),'次'],['🍵 去鄰居家喝茶',S('tea'),'次'],['🚪 去鄰居家拜訪',S('visits'),'次'],
-      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['🚗 鄰居開車經過按喇叭跟你打招呼',S('carWaves'),'次'],['🚦 鄰居倒車前先停下來讓車',S('carYield'),'次'],['🚶 擋在鄰居車子後面，被請借過',S('carWaitYou'),'次'],['🙇 鄰居被輕按喇叭、說抱歉讓開',S('npcShoo'),'次'],['🚿 在海邊沖水台沖水',S('rinseMe'),'次'],['🧽 幫鄰居洗車',S('washHelp'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
+      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['🚗 鄰居開車經過按喇叭跟你打招呼',S('carWaves'),'次'],['🚦 鄰居倒車前先停下來讓車',S('carYield'),'次'],['🚶 擋在鄰居車子後面，被請借過',S('carWaitYou'),'次'],['🙇 鄰居被輕按喇叭、說抱歉讓開',S('npcShoo'),'次'],['🚿 在海邊沖水台沖水',S('rinseMe'),'次'],['🧽 幫鄰居洗車',S('washHelp'),'次'],['🚿 在家門口用水管洗自己的車',S('hoseWash'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
     const p=document.createElement('p');p.textContent='— 街坊生活 —';p.style.margin='6px 0 2px';box.appendChild(p);
     for(const r of L){const q=document.createElement('p');q.textContent=r[0]+'：'+r[1]+' '+r[2];q.style.margin='2px 0';q.style.opacity=r[1]?1:.6;box.appendChild(q);}}
   for(const B of BADGES){const p=document.createElement('p');p.textContent=(stats.done[B[0]]?'🏅 ':'⬜ ')+B[2];p.style.opacity=stats.done[B[0]]?1:.6;p.style.margin='2px 0';box.appendChild(p);}
@@ -1080,6 +1080,11 @@ function liftMenu(n,P){
   if(liftDay===day){showTalk(n,'今天載過你一次了啦，明天再說。',[['好',closeTalk]]);return;}
   const ds=TAXI_TO.filter(D=>Math.abs(D[1]-pos.x)>9);
   showTalk(n,'好啊，朋友嘛！上車，要去哪裡？',ds.map(D=>[D[0],()=>doLift(n,P,D)]).concat([['不用了，謝謝',closeTalk]]));}
+function hoseWash(H){if(!homeOwned){say('這是 14 號的水管，要先買下或租下這間房子才能用。');return;}if(ride){say('先下車，再拉水管洗車。');return;}
+  const c=rides[0],hx=H.hose[0],hz=H.hose[1];if(Math.hypot(c.x-hx,c.z-hz)>9){say('水管拉不到那麼遠：先把你的車開到家門口（9 公尺內）再洗。');return;}
+  if(carDirt<.1){say('車子還很乾淨，不用洗。');return;}
+  canvas.style.transition='opacity .45s';canvas.style.opacity=0;noise(1.4,1800,.5,.1);
+  setTimeout(()=>{canvas.style.opacity=1;carDirt=0;showDirt();stam=Math.max(0,stam-.1);stats.hoseWash=(stats.hoseWash||0)+1;say('你拉出水管，自己把車子刷得亮晶晶的！不用花錢，只是有點累。',true);},520);}
 function washHelp(n){closeTalk();n.washHelp=day;canvas.style.transition='opacity .45s';canvas.style.opacity=0;   // you grab a sponge: the job is done in half the time, and they are pleased
   setTimeout(()=>{canvas.style.opacity=1;stam=Math.max(0,stam-.1);n.like=Math.min(5,n.like+.5);addRep(1);stats.washHelp=(stats.washHelp||0)+1;
     if(n.goal&&n.goal.id==='washcar')endGoal(n,true);react(n,n.like>=3?'兩個人洗快多了！車子亮晶晶的，謝啦！':'哇，謝謝你幫忙！洗得好乾淨。',2.4,'wave');
