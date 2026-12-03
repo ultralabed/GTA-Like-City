@@ -132,7 +132,7 @@ const WORLD={
       person('俊傑',1.8,0xba8560,0x141010,0xd9d0c0,0x3a3a3a,0x202020,false,[7,15],[22,6],.5,.7,{energy:1,food:1.1,fun:1.1,fit:1.3,calm:.8,care:.7})]},
     {no:14,tpl:'cottage',x:-31.5,z:19,flip:true,ext:0xf3ead8,accent:0x2f6f8a,roof:0x3a3f4a,door:0xf2c23d,balls:'few',forSale:true,people:[],
       extra:[{type:'spot',kind:'guest',x:2.2,z:-.2,yaw:-Math.PI/2,pose:'window',pub:true,label:'在你家作客'},{type:'spot',kind:'guest',x:1.5,z:-1.4,yaw:-Math.PI/2,pose:'window',pub:true,label:'在你家作客'},
-        {type:'plant',x:2.1,z:-2.05,decor:'plant'},{type:'art',x:.95,z:2.5,seed:4,decor:'art'},{type:'tank',x:.4,z:2.15,rot:2,decor:'tank'}]},   // things you can buy for it; hidden until you do   // empty: you can buy this one
+        {type:'plant',x:2.1,z:-2.05,decor:'plant'},{type:'art',x:.95,z:2.5,seed:4,decor:'art'},{type:'tank',x:.4,z:2.15,rot:2,decor:'tank'},{type:'lampCorner',x:-2.5,z:-2.05,decor:'lamp'}]},   // things you can buy for it; hidden until you do   // empty: you can buy this one
     {no:8,tpl:'shop',x:34.5,z:19.6,flip:true,ext:0xffd9a8,accent:0x1c4a50,roof:0x7a2c2c,door:0x1f6a6e,balls:'few',people:[]},
     // two more homes further down the side street (they stand where two of the far-off apartment blocks used to be)
     {no:13,tpl:'cottage',x:61.5,z:39.5,turn:3,ext:0xdfe6d2,accent:0x6a3a2a,roof:0x34302c,door:0xc4553b,balls:'few',people:[

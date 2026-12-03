@@ -119,7 +119,7 @@ function gameStep(dt){const near=Math.hypot(pos.x-HOOP.x,pos.z-HOOP.z)<10&&!ride
     if(game.my>0){const pay=Math.min(game.my,3)*20;cash+=pay;stCash=cash;sfxCoin();addRep(1);stats.games=(stats.games||0)+1;if(J)J.like=Math.min(5,J.like+.8);
       say('🏀 比賽結束！你投進 '+game.my+' 球，大家都在講你（+$'+pay+'、名聲 +1）。');if(J&&!J.hidden)J.react={say:'你今天投得太準了！下星期六再來！',t:3,pose:'wave'};}
     else if(game.seen>=30){if(J)J.like=Math.min(5,J.like+.4);stats.games=(stats.games||0)+1;say('🏀 比賽結束了。阿傑很高興你來幫他加油。'+(J&&J.like<5?'（好感 +0.4）':''));}}}
-function carryKind(){const q=quest;if(!q||ride||onBus||seat)return null;   // what your hands are full of right now, for the third-person view
+function carryKind(){const q=quest;if(decorHeld&&!ride&&!onBus&&!seat)return 'box';if(!q||ride||onBus||seat)return null;   // what your hands are full of right now, for the third-person view
   if(q.type==='parcel')return 'box';if(q.type==='deliver')return 'bag';if(q.type==='papers')return q.left&&q.left.length?'papers':null;
   if(q.type==='story'){const s=q.steps&&q.steps[q.i];return s&&s.carry||null;}return null;}
 function jolt(k){const q=quest;if(carryKind()!=='cake')return;const was=q.squash||0;q.squash=Math.min(3,was+k);   // jumping (or swimming) with a cake box squashes the cake a little each time
@@ -185,11 +185,11 @@ function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>
   c.lost=d>(onAnyRoad(tx,tz)?60:24)?c.lost+dt:0;if(heat===0||c.lost>9){                           // on the road it sees you from far off; off the road (lawns, beach, sea) you only need to get 24 m clear
 if(heat)say('你甩掉巡邏車了。不過星星還在，再被看到違規它會再來。');c.on=false;c.g.visible=false;c.offAt=now;}}
 const SAVE_KEY='sunset-street-save-1';
-function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,food,houseKeys,alarmH,stam,bag,x:onRoofTop?ROOF.fx:pos.x,z:onRoofTop?ROOF.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,stallOwned,stallTill,stallSold,decorOwn,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
+function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clock,cash,rep,drinks,food,houseKeys,alarmH,stam,bag,x:onRoofTop?ROOF.fx:pos.x,z:onRoofTop?ROOF.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,fares,daily,waves,homeOwned,stallOwned,stallTill,stallSold,decorOwn,decorAt,starGot,raceBest,seaBest,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like]))}));}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d.cash!=='number')return false;
   clock=d.clock;cash=d.cash;rep=d.rep;drinks=d.drinks||0;for(const k in food)food[k]=d.food&&d.food[k]||0;if(d.houseKeys)Object.assign(houseKeys,d.houseKeys);if(d.alarmH>=6&&d.alarmH<=9)alarmH=d.alarmH;stam=d.stam;Object.assign(bag,d.bag);pos.x=d.x;pos.z=d.z;yaw=d.yaw;
   for(const n of people)if(d.likes&&d.likes[n.o.name]!=null)n.like=d.likes[n.o.name];
-  if(d.third)setView(true);if(d.wear){wearOwned=d.wear.filter(k=>k>=0&&k<SHOP_WEAR.length);railSync();}if(d.outfit&&(d.outfit<WEAR_FREE||wearOwned.includes(d.outfit-WEAR_FREE)))wear(d.outfit);if(d.hairIdx!=null)setHair(d.hairIdx,d.hairCol||0);if(d.day)day=d.day;if(typeof d.typhoon==='number')typhoonDay=d.typhoon;if(typeof d.catTrust==='number')cat.trust=d.catTrust;if(d.mail){mailDay=d.mail[0];mailBox=d.mail[1]||[];const H=houses.find(h=>h.lot.forSale);if(H&&H.mailFlag)H.mailFlag.visible=mailBox.length>0;}{const w=typeof d.wallet==='string'?people.find(n=>n.o.name===d.wallet):null;if(w){wallet.n=w;wallet.held=true;}}if(d.litter){litterBag=d.litter[0]||0;litterDone=d.litter[1]||0;litterTold=litterDone>0;}if(d.sick&&!sickWho){const n=typeof d.sick[0]==='string'?people.find(m=>m.o.name===d.sick[0]):null;if(n){n.sick=d.sick[1];sickWho=n;sickTold=true;}}if(d.wp){waypoint={x:d.wp[0],z:d.wp[1],name:d.wp[2]};wpBeam.position.set(d.wp[0],20,d.wp[1]);wpBeam.visible=true;}fishBag=d.fishBag||0;walks=d.walks||0;if(d.REL)Object.assign(REL,d.REL);if(d.stats&&d.stats.done&&d.stats.done.citizen)$('title').textContent='夕陽街 · 榮譽市民';if(d.album)Object.assign(album,d.album);shells=d.shells||0;if(d.gifted)Object.assign(gifted,d.gifted);iceCreams=d.iceCreams||0;if(d.fishGot)Object.assign(fishGot,d.fishGot);isleSeen=!!d.isleSeen;if(d.carUp)Object.assign(carUp,d.carUp);if(d.carKind&&d.carKind!=='sedan')setCarKind(d.carKind);carDmg=d.carDmg||0;carDirt=d.carDirt||0;showDirt();applyTune();fares=d.fares||0;if(d.daily&&d.daily.list)daily=d.daily;waves=d.waves||0;homeOwned=!!d.homeOwned;stallOwned=!!d.stallOwned;stallTill=d.stallTill||0;stallSold=d.stallSold||0;if(d.decorOwn){Object.assign(decorOwn,d.decorOwn);showDecor();}if(d.starGot)Object.assign(starGot,d.starGot);raceBest=d.raceBest||0;seaBest=d.seaBest||0;paperDay=d.paperDay||0;if(d.paintIdx)setPaint(d.paintIdx);if(d.stats)Object.assign(stats,d.stats);busTrips=d.busTrips||0;taxiTrips=d.taxiTrips||0;fishCount=d.fishCount||0;baskets=d.baskets||0;
+  if(d.third)setView(true);if(d.wear){wearOwned=d.wear.filter(k=>k>=0&&k<SHOP_WEAR.length);railSync();}if(d.outfit&&(d.outfit<WEAR_FREE||wearOwned.includes(d.outfit-WEAR_FREE)))wear(d.outfit);if(d.hairIdx!=null)setHair(d.hairIdx,d.hairCol||0);if(d.day)day=d.day;if(typeof d.typhoon==='number')typhoonDay=d.typhoon;if(typeof d.catTrust==='number')cat.trust=d.catTrust;if(d.mail){mailDay=d.mail[0];mailBox=d.mail[1]||[];const H=houses.find(h=>h.lot.forSale);if(H&&H.mailFlag)H.mailFlag.visible=mailBox.length>0;}{const w=typeof d.wallet==='string'?people.find(n=>n.o.name===d.wallet):null;if(w){wallet.n=w;wallet.held=true;}}if(d.litter){litterBag=d.litter[0]||0;litterDone=d.litter[1]||0;litterTold=litterDone>0;}if(d.sick&&!sickWho){const n=typeof d.sick[0]==='string'?people.find(m=>m.o.name===d.sick[0]):null;if(n){n.sick=d.sick[1];sickWho=n;sickTold=true;}}if(d.wp){waypoint={x:d.wp[0],z:d.wp[1],name:d.wp[2]};wpBeam.position.set(d.wp[0],20,d.wp[1]);wpBeam.visible=true;}fishBag=d.fishBag||0;walks=d.walks||0;if(d.REL)Object.assign(REL,d.REL);if(d.stats&&d.stats.done&&d.stats.done.citizen)$('title').textContent='夕陽街 · 榮譽市民';if(d.album)Object.assign(album,d.album);shells=d.shells||0;if(d.gifted)Object.assign(gifted,d.gifted);iceCreams=d.iceCreams||0;if(d.fishGot)Object.assign(fishGot,d.fishGot);isleSeen=!!d.isleSeen;if(d.carUp)Object.assign(carUp,d.carUp);if(d.carKind&&d.carKind!=='sedan')setCarKind(d.carKind);carDmg=d.carDmg||0;carDirt=d.carDirt||0;showDirt();applyTune();fares=d.fares||0;if(d.daily&&d.daily.list)daily=d.daily;waves=d.waves||0;homeOwned=!!d.homeOwned;stallOwned=!!d.stallOwned;stallTill=d.stallTill||0;stallSold=d.stallSold||0;if(d.decorOwn){Object.assign(decorOwn,d.decorOwn);if(d.decorAt)Object.assign(decorAt,d.decorAt);showDecor();}if(d.starGot)Object.assign(starGot,d.starGot);raceBest=d.raceBest||0;seaBest=d.seaBest||0;paperDay=d.paperDay||0;if(d.paintIdx)setPaint(d.paintIdx);if(d.stats)Object.assign(stats,d.stats);busTrips=d.busTrips||0;taxiTrips=d.taxiTrips||0;fishCount=d.fishCount||0;baskets=d.baskets||0;
   (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r){r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});return true;}catch(e){return false;}}
 let noSave=false;
 // --- your record: how far you have gone and what you have done; reaching a mark earns a badge and a little money ---
@@ -543,7 +543,7 @@ const getGuide=()=>[
   [()=>!homeOwned&&cash<500,'存到 $500 可以買下 14 號當自己的家（現在有 $'+cash+'）。'],
   [()=>homeOwned&&!stallOwned,'下一個大目標：存 $800 買下公園的小吃攤（點攤子上的收銀機）。鄰居來吃東西，你就有收入。'],
   [()=>stallOwned&&stallTill>=60,'你的小吃攤錢箱裡有錢了，去公園點收銀機「收帳」。'],
-  [()=>homeOwned&&Object.keys(decorOwn).length<3,'你有家了！商店現在多賣盆栽、掛畫、金魚缸，買來佈置客廳。'],
+  [()=>homeOwned&&Object.keys(decorOwn).length<4,'你有家了！商店現在多賣盆栽、掛畫、金魚缸、立燈，買來佈置客廳。盆栽、魚缸和立燈點一下就能抱起來，搬到家裡任何空的地方（按 E 放下）。'],
   [()=>carUp.eng<2&&cash>=160,'把車停在綠色加油機旁邊按 U，可以升級引擎讓車子更快。'],
   [()=>Object.keys(starGot).length<STARS.length,'地圖角落藏了 '+STARS.length+' 顆發亮的星星，你找到 '+Object.keys(starGot).length+' 顆了。兩顆要開船。'],
   [()=>Object.keys(fishGot).length<FISH.length,'釣魚圖鑑 '+Object.keys(fishGot).length+'/'+FISH.length+'。換地方、換白天晚上釣，會釣到不一樣的。'],
@@ -902,13 +902,27 @@ function plantSpots(){const g=decorG.plant,h=g.userData.home,R0=roomAt(h[0],h[1]
     out.push([x,z]);}
   return out;}
 function showDecor(){for(const k in decorG){const g=decorG[k],on=!!decorOwn[k];decorInit(g);g.visible=on;let at=g.userData.home;
-    if(k==='plant'&&on){decorPut(g,at[0],at[1],false);const L=plantSpots();at=L[(decorOwn[k]-1)%L.length]||at;}
+    if(decorAt[k])at=decorAt[k];else if(k==='plant'&&on){decorPut(g,at[0],at[1],false);const L=plantSpots();at=L[(decorOwn[k]-1)%L.length]||at;}
+    if(decorHeld===k){g.visible=false;decorPut(g,at[0],at[1],false);if(g.userData.hit)g.userData.hit.layers.set(1);continue;}
     decorPut(g,at[0],at[1],on);if(g.userData.hit)g.userData.hit.layers.set(on?0:1);}}
-function movePlant(){const g=decorG.plant;if(!decorOwn.plant)return;if(Math.hypot(pos.x-g.position.x,pos.z-g.position.z)>3){say('走近一點才搬得動盆栽。');return;}
-  decorPut(g,g.userData.home[0],g.userData.home[1],false);const L=plantSpots();let i=decorOwn.plant%L.length;
-  for(let k=0;k<L.length&&Math.hypot(L[i][0]-pos.x,L[i][1]-pos.z)<.7;k++)i=(i+1)%L.length;                 // never drop it on your own feet
-  decorOwn.plant=i+1;showDecor();say('你把盆栽搬到另一個位置（第 '+(i+1)+'/'+L.length+' 個）。不喜歡就再點一次。');}
-if(decorG.plant){const hit=new THREE.Mesh(new THREE.BoxGeometry(.6,1.2,.6),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.6;hit.userData={tip:'點一下：把盆栽搬到別的位置',act:movePlant};decorG.plant.add(hit);decorG.plant.userData.hit=hit;interact.push(hit);}
+// pick up a plant, the fish tank or the floor lamp (click it), carry it, and press E to put it down anywhere free in your home
+const MOVABLE={plant:'盆栽',tank:'金魚缸',lamp:'立燈'},decorAt={};let decorHeld=null;
+function liftDecor(k){const g=decorG[k];if(!decorOwn[k]||decorHeld)return;if(held){say('你手上已經拿著東西了，先放下（E）。');return;}
+  if(Math.hypot(pos.x-g.position.x,pos.z-g.position.z)>3){say('走近一點才搬得動'+MOVABLE[k]+'。');return;}
+  decorHeld=k;g.visible=false;decorPut(g,g.userData.home[0],g.userData.home[1],false);if(g.userData.hit)g.userData.hit.layers.set(1);sfxBump();
+  say('你把'+MOVABLE[k]+'抱起來了。走到家裡想放的地方，按 E（或「放下」）放在你前面。');}
+function decorSpotOk(k,x,z){const g=decorG[k],R=roomAt(x,z),H=roomAt(g.userData.home[0],g.userData.home[1]);
+  if(!R||!H||R.house!==H.house)return '只能放在你家裡面。';
+  if(x<R.x0+.3||x>R.x1-.3||z<R.z0+.3||z>R.z1-.3)return '太靠牆了，往房間中間一點。';
+  if(colliders.some(c=>x>c[0]-.3&&x<c[1]+.3&&z>c[2]-.3&&z<c[3]+.3))return '那裡已經有東西了，換個空一點的地方。';
+  if(doors.some(d=>{const c=d.shut;return x>c[0]-.9&&x<c[1]+.9&&z>c[2]-.9&&z<c[3]+.9;}))return '放在門口會擋路，換個地方。';
+  if(Object.values(ACT).some(A=>A.ap&&A.house===H.house.id&&Math.hypot(A.ap[0]-x,A.ap[1]-z)<.55))return '那裡是大家要站或坐的地方，換個地方。';
+  return '';}
+function dropDecor(){const k=decorHeld;if(!k)return;const x=pos.x+Math.sin(meYaw)*.85,z=pos.z+Math.cos(meYaw)*.85,why=decorSpotOk(k,x,z);
+  if(why){say('放不下：'+why);return false;}
+  decorHeld=null;decorAt[k]=[+x.toFixed(2),+z.toFixed(2)];showDecor();sfxBump();stats.decorMoved=(stats.decorMoved||0)+1;say('你把'+MOVABLE[k]+'放好了。'+(stats.decorMoved===1?'不喜歡的話，再點它一下就能搬走。':''));return true;}
+for(const k in MOVABLE){const g=decorG[k];if(!g)continue;const hit=new THREE.Mesh(new THREE.BoxGeometry(k==='tank'?1:.6,1.3,k==='tank'?.5:.6),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.65;
+  hit.userData={tip:'點一下：把'+MOVABLE[k]+'抱起來，搬到家裡別的地方',act:()=>liftDecor(k)};g.add(hit);g.userData.hit=hit;interact.push(hit);}
 showDecor();
 // --- a home of your own: number 14 is for sale ---
 let homeOwned=false;
@@ -1031,7 +1045,7 @@ function talk(n){
 // --- the shop ---
 const shopOpen=()=>people.some(n=>!n.hidden&&ACT[n.act]&&ACT[n.act].type==='serve'&&n.phase==='at');
 const GOODS=[['飲料',20,()=>{drinks++;}],['手電筒',60,()=>{bag.flashlight=true;},()=>bag.flashlight],['雨傘',50,()=>{bag.umbrella=true;},()=>bag.umbrella],['滑板',120,()=>{bag.board=true;},()=>bag.board],['好釣竿',90,()=>{bag.rod=true;},()=>bag.rod],['風箏',40,()=>{bag.kite=true;},()=>bag.kite],
-  ['家裡的盆栽',40,()=>{decorOwn.plant=1;showDecor();},()=>!homeOwned||decorOwn.plant],['家裡的掛畫',60,()=>{decorOwn.art=1;showDecor();},()=>!homeOwned||decorOwn.art],['家裡的金魚缸',90,()=>{decorOwn.tank=1;showDecor();},()=>!homeOwned||decorOwn.tank]];
+  ['家裡的盆栽',40,()=>{decorOwn.plant=1;showDecor();},()=>!homeOwned||decorOwn.plant],['家裡的掛畫',60,()=>{decorOwn.art=1;showDecor();},()=>!homeOwned||decorOwn.art],['家裡的金魚缸',90,()=>{decorOwn.tank=1;showDecor();},()=>!homeOwned||decorOwn.tank],['家裡的立燈',70,()=>{decorOwn.lamp=1;showDecor();},()=>!homeOwned||decorOwn.lamp]];
 // a good name gets you a discount at the counter; a bad one costs you extra
 const shopOff=()=>rep>=10?.8:rep>=5?.9:rep<=-4?1.2:1;
 function shopMenu(line){
