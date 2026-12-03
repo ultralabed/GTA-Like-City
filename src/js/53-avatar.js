@@ -4,6 +4,15 @@ const me=makePerson({name:'你',h:1.72,skin:0xe8b996,hair:0x3a2a1c,top:0xf2c23d,
 interact.pop();me.tag.remove();me.root.visible=false;
 me.root.traverse(m=>{if(m.isMesh&&m.castShadow){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const sc=new THREE.Vector3();m.getWorldScale(sc);if(m.geometry.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)<.045)m.castShadow=false;}});   // eyes, buttons and the like are too small to show in your shadow: do not bother drawing them into it                       // not a neighbour: no name tag, nothing to click
 let third=false,meYaw=0;
+// things you carry on errands, held out in front in both hands: a cardboard box, a paper bag, a stack of newspapers, a cake box or a chess board
+const carryG={};{const mk=(k,parts)=>{const g=new THREE.Group();for(const [w,h,d,c,x,y,z] of parts){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.85}));m.position.set(x||0,y||0,z||0);m.castShadow=true;g.add(m);}
+    g.position.set(0,.3,.3);g.visible=false;me.body.add(g);carryG[k]=g;};
+  mk('box',[[.34,.24,.26,0xb08850],[.35,.012,.07,0xd8c9a0,0,.122,0]]);                                   // with a strip of tape across the top
+  mk('bag',[[.26,.3,.16,0xc9a36a,0,.04,0],[.27,.04,.17,0xb38d55,0,.2,0]]);                                 // a paper bag with the top folded over
+  mk('papers',[[.32,.13,.24,0xe9e6dc],[.33,.018,.25,0x9a9a9a,0,.02,0],[.33,.018,.25,0x9a9a9a,0,-.04,0]]);   // newspapers, tied with string
+  mk('cake',[[.28,.18,.28,0xfdfaf4],[.29,.012,.06,0xf08aa8,0,.092,0],[.06,.012,.29,0xf08aa8,0,.092,0],[.1,.05,.03,0xf08aa8,0,.115,0]]);   // a white cake box with a pink ribbon
+  mk('board',[[.42,.04,.42,0x8a5a32,0,-.07,0],[.43,.006,.43,0xd9b98a,0,-.047,0]]);}   // the board is flat, so it sits lower, on the palms
+
 // the you that sits on the bicycle, the motorbike and the boat: the same body as on foot, in the same clothes, bent into a riding pose
 const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},moto:{x:-.37,y:.99,sx:.3,a:-1.2,e:-.15,h:-1.3,k:1.25,nx:-.22},boat:{x:-.5,y:.64,sx:.02,a:-.35,e:-.6,h:-1.5,k:1.45,nx:0},
   car:{x:.24,y:.56,z:-.36,sx:-.14,a:-1.11,az:-.07,e:-.75,h:-1.42,k:.85,nx:.1}};   // in the driver's seat: leaning back a little, both hands out to the wheel (x is measured from the seat back)
@@ -103,7 +112,8 @@ function thirdCam(dt,t){
   if(swim){const s=Math.sin(t*4.2),go=sp>.2?1:0,o=Math.max(0,s)*go;y=-.15+Math.sin(t*2.2)*.03;hy=Math.max(hy,.7);P.sx=0;P.nx=-1.0;P.alx=P.arx=-2.75+s*.4*go;P.alz=.2+o*.75+(go?0:.5);P.arz=-.2-o*.75-(go?0:.5);P.elx=P.erx=-.15;
     P.hlx=s*.28*go;P.hrx=-s*.28*go;P.klx=.2+Math.max(0,-s)*.5*go;P.krx=.2+o*.5;P.yo=0;}
   if(emote==='wave'){P.arx=-2.7;P.arz=-.25+Math.sin(t*11)*.35;P.erx=-.35;}
-  if(held){P.alx=P.arx=-1.15;P.elx=P.erx=-.7;}else if(use.umbrella){P.arx=-1.5;P.erx=-1.1;}else if(use.flashlight){P.arx=-1.2;P.erx=-.3;}
+  const ck=held||fp||!on?null:carryKind();for(const k in carryG)carryG[k].visible=k===ck;
+  if(held){P.alx=P.arx=-1.15;P.elx=P.erx=-.7;}else if(ck){P.alx=P.arx=-.75;P.elx=P.erx=-.75;P.alz=-.2;P.arz=.2;}else if(use.umbrella){P.arx=-1.5;P.erx=-1.1;}else if(use.flashlight){P.arx=-1.2;P.erx=-.3;}
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>me.cur[k]+=(P[k]-me.cur[k])*kp);
   const c=me.cur,J=me.J;
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);
