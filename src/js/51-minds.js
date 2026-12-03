@@ -42,7 +42,8 @@ const GOALS={                                                           // type 
   patrol:{label:'巡邏',type:'patrol',need:'calm',gain:0,dur:.06},
   catch:{label:'找你談談',type:'catch'},
   lift:{label:'等你開車載他',type:'lift'},
-  hang:{label:'跟你一起散步',type:'hang'}
+  hang:{label:'跟你一起散步',type:'hang'},
+  drive:{label:'開車出去兜風',type:'exit',need:'fun',gain:1.2,dur:1.1,also:'calm'}   // weekends: people with a car of their own take it out for a spin
 };
 const inSpan=(sp,h)=>!!sp&&(sp[0]<sp[1]?(h>=sp[0]&&h<sp[1]):(h>=sp[0]||h<sp[1]));
 // at work right now? Weekends are free, except for people with a job on the street (the shop stays open) and visitors (their 'shift' is just time away)
@@ -82,6 +83,8 @@ function utility(n,id){
     const on=people.filter(m=>m!==n&&m.goal&&m.goal.id==='volley').length;return (.6+n.o.playful*.8)*(1-n.need.fit*.5)+(on?.5:0)+(isWeekend()?.2:0);}
   if(id==='listen'){if(typeof buskOn==='undefined'||!buskOn||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;   // the guitarist is playing in the park: a crowd draws a crowd
     const crowd=people.filter(m=>m!==n&&m.goal&&m.goal.id==='listen').length;return (.85+n.o.playful*.7)*(1-n.need.fun*.45)+Math.min(.6,crowd*.2);}
+  if(id==='drive'){if(!isWeekend()||clock<10||clock>=16.5||rainOn||typhoonNow()||n.o.kid||n.visitor||n.droveDay===day||n.cool[id]>0)return -1;
+    if(!Object.values(ACT).some(A=>A.only===n.o.name&&A.car))return -1;return 1.25+n.o.playful*.4+(1-n.need.fun)*.5;}
   if(id==='party'){const P=partyHost();if(!P||!partyGuest(n,P)||n.cool[id]>0||!freeAct(n,id))return -1;return 2.6;}   // a friend's birthday party tonight: almost nothing beats it
   if(n.o.kid&&id!=='sleep'){                                               // children: no errands, and nowhere far from home unless a grown-up from their own house is going
     if(id==='trash'||id==='shop'||id==='fish'||id==='visit'||id==='read'||id==='plant'||id==='guest'||id==='cook')return -1;

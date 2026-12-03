@@ -1779,8 +1779,9 @@ const parked=marks.parking.map(m=>{const c=carMesh(0x5b86c9,'hatch');c.g.positio
   return{m,c,col,home:col.slice(),away:false,t:9,owner:null};});
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
-    if(away&&!P.away){P.away=true;P.t=0;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'開車去上班了。他有自己的車，不用等公車。',true);}
-    if(!away&&P.away){P.away=false;P.t=9;P.c.g.position.set(P.m.x,0,P.m.z);P.c.g.visible=true;for(let i=0;i<4;i++)P.col[i]=P.home[i];sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'開車回來了，把車停回自己的車位。',true);}
+    if(away&&!P.away){P.away=true;P.t=0;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
+      if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。他有自己的車，不用等公車。',true);}
+    if(!away&&P.away){P.away=false;P.t=9;P.c.g.position.set(P.m.x,0,P.m.z);P.c.g.visible=true;for(let i=0;i<4;i++)P.col[i]=P.home[i];sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
     if(P.away&&P.t<3){P.t+=dt;const d=Math.min(6.5,P.t*P.t*1.6);P.c.g.position.z=P.m.z+d;spinWheels(P.c,P.t*3,dt,0);if(P.t>=2.1){P.c.g.visible=false;P.col[0]=P.col[1]=1e9;}}   // pulls out toward the road, then it is gone
     if(P.c.g.visible)carLights(P.c,false);}}
 // one taxi: it only comes when you wave for it, stops beside you, and takes you along the main street
@@ -4518,7 +4519,8 @@ const GOALS={                                                           // type 
   patrol:{label:'巡邏',type:'patrol',need:'calm',gain:0,dur:.06},
   catch:{label:'找你談談',type:'catch'},
   lift:{label:'等你開車載他',type:'lift'},
-  hang:{label:'跟你一起散步',type:'hang'}
+  hang:{label:'跟你一起散步',type:'hang'},
+  drive:{label:'開車出去兜風',type:'exit',need:'fun',gain:1.2,dur:1.1,also:'calm'}   // weekends: people with a car of their own take it out for a spin
 };
 const inSpan=(sp,h)=>!!sp&&(sp[0]<sp[1]?(h>=sp[0]&&h<sp[1]):(h>=sp[0]||h<sp[1]));
 // at work right now? Weekends are free, except for people with a job on the street (the shop stays open) and visitors (their 'shift' is just time away)
@@ -4558,6 +4560,8 @@ function utility(n,id){
     const on=people.filter(m=>m!==n&&m.goal&&m.goal.id==='volley').length;return (.6+n.o.playful*.8)*(1-n.need.fit*.5)+(on?.5:0)+(isWeekend()?.2:0);}
   if(id==='listen'){if(typeof buskOn==='undefined'||!buskOn||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;   // the guitarist is playing in the park: a crowd draws a crowd
     const crowd=people.filter(m=>m!==n&&m.goal&&m.goal.id==='listen').length;return (.85+n.o.playful*.7)*(1-n.need.fun*.45)+Math.min(.6,crowd*.2);}
+  if(id==='drive'){if(!isWeekend()||clock<10||clock>=16.5||rainOn||typhoonNow()||n.o.kid||n.visitor||n.droveDay===day||n.cool[id]>0)return -1;
+    if(!Object.values(ACT).some(A=>A.only===n.o.name&&A.car))return -1;return 1.25+n.o.playful*.4+(1-n.need.fun)*.5;}
   if(id==='party'){const P=partyHost();if(!P||!partyGuest(n,P)||n.cool[id]>0||!freeAct(n,id))return -1;return 2.6;}   // a friend's birthday party tonight: almost nothing beats it
   if(n.o.kid&&id!=='sleep'){                                               // children: no errands, and nowhere far from home unless a grown-up from their own house is going
     if(id==='trash'||id==='shop'||id==='fish'||id==='visit'||id==='read'||id==='plant'||id==='guest'||id==='cook')return -1;

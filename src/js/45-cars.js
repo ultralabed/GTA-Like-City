@@ -148,8 +148,9 @@ const parked=marks.parking.map(m=>{const c=carMesh(0x5b86c9,'hatch');c.g.positio
   return{m,c,col,home:col.slice(),away:false,t:9,owner:null};});
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
-    if(away&&!P.away){P.away=true;P.t=0;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'開車去上班了。他有自己的車，不用等公車。',true);}
-    if(!away&&P.away){P.away=false;P.t=9;P.c.g.position.set(P.m.x,0,P.m.z);P.c.g.visible=true;for(let i=0;i<4;i++)P.col[i]=P.home[i];sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'開車回來了，把車停回自己的車位。',true);}
+    if(away&&!P.away){P.away=true;P.t=0;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
+      if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。他有自己的車，不用等公車。',true);}
+    if(!away&&P.away){P.away=false;P.t=9;P.c.g.position.set(P.m.x,0,P.m.z);P.c.g.visible=true;for(let i=0;i<4;i++)P.col[i]=P.home[i];sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
     if(P.away&&P.t<3){P.t+=dt;const d=Math.min(6.5,P.t*P.t*1.6);P.c.g.position.z=P.m.z+d;spinWheels(P.c,P.t*3,dt,0);if(P.t>=2.1){P.c.g.visible=false;P.col[0]=P.col[1]=1e9;}}   // pulls out toward the road, then it is gone
     if(P.c.g.visible)carLights(P.c,false);}}
 // one taxi: it only comes when you wave for it, stops beside you, and takes you along the main street
