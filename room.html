@@ -629,6 +629,7 @@ function place(item,R){
     if(sp.an){const a=pt(sp.an[0],sp.an[2]);o.an=[a[0],sp.an[1],a[1]];}
     if(sp.yaw!=null)o.yaw=sp.yaw+rot;
     if(sp.lie)o.q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),rot).multiply(lieQ);
+    if(item.decor){o.decor=item.decor;o.ap0=o.ap.slice();o.an0=o.an&&o.an.slice();o.yaw0=o.yaw;o.decorOff=true;(g.userData.acts=g.userData.acts||[]).push(sp.type+n);}   // a seat on something you can move moves with it
     ACT[sp.type+n]=o;});
   (d.marks||[]).forEach(m=>{const a=pt(m.x,m.z);marks[m.kind].push(Object.assign({},m,{x:a[0],z:a[1]}));});
   return g;
@@ -690,7 +691,8 @@ PREFAB.armchair=()=>{
   box(.12,.32,.34,M.coral,.03,.68,0,{r:.05,rz:-.3});                                     // one throw pillow
   box(.76,.05,.84,M.walnut,0,.1,0);
   [[-.34,-.4],[-.34,.4],[.36,-.4],[.36,.4]].forEach(p=>cyl(.02,.015,.08,M.brass,p[0],.04,p[1],12));
-  return{solid:[[-.42,.43,-.53,.53]],boxes:[[-.4,.42,0,.52,-.4,.4],[.18,.42,0,.88,-.4,.4],[-.4,.4,0,.59,-.52,-.36],[-.4,.4,0,.59,.36,.52]]};
+  return{solid:[[-.42,.43,-.53,.53]],boxes:[[-.4,.42,0,.52,-.4,.4],[.18,.42,0,.88,-.4,.4],[-.4,.4,0,.59,-.52,-.36],[-.4,.4,0,.59,.36,.52]],
+    spots:[{type:'guest',ap:[-.78,0],an:[-.05,.6,0],yaw:-Math.PI/2,pose:'sit',pub:true,label:'坐單人沙發'}]};   // you can sit in it, and so can a friend who drops in
 };
 PREFAB.coffeeTable=()=>{
   box(.62,.02,1.15,new THREE.MeshPhysicalMaterial({color:0xbfe8e4,roughness:.04,transparent:true,opacity:.28}),0,.4,0,{shadow:false});
@@ -2330,7 +2332,7 @@ function carryHeld(){if(!held)return;camera.getWorldDirection(camDir);
 
 // --- sitting ---
 function nearSpot(pose){let best=null,bd=1.6;
-  for(const k in ACT){const A=ACT[k];if(A.pose!==pose&&!(pose==='sit'&&A.pose==='eat')||!A.an)continue;if(people.some(n=>n.want===k&&(n.phase==='at'||Math.hypot(n.pos.x-A.ap[0],n.pos.z-A.ap[1])<1.3)))continue;   // taken, or they are just sitting down; on their way there, you can still get in first
+  for(const k in ACT){const A=ACT[k];if(A.pose!==pose&&!(pose==='sit'&&A.pose==='eat')||!A.an||A.decorOff)continue;if(people.some(n=>n.want===k&&(n.phase==='at'||Math.hypot(n.pos.x-A.ap[0],n.pos.z-A.ap[1])<1.3)))continue;   // taken, or they are just sitting down; on their way there, you can still get in first
     const d=Math.min(Math.hypot(A.ap[0]-pos.x,A.ap[1]-pos.z),Math.hypot(A.an[0]-pos.x,A.an[2]-pos.z));if(d<bd){bd=d;best=k;}}
   return best;}
 const nearSeat=()=>nearSpot('sit'),nearBed=()=>nearSpot('lie');
@@ -3870,12 +3872,14 @@ function decorPut(g,x,z,solid,q){const h=g.userData.home,dx=x-h[0],dz=z-h[1];q=(
   const turn=(x0,x1,z0,z1)=>{let a=[x0-h[0],z0-h[1]],b=[x1-h[0],z1-h[1]];for(let i=0;i<q;i++){a=[a[1],-a[0]];b=[b[1],-b[0]];}   // a quarter turn about the thing's own spot
     return[Math.min(a[0],b[0])+x,Math.max(a[0],b[0])+x,Math.min(a[1],b[1])+z,Math.max(a[1],b[1])+z];};
   (g.userData.cols||[]).forEach((c,i)=>{const o=g.userData.cols0[i];if(solid){const r=turn(o[0],o[1],o[2],o[3]);c[0]=r[0];c[1]=r[1];c[2]=r[2];c[3]=r[3];}else c[0]=c[1]=c[2]=c[3]=1e9;});
-  (g.userData.pbs||[]).forEach((c,i)=>{const o=g.userData.pbs0[i];if(solid){const r=turn(o[0],o[1],o[4],o[5]);c[0]=r[0];c[1]=r[1];c[4]=r[2];c[5]=r[3];}else c[0]=c[1]=c[4]=c[5]=1e9;});}
+  (g.userData.pbs||[]).forEach((c,i)=>{const o=g.userData.pbs0[i];if(solid){const r=turn(o[0],o[1],o[4],o[5]);c[0]=r[0];c[1]=r[1];c[4]=r[2];c[5]=r[3];}else c[0]=c[1]=c[4]=c[5]=1e9;});
+  const tp=(px,pz)=>{let a=[px-h[0],pz-h[1]];for(let i=0;i<q;i++)a=[a[1],-a[0]];return[a[0]+x,a[1]+z];};   // and the seat on it
+  for(const k of g.userData.acts||[]){const A=ACT[k];A.decorOff=!solid;A.ap=tp(A.ap0[0],A.ap0[1]);if(A.an0){const b=tp(A.an0[0],A.an0[2]);A.an=[b[0],A.an0[1],b[1]];}if(A.yaw0!=null)A.yaw=A.yaw0+q*Math.PI/2;}}
 function plantSpots(){const g=decorG.plant,h=g.userData.home,R0=roomAt(h[0],h[1]),out=[h];if(!R0)return out;
   for(let x=R0.x0+.45;x<=R0.x1-.44;x+=.55)for(let z=R0.z0+.45;z<=R0.z1-.44;z+=.55){
     if(Math.hypot(x-h[0],z-h[1])<.6||colliders.some(c=>x>c[0]-.36&&x<c[1]+.36&&z>c[2]-.36&&z<c[3]+.36))continue;
     if(doors.some(d=>{const c=d.shut;return x>c[0]-1&&x<c[1]+1&&z>c[2]-1&&z<c[3]+1;}))continue;
-    if(Object.values(ACT).some(A=>A.ap&&Math.hypot(A.ap[0]-x,A.ap[1]-z)<.6))continue;
+    if(Object.values(ACT).some(A=>A.ap&&!A.decorOff&&Math.hypot(A.ap[0]-x,A.ap[1]-z)<.6))continue;
     out.push([x,z]);}
   return out;}
 function showDecor(){for(const k in decorG){const g=decorG[k],on=!!decorOwn[k];decorInit(g);g.visible=on;let at=g.userData.home;
@@ -3885,8 +3889,11 @@ function showDecor(){for(const k in decorG){const g=decorG[k],on=!!decorOwn[k];d
 // pick up a plant, the fish tank or the floor lamp (click it), carry it, and press E to put it down anywhere free in your home
 const MOVABLE={plant:'盆栽',tank:'金魚缸',lamp:'立燈',chair:'單人沙發'},decorAt={};let decorHeld=null;
 function liftDecor(k){const g=decorG[k];if(!decorOwn[k]||decorHeld)return;if(held){say('你手上已經拿著東西了，先放下（E）。');return;}
+  const sat=(g.userData.acts||[]).find(a=>seat&&seat.k===a||people.some(n=>n.want===a&&!n.hidden&&(n.phase==='at'||Math.hypot(n.pos.x-ACT[a].ap[0],n.pos.z-ACT[a].ap[1])<1.3)));
+  if(sat){say(seat&&seat.k===sat?'你正坐在上面呢，先站起來。':'有人正坐在'+MOVABLE[k]+'上，等他起來再搬。');return;}
   if(Math.hypot(pos.x-g.position.x,pos.z-g.position.z)>3){say('走近一點才搬得動'+MOVABLE[k]+'。');return;}
   decorHeld=k;g.visible=false;decorPut(g,g.userData.home[0],g.userData.home[1],false);if(g.userData.hit)g.userData.hit.layers.set(1);sfxBump();
+  for(const a of g.userData.acts||[])for(const m of people)if(m.want===a&&m.goal&&!m.hidden){m.resume=null;setGoal(m,m.goal.id);}   // anyone on their way to sit in it picks another spot
   say('你把'+MOVABLE[k]+'抱起來了。走到家裡想放的地方，按 E（或「放下」）放在你前面。');}
 function decorSpotOk(k,x,z,q){const g=decorG[k],R=roomAt(x,z),H=roomAt(g.userData.home[0],g.userData.home[1]);
   if(!R||!H||R.house!==H.house)return '只能放在你家裡面。';
@@ -3897,7 +3904,9 @@ function decorSpotOk(k,x,z,q){const g=decorG[k],R=roomAt(x,z),H=roomAt(g.userDat
     if(r[0]<R.x0+.05||r[1]>R.x1-.05||r[2]<R.z0+.05||r[3]>R.z1-.05)return '轉這個方向會碰到牆，換個方向或位置。';
     if(colliders.some(c=>c[0]<1e8&&r[0]<c[1]-.02&&r[1]>c[0]+.02&&r[2]<c[3]-.02&&r[3]>c[2]+.02))return '這樣擺會碰到旁邊的家具，換個方向或位置。';}}
   if(doors.some(d=>{const c=d.shut;return x>c[0]-.9&&x<c[1]+.9&&z>c[2]-.9&&z<c[3]+.9;}))return '放在門口會擋路，換個地方。';
-  if(Object.values(ACT).some(A=>A.ap&&A.house===H.house.id&&Math.hypot(A.ap[0]-x,A.ap[1]-z)<.55))return '那裡是大家要站或坐的地方，換個地方。';
+  for(const a of g.userData.acts||[]){const S=ACT[a],h=g.userData.home;let v=[S.ap0[0]-h[0],S.ap0[1]-h[1]];for(let i=0;i<(q||0);i++)v=[v[1],-v[0]];const sx=v[0]+x,sz=v[1]+z;   // there has to be room to sit down in it
+    if(sx<R.x0+.3||sx>R.x1-.3||sz<R.z0+.3||sz>R.z1-.3||colliders.some(c=>c[0]<1e8&&sx>c[0]-.15&&sx<c[1]+.15&&sz>c[2]-.15&&sz<c[3]+.15))return '這樣前面沒有位置坐，把它轉個方向或往外拉一點。';}
+  if(Object.values(ACT).some(A=>A.ap&&!A.decorOff&&A.decor!==k&&A.house===H.house.id&&Math.hypot(A.ap[0]-x,A.ap[1]-z)<.55))return '那裡是大家要站或坐的地方，換個地方。';
   return '';}
 function dropDecor(){const k=decorHeld;if(!k)return;const x=pos.x+Math.sin(meYaw)*.85,z=pos.z+Math.cos(meYaw)*.85,q=(Math.round((meYaw+Math.PI)/(Math.PI/2))%4+4)%4,why=decorSpotOk(k,x,z,q);
   if(why){say('放不下：'+why);return false;}
@@ -4488,7 +4497,7 @@ function freeAct(n,id){                                                 // find 
   const type=id==='work'&&n.o.job?'serve':GOALS[id].type;let best=null,bs=-1e9;   // someone with a job on the street works there instead of leaving
   if(type==='exit'){for(const k in ACT)if(ACT[k].only===n.o.name)return k;}                      // someone with a car of their own drives; everyone else takes the bus
   const types=id==='dinner'?['snack','tv']:null;                                // family dinner: the table, and the sofa when the table is full
-  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only)continue;if(A.market&&!marketOn)continue;                       // the night market stalls only serve when it is open
+  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only||A.decorOff)continue;if(A.market&&!marketOn)continue;                       // the night market stalls only serve when it is open
     if(type==='bedside'&&(!sickWho||A.house!==sickWho.home))continue;
     if(type==='party'){const P=partyHost();if(!P||A.house!==P.home)continue;}                       // only the birthday house has a party on                               // the only bedside worth visiting is the one with someone ill in it
     if(A.house!=null&&A.house!==n.home&&!A.pub&&type!=='serve')continue;                         // other people's houses are off limits

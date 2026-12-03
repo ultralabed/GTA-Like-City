@@ -52,7 +52,7 @@ function freeAct(n,id){                                                 // find 
   const type=id==='work'&&n.o.job?'serve':GOALS[id].type;let best=null,bs=-1e9;   // someone with a job on the street works there instead of leaving
   if(type==='exit'){for(const k in ACT)if(ACT[k].only===n.o.name)return k;}                      // someone with a car of their own drives; everyone else takes the bus
   const types=id==='dinner'?['snack','tv']:null;                                // family dinner: the table, and the sofa when the table is full
-  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only)continue;if(A.market&&!marketOn)continue;                       // the night market stalls only serve when it is open
+  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only||A.decorOff)continue;if(A.market&&!marketOn)continue;                       // the night market stalls only serve when it is open
     if(type==='bedside'&&(!sickWho||A.house!==sickWho.home))continue;
     if(type==='party'){const P=partyHost();if(!P||A.house!==P.home)continue;}                       // only the birthday house has a party on                               // the only bedside worth visiting is the one with someone ill in it
     if(A.house!=null&&A.house!==n.home&&!A.pub&&type!=='serve')continue;                         // other people's houses are off limits

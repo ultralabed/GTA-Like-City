@@ -54,7 +54,8 @@ PREFAB.armchair=()=>{
   box(.12,.32,.34,M.coral,.03,.68,0,{r:.05,rz:-.3});                                     // one throw pillow
   box(.76,.05,.84,M.walnut,0,.1,0);
   [[-.34,-.4],[-.34,.4],[.36,-.4],[.36,.4]].forEach(p=>cyl(.02,.015,.08,M.brass,p[0],.04,p[1],12));
-  return{solid:[[-.42,.43,-.53,.53]],boxes:[[-.4,.42,0,.52,-.4,.4],[.18,.42,0,.88,-.4,.4],[-.4,.4,0,.59,-.52,-.36],[-.4,.4,0,.59,.36,.52]]};
+  return{solid:[[-.42,.43,-.53,.53]],boxes:[[-.4,.42,0,.52,-.4,.4],[.18,.42,0,.88,-.4,.4],[-.4,.4,0,.59,-.52,-.36],[-.4,.4,0,.59,.36,.52]],
+    spots:[{type:'guest',ap:[-.78,0],an:[-.05,.6,0],yaw:-Math.PI/2,pose:'sit',pub:true,label:'坐單人沙發'}]};   // you can sit in it, and so can a friend who drops in
 };
 PREFAB.coffeeTable=()=>{
   box(.62,.02,1.15,new THREE.MeshPhysicalMaterial({color:0xbfe8e4,roughness:.04,transparent:true,opacity:.28}),0,.4,0,{shadow:false});

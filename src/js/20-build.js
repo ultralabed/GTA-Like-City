@@ -75,6 +75,7 @@ function place(item,R){
     if(sp.an){const a=pt(sp.an[0],sp.an[2]);o.an=[a[0],sp.an[1],a[1]];}
     if(sp.yaw!=null)o.yaw=sp.yaw+rot;
     if(sp.lie)o.q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),rot).multiply(lieQ);
+    if(item.decor){o.decor=item.decor;o.ap0=o.ap.slice();o.an0=o.an&&o.an.slice();o.yaw0=o.yaw;o.decorOff=true;(g.userData.acts=g.userData.acts||[]).push(sp.type+n);}   // a seat on something you can move moves with it
     ACT[sp.type+n]=o;});
   (d.marks||[]).forEach(m=>{const a=pt(m.x,m.z);marks[m.kind].push(Object.assign({},m,{x:a[0],z:a[1]}));});
   return g;
