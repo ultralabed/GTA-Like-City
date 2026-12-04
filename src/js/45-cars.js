@@ -164,9 +164,9 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
         if(st==='y'&&P.ystop!==q[0]){if(P.yel===q[0]||d<v*v/7+.4){P.yel=q[0];continue;}P.ystop=q[0];}   // yellow: decided once, when it first shows: stop if there is room to stop gently, otherwise carry on through
         if(P.yel===q[0])continue;if(d<g){g=d;red=true;}}
       for(const o of cars){if(!o.on)continue;const l=L(o.x,o.z),d=(l[0]-a)*dir;if(d>0&&Math.abs(l[1]-lane)<1.7&&d-6<g){g=d-6;red=false;}}   // and stays behind a car in front
-      P.blockYou=false;const walk=(x,z,me,len)=>{const l=L(x,z),d=(l[0]-a)*dir;if(d>0&&d<25&&Math.abs(l[1]-lane)<1.8&&d-len<g){g=d-len;red=false;if(me)P.blockYou=true;}};   // and for anyone on foot in the lane ahead: you, a neighbour, the dog or the cat
+      P.blockYou=false;P.blockPpl=[];const walk=(x,z,me,len,who)=>{const l=L(x,z),d=(l[0]-a)*dir;if(d>0&&d<25&&Math.abs(l[1]-lane)<1.8){if(who&&d<9)P.blockPpl.push(who);if(d-len<g){g=d-len;red=false;if(me)P.blockYou=true;}}};   // and for anyone on foot in the lane ahead: you, a neighbour, the dog or the cat
       if(ride){if(!ride.S.water&&!ride.away)walk(ride.x,ride.z,true,6);}else if(!onRoofTop)walk(pos.x,pos.z,true,3.4);
-      for(const m of people)if(!m.hidden&&m!==n)walk(m.pos.x,m.pos.z,false,3.4);for(const q of pets)walk(q.x,q.z,false,3.4);if(cat)walk(cat.x,cat.z,false,3.4);
+      for(const m of people)if(!m.hidden&&m!==n)walk(m.pos.x,m.pos.z,false,3.4,m);for(const q of pets)walk(q.x,q.z,false,3.4);if(cat)walk(cat.x,cat.z,false,3.4);
       P.atLine=red&&g<1.2;return g;};
     if(P.away&&P.t<.05&&(P.wait||0)<20){const near=o=>{const l=L(o.x,o.z);return Math.abs(l[1]-lane)<2.4&&Math.abs(l[0]-mA)<20&&(l[0]-mA)*fA(o.h)<1;};   // look both ways before backing out: a car (or you) coming along the near lane goes first
       if(cars.some(o=>o.on&&o.v>.5&&near(o))||(ride&&!ride.S.water&&near({z:ride.z,x:ride.x,h:ride.h}))){if(!P.wait){P.waits=(P.waits||0)+1;stats.carYield=(stats.carYield||0)+1;}P.wait=(P.wait||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);continue;}}
@@ -181,7 +181,9 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
           if(dd<16&&!ride&&n.like>=2){sfxHonk(G.position.x,G.position.z);setTimeout(()=>sfxHonk(G.position.x,G.position.z),220);say(n.o.name+'從車窗跟你揮揮手，按了兩下喇叭：「叭叭！我出門囉～」',true);stats.carWaves=(stats.carWaves||0)+1;}}P.col[0]=P.col[1]=1e9;setY(base+sg*k*Math.PI/2);
         const g=gapAt(mA+dir*P.ls,P.lv),vt=Math.min(9,Math.sqrt(7*Math.max(0,g-.3)));P.lv=Math.max(0,Math.min(vt,P.lv+3.2*dt));P.ls+=P.lv*dt;P.braking=vt<8&&P.lv<8.5;   // speeds up along the lane, and brakes for a red light or a car ahead
         if(P.atLine&&P.lv<.2&&!P.atRed){P.atRed=true;stats.carRedStop=(stats.carRedStop||0)+1;}if(P.lv>2)P.atRed=false;
-        if(P.blockYou&&P.lv<.2){P.youGo=(P.youGo||0)+dt;if(P.youGo>2.5&&!P.honkGo){P.honkGo=true;sfxHonk(G.position.x,G.position.z);stats.carWaitYou=(stats.carWaitYou||0)+1;say(n.o.name+'按了一下喇叭，從車窗探出頭：「'+(n.like>=2?'嘿，擋到我囉～讓我過一下好嗎？':'不好意思，可以讓我過嗎？')+'」',true);}}else if(P.lv>2)P.youGo=0;   // you standing in the road in front of them: after a moment a toot and a word
+        if(P.blockYou&&P.lv<.2){P.youGo=(P.youGo||0)+dt;if(P.youGo>2.5&&!P.honkGo){P.honkGo=true;sfxHonk(G.position.x,G.position.z);stats.carWaitYou=(stats.carWaitYou||0)+1;say(n.o.name+'按了一下喇叭，從車窗探出頭：「'+(n.like>=2?'嘿，擋到我囉～讓我過一下好嗎？':'不好意思，可以讓我過嗎？')+'」',true);}}else if(P.lv>2)P.youGo=0;
+        if(P.lv<.2&&P.blockPpl.length&&!P.blockYou)shooAside(P,G,P.blockPpl,axB,()=>Math.sign(mB-lane)||1,dt);else if(P.lv>2){P.shooT=0;P.shooed=false;}   // a neighbour standing in the lane: a light toot, a sorry, and they step back onto the pavement
+        // in the road in front of them: after a moment a toot and a word
         setP(mA+dir*P.ls,gB+(lane-gB)*Math.min(1,dt*6));spinWheels(P.c,P.lv+(P.lv>.1?.5:0),dt,k<1?-1:0);if(P.ls>(S?45:62)){G.visible=false;P.t=9;P.braking=false;}}}
     if(!P.away&&P.back!=null){const u0=P.back;let stop=false,you=false;   // on the way home it stops for whatever is in front of it, and for anyone walking behind it while it backs in
       if(u0<5){const inFront=(x,z)=>{const l=L(x,z),a=(l[0]-gA)*dir;return a>0&&a<7&&Math.abs(l[1]-lane)<1.7;};
