@@ -59,13 +59,18 @@ function addProp(name,kind,r,m,e,drag,build,lift,x,z){const g=new THREE.Group(),
 const qUp=new THREE.Quaternion(),vUp=new THREE.Vector3(),vTo=new THREE.Vector3();
 const n_at=(n,k)=>n.act===k&&(n.phase==='at'||n.phase==='in');
 function stoolStep(){for(const k in ACT){const A=ACT[k],b=A.stool;if(!b)continue;
+  {const H=houses[A.house],rb=roomAt(b.p.x,b.p.z),home=!!rb&&rb.house===H;   // the stool belongs to a house: carry it off and the family notices; bring it back and they thank you
+    if(H.no!==1&&!H.lot.forSale){const fam=d=>people.find(m=>houses[m.home]===H&&!m.hidden&&!m.lie&&!m.react&&inHouse(m,H)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<d);
+      if(!home&&!b.away){b.away=true;b.awayBy=b.held?1:0;stats.stoolOut=(stats.stoolOut||0)+1;const n=b.held&&fam(9);if(n){b.missDay=day;react(n,n.o.kid?'你要把我的小板凳拿去哪裡？':n.like>=2?'要借小板凳喔？用完記得拿回來就好。':'欸！那是我們家的小板凳，記得拿回來喔！',2.4,null);n.react.at={pos};}}
+      else if(home&&b.away&&!b.held){b.away=false;const n=fam(8);if(n){stats.stoolBack=(stats.stoolBack||0)+1;if(b.awayBy)n.like=Math.min(5,n.like+.1);react(n,n.o.kid?'小板凳回來了！':'謝謝你把小板凳拿回來。',2.2,'wave');n.react.at={pos};}}
+      else if(b.away&&b.missDay!==day){const n=fam(12);if(n){b.missDay=day;react(n,'咦，我們家的小板凳呢？',2.2,null);}}}}
   const npc=people.find(n=>n.want===k&&!n.hidden&&n.goal);
   b.seatOn=(!!seat&&seat.k===k)||!!(npc&&n_at(npc,k));if(b.seatOn){b.v.set(0,0,0);b.w=0;continue;}   // someone is on it: it stays put, and they do not bump it
-  const up=!b.held&&!b.fixing&&b.p.y<b.r+.05&&vUp.set(0,1,0).applyQuaternion(b.mesh.quaternion).y>.9,ok=up&&Math.hypot(b.v.x,b.v.z)<.05;A.decorOff=npc?!up:!ok;
-  if(npc&&!up){npc.resume=null;setGoal(npc,npc.goal.id);continue;}   // knocked over (or picked up) before they got to it: they find somewhere else
+  const up=!b.held&&!b.fixing&&b.p.y<1.2&&vUp.set(0,1,0).applyQuaternion(b.mesh.quaternion).y>.9,ok=up&&b.v.length()<.25;A.decorOff=npc?!up:!ok;   // resting on the floor, a doorstep or a kerb all count
+  if(npc&&(!up||b.away)){npc.resume=null;setGoal(npc,npc.goal.id);continue;}   // knocked over (or picked up) before they got to it: they find somewhere else
   if(!ok&&!npc)continue;
-  if(npc){A.yaw=A.tvYaw;A.an[0]=b.p.x;A.an[2]=b.p.z;A.ap[0]=b.p.x-Math.sin(A.yaw)*.5;A.ap[1]=b.p.z-Math.cos(A.yaw)*.5;continue;}   // a neighbour heading for it: they sit facing the TV, the way the sofa faces
-  const dx=pos.x-b.p.x,dz=pos.z-b.p.z,L=Math.hypot(dx,dz)||1;A.an[0]=b.p.x;A.an[2]=b.p.z;A.ap[0]=b.p.x+dx/L*.55;A.ap[1]=b.p.z+dz/L*.55;A.yaw=Math.atan2(-dx,-dz);}}   // sit facing away from where you came from
+  if(npc){A.yaw=A.tvYaw;A.an[0]=b.p.x;A.an[1]=b.p.y+.27;A.an[2]=b.p.z;A.ap[0]=b.p.x-Math.sin(A.yaw)*.5;A.ap[1]=b.p.z-Math.cos(A.yaw)*.5;continue;}   // a neighbour heading for it: they sit facing the TV, the way the sofa faces
+  const dx=pos.x-b.p.x,dz=pos.z-b.p.z,L=Math.hypot(dx,dz)||1;A.an[0]=b.p.x;A.an[1]=b.p.y+.27;A.an[2]=b.p.z;A.ap[0]=b.p.x+dx/L*.55;A.ap[1]=b.p.z+dz/L*.55;A.yaw=Math.atan2(-dx,-dz);}}   // sit facing away from where you came from
 // kicking the stool over in somebody else's living room: whoever is in the room has something to say about it
 function stoolKicked(b){const r=roomAt(b.p.x,b.p.z),H=houses[b.house];if(!r||(H&&H.lot.forSale&&homeOwned))return;const now=performance.now()/1000;if(b.toldAt&&now-b.toldAt<20)return;
   const n=people.find(m=>!m.hidden&&!m.lie&&!m.react&&roomAt(m.pos.x,m.pos.z)===r&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<6);if(!n)return;b.toldAt=now;stats.stoolScold=(stats.stoolScold||0)+1;
