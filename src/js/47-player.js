@@ -261,7 +261,17 @@ const rides=WORLD.rides.map(o=>{const m=o.kind==='car'?carMesh(0xf2c23d):o.kind=
   if(o.kind==='car'){cur=scene;const along=Math.abs(Math.cos(o.h))>.5;flat(along?5.6:2.8,along?2.8:5.6,M.concrete,o.x,-.011,o.z,1.4);}   // a parking pad under it
   return Object.assign(m,{kind:o.kind,S:SPEC[o.kind],x:o.x,z:o.z,h:o.h,v:0,bumped:0,fuel:o.kind==='car'?.5:.7});});
 // --- bumping into someone else's car: they stop, and you either stop too and pay for the dent, or drive off and get reported ---
-let hitCar=null,crash=null;
+let hitCar=null,crash=null,hitParked=null;
+// bumping a neighbour's car parked at home: if the owner or anyone outside sees, you pay for the dent there and then; if nobody does, the owner finds it later
+function dentParked(P,sp){const n=P.owner;if(!n||P.away||!P.c.g.visible||P.back!=null)return false;const now=performance.now()/1000;if((P.dentAt||0)>now-4)return true;P.dentAt=now;
+  const fee=Math.min(60,Math.round(10+sp*4)),seen=crashSeen(P.m.x,P.m.z,'bang'),owner=!n.hidden&&!n.lie&&Math.hypot(n.pos.x-P.m.x,n.pos.z-P.m.z)<25;
+  if(owner||seen){const pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();stats.dentPaid=(stats.dentPaid||0)+1;n.like=Math.max(-5,n.like-.3);P.dent=false;
+    if(owner)react(n,n.like>=2?'我的車！……好啦，你有停下來就好。':'喂！我的車被你撞凹了！',2.2,'startle');
+    say('碰！你撞到'+n.o.name+'停在家門口的車了。'+(owner?n.o.name+'聽到聲音跑出來看。':'旁邊的人都看到了。')+'你道歉，賠了 $'+pay+' 修車費（'+n.o.name+'有點不高興）。',true);}
+  else{P.dent=true;P.dentFee=fee;stats.dentHidden=(stats.dentHidden||0)+1;say('碰！你撞到'+n.o.name+'停在家門口的車，車門凹了一塊。旁邊沒有人看到……（老實的話，可以去跟'+n.o.name+'說對不起）',true);}
+  return true;}
+function dentConfess(n,P){closeTalk();const pay=Math.min(cash,P.dentFee||30);cash-=pay;if(pay)sfxCoin();P.dent=false;n.like=Math.min(5,n.like+.2);addRep(1);stats.dentConfess=(stats.dentConfess||0)+1;
+  const line=n.like>=2?'原來是你啊……謝謝你老實跟我說，這樣我反而比較不生氣。':'喔……好吧，謝謝你自己來說，很多人都直接跑掉。';react(n,line,2.6,null);say('你跟'+n.o.name+'說對不起，賠了 $'+pay+' 修車費。'+n.o.name+'說：「'+line+'」（誠實讓名聲 +1）',true);}
 // people outdoors close to a crash see it: they jump, and they remember whether you stayed to sort it out
 function crashSeen(x,z,kind){const out=[];for(const n of people){if(n.hidden||n.lie||n.react||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-x,n.pos.z-z)>18)continue;out.push(n);
     if(kind==='bang')react(n,['哇！撞車了！','天啊，有沒有怎樣？','碰好大一聲！'][out.length%3],1.8,'startle');
@@ -277,12 +287,12 @@ function crashStep(dt){const k=crash;if(!k)return;const c=k.c;if(!c.on){crash=nu
   else k.stopT=0;
   if(crash&&(d>38||k.t>25)){c.hold=0;crash=null;stats.hitRun=(stats.hitRun||0)+1;const seen=crashSeen(k.x,k.z,'ran');addRep(-2);say('你撞了別人的車就跑掉，這是「肇事逃逸」！名聲 -2，巡邏員會來找你。'+(seen?'旁邊有 '+seen+' 個鄰居看到了，他們會比較不喜歡你。':'')+'★'.repeat(heat));}}
 let cabin=false,cabLook=0;                                                    // the view from inside your own car (V while driving)
-function rideHit(r,x,z,h){hitCar=null;
+function rideHit(r,x,z,h){hitCar=null;hitParked=null;
   const fx=Math.cos(h),fz=-Math.sin(h),R=r.S.R;
   if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;for(const q of WORLD.rafts)if(Math.abs(cx-q[0])<q[2]+R&&Math.abs(cz-q[1])<q[2]+R)return true;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
   for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k;
     if(!inWorld(cx,cz,R)||cz<WORLD.shore+.4)return true;                   // no driving into the sea
-    for(const c of colliders)if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R)return true;
+    for(const c of colliders)if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R){if(c.P)hitParked=c.P;return true;}
     for(const d of doors){const c=doorArea(d);if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R)return true;}
     for(const c of cars)if(c.on&&cx>c.box[0]-R&&cx<c.box[1]+R&&cz>c.box[2]-R&&cz<c.box[3]+R){hitCar=c;return true;}
     for(const o of rides)if(o!==r)for(const j of o.S.pts)if(Math.hypot(o.x+Math.cos(o.h)*j-cx,o.z-Math.sin(o.h)*j-cz)<R+o.S.R)return true;
@@ -324,7 +334,7 @@ function rideStep(dt,f,s){
   const hit=r.v?rideHit(r,nx,nz,nh):false;r.bumped-=dt;
   if(!hit){r.x=nx;r.z=nz;r.h=nh;}
   else{if(hit!==true){notify(hit,'car',r);r.v=0;}                                                // a person: stop dead, and they will tell you what they think
-    else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();const other=hitCar&&crashWith(hitCar,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
+    else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
   pos.x=r.x;pos.z=r.z;
   if(S.tank&&Math.abs(r.v)>11.4&&performance.now()/1000-fastAt>25&&!(quest&&quest.type==='race')){const g=people.find(n=>n.guard);   // over 40 km/h right past the patrolman
