@@ -1115,22 +1115,27 @@ const STEP_LINES=['聽說這棟公寓快整修好了，到時候會有新鄰居�
 // the washing on the house lines: when it starts to rain it stays out until someone takes it in (the family, after a while, or you)
 const WASH_M4=new THREE.Matrix4(),WASH_P=new THREE.Vector3(),WASH_S=new THREE.Vector3(),WASH_Q0=new THREE.Quaternion();
 function washShow(H,on){H.wash.out=on;if(!LAUNDRY_IM)return;for(let i=0;i<4;i++){const j=H.wash.i0+i,b=LAUNDRY[j];WASH_M4.compose(WASH_P.set(b[3],b[4],b[5]),WASH_Q0,on?WASH_S.set(b[0],b[1],b[2]):WASH_S.set(0,0,0));LAUNDRY_IM.setMatrixAt(j,WASH_M4);}LAUNDRY_IM.instanceMatrix.needsUpdate=true;}
-function washFolk(H){const i=houses.indexOf(H);return people.filter(n=>n.home===i&&!n.visitor);}
+function washFolk(H){return people.filter(n=>n.home===H.id&&!n.visitor);}
 function washName(H){const f=washFolk(H);return f.length?f.map(n=>n.o.name).join('和'):H.no+' 號';}
 function washTip(H){return rainOn&&H.wash.out?'點一下：下雨了！幫'+washName(H)+'家把衣服收進去':H.wash.out?washName(H)+'家的曬衣繩，衣服在風裡飄':'曬衣繩上的衣服已經收進去了';}
 function washTake(H){const w=H.wash;
   if(!w.out){say(rainOn?'衣服已經收進去了，不會淋濕。':'衣服收進去了，等太陽出來一陣子就會再曬出來。');return;}
   if(!rainOn){say(washName(H)+'家的衣服曬得香香的，還不用收。');return;}
   washShow(H,false);stats.washHelp=(stats.washHelp||0)+1;tone(880,.06,.08,'triangle');
-  const first=w.helped!==day;w.helped=day;if(first)addRep(1);
+  w.need=null;const first=w.helped!==day;w.helped=day;if(first)addRep(1);
   const dry=w.soak<12,near=washFolk(H).find(n=>!n.hidden&&!n.lie&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14);
   if(near){react(near,dry?'謝謝你幫我收衣服！差點就淋濕了。':'謝謝你！雖然有點濕了，還是幫了大忙。',2.8,'wave');near.like=Math.min(5,(near.like||0)+1);}
   say('你幫'+washName(H)+'家把曬衣繩上的衣服收進門廊下了'+(dry?'，衣服幾乎沒淋濕。':'，有一點濕了，但總比淋一整場雨好。')+(first?' 名聲 +1':''));}
 function houseWashStep(dt){for(const H of houses){const w=H.wash;if(!w)continue;
   if(w.rain!==rainOn){w.rain=rainOn;w.t=rainOn?rnd(40,110):rnd(30,90);w.soak=0;}   // the family notices the rain (or the sun) only after a while
   if(rainOn&&w.out)w.soak+=dt;
-  if(w.out===rainOn&&(w.t-=dt)<=0){washShow(H,!rainOn);
-    if(rainOn){const f=washFolk(H).find(n=>!n.hidden&&!n.lie&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<16);if(f&&!f.react)react(f,'哎呀，衣服都淋濕了，要重洗了！',2.6,null);stats.washSoaked=(stats.washSoaked||0)+1;}}}}
+  if(w.out!==rainOn){w.need=null;w.wait=0;continue;}   // nothing to do: already in when it rains, already out when it is dry
+  if(!w.need&&(w.t-=dt)<=0){w.need=rainOn?'in':'out';w.wait=0;}   // somebody in the family notices, and one of them walks out to the line (51-minds: the 'washline' goal)
+  if(w.need&&(w.wait+=dt)>90&&!people.some(n=>n.goal&&n.goal.id==='washline'&&n.home===H.id)){washShow(H,!rainOn);w.need=null;if(rainOn)stats.washSoaked=(stats.washSoaked||0)+1;}}}   // nobody free to go out (all at work, asleep...): someone indoors does it in the end
+function washlineDone(n){const H=houses[n.home],w=H&&H.wash;if(!w||!w.need)return;const inNow=w.need==='in';washShow(H,!inNow);w.need=null;
+  stats[inNow?'washIn':'washOut']=(stats[inNow?'washIn':'washOut']||0)+1;if(inNow&&w.soak>25)stats.washSoaked=(stats.washSoaked||0)+1;
+  react(n,inNow?(w.soak>25?'哎呀，衣服都淋濕了，要重洗了！':'呼，趕上了，衣服沒怎麼濕。'):'出太陽了，衣服再拿出來曬！',2.2,null);}
+for(const H of houses)if(H.wash)ACT['washline'+H.id]={type:'washline',ap:H.wash.ap,yaw:H.wash.yaw,pose:'idle',label:'在曬衣繩邊收衣服',house:H.id,owner:-1600-H.id,room:null};
 const WASH_Q=new THREE.Quaternion(),WASH_V=new THREE.Vector3();
 function muralStep(){for(const g of APT_WASH){g.visible=!rainOn&&windS<9;if(!g.visible)continue;   // the washing comes in when it rains, or when the wind is typhoon-strong
   g.getWorldQuaternion(WASH_Q);WASH_V.set(windX,0,windZ).applyQuaternion(WASH_Q.invert());   // the wind as the washing line sees it: only the part across the line swings the cloth out

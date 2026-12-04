@@ -23,6 +23,7 @@ const GOALS={                                                           // type 
   hoops:{label:'去公園投籃',type:'hoops',need:'fit',gain:1.2,dur:.4,outside:true,also:'fun'},
   watch:{label:'去海邊看煙火',type:'watch',need:'fun',gain:.8,dur:.9,outside:true,also:'calm'},
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
+  washline:{label:'去收衣服',type:'washline',need:'care',gain:.4,dur:.12,outside:true},
   mural:{label:'去後巷看壁畫',type:'mural',need:'fun',gain:.5,dur:.2,outside:true,also:'calm'},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
@@ -92,6 +93,8 @@ function utility(n,id){
   if(id==='drive'){if(!isWeekend()||clock<10||clock>=16.5||rainOn||typhoonNow()||n.o.kid||n.visitor||n.droveDay===day||n.cool[id]>0)return -1;
     if(!Object.values(ACT).some(A=>A.only===n.o.name&&A.car))return -1;return 1.25+n.o.playful*.4+(1-n.need.fun)*.5;}
   if(id==='party'){const P=partyHost();if(!P||!partyGuest(n,P)||n.cool[id]>0||!freeAct(n,id))return -1;return 2.6;}   // a friend's birthday party tonight: almost nothing beats it
+  if(id==='washline'){const H=houses[n.home];if(!H||!H.wash||!H.wash.need||n.o.kid||n.hidden||n.visitor||n.guard||n.lie)return -1;   // the washing needs taking in (or putting out): one grown-up from the house goes
+    if(people.some(m=>m!==n&&m.home===n.home&&m.goal&&m.goal.id==='washline'))return -1;return 2.65;}
   if(n.o.kid&&id!=='sleep'){                                               // children: no errands, and nowhere far from home unless a grown-up from their own house is going
     if(id==='trash'||id==='shop'||id==='fish'||id==='visit'||id==='read'||id==='plant'||id==='guest'||id==='cook')return -1;
     if(id==='swim'||id==='eatout'||id==='picnic'||id==='watch'||id==='flowers'||id==='bench'||id==='stroll'){const w=mates(n).some(m=>!m.o.kid&&m.goal&&m.goal.id===id&&!m.lie);
@@ -213,7 +216,10 @@ function brain(n,dt){
   if(g.id!=='sleep'&&g.id!=='work'&&n.need.energy<.06&&utility(n,'sleep')>0){setGoal(n,'sleep');return;}   // so does being worn out
   if(trashCall&&!n.hidden&&g.id!=='trash'&&g.id!=='work'&&g.id!=='sleep'&&n.home>=0&&utility(n,'trash')>0){n.resume=g;setGoal(n,'trash');react(n,n.o.patience<.5?'垃圾車來了！快快快！':'啊，垃圾車來了。',1.4,null);return;}   // the rubbish truck's tune: drop what you are doing, take the bag out, then come back to it
   if(g.id==='trash'&&!trashCall){endGoal(n,false);return;}
+  if(g.id==='washline'&&!(houses[n.home].wash&&houses[n.home].wash.need)){endGoal(n,false);return;}   // someone else (maybe you) already did it
+  if(g.id!=='washline'&&g.id!=='work'&&g.id!=='sleep'&&g.id!=='trash'&&n.home>=0&&houses[n.home].wash&&houses[n.home].wash.need==='in'&&utility(n,'washline')>0){n.resume=g;setGoal(n,'washline');react(n,n.o.patience<.5?'啊！下雨了！衣服還在外面！':'糟糕，下雨了，我去收衣服。',1.4,null);return;}   // rain: drop what you are doing, run for the washing, then go back to it
   if(g.id==='visit'&&!sickWho){endGoal(n,false);return;}                  // they got better before you arrived                // missed it: the truck has gone
+  if(g.id==='washline'&&g.elapsed>=G.dur){washlineDone(n);endGoal(n,true);return;}
   const done=g.id==='work'?!onShift(n):g.id==='sleep'?n.need.energy>=.97:(g.elapsed>=G.dur||(G.kicks&&g.kicks>=G.kicks));
   if(done)endGoal(n,true);
 }
@@ -471,7 +477,7 @@ function neighbourChat(){
         else{const L=[['哼，又是你。','彼此彼此。'],['你家的音樂昨天很吵。','你家的狗才吵！'],['借過。','路又不是你的。']][Math.floor(Math.random()*3)];REL[k]=Math.max(-3,r-.1);
           a.react={say:L[0],t:3,pose:'glare',at:b};b.react={say:L[1],t:3.2,pose:'glare',at:a};a.mood-=.06;b.mood-=.06;}
         break;}
-      {const busy=n=>!n.goal||['work','sleep','party','trash','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
+      {const busy=n=>!n.goal||['work','sleep','party','trash','washline','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
         const plan=!plain&&r>=1.5&&!busy(a)&&!busy(b)&&clock>9&&clock<20&&!rainOn&&dark<.5&&Math.random()<.4&&OUTINGS.filter(o=>(!o[2]||o[2]())).sort(()=>Math.random()-.5)
           .find(o=>utility(a,o[0])>-1&&utility(b,o[0])>-1&&freeAct(a,o[0])&&freeAct(b,o[0]));
         if(plan){const id=plan[0];if(!plain)REL[k]=Math.min(3,r+.2);stats.outings=(stats.outings||0)+1;

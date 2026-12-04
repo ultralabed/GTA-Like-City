@@ -121,7 +121,7 @@ houses.forEach(H=>{
           if(inWorld(p0[0],p0[1],.3)&&inWorld(p1[0],p1[1],.3)&&!houses.some(o=>o!==H&&houseDist(o,p1[0],p1[1])<.8)){[p0,p1].forEach(q=>{box(.05,1.8,.05,M.steel,q[0],.9,q[1]);box(along?.05:.5,.04,along?.5:.05,M.steel,q[0],1.76,q[1]);});
             box(along?2.7:.012,.012,along?.012:2.7,M.steel,(p0[0]+p1[0])/2,1.74,(p0[1]+p1[1])/2,{shadow:false});
             const cols=(L.people||[]).flatMap(q=>[q.top,q.bottom]).concat([0xf4f0e8,0xe8d9c0,0x9ad0c2,0xf2c23d]);
-            const mid=at(-2.25,lat);H.wash={i0:LAUNDRY.length,out:true,t:-1,rain:false,soak:0,helped:-1,x:mid[0],z:mid[1]};
+            const mid=at(-2.25,lat),st=at(-2.25,lat+sg*.6);H.wash={i0:LAUNDRY.length,out:true,t:-1,rain:false,soak:0,helped:-1,need:null,wait:0,x:mid[0],z:mid[1],ap:st,yaw:Math.atan2(mid[0]-st[0],mid[1]-st[1])};   // ap: where someone stands to take the washing down
             for(let i=0;i<4;i++){const q=at(-1.3-i*.62,lat),tall=i%2?.62:.46;LAUNDRY.push([along?.4:.02,tall,along?.02:.4,q[0],1.72-tall/2,q[1],cols[(i*3+H.id)%cols.length]]);}
             {const hm=new THREE.Mesh(new THREE.BoxGeometry(along?2.6:.5,1.1,along?.5:2.6),new THREE.MeshBasicMaterial({visible:false}));hm.position.set(mid[0],1.35,mid[1]);scene.add(hm);   // click the line to take the washing in for them when it rains
               hm.userData={get tip(){return washTip(H);},act:()=>washTake(H)};interact.push(hm);}}}
