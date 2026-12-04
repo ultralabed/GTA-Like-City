@@ -533,7 +533,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
   if(stats.moves)L.push('最近有人開著貨車幫鄰居搬家，已經搬了 '+stats.moves+' 趟。');
   if(fares>=2)L.push('街上多了一位熱心載人的駕駛，已經載了 '+fares+' 位鄰居。');
   if(stats.trash)L.push('清潔隊表揚：倒垃圾很準時的鄰居，謝謝配合。');
-  if(rep>=6)L.push('好人好事：有一位鄰居名聲很好（+'+rep+'），大家都說他熱心。有困難的時候，街坊會主動幫他。');else if(rep<=-3)L.push('居民反映：最近有人在街上不太守規矩，請多注意。');
+  if(rep>=6)L.push('好人好事：有一位鄰居名聲很好（+'+rep+'），大家都說這位鄰居很熱心。有困難的時候，街坊會主動幫忙。');else if(rep<=-3)L.push('居民反映：最近有人在街上不太守規矩，請多注意。');
   if(snowCover>.5)L.push('外面積雪了，公園有人堆了雪人。開車請小心。');
   if(carDirt>.7)L.push('生活小提醒：車子髒了載客會被嫌，加油站洗車只要 $8。');
   return L;}
