@@ -175,7 +175,17 @@ function nearSpot(pose){let best=null,bd=1.6;
     const d=Math.min(Math.hypot(A.ap[0]-pos.x,A.ap[1]-pos.z),Math.hypot(A.an[0]-pos.x,A.an[2]-pos.z));if(d<bd){bd=d;best=k;}}
   return best;}
 const nearSeat=()=>nearSpot('sit'),nearBed=()=>nearSpot('lie');
-function sitDown(){const k=nearSeat();if(!k)return;seat={k,A:ACT[k]};vel.x=vel.z=0;yaw=seat.A.yaw+Math.PI;pitch=-.05;seatTaken(k);}
+function sitDown(){const k=nearSeat();if(!k)return;seat={k,A:ACT[k]};vel.x=vel.z=0;yaw=seat.A.yaw+Math.PI;pitch=-.05;seatTaken(k);sitHosts();}
+// you sit down in somebody else's home: whoever of the family is in the house says something, and what depends on how well they know you
+function sitHosts(){const r=myRoom(),H=r&&r.house;if(!H||H.no===1||H.lot.tpl==='shop'||H.lot.forSale)return;const now=performance.now()/1000;if((H.sitAt||0)>now)return;
+  const n=people.filter(m=>houses[m.home]===H&&!m.hidden&&!m.lie&&!m.react&&inHouse(m,H)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<7).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z))[0];if(!n)return;
+  H.sitAt=now+60;stats.sitHost=(stats.sitHost||0)+1;const night=clock>=22||clock<6,stool=!!seat.A.stool;let line,pose=null;
+  if(n.o.kid)line=stool?'那是我的小板凳！好啦，借你坐。':'你坐那裡，那我坐這裡！';
+  else if(n.like<=-1){line='誰說你可以坐下來的？';pose='glare';n.mood=Math.max(0,n.mood-.05);}
+  else if(night&&n.like<3)line='這麼晚了還坐下來喔……好吧，坐一下就好。';
+  else if(n.like>=2){line=stool?'坐小板凳不舒服吧？沙發比較軟喔。':'坐吧坐吧，把這裡當自己家！';pose='wave';if(n.sitDay!==day){n.sitDay=day;n.like=Math.min(5,n.like+.1);}}
+  else line='請坐，要不要喝點水？';
+  react(n,line,2.4,pose);n.react.at={pos};}
 // someone was on their way to sit just here, and you got there first: they notice, say something that fits how they feel about you, and find another seat
 function seatTaken(k){for(const m of people){if(m.want!==k||m.hidden||m.lie||m.phase==='at'||!m.goal)continue;const id=m.goal.id,again=()=>{m.resume=null;setGoal(m,id);};
     if(Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)>12||m.react){again();continue;}
