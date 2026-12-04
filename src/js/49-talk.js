@@ -1101,8 +1101,21 @@ function liftMenu(n,P){
 function hoseWash(H){if(!homeOwned){say('這是 14 號的水管，要先買下或租下這間房子才能用。');return;}if(ride){say('先下車，再拉水管洗車。');return;}
   const c=rides[0],hx=H.hose[0],hz=H.hose[1];if(Math.hypot(c.x-hx,c.z-hz)>9){say('水管拉不到那麼遠：先把你的車開到家門口（9 公尺內）再洗。');return;}
   if(carDirt<.1){say('車子還很乾淨，不用洗。');return;}
-  canvas.style.transition='opacity .45s';canvas.style.opacity=0;noise(1.4,1800,.5,.1);
-  setTimeout(()=>{canvas.style.opacity=1;carDirt=0;showDirt();sparkle(c.x,c.z,c.h);stam=Math.max(0,stam-.1);stats.hoseWash=(stats.hoseWash||0)+1;say('你拉出水管，自己把車子刷得亮晶晶的！不用花錢，只是有點累。',true);},520);}
+  if(hoseOn)return;hoseOn={t:0,c};say('嘩——你拉出水管開始沖車子……（走開就停）');}
+// the hose wash you can watch: an arc of water from your hands to the car, foam building up on it, then a rinse and it sparkles
+let hoseOn=null,hoseG=null;
+function hoseStep(dt,t){if(!hoseOn){if(hoseG)hoseG.visible=false;return;}const c=hoseOn.c;
+  if(!hoseG){hoseG=new THREE.Group();hoseG.drops=[];const wm=new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:.7,depthWrite:false});
+    for(let i=0;i<16;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.045,6,4),wm);hoseG.add(d);hoseG.drops.push(d);}hoseG.foam=[];
+    for(let i=0;i<14;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.07+.04*((i*5)%3),8,6),foamMat);hoseG.foam.push(f);}scene.add(hoseG);}
+  if(hoseG.foamOn!==c){hoseG.foam.forEach((f,i)=>{if(f.parent)f.parent.remove(f);f.position.set(-1.4+2.8*((i*.37)%1),1+.3*((i*.61)%1),-.65+1.3*((i*.83)%1));c.g.add(f);});hoseG.foamOn=c;}
+  hoseOn.t+=dt;const T=hoseOn.t,away=Math.hypot(pos.x-c.x,pos.z-c.z)>9||ride;
+  if(away){hoseOn=null;hoseG.visible=false;hoseG.foam.forEach(f=>f.visible=false);say('你走開了，水管自己捲回去。車子只洗了一半。');return;}
+  hoseG.visible=true;const ax=pos.x-Math.sin(yaw)*.35,az=pos.z-Math.cos(yaw)*.35,ay=1.05+(jumpY||0),bx=c.x,bz=c.z,by=1.15;   // from your hands to the car, with a sag in the middle
+  hoseG.drops.forEach((d,i)=>{const u=((i/16)+T*1.6)%1;d.position.set(ax+(bx-ax)*u,ay+(by-ay)*u+Math.sin(u*Math.PI)*.55,az+(bz-az)*u);d.scale.setScalar(.7+.6*Math.sin(t*19+i));d.visible=third||u>.22;});   // in first person the drops right at your eyes would look huge
+  const fk=T<1.6?T/1.6:T<2.6?1:Math.max(0,1-(T-2.6)/.6);hoseG.foam.forEach((f,i)=>{f.visible=fk>.04;f.scale.setScalar(fk*(.8+.3*Math.sin(t*3+i)));});   // soap builds up, then rinses off
+  hoseOn.snd=(hoseOn.snd||0)-dt;if(hoseOn.snd<=0){hoseOn.snd=.5;noise(.5,1800,.7,.05);}
+  if(T>=3.2){hoseOn=null;hoseG.visible=false;hoseG.foam.forEach(f=>f.visible=false);carDirt=0;showDirt();sparkle(c.x,c.z,c.h);stam=Math.max(0,stam-.1);stats.hoseWash=(stats.hoseWash||0)+1;say('你拉出水管，自己把車子刷得亮晶晶的！不用花錢，只是有點累。',true);}}
 // the print tucked into the corner of the picture on their wall at home: a little drawing of them, in their own colours
 const hungPhoto={};
 function hangPhoto(n){if(hungPhoto[n.o.name])return true;const H=houses.find(h=>h.id===n.home);if(!H||!H.arts||!H.arts.length)return false;
