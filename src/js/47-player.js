@@ -268,9 +268,13 @@ function dentParked(P,sp){const n=P.owner;if(!n||P.away||!P.c.g.visible||P.back!
   if(owner||seen){const pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();stats.dentPaid=(stats.dentPaid||0)+1;n.like=Math.max(-5,n.like-.3);P.dent=false;
     if(owner)react(n,n.like>=2?'我的車！……好啦，你有停下來就好。':'喂！我的車被你撞凹了！',2.2,'startle');
     say('碰！你撞到'+n.o.name+'停在家門口的車了。'+(owner?n.o.name+'聽到聲音跑出來看。':'旁邊的人都看到了。')+'你道歉，賠了 $'+pay+' 修車費（'+n.o.name+'有點不高興）。',true);}
-  else{P.dent=true;P.dentFee=fee;stats.dentHidden=(stats.dentHidden||0)+1;say('碰！你撞到'+n.o.name+'停在家門口的車，車門凹了一塊。旁邊沒有人看到……（老實的話，可以去跟'+n.o.name+'說對不起）',true);}
+  else{P.dent=true;dentShow(P,true);P.dentFee=fee;stats.dentHidden=(stats.dentHidden||0)+1;say('碰！你撞到'+n.o.name+'停在家門口的車，車門凹了一塊。旁邊沒有人看到……（老實的話，可以去跟'+n.o.name+'說對不起）',true);}
   return true;}
-function dentConfess(n,P){closeTalk();const pay=Math.min(cash,P.dentFee||30);cash-=pay;if(pay)sfxCoin();P.dent=false;n.like=Math.min(5,n.like+.2);addRep(1);stats.dentConfess=(stats.dentConfess||0)+1;
+// a dent you can see: a dark dimple in the door on both sides of the car, until it is fixed
+const dentMat=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.9,transparent:true,opacity:.45,depthWrite:false});
+function dentShow(P,on){if(on&&!P.dentM){P.dentM=[-1,1].map(k=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.22,14),dentMat);m.scale.set(1.4,.7,1);m.position.set(.3,.72,k*.93);m.rotation.y=k>0?0:Math.PI;P.c.g.add(m);return m;});}
+  if(P.dentM)P.dentM.forEach(m=>m.visible=!!on);}
+function dentConfess(n,P){closeTalk();const pay=Math.min(cash,P.dentFee||30);cash-=pay;if(pay)sfxCoin();P.dent=false;dentShow(P,false);n.like=Math.min(5,n.like+.2);addRep(1);stats.dentConfess=(stats.dentConfess||0)+1;
   const line=n.like>=2?'原來是你啊……謝謝你老實跟我說，這樣我反而比較不生氣。':'喔……好吧，謝謝你自己來說，很多人都直接跑掉。';react(n,line,2.6,null);say('你跟'+n.o.name+'說對不起，賠了 $'+pay+' 修車費。'+n.o.name+'說：「'+line+'」（誠實讓名聲 +1）',true);}
 // people outdoors close to a crash see it: they jump, and they remember whether you stayed to sort it out
 function crashSeen(x,z,kind){const out=[];for(const n of people){if(n.hidden||n.lie||n.react||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-x,n.pos.z-z)>18)continue;out.push(n);
