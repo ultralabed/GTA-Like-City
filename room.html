@@ -488,6 +488,7 @@ const WORLD={
     {type:'tree',x:-13.5,z:15.8,s:.9},{type:'tree',x:41.5,z:17,s:1},{type:'tree',x:4.4,z:15.7,s:.85},
     {type:'tree',x:17,z:19.5,s:1.1},{type:'tree',x:21.5,z:23},{type:'tree',x:25.5,z:17.5,s:.9},{type:'tree',x:25,z:22,s:1.2},
     // street lamps: their arm reaches over the road
+    {type:'spot',kind:'mural',x:-11.4,z:29.3,yaw:0,pose:'window',shared:true,label:'在後巷看壁畫'},{type:'spot',kind:'mural',x:-8.8,z:29.4,yaw:0,pose:'window',shared:true,label:'在後巷看壁畫'},   // the sunset mural on the alley wall
     {type:'streetLamp',x:-24,z:30.7,rot:2},{type:'streetLamp',x:3,z:30.7,rot:2},{type:'streetLamp',x:25,z:30.7,rot:2},   // three lamps along the back alley
     {type:'streetLamp',x:-30,z:5.8},{type:'streetLamp',x:30,z:5.8},{type:'streetLamp',x:42,z:5.8},{type:'streetLamp',x:-18,z:5.8},{type:'streetLamp',x:-6,z:5.8},{type:'streetLamp',x:6,z:5.8},{type:'streetLamp',x:18,z:5.8},
     {type:'streetLamp',x:-36,z:13.2,rot:2},{type:'streetLamp',x:-24,z:13.2,rot:2},{type:'streetLamp',x:36,z:13.2,rot:2},{type:'streetLamp',x:-12,z:13.2,rot:2},{type:'streetLamp',x:0,z:13.2,rot:2},{type:'streetLamp',x:12,z:13.2,rot:2},{type:'streetLamp',x:24,z:13.2,rot:2},{type:'speedCam',x:-18,z:13.35,rot:2},
@@ -2395,6 +2396,7 @@ function drawMap(radar){
   {const P=WORLD.pier;g.fillStyle='#8a6a4a';g.fillRect(X(P.x0),Y(P.z0),k*(P.x1-P.x0),k*(P.z1-P.z0+.6));}
   g.fillStyle='#9b958c';g.fillRect(X(JX0-S.walk),Y(S.z1),k*(JX1-JX0+2*S.walk),HH);g.fillStyle='#34343a';g.fillRect(X(JX0),Y(S.z1),k*(JX1-JX0),HH);   // the side street
   g.fillStyle='#9b958c';g.fillRect(W0,Y(S.z0-S.walk),WW,k*(S.z1-S.z0+2*S.walk));g.fillStyle='#34343a';g.fillRect(W0,Y(S.z0),WW,k*(S.z1-S.z0));
+  {const A=WORLD.alley;g.fillStyle='#a8a298';g.fillRect(X(A.x0),Y(A.z0),k*(A.x1-A.x0),k*(A.z1-A.z0));g.fillStyle='#8a6a4a';g.fillRect(X(A.x0),Y(A.fence)-1,k*(A.x1-A.x0),2);g.fillStyle='#a8a298';for(const x of A.gates)g.fillRect(X(x-.8),Y(A.fence)-1,k*1.6,2);g.fillStyle='#d8cfc0';g.fillRect(X(A.x0),Y(A.z1+1.1),k*(A.x1-A.x0+12),Math.max(2,k*.25));}   // the back alley, its fence (with gates) and the wall
   g.fillStyle='#e8e4d8';for(let i=0;i<7;i++)g.fillRect(X(-1.1+i)-k*.25,Y(S.z0)+2,k*.5,k*(S.z1-S.z0)-4);
   for(let x=JX0+.55;x<JX1-.2;x+=1)g.fillRect(X(x)-k*.25,Y(WORLD.zebra2-1.5),k*.5,k*3);
   g.font='bold '+Math.round(k*2.2)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
@@ -4716,6 +4718,7 @@ const GOALS={                                                           // type 
   hoops:{label:'去公園投籃',type:'hoops',need:'fit',gain:1.2,dur:.4,outside:true,also:'fun'},
   watch:{label:'去海邊看煙火',type:'watch',need:'fun',gain:.8,dur:.9,outside:true,also:'calm'},
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
+  mural:{label:'去後巷看壁畫',type:'mural',need:'fun',gain:.5,dur:.2,outside:true,also:'calm'},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
   latesnack:{label:'去便利亭買宵夜',type:'kioskSpot',need:'food',gain:2,dur:.25,outside:true},
@@ -4805,6 +4808,7 @@ function utility(n,id){
   if(id==='trash'){if(!trashCall||n.hidden||n.visitor||n.guard||n.cool[id]>0||!freeAct(n,id))return -1;return n.goal&&n.goal.id==='sleep'?-1:2.7;}   // the rubbish truck is coming: whoever is home takes a bag out
   if(id==='watch'&&(!fwOn||rainOn))return -1;
   if(id==='flowers'&&(!stats.done.garden||dark>.6))return -1;
+  if(id==='mural'&&dark>.55)return -1;   // the painting on the alley wall: nothing to see once it is dark
   if(n.cool[id]>0||!freeAct(n,id))return -1;
   const nd=n.need[g.need];let u=(1-nd)*(n.o.w[g.need]||1);
   if(g.need==='food')u=nd<.3?1.6-nd:(1-nd)*.8;                            // hunger gets loud when it is bad

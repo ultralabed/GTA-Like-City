@@ -168,6 +168,7 @@ const WORLD={
     {type:'tree',x:-13.5,z:15.8,s:.9},{type:'tree',x:41.5,z:17,s:1},{type:'tree',x:4.4,z:15.7,s:.85},
     {type:'tree',x:17,z:19.5,s:1.1},{type:'tree',x:21.5,z:23},{type:'tree',x:25.5,z:17.5,s:.9},{type:'tree',x:25,z:22,s:1.2},
     // street lamps: their arm reaches over the road
+    {type:'spot',kind:'mural',x:-11.4,z:29.3,yaw:0,pose:'window',shared:true,label:'在後巷看壁畫'},{type:'spot',kind:'mural',x:-8.8,z:29.4,yaw:0,pose:'window',shared:true,label:'在後巷看壁畫'},   // the sunset mural on the alley wall
     {type:'streetLamp',x:-24,z:30.7,rot:2},{type:'streetLamp',x:3,z:30.7,rot:2},{type:'streetLamp',x:25,z:30.7,rot:2},   // three lamps along the back alley
     {type:'streetLamp',x:-30,z:5.8},{type:'streetLamp',x:30,z:5.8},{type:'streetLamp',x:42,z:5.8},{type:'streetLamp',x:-18,z:5.8},{type:'streetLamp',x:-6,z:5.8},{type:'streetLamp',x:6,z:5.8},{type:'streetLamp',x:18,z:5.8},
     {type:'streetLamp',x:-36,z:13.2,rot:2},{type:'streetLamp',x:-24,z:13.2,rot:2},{type:'streetLamp',x:36,z:13.2,rot:2},{type:'streetLamp',x:-12,z:13.2,rot:2},{type:'streetLamp',x:0,z:13.2,rot:2},{type:'streetLamp',x:12,z:13.2,rot:2},{type:'streetLamp',x:24,z:13.2,rot:2},{type:'speedCam',x:-18,z:13.35,rot:2},
