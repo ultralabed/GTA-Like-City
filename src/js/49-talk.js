@@ -1109,6 +1109,11 @@ function wetPatch(x,z,k){let w=hoseWet.find(q=>Math.hypot(q.x-x,q.z-z)<1.2);
   if(!w){if(hoseWet.length>=4){const o=hoseWet.shift();scene.remove(o.m);}const m=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshStandardMaterial({color:0x0b0f14,roughness:.05,transparent:true,opacity:0,depthWrite:false}));
     m.rotation.x=-Math.PI/2;m.position.set(x,.034,z);m.renderOrder=1;scene.add(m);w={x,z,m,k:0,r:.8};hoseWet.push(w);}
   w.k=Math.min(1,w.k+k);w.r=Math.min(2.6,w.r+k*.9);}
+// someone looking at the alley mural says what they think of it, if you are close enough to hear (once per visit)
+const MURAL_LINES=[['這幅夕陽畫得真好，跟傍晚的海一模一樣。','是誰畫的呢？顏色好溫暖。','每次走到這裡都忍不住停下來看。'],['哇，太陽好大顆！','我也想畫一幅！','這是我們家前面的海耶！']];
+function muralStep(){for(const n of people){const at=!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='mural';
+  if(!at){n.muralSaid=false;continue;}if(n.muralSaid||n.react||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>8)continue;
+  n.muralSaid=true;const L=MURAL_LINES[n.o.kid?1:0];react(n,L[Math.floor(Math.random()*L.length)],2.8,null);stats.muralTalk=(stats.muralTalk||0)+1;}}
 function hoseSpray(lx,lz){const now=performance.now()/1000;   // whoever is in the stream of water reacts: on a hot summer day it is fun, otherwise they are cross
   for(const n of people){if(n.hidden||n.lie||(n.sprayAt&&now-n.sprayAt<20))continue;const dx=n.pos.x-pos.x,dz=n.pos.z-pos.z,a=dx*lx+dz*lz,side=Math.abs(dx*lz-dz*lx);
     if(a<.6||a>5||side>.9)continue;n.sprayAt=now;const hot=seasonIdx===1&&clock>=11&&clock<17&&!rainOn;
