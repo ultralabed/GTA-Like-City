@@ -36,3 +36,14 @@ if shutil.which('node'):
         print('SYNTAX ERROR' + where + '\n' + '\n'.join(lines[:6])); sys.exit(1)
     print('syntax ok')
 
+# Two separate things given the same BIG_NAME (const/let) in different files parse fine but can break the game when it runs
+# (it happened once with two washing lines), so stop the build if a capitalised name is declared twice anywhere.
+import re, collections
+seen = collections.defaultdict(list)
+for f in sorted(glob.glob('src/js/*.js')):
+    for i, l in enumerate(open(f, encoding='utf8')):
+        for m in re.finditer(r'(?:^|[;{\s])(?:const|let)\s+([A-Z][A-Z0-9_]{3,})\s*=', l): seen[m.group(1)].append(f'{os.path.basename(f)}:{i+1}')
+dup = {k: v for k, v in seen.items() if len(v) > 1}
+if dup:
+    print('NAME USED TWICE: ' + '; '.join(k + ' at ' + ', '.join(v) for k, v in dup.items())); sys.exit(1)
+print('names ok')

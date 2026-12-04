@@ -434,7 +434,7 @@
 
 ## 檔案
 
-改程式請改 `src/` 裡的小檔案，然後跑 `python3 build.py`，它會把小檔案黏成 `room.html` 和 `index.html`。
+改程式請改 `src/` 裡的小檔案，然後跑 `python3 build.py`，它會把小檔案黏成 `room.html` 和 `index.html`。它也會檢查：程式能不能解析（syntax ok），還有同一個大寫名字（像 `APT_WASH`）有沒有在兩個地方各宣告一次（names ok）；有問題就會停下來告訴你在哪一行。
 
 | 檔案 | 裡面是什麼 |
 | --- | --- |
