@@ -993,7 +993,7 @@ PREFAB.shower=()=>{                                                        // a 
   const wm=new THREE.MeshBasicMaterial({color:0xcfeaff,transparent:true,opacity:.42,depthWrite:false}),water=new THREE.Group();
   for(let i=0;i<9;i++){const a=i*2.4,r=i?.05+.06*(i%3)/2:0,m=new THREE.Mesh(new THREE.CylinderGeometry(.007,.012,2.1,4,1,true),wm);m.position.set(Math.cos(a)*r,1.12,-.05+Math.sin(a)*r);water.add(m);}
   water.visible=false;cur.add(water);SHOWER={water,t:0};
-  return{solid:[[-.1,.1,-.6,-.4]],spots:[{type:'rinse',ap:[0,.55],an:[0,0,-.02],yaw:Math.PI,pose:'idle',label:'在沖水台沖掉沙子'},{type:'rinseQ',ap:[1.5,.9],an:[1.5,0,.9],yaw:-Math.PI*.75,pose:'idle',label:'排隊等沖水'}],marks:[{kind:'shower',x:0,z:-.05}]};};
+  return{solid:[[-.1,.1,-.6,-.4]],spots:[{type:'rinse',ap:[0,.55],an:[0,0,-.02],yaw:Math.PI,pose:'idle',label:'在沖水台沖掉沙子'},{type:'rinseQ',ap:[1.5,.9],an:[1.5,0,.9],yaw:-Math.PI*.75,pose:'idle',label:'排隊等沖水'},{type:'rinseQ2',ap:[2.5,1.7],an:[2.5,0,1.7],yaw:-Math.PI*.75,pose:'idle',label:'排在後面等沖水'}],marks:[{kind:'shower',x:0,z:-.05}]};};
 PREFAB.parking=o=>{const s=o.south?-1:1;flat(2.8,5.8,M.concrete,0,-.011,0,1.4);flat(1.2,1.4,M.concrete,0,-.011,3.5*s,1.2);   // south: the road is on the -z side, so the apron and the way out face that way
   return{spots:[{type:'exit',ap:o.south?[0,-3.4]:[1.75,1.4],yaw:o.south?Math.PI:-Math.PI/2,pose:'idle',hide:true,only:o.owner,car:true,label:'開車去上班'},{type:'washcar',ap:[0,2.75*s],an:[0,0,2.75*s],yaw:s>0?Math.PI:0,pose:'scrub',only:o.owner,label:'在洗車'}],marks:[{kind:'parking',x:0,z:0,owner:o.owner,south:!!o.south,side:!!o.side,col:o.col}]};};
 // a picture painted on a little canvas and used as a material: signs, screens, posters, striped awnings
@@ -3242,6 +3242,7 @@ function showerStep(dt,t){if(!SHOWER)return;if(inSea(pos.x,pos.z))meSandy=day;SH
     else if(!people.some(n=>!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='rinse')){SHOWER.myTurn=false;stats.rinseWait=(stats.rinseWait||0)+1;pos.x=M1.x;pos.z=M1.z+.45;rinseMe();}}   // step onto the pad and rinse straight away, before anyone in the queue gets there
   const busy=SHOWER.me>0||people.some(n=>!n.hidden&&n.want&&ACT[n.want]&&ACT[n.want].type==='rinse');   // the one waiting in line steps up once the shower is free
   if(!busy)for(const n of people)if(!n.hidden&&n.goal&&n.goal.id==='rinseQ'&&n.phase==='at'&&!n.react){react(n,n.o.kid?'輪到我了！':'好，換我了。',1.2,null,()=>{if(n.goal&&n.goal.id==='rinseQ'){n.goal=null;setGoal(n,'rinse');}});stats.rinseQueue=(stats.rinseQueue||0)+1;break;}
+  if(!people.some(n=>!n.hidden&&n.goal&&n.goal.id==='rinseQ'))for(const n of people)if(!n.hidden&&n.goal&&n.goal.id==='rinseQ2'&&n.phase==='at'&&!n.react){react(n,'往前一格。',1,null,()=>{if(n.goal&&n.goal.id==='rinseQ2'){n.goal=null;setGoal(n,'rinseQ');}});stats.rinseQueue2=(stats.rinseQueue2||0)+1;break;}   // the one at the back moves up when the front place frees
   const on=SHOWER.me>0||people.some(n=>!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='rinse');SHOWER.water.visible=on;
   if(on){SHOWER.water.children.forEach((m,i)=>{m.scale.x=m.scale.z=.7+.6*Math.abs(Math.sin(t*23+i*1.7));});const M0=marks.shower[0];SHOWER.snd=(SHOWER.snd||0)-dt;
     if(SHOWER.snd<=0&&Math.hypot(pos.x-M0.x,pos.z-M0.z)<14){SHOWER.snd=.45;noise(.5,2600,.9,.05);}}}
@@ -4694,6 +4695,7 @@ const GOALS={                                                           // type 
   washcar:{label:'在家門口洗車',type:'washcar',need:'calm',gain:.9,dur:.45,also:'fit'},
   rinse:{label:'去沖水台沖掉沙子',type:'rinse',need:'calm',gain:.5,dur:.05,outside:true},
   rinseQ:{label:'排隊等沖水',type:'rinseQ',need:'calm',gain:0,dur:.25,outside:true},
+  rinseQ2:{label:'排在後面等沖水',type:'rinseQ2',need:'calm',gain:0,dur:.3,outside:true},
   picnic:{label:'去野餐',type:'picnic',need:'food',gain:1.5,dur:.7,outside:true,also:'fun'},
   patrol:{label:'巡邏',type:'patrol',need:'calm',gain:0,dur:.06},
   catch:{label:'找你談談',type:'catch'},
@@ -4755,6 +4757,7 @@ function utility(n,id){
   if(id==='eatout'&&marketOn&&!rainOn&&n.need.food<.8&&!n.cool[id]&&freeAct(n,id))return 1.6+Math.random()*.4;   // market night: most people fancy a bite out
   if(id==='washcar'){if(!isWeekend()||clock<8.5||clock>=10.5||rainOn||typhoonNow()||n.o.kid||n.visitor||n.washDay===day||n.cool[id]>0||!freeAct(n,id))return -1;const P=parked.find(q=>q.m.owner===n.o.name);if(!P||P.away||P.back!=null)return -1;return 1.6;}   // a weekend morning: wash the car before taking it out
   if(id==='rinseQ'){if(n.sandy!==day||n.cool[id]>0||(freeAct(n,'rinse')&&!(SHOWER&&SHOWER.me>0))||!freeAct(n,id))return -1;return 2.5;}   // someone (maybe you) is under the shower: wait beside it   // someone is already under the shower: wait beside it for your turn
+  if(id==='rinseQ2'){if(n.sandy!==day||n.cool[id]>0||freeAct(n,'rinseQ')||!freeAct(n,id))return -1;return 2.4;}   // the first waiting place is taken too: stand behind that person
   if(id==='rinse'){if(n.sandy!==day||n.cool[id]>0||SHOWER&&SHOWER.me>0||!freeAct(n,id))return -1;return 2.6;}   // just out of the sea: rinse the sand off at the beach shower before anything else
   if(id==='swim'){if(seasonIdx!==1||rainOn||dark>.25||clock<10||clock>17.5||windS>6.5||n.sick>0||n.cool[id]>0||!freeAct(n,id))return -1;return (.75+n.o.playful*.9)*(1-n.need.fun*.5);}   // a fine summer's day: the playful ones go and splash about in the sea
   if(id==='kite'){if(windS<4||rainOn||dark>.5||n.cool[id]>0||!freeAct(n,id))return -1;return (.9+n.o.playful*.9)*(1-n.need.fun*.5);}   // a breezy day: the playful ones fancy flying a kite

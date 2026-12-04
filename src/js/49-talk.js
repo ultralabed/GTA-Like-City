@@ -153,6 +153,7 @@ function showerStep(dt,t){if(!SHOWER)return;if(inSea(pos.x,pos.z))meSandy=day;SH
     else if(!people.some(n=>!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='rinse')){SHOWER.myTurn=false;stats.rinseWait=(stats.rinseWait||0)+1;pos.x=M1.x;pos.z=M1.z+.45;rinseMe();}}   // step onto the pad and rinse straight away, before anyone in the queue gets there
   const busy=SHOWER.me>0||people.some(n=>!n.hidden&&n.want&&ACT[n.want]&&ACT[n.want].type==='rinse');   // the one waiting in line steps up once the shower is free
   if(!busy)for(const n of people)if(!n.hidden&&n.goal&&n.goal.id==='rinseQ'&&n.phase==='at'&&!n.react){react(n,n.o.kid?'輪到我了！':'好，換我了。',1.2,null,()=>{if(n.goal&&n.goal.id==='rinseQ'){n.goal=null;setGoal(n,'rinse');}});stats.rinseQueue=(stats.rinseQueue||0)+1;break;}
+  if(!people.some(n=>!n.hidden&&n.goal&&n.goal.id==='rinseQ'))for(const n of people)if(!n.hidden&&n.goal&&n.goal.id==='rinseQ2'&&n.phase==='at'&&!n.react){react(n,'往前一格。',1,null,()=>{if(n.goal&&n.goal.id==='rinseQ2'){n.goal=null;setGoal(n,'rinseQ');}});stats.rinseQueue2=(stats.rinseQueue2||0)+1;break;}   // the one at the back moves up when the front place frees
   const on=SHOWER.me>0||people.some(n=>!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='rinse');SHOWER.water.visible=on;
   if(on){SHOWER.water.children.forEach((m,i)=>{m.scale.x=m.scale.z=.7+.6*Math.abs(Math.sin(t*23+i*1.7));});const M0=marks.shower[0];SHOWER.snd=(SHOWER.snd||0)-dt;
     if(SHOWER.snd<=0&&Math.hypot(pos.x-M0.x,pos.z-M0.z)<14){SHOWER.snd=.45;noise(.5,2600,.9,.05);}}}

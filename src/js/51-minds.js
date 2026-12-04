@@ -41,6 +41,7 @@ const GOALS={                                                           // type 
   washcar:{label:'在家門口洗車',type:'washcar',need:'calm',gain:.9,dur:.45,also:'fit'},
   rinse:{label:'去沖水台沖掉沙子',type:'rinse',need:'calm',gain:.5,dur:.05,outside:true},
   rinseQ:{label:'排隊等沖水',type:'rinseQ',need:'calm',gain:0,dur:.25,outside:true},
+  rinseQ2:{label:'排在後面等沖水',type:'rinseQ2',need:'calm',gain:0,dur:.3,outside:true},
   picnic:{label:'去野餐',type:'picnic',need:'food',gain:1.5,dur:.7,outside:true,also:'fun'},
   patrol:{label:'巡邏',type:'patrol',need:'calm',gain:0,dur:.06},
   catch:{label:'找你談談',type:'catch'},
@@ -102,6 +103,7 @@ function utility(n,id){
   if(id==='eatout'&&marketOn&&!rainOn&&n.need.food<.8&&!n.cool[id]&&freeAct(n,id))return 1.6+Math.random()*.4;   // market night: most people fancy a bite out
   if(id==='washcar'){if(!isWeekend()||clock<8.5||clock>=10.5||rainOn||typhoonNow()||n.o.kid||n.visitor||n.washDay===day||n.cool[id]>0||!freeAct(n,id))return -1;const P=parked.find(q=>q.m.owner===n.o.name);if(!P||P.away||P.back!=null)return -1;return 1.6;}   // a weekend morning: wash the car before taking it out
   if(id==='rinseQ'){if(n.sandy!==day||n.cool[id]>0||(freeAct(n,'rinse')&&!(SHOWER&&SHOWER.me>0))||!freeAct(n,id))return -1;return 2.5;}   // someone (maybe you) is under the shower: wait beside it   // someone is already under the shower: wait beside it for your turn
+  if(id==='rinseQ2'){if(n.sandy!==day||n.cool[id]>0||freeAct(n,'rinseQ')||!freeAct(n,id))return -1;return 2.4;}   // the first waiting place is taken too: stand behind that person
   if(id==='rinse'){if(n.sandy!==day||n.cool[id]>0||SHOWER&&SHOWER.me>0||!freeAct(n,id))return -1;return 2.6;}   // just out of the sea: rinse the sand off at the beach shower before anything else
   if(id==='swim'){if(seasonIdx!==1||rainOn||dark>.25||clock<10||clock>17.5||windS>6.5||n.sick>0||n.cool[id]>0||!freeAct(n,id))return -1;return (.75+n.o.playful*.9)*(1-n.need.fun*.5);}   // a fine summer's day: the playful ones go and splash about in the sea
   if(id==='kite'){if(windS<4||rainOn||dark>.5||n.cool[id]>0||!freeAct(n,id))return -1;return (.9+n.o.playful*.9)*(1-n.need.fun*.5);}   // a breezy day: the playful ones fancy flying a kite
