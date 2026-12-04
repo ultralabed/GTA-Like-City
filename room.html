@@ -2521,7 +2521,9 @@ function sitHosts(){const r=myRoom(),H=r&&r.house;if(!H||H.no===1||H.lot.tpl==='
   else if(night&&n.like<3)line='這麼晚了還坐下來喔……好吧，坐一下就好。';
   else if(n.like>=2){line=stool?'坐小板凳不舒服吧？沙發比較軟喔。':'坐吧坐吧，把這裡當自己家！';pose='wave';if(n.sitDay!==day){n.sitDay=day;n.like=Math.min(5,n.like+.1);}}
   else line='請坐，要不要喝點水？';
-  react(n,line,2.4,pose);n.react.at={pos};}
+  const host=!n.o.kid&&n.like>-1&&!(night&&n.like<3);   // a polite host brings you a glass of water once they have said their piece, if you are still sitting there
+  react(n,line,2.4,pose,host?()=>{const r2=myRoom();if(!seat||!r2||r2.house!==H||n.hidden||!inHouse(n,H))return;stam=Math.min(1,stam+.3);n.like=Math.min(5,n.like+.1);stats.hostWater=(stats.hostWater||0)+1;sfxBell();
+    react(n,n.like>=2?'來，冰開水，慢慢喝。':'來，喝杯水。',1.8,'wave');n.react.at={pos};say('💧 '+n.o.name+'倒了一杯水給你。你喝完覺得舒服多了（體力恢復一點）。');}:null);n.react.at={pos};}
 // someone was on their way to sit just here, and you got there first: they notice, say something that fits how they feel about you, and find another seat
 function seatTaken(k){for(const m of people){if(m.want!==k||m.hidden||m.lie||m.phase==='at'||!m.goal)continue;const id=m.goal.id,again=()=>{m.resume=null;setGoal(m,id);};
     if(Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)>12||m.react){again();continue;}
