@@ -117,6 +117,8 @@ function drawMap(radar){
   g.fillStyle='#e8e4d8';for(let i=0;i<7;i++)g.fillRect(X(-1.1+i)-k*.25,Y(S.z0)+2,k*.5,k*(S.z1-S.z0)-4);
   for(let x=JX0+.55;x<JX1-.2;x+=1)g.fillRect(X(x)-k*.25,Y(WORLD.zebra2-1.5),k*.5,k*3);
   g.font='bold '+Math.round(k*2.2)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  for(const o of WORLD.outdoor)if(o.type==='block'||o.type==='apartment'){g.fillStyle='#'+o.col.toString(16).padStart(6,'0');g.fillRect(X(o.x-o.w/2),Y(o.z-o.d/2),k*o.w,k*o.d);   // big buildings: the apartment block gets a label
+    if(!radar&&o.sign){g.fillStyle='#20242c';g.fillText('公寓',X(o.x),Y(o.z));}}
   for(const H of houses){for(const r of H.rooms){g.fillStyle='#'+H.mats.ext.color.getHexString();g.fillRect(X(r.x0),Y(r.z0),k*r.w,k*r.d);}
     if(!radar){g.fillStyle='#20242c';g.fillText(H.no,X((H.x0+H.x1)/2),Y((H.z0+H.z1)/2));}}
   const dot=(x,z,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(X(x),Y(z),r,0,7);g.fill();};

@@ -126,6 +126,9 @@ let groundFx=null;
   [[-22,8.2,3.2,1.4],[-3,11.3,2.2,1.8],[16.5,8.8,4.5,1.1],[35,10.6,2.6,2.2],[52.4,34,2,3.6]].forEach(q=>flat(q[2],q[3],patch,q[0],-.005,q[1]));
   cur=prev;
 })();
+// the apartment block's front door: not open yet, but there is a notice on it
+for(const o of WORLD.outdoor)if(o.type==='apartment'){const m=new THREE.Mesh(new THREE.BoxGeometry(.12,2.2,1.4),new THREE.MeshBasicMaterial({visible:false}));m.position.set(o.x+o.w/2+.1,1.1,o.z);scene.add(m);
+  m.userData={tip:'點一下：看'+(o.sign||'公寓')+'門口的公告',act:()=>{stats.aptNotice=(stats.aptNotice||0)+1;say('門上貼著一張公告：「'+(o.sign||'公寓')+' 內部整修中，整修完就開放租屋，敬請期待！」從玻璃看進去，裡面有樓梯和信箱。');}};interact.push(m);}
 // the back alley: a narrow concrete lane behind the south row of houses, a low wooden fence with a gate behind each back yard, and a tall wall with a painted sunset on it
 (function(){const A=WORLD.alley,prev=cur;cur=scene;
   flat(A.x1-A.x0,A.z1-A.z0,M.concrete,(A.x0+A.x1)/2,-.011,(A.z0+A.z1)/2,1.2);
