@@ -162,6 +162,7 @@ const WORLD={
     // big buildings along the side street (you cannot go inside these)
     
     {type:'block',x:62.3,z:69,w:7,d:9,h:6,col:0xb07a6a},
+    {type:'apartment',x:43.8,z:69.2,w:5.4,d:7.4,h:10.5,floors:3,cols:[-2,2],col:0xe6d6bf,sign:'夕陽公寓'},   // a three-storey block of flats at the top of the side street, balconies facing the road
     {type:'streetLamp',x:48.2,z:22,rot:1},{type:'streetLamp',x:48.2,z:40,rot:1},{type:'streetLamp',x:56.8,z:31,rot:3},{type:'streetLamp',x:56.8,z:52,rot:3},
     // trees
     {type:'tree',x:-15.6,z:3.4},{type:'tree',x:-8.4,z:3.5,s:.85},{type:'tree',x:4.6,z:3.4,s:.9},{type:'tree',x:18.6,z:3.4},{type:'tree',x:36.6,z:2.8,s:1.15},{type:'tree',x:-35.8,z:-2.5,s:1.1},{type:'tree',x:40.5,z:-3,s:.9},

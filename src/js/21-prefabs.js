@@ -413,6 +413,23 @@ PREFAB.block=o=>{
   box(o.w,o.h,o.d,mat,0,o.h/2,0);box(o.w+.3,.25,o.d+.3,M.steel,0,o.h+.12,0);
   return{solid:[[-o.w/2,o.w/2,-o.d/2,o.d/2]],boxes:[[-o.w/2,o.w/2,0,o.h,-o.d/2,o.d/2]]};
 };
+// an apartment building (you cannot go in yet): the same lit-window walls as a block, with balconies, a front door under a canopy and a sign on the +x face
+PREFAB.apartment=o=>{const c=cv(128,256),g=c.getContext('2d'),e=cv(128,256),ge=e.getContext('2d'),px=256/7;   // its own wall picture: 4 m wide by 7 m (two 3.5 m floors) tall, three tall windows per floor
+  g.fillStyle='#'+o.col.toString(16).padStart(6,'0');g.fillRect(0,0,128,256);ge.fillStyle='#000';ge.fillRect(0,0,128,256);
+  for(const f of[0,1])for(const x of[10,52,94]){const y0=256-(f*3.5+2.6)*px,hh=1.6*px;g.fillStyle='#55606c';g.fillRect(x-2,y0-2,28,hh+4);g.fillStyle='#2a3340';g.fillRect(x,y0,24,hh);
+    if(Math.random()<.6){ge.fillStyle=Math.random()<.25?'#9fe0ff':'#ffd98a';ge.fillRect(x,y0,24,hh);}}
+  const map=tex(c,true,1),em=tex(e,true,1);map.repeat.set(1/4,1/7);em.repeat.set(1/4,1/7);
+  const mat=new THREE.MeshStandardMaterial({map,emissiveMap:em,emissive:0xffffff,emissiveIntensity:0,roughness:.85});blockMats.push(mat);
+  box(o.w,o.h,o.d,mat,0,o.h/2,0);box(o.w+.3,.25,o.d+.3,M.steel,0,o.h+.12,0);
+  const r={solid:[[-o.w/2,o.w/2,-o.d/2,o.d/2]],boxes:[[-o.w/2,o.w/2,0,o.h,-o.d/2,o.d/2]]},fx=o.w/2,fl=o.h/o.floors,rail=new THREE.MeshStandardMaterial({color:0xdfe6ea,roughness:.2,metalness:.1,transparent:true,opacity:.45,depthWrite:false});
+  for(let f=1;f<o.floors;f++)for(const z of o.cols){const y=f*fl;
+    box(.95,.14,2.3,M.concrete,fx+.47,y,z);box(.05,.95,2.3,rail,fx+.92,y+.55,z,{shadow:false});box(.07,.06,2.36,M.steel,fx+.92,y+1.04,z);   // a slab, a frosted glass front and a handrail
+    [-1.15,1.15].forEach(dz=>box(.95,.06,.05,M.steel,fx+.47,y+1.04,z+dz));
+    if((f+z)%2===0){cyl(.14,.11,.26,M.terracotta,fx+.3,y+.2,z+.8,10);const b=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),M.leaf);b.position.set(fx+.3,y+.5,z+.8);add(b);}}   // a pot plant on every other balcony
+  box(.08,2.2,1.4,M.walnut,fx+.04,1.1,0);box(.1,.06,1.5,M.brass,fx+.1,1.1,.45);box(1.3,.1,2.2,M.steel,fx+.65,2.55,0);                          // the front door, its handle and a canopy over it
+  {const c=cv(256,64),g=c.getContext('2d');g.fillStyle='#1c4a50';g.fillRect(0,0,256,64);g.fillStyle='#ffe2b0';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText(o.sign||'夕陽公寓',128,45);
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const m=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:0x332211}));m.position.set(fx+.03,3.05,0);m.rotation.y=Math.PI/2;add(m);}
+  return r;};
 // basketball hoop. The board faces +z. Get a ball down through the ring to score.
 const hoops=[];
 PREFAB.hoop=()=>{
