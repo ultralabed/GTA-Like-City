@@ -53,9 +53,19 @@ function addProp(name,kind,r,m,e,drag,build,lift,x,z){const g=new THREE.Group(),
   const wood=new THREE.MeshStandardMaterial({color:0xa8774a,roughness:.7}),seatW=new THREE.MeshStandardMaterial({color:0xc4935e,roughness:.6});
   const stool=g=>{M3(new THREE.BoxGeometry(.36,.04,.36),seatW,.205,g);for(const [lx,lz] of [[-.14,-.14],[.14,-.14],[-.14,.14],[.14,.14]]){const l=M3(new THREE.BoxGeometry(.035,.41,.035),wood,-.02,g);l.position.x=lx;l.position.z=lz;}
     for(const k of [-1,1]){const r=M3(new THREE.BoxGeometry(.3,.025,.025),wood,-.1,g);r.position.z=k*.14;}};   // four legs and two rungs
-  for(const H of houses)for(const q of H.stools||[]){const b=addProp('小板凳','stool',.2,1.5,.3,.3,stool,.025,q.x,q.z);b.house=H.id;}
+  for(const H of houses)for(const q of H.stools||[]){const b=addProp('小板凳','stool',.2,1.5,.3,.3,stool,.025,q.x,q.z);b.house=H.id;
+    ACT['stool'+H.id]={type:'stoolSeat',ap:[q.x+.6,q.z],an:[q.x,.47,q.z],yaw:0,pose:'sit',label:'坐在小板凳上',house:H.id,owner:-1700-H.id,room:null,decorOff:true,stool:b};}   // a seat that follows the stool around: only there while it stands still on its legs
   for(const q of WORLD.props||[]){const P=q.kind==='cone'?['三角錐',.17,1.2,.35,.25,cone,.08]:q.kind==='bin'?['垃圾桶',.24,7,.2,.12,bin,.09]:['紙箱',.2,.9,.3,.5,box,-.03];addProp(P[0],q.kind,P[1],P[2],P[3],P[4],P[5],P[6],q.x,q.z);}}
 const qUp=new THREE.Quaternion(),vUp=new THREE.Vector3(),vTo=new THREE.Vector3();
+function stoolStep(){for(const k in ACT){const A=ACT[k],b=A.stool;if(!b)continue;
+  b.seatOn=!!seat&&seat.k===k;if(b.seatOn){b.v.set(0,0,0);b.w=0;continue;}   // you are on it: it stays put, and you do not bump it
+  const ok=!b.held&&!b.fixing&&b.p.y<b.r+.05&&Math.hypot(b.v.x,b.v.z)<.05&&vUp.set(0,1,0).applyQuaternion(b.mesh.quaternion).y>.9;A.decorOff=!ok;if(!ok)continue;
+  const dx=pos.x-b.p.x,dz=pos.z-b.p.z,L=Math.hypot(dx,dz)||1;A.an[0]=b.p.x;A.an[2]=b.p.z;A.ap[0]=b.p.x+dx/L*.55;A.ap[1]=b.p.z+dz/L*.55;A.yaw=Math.atan2(-dx,-dz);}}   // sit facing away from where you came from
+// kicking the stool over in somebody else's living room: whoever is in the room has something to say about it
+function stoolKicked(b){const r=roomAt(b.p.x,b.p.z),H=houses[b.house];if(!r||(H&&H.lot.forSale&&homeOwned))return;const now=performance.now()/1000;if(b.toldAt&&now-b.toldAt<20)return;
+  const n=people.find(m=>!m.hidden&&!m.lie&&!m.react&&roomAt(m.pos.x,m.pos.z)===r&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<6);if(!n)return;b.toldAt=now;stats.stoolScold=(stats.stoolScold||0)+1;
+  const mine=n.home===b.house,line=n.o.kid?'哈哈，小板凳飛起來了！再一次！':!mine?'欸，這是別人家的小板凳耶……':n.o.patience<.5?'別在屋子裡踢東西啦！':'小心一點，別踢壞了喔。';
+  if(!n.o.kid&&mine)n.like=Math.max(-5,n.like-.2);react(n,line,2.2,n.o.kid?'wave':n.o.patience<.5?'glare':null);n.react.at={pos};}
 let baskets=0;
 const fwd=new THREE.Vector3();
 function kick(b){
@@ -65,7 +75,8 @@ function kick(b){
   const J=Math.min(4,b.m*9);                              // the push, in newton-seconds
   b.v.addScaledVector(fwd,J/b.m);vel.x-=fwd.x*J/PLAYER_M;vel.z-=fwd.z*J/PLAYER_M;   // same push, opposite way, on you
   b.kickBy='你';b.kickAt=performance.now()/1000;
-  say('你踢了'+b.name+'：球被往前推 '+J.toFixed(1)+' 牛頓·秒，你也被往後推一樣多。你比較重，所以幾乎沒動。');
+  if(b.kind==='stool')stoolKicked(b);
+  say('你踢了'+b.name+'：'+(b.prop?b.name:'球')+'被往前推 '+J.toFixed(1)+' 牛頓·秒，你也被往後推一樣多。你比較重，所以幾乎沒動。');
 }
 // push a ball out of something it touches, bounce it, and return how hard the push was
 function contact(b,nx,ny,nz,pen,svx,svz,M){
@@ -135,7 +146,7 @@ function physStep(dt){
     for(const rd of rides){const fx=Math.cos(rd.h),fz=-Math.sin(rd.h),mv=rd===ride?rd.v:0;                   // your car and bike, parked or moving
       for(const k of rd.S.pts)hitPerson(b,rd.x+fx*k,rd.z+fz*k,rd.S.R,1.5,fx*mv,fz*mv,rd.S.mass,'你的'+rd.S.name);}
     for(const d of pets)hitPerson(b,d.x,d.z,.28,.6,d.vx,d.vz,0,d.name);
-    const hp=ride||onBus?0:hitPerson(b,pos.x,pos.z,.3,1.7,vel.x,vel.z,PLAYER_M,'你');
+    const hp=ride||onBus||b.seatOn?0:hitPerson(b,pos.x,pos.z,.3,1.7,vel.x,vel.z,PLAYER_M,'你');
     if(hp){vel.x-=hp[1]*hp[0]/PLAYER_M;vel.z-=hp[2]*hp[0]/PLAYER_M;}       // the ball pushes back on you
     for(const n of people){if(n.hidden)continue;const spd=b.v.length();   // a fast ball that hits someone is an interruption
       if(hitPerson(b,n.pos.x,n.pos.z,n.lie?.45:.2,n.lie?.85:n.sit?1.2:n.o.h,n.vx,n.vz,0,n.o.name)&&spd>1.5)notify(n,'hit',b);}

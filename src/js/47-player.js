@@ -154,7 +154,7 @@ function drawMap(radar){
 }
 
 // --- carrying and throwing ---
-function nearBall(){let best=null,bd=1.7;for(const b of bodies){if(b.held)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd&&b.p.y<2){bd=d;best=b;}}return best;}
+function nearBall(){let best=null,bd=1.7;for(const b of bodies){if(b.held||b.seatOn)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd&&b.p.y<2){bd=d;best=b;}}return best;}
 function pickUp(){const it=nearItem();if(it){takeItem(it);return;}
   const b=nearBall();if(!b)return;
   if(b.m>8){say(b.name+'有 '+b.m+' 公斤，太重了，搬不動。');return;}
