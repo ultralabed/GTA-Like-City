@@ -2520,7 +2520,9 @@ function hostStayStep(dt){const r=myRoom(),H=r&&r.house;if(!H||H.no===1||H.lot.t
   const night=clock>=22||clock<6,lim=n.like<=-1?.3:n.like>=2?(night?1.5:99):night?.6:2.5;   // how long they put up with you, in game hours
   if(sitStay.stage===0&&sitStay.t>lim){sitStay.stage=1;stats.hostHint=(stats.hostHint||0)+1;react(n,n.like<=-1?'你還要待多久啊？':n.like>=2?'我差不多要準備睡覺了，下次再來玩喔！':night?'時間不早了喔……':'今天聊得差不多了吧？',2.4,n.like<=-1?'glare':null);n.react.at={pos};}
   else if(sitStay.stage===1&&sitStay.t>lim*1.6+.2){sitStay.stage=2;stats.hostOut=(stats.hostOut||0)+1;n.like=Math.max(-5,n.like-(n.like>=2?.1:.3));n.mood=Math.max(0,n.mood-.05);
-    react(n,n.like<=-1?'請你出去，好嗎？':'不好意思，我真的要休息了，請你先回去吧。',2.6,'glare');n.react.at={pos};say(n.o.name+'請你離開了。在別人家待太久，主人會不太高興。');}}
+    react(n,n.like<=-1?'請你出去，好嗎？':'不好意思，我真的要休息了，請你先回去吧。',2.6,'glare');n.react.at={pos};say(n.o.name+'請你離開了。在別人家待太久，主人會不太高興。');}
+  else if(sitStay.stage===2&&n.like<2&&sitStay.t>lim*2.4+.4){sitStay.stage=3;stats.hostPatrol=(stats.hostPatrol||0)+1;n.like=Math.max(-5,n.like-.5);   // still here after being asked to go: they call the street's patrol
+    react(n,'我真的要叫巡邏員了喔！',2.4,'glare');n.react.at={pos};addRep(-1);}}
 // you sit down in somebody else's home: whoever of the family is in the house says something, and what depends on how well they know you
 function sitHosts(){const r=myRoom(),H=r&&r.house;if(!H||H.no===1||H.lot.tpl==='shop'||H.lot.forSale)return;const now=performance.now()/1000;if((H.sitAt||0)>now)return;
   const n=people.filter(m=>houses[m.home]===H&&!m.hidden&&!m.lie&&!m.react&&inHouse(m,H)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<7).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z))[0];if(!n)return;
