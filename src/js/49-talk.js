@@ -1104,7 +1104,13 @@ function hoseWash(H){if(!homeOwned){say('這是 14 號的水管，要先買下�
   if(hoseOn)return;hoseOn={t:0,c};say('嘩——你拉出水管開始沖車子……（走開就停）');}
 // the hose wash you can watch: an arc of water from your hands to the car, foam building up on it, then a rinse and it sparkles
 let hoseOn=null,hoseG=null;
-function hoseStep(dt,t){if(!hoseOn){if(hoseG)hoseG.visible=false;return;}const c=hoseOn.c;
+const hoseWet=[];   // dark wet patches the hose leaves on the ground: under the car, and wherever you sprayed the ground; they dry in about half a minute
+function wetPatch(x,z,k){let w=hoseWet.find(q=>Math.hypot(q.x-x,q.z-z)<1.2);
+  if(!w){if(hoseWet.length>=4){const o=hoseWet.shift();scene.remove(o.m);}const m=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshStandardMaterial({color:0x0b0f14,roughness:.05,transparent:true,opacity:0,depthWrite:false}));
+    m.rotation.x=-Math.PI/2;m.position.set(x,.034,z);m.renderOrder=1;scene.add(m);w={x,z,m,k:0,r:.8};hoseWet.push(w);}
+  w.k=Math.min(1,w.k+k);w.r=Math.min(2.6,w.r+k*.9);}
+function hoseStep(dt,t){for(const w of hoseWet){w.k=Math.max(0,w.k-dt/30);w.m.material.opacity=.62*w.k;w.m.scale.setScalar(w.r*(.6+.4*w.k));w.m.visible=w.k>.01;}
+  if(!hoseOn){if(hoseG)hoseG.visible=false;return;}const c=hoseOn.c;
   if(!hoseG){hoseG=new THREE.Group();hoseG.drops=[];const wm=new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:.7,depthWrite:false});
     for(let i=0;i<16;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.045,6,4),wm);hoseG.add(d);hoseG.drops.push(d);}hoseG.foam=[];
     for(let i=0;i<14;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.07+.04*((i*5)%3),8,6),foamMat);hoseG.foam.push(f);}scene.add(hoseG);}
@@ -1116,6 +1122,7 @@ function hoseStep(dt,t){if(!hoseOn){if(hoseG)hoseG.visible=false;return;}const c
   hoseG.visible=true;const ax=pos.x+lx*.35,az=pos.z+lz*.35,ay=1.05+(jumpY||0),bx=hit?c.x:pos.x+lx*Math.min(dc,4.5),bz=hit?c.z:pos.z+lz*Math.min(dc,4.5),by=hit?1.15:0;   // from your hands to the car (or the ground), with a sag in the middle
   hoseG.drops.forEach((d,i)=>{const u=((i/16)+T*1.6)%1;d.position.set(ax+(bx-ax)*u,ay+(by-ay)*u+Math.sin(u*Math.PI)*.55,az+(bz-az)*u);d.scale.setScalar(.7+.6*Math.sin(t*19+i));d.visible=third||u>.22;});   // in first person the drops right at your eyes would look huge
   const fk=T<1.6?T/1.6:T<2.6?1:Math.max(0,1-(T-2.6)/.6);hoseG.foam.forEach((f,i)=>{f.visible=fk>.04;f.scale.setScalar(fk*(.8+.3*Math.sin(t*3+i)));});   // soap builds up, then rinses off
+  wetPatch(hit?c.x:bx,hit?c.z:bz,dt*.45);   // water running off the car, or pooling where it hits the ground
   hoseOn.snd=(hoseOn.snd||0)-dt;if(hoseOn.snd<=0){hoseOn.snd=.5;noise(.5,1800,.7,.05);}
   if(T>=3.2){hoseOn=null;hoseG.visible=false;hoseG.foam.forEach(f=>f.visible=false);carDirt=0;showDirt();sparkle(c.x,c.z,c.h);stam=Math.max(0,stam-.1);stats.hoseWash=(stats.hoseWash||0)+1;say('你拉出水管，自己把車子刷得亮晶晶的！不用花錢，只是有點累。',true);}}
 // the print tucked into the corner of the picture on their wall at home: a little drawing of them, in their own colours
