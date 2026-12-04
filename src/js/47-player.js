@@ -263,7 +263,9 @@ const rides=WORLD.rides.map(o=>{const m=o.kind==='car'?carMesh(0xf2c23d):o.kind=
 // --- bumping into someone else's car: they stop, and you either stop too and pay for the dent, or drive off and get reported ---
 let hitCar=null,crash=null,hitParked=null;
 // bumping a neighbour's car parked at home: if the owner or anyone outside sees, you pay for the dent there and then; if nobody does, the owner finds it later
-function dentParked(P,sp){const n=P.owner;if(!n||P.away||!P.c.g.visible||P.back!=null)return false;const now=performance.now()/1000;if((P.dentAt||0)>now-4)return true;P.dentAt=now;
+function dentParked(P,sp){const n=P.owner;if(!n||!P.c.g.visible)return false;const now=performance.now()/1000;if((P.dentAt||0)>now-4)return true;P.dentAt=now;
+  if(P.away||P.back!=null){const fee=Math.min(60,Math.round(10+sp*4)),pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();P.lv=P.rv=0;n.like=Math.max(-5,n.like-.4);stats.dentMoving=(stats.dentMoving||0)+1;crashSeen(P.c.g.position.x,P.c.g.position.z,'bang');   // you ran into them while they were driving: they saw it all
+    sfxHonk(P.c.g.position.x,P.c.g.position.z);say('碰！你撞到'+n.o.name+'正在開的車！'+n.o.name+'從車窗探出頭：「'+(n.like>=2?'哎唷！小心一點啦，還好我開得慢。':'欸！你怎麼開車的？撞到我了啦！')+'」你道歉，賠了 $'+pay+' 修車費。');return true;}
   const fee=Math.min(60,Math.round(10+sp*4)),seen=crashSeen(P.m.x,P.m.z,'bang'),owner=!n.hidden&&!n.lie&&Math.hypot(n.pos.x-P.m.x,n.pos.z-P.m.z)<25;
   if(owner||seen){const pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();stats.dentPaid=(stats.dentPaid||0)+1;n.like=Math.max(-5,n.like-.3);P.dent=false;
     if(owner)react(n,n.like>=2?'我的車！……好啦，你有停下來就好。':'喂！我的車被你撞凹了！',2.2,'startle');

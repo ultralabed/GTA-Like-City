@@ -202,7 +202,9 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
         setP(P.ra,lane);G.position.y=0;setY(base+sg*Math.PI/2);spinWheels(P.c,P.rv+.5,dt,0);if((mA-P.ra)*dir<.05){P.back=5;P.braking=false;}}   // then it turns and backs into its space   // coming home: up the near lane, slowing down, then it turns and backs into its space
       else{const k=Math.min(1,(u-5)/2);setY(base+sg*Math.PI/2*(1-k));setP(mA,lane+(mB-lane)*k);spinWheels(P.c,-2,dt,1);
         if(k>=1){setP(mA,mB);G.position.y=0;setY(base);for(let i=0;i<4;i++)P.col[i]=P.home[i];P.back=null;}}}
-    const moving=(P.away&&P.t<9)||(!P.away&&P.back!=null);P.c.rider.visible=moving;   // someone at the wheel only while it is on the move
+    const moving=(P.away&&P.t<9)||(!P.away&&P.back!=null);P.c.rider.visible=moving;
+    if(moving&&G.visible&&P.col[0]>1e8||moving&&P.col.mv){const x=G.position.x,z=G.position.z,cx=Math.abs(Math.cos(G.rotation.y)),hx=cx>.7?2.2:cx<.3?1:1.6,hz=cx>.7?1:cx<.3?2.2:1.6;P.col[0]=x-hx;P.col[1]=x+hx;P.col[2]=z-hz;P.col[3]=z+hz;P.col.mv=true;}   // a car on the move is solid where it is now
+    if(!G.visible&&P.col.mv){P.col[0]=P.col[1]=1e9;P.col.mv=false;}if(!moving&&P.col.mv)P.col.mv=false;   // someone at the wheel only while it is on the move
     if(P.c.g.visible)carLights(P.c,!P.away&&P.back>5||moving&&!!P.braking,!moving);}}
 // a freshly washed car twinkles for a few seconds: little stars that flash on and off over the paint
 const SPARK=[],sparkTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(200,235,255,.85)');gr.addColorStop(1,'rgba(160,215,255,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);g.fillStyle='#fff';g.fillRect(15,1,2,30);g.fillRect(1,15,30,2);return new THREE.CanvasTexture(c);})();
