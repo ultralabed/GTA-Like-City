@@ -87,7 +87,8 @@ const WORLD={
   name:'夕陽街',
   h:2.8,                                                           // ceiling height, same in every room
   clock:17.4,
-  bounds:{x0:-38,x1:45,z0:-26,z1:26},                               // as far as anyone can walk
+  bounds:{x0:-38,x1:45,z0:-26,z1:31},                               // (z up to 31: the back alley behind the south row of houses)
+  alley:{x0:-38,x1:33,z0:27.2,z1:30.2,fence:26.3,gates:[-31.5,-18,-4,10,21]},                               // as far as anyone can walk
   east:{x0:40.3,x1:67,z0:-8,z1:74},                                 // the strip with the junction and the side street
   side:{x0:49,x1:56},                                              // the side street runs south from the main street between these x
   shore:-12.5,
@@ -155,7 +156,7 @@ const WORLD={
   // the patrol officer: walks the street all day. If you keep being a nuisance he comes over and fines you.
   guard:person('巡邏員阿國',1.8,0xc9966e,0x1a1a1a,0x1d2a4a,0x1d2a4a,0x101010,false,null,null,.9,.1,{energy:1,fun:1,fit:1,calm:1,care:1}),
   balls:[{kind:'basket',x:19.2,z:20.6}],                             // balls lying around outside
-  props:[{kind:'cone',x:29.6,z:13.7},{kind:'cone',x:30.7,z:13.7},{kind:'cone',x:31.8,z:13.7},{kind:'cone',x:29.6,z:14.6},{kind:'cone',x:-9.5,z:5.4},{kind:'cone',x:-8.4,z:5.4},     // street clutter that can be knocked about
+  props:[{kind:'bin',x:-20.5,z:29.7},{kind:'bin',x:14.5,z:29.7},{kind:'cone',x:29.6,z:13.7},{kind:'cone',x:30.7,z:13.7},{kind:'cone',x:31.8,z:13.7},{kind:'cone',x:29.6,z:14.6},{kind:'cone',x:-9.5,z:5.4},{kind:'cone',x:-8.4,z:5.4},     // street clutter that can be knocked about
     {kind:'bin',x:7.2,z:4.7},{kind:'bin',x:-16.5,z:4.7},{kind:'bin',x:13.5,z:14.4},{kind:'box',x:38.2,z:14.3},{kind:'box',x:38.7,z:14.4},{kind:'box',x:38.4,z:14.8}],
   outdoor:[
     // big buildings along the side street (you cannot go inside these)
@@ -167,6 +168,7 @@ const WORLD={
     {type:'tree',x:-13.5,z:15.8,s:.9},{type:'tree',x:41.5,z:17,s:1},{type:'tree',x:4.4,z:15.7,s:.85},
     {type:'tree',x:17,z:19.5,s:1.1},{type:'tree',x:21.5,z:23},{type:'tree',x:25.5,z:17.5,s:.9},{type:'tree',x:25,z:22,s:1.2},
     // street lamps: their arm reaches over the road
+    {type:'streetLamp',x:-24,z:30.7,rot:2},{type:'streetLamp',x:3,z:30.7,rot:2},{type:'streetLamp',x:25,z:30.7,rot:2},   // three lamps along the back alley
     {type:'streetLamp',x:-30,z:5.8},{type:'streetLamp',x:30,z:5.8},{type:'streetLamp',x:42,z:5.8},{type:'streetLamp',x:-18,z:5.8},{type:'streetLamp',x:-6,z:5.8},{type:'streetLamp',x:6,z:5.8},{type:'streetLamp',x:18,z:5.8},
     {type:'streetLamp',x:-36,z:13.2,rot:2},{type:'streetLamp',x:-24,z:13.2,rot:2},{type:'streetLamp',x:36,z:13.2,rot:2},{type:'streetLamp',x:-12,z:13.2,rot:2},{type:'streetLamp',x:0,z:13.2,rot:2},{type:'streetLamp',x:12,z:13.2,rot:2},{type:'streetLamp',x:24,z:13.2,rot:2},{type:'speedCam',x:-18,z:13.35,rot:2},
     // the little park

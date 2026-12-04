@@ -126,3 +126,17 @@ let groundFx=null;
   [[-22,8.2,3.2,1.4],[-3,11.3,2.2,1.8],[16.5,8.8,4.5,1.1],[35,10.6,2.6,2.2],[52.4,34,2,3.6]].forEach(q=>flat(q[2],q[3],patch,q[0],-.005,q[1]));
   cur=prev;
 })();
+// the back alley: a narrow concrete lane behind the south row of houses, a low wooden fence with a gate behind each back yard, and a tall wall with a painted sunset on it
+(function(){const A=WORLD.alley,prev=cur;cur=scene;
+  flat(A.x1-A.x0,A.z1-A.z0,M.concrete,(A.x0+A.x1)/2,-.011,(A.z0+A.z1)/2,1.2);
+  const wood=new THREE.MeshStandardMaterial({color:0x8a6a4a,roughness:.85}),z=A.fence;let x=A.x0;
+  const cuts=A.gates.map(g=>[g-.8,g+.8]).concat([[A.x1,A.x1]]);
+  for(const c of cuts){const L=c[0]-x;if(L>.3){const m=(x+c[0])/2;box(L,.07,.05,wood,m,.45,z);box(L,.07,.05,wood,m,.85,z);colliders.push([x,c[0],z-.1,z+.1]);
+      for(let px=x;px<=c[0]+.01;px+=Math.min(2,L))box(.09,1.05,.09,wood,Math.min(px,c[0]),.52,z);}
+    x=c[1];}
+  const wm=new THREE.MeshStandardMaterial({color:0xb9b0a2,roughness:.92});box(A.x1-A.x0+12,2.3,.25,wm,(A.x0+A.x1)/2+6,1.15,A.z1+1.2);box(A.x1-A.x0+12,.08,.32,M.trim,(A.x0+A.x1)/2+6,2.32,A.z1+1.2);   // the tall back wall
+  {const c=cv(256,96),g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,96);gr.addColorStop(0,'#ffb46a');gr.addColorStop(.55,'#ff7a6a');gr.addColorStop(1,'#5a4a8a');g.fillStyle=gr;g.fillRect(0,0,256,96);   // a mural: the sun going down over the sea
+    g.fillStyle='#ffe9a8';g.beginPath();g.arc(128,62,24,Math.PI,0);g.fill();g.fillStyle='#2f5a8a';g.fillRect(0,62,256,34);g.strokeStyle='#9cc8ec';g.lineWidth=2;for(let i=0;i<5;i++){g.beginPath();g.moveTo(40+i*40,72+i%2*8);g.lineTo(70+i*40,72+i%2*8);g.stroke();}
+    g.fillStyle='#fff';g.font='bold 18px sans-serif';g.fillText('夕陽街',12,24);
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const m=new THREE.Mesh(new THREE.PlaneGeometry(6,2.1),new THREE.MeshStandardMaterial({map:t,roughness:.9}));m.position.set(-10,1.15,A.z1+1.05);m.rotation.y=Math.PI;scene.add(m);}
+  cur=prev;})();
