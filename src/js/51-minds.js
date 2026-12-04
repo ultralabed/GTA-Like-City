@@ -358,7 +358,7 @@ function updNPC(n,dt,t){
     const q=A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
     n.pos.x+=(q[0]-n.pos.x)*k4;n.pos.z+=(q[2]-n.pos.z)*k4;ty=q[1];tyaw=A.yaw||0;name=A.pose;lie=!!A.lie;n.settle+=dt;
     if(A.pv&&n.phase==='at'){n.pos.x=q[0];n.pos.z=q[2];n.y=q[1];}                              // on a swing: ride with the seat exactly, no lagging behind it
-    if(n.phase==='in'&&n.settle>1){n.phase='at';if(n.goal.id==='guest'){sfxBell();say('叮咚！'+n.o.name+'來你家作客了。可以跟他聊天、請他喝飲料。');}
+    if(n.phase==='in'&&n.settle>1){n.phase='at';if(n.goal.id==='guest'){sfxBell();say('叮咚！'+n.o.name+'來你家作客了。可以跟對方聊天、請對方喝飲料。');}
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
         if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14)say('🤒 '+n.o.name+'來探望感冒的'+sickWho.o.name+'了。');}}
     if(A.bus)label='等公車';
@@ -486,7 +486,7 @@ function passingHello(){
   for(const n of people){if(n.hidden||n.lie||n.react||n.riding||n.like<0||n.need.food>=.3||(n.hungryAt||0)>now||n.goal&&GOALS[n.goal.id]&&GOALS[n.goal.id].need==='food')continue;   // someone hungry (and not already off to eat) says so as you pass
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.6)continue;const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;
     n.hungryAt=now+150;n.helloAt=now+90;stats.hungrySeen=(stats.hungrySeen||0)+1;react(n,n.o.kid?'肚子咕嚕咕嚕叫……好餓喔。':'唉，肚子好餓喔……早知道剛剛先吃點東西。',2,'idle');
-    const k=food.bento?'便當':food.egg?'茶葉蛋':'';say(k?'💡 '+n.o.name+'肚子餓了。你背包裡有'+k+'：跟他說話，或打開背包（I）送給他。':'💡 '+n.o.name+'肚子餓了。便利亭（第二條馬路口）有賣茶葉蛋和便當，買了可以送他。');return;}
+    const k=food.bento?'便當':food.egg?'茶葉蛋':'';say(k?'💡 '+n.o.name+'肚子餓了。你背包裡有'+k+'：跟對方說話，或打開背包（I）送給對方。':'💡 '+n.o.name+'肚子餓了。便利亭（第二條馬路口）有賣茶葉蛋和便當，買了可以送他。');return;}
   for(const n of people){if(n.hidden||n.lie||n.react||n.riding||Math.abs(n.like)<2||(n.helloAt||0)>now)continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.4)continue;
     const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;

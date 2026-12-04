@@ -3804,7 +3804,7 @@ function findQuest(){const q=quest,st=!!q&&q.type==='story'&&q.i<q.steps.length,
   if(st){const s2=q.steps[q.i],sp2=lostG.userData.sp;box.material.color.setHex(s2.col||0xd8a93a);box.scale.setScalar(s2.big||1.6);lostG.position.set(s2.at[0],s2.y||0,s2.at[1]);sp2.position.y=.55+Math.sin(performance.now()/333)*.08;sp2.rotation.y=performance.now()/500;return;}   // the thing to pick up (or the spot to put it down) for this step of a story
   box.material.color.setHex(0xd8a93a);box.scale.setScalar(1);
   const t=performance.now()/1000,sp=lostG.userData.sp;lostG.position.set(q.at[1],0,q.at[2]);sp.position.y=.45+Math.sin(t*3)*.08;sp.rotation.y=t*2;
-  if(!ride&&!onBus&&Math.hypot(pos.x-q.at[1],pos.z-q.at[2])<1.5){q.got=true;lostG.visible=false;sfxCoin();q.text='把'+q.thing+'拿回去給'+q.from.o.name;say('你找到'+q.from.o.name+'的'+q.thing+'了！拿回去給他。');}}
+  if(!ride&&!onBus&&Math.hypot(pos.x-q.at[1],pos.z-q.at[2])<1.5){q.got=true;lostG.visible=false;sfxCoin();q.text='把'+q.thing+'拿回去給'+q.from.o.name;say('你找到'+q.from.o.name+'的'+q.thing+'了！拿回去給對方。');}}
 // --- the dog has run off: find him, he follows you, walk him back to his owner or his own front door ---
 function dogQuest(){const q=quest;if(!q||q.type!=='dog')return;const d=pets[0],n=q.from;
   if(!q.got){if(!ride&&!onBus&&Math.hypot(pos.x-d.x,pos.z-d.z)<2.6){q.got=true;d.lost=null;d.lead=true;d.think=0;d.happy=2.5;bark(d);q.text='帶小黃回去找'+n.o.name+'（牠會跟著你；走到'+n.o.name+'旁邊或牠家門口）';say('你找到小黃了！牠搖著尾巴跟著你。帶牠回家吧。');}return;}
@@ -3838,7 +3838,7 @@ const PSTORIES2={
     ask:'妳的便當買來了',thanks:'哇，還熱熱的！有你這個朋友真好。'},
   '大衛':{name:'第一次釣魚',reward:70,intro:'我照你說的去碼頭了，可是忘記買魚餌……你可以幫我去夕陽商店拿一包魚餌，再拿到碼頭盡頭給我放在桶子裡嗎？',
     steps:()=>{const SH=houses.find(h=>h.lot.tpl==='shop'),f=SH&&SH.front||{x:34.5,z:12,dx:0,dz:-1};return[
-      {at:[f.x+f.dx*.9,f.z+f.dz*.9],r:2.4,col:0x8a6a3a,big:1,text:'第一次釣魚 1/2：去夕陽商店門口拿一包魚餌',done:'小芳把一包魚餌塞給你：「大衛要開始釣魚啦？幫我跟他說加油！」'},
+      {at:[f.x+f.dx*.9,f.z+f.dz*.9],r:2.4,col:0x8a6a3a,big:1,text:'第一次釣魚 1/2：去夕陽商店門口拿一包魚餌',done:'小芳把一包魚餌塞給你：「大衛要開始釣魚啦？幫我跟對方說加油！」'},
       {at:[20.2,-22.6],r:2.4,col:0x7fc4e8,big:1.2,carry:'bag',text:'第一次釣魚 2/2：把魚餌放進碼頭盡頭的小水桶',done:'你把魚餌放進水桶旁邊。水面下一群小魚游過去，好像在等著。'}];},
     ask:'魚餌已經放在碼頭的水桶旁邊了',thanks:'太棒了！我剛剛釣到人生第一條魚，雖然很小，我還是把牠放回去了。謝謝你！'},
   '莉莉':{name:'補草帽',reward:65,intro:'草帽找回來了，可是帽緣被風扯破一點點……秀蘭的手很巧，你可以幫我把帽子拿去給她補嗎？',
@@ -3949,11 +3949,11 @@ const PSTORIES={
     ask:'阿國說他會下棋',thanks:'太好了！今天晚上我就去找他殺一盤。'}};
 const STORIES=[
   {id:'bday',menu:'小芳有事想拜託你…',reward:120,who:()=>pets[0]&&pets[0].owner,name:'生日驚喜',
-    intro:w=>'噓——今天是'+w.o.name+'的生日！我想給他一個驚喜，可是我要顧店走不開。你可以幫我跑三個地方嗎？做完我給你 $120。',
+    intro:w=>'噓——今天是'+w.o.name+'的生日！我想給對方一個驚喜，可是我要顧店走不開。你可以幫我跑三個地方嗎？做完我給你 $120。',
     steps:w=>{const H=houses[w.home],f=H.front;return[
       {at:[23.5,14.6],col:0xf6e7d0,big:2.4,text:'生日驚喜 1/3：去公園旁邊的小吃攤拿蛋糕',done:'老闆把蛋糕交給你：「小心拿，不要晃到喔！」'},
       {at:[2.6,-10.6],col:0xffc7d9,big:1,text:'生日驚喜 2/3：去海邊的釣竿架旁邊，撿一顆漂亮的貝殼當禮物',done:'你在沙灘上找到一顆會發亮的貝殼，放進口袋。'},
-      {at:[f.x+f.dx*.9,f.z+f.dz*.9],text:'生日驚喜 3/3：把蛋糕和貝殼悄悄放在 '+H.no+' 號門口',done:'你把蛋糕和貝殼放在門口。現在去找'+w.o.name+'，跟他說話！'}];},
+      {at:[f.x+f.dx*.9,f.z+f.dz*.9],text:'生日驚喜 3/3：把蛋糕和貝殼悄悄放在 '+H.no+' 號門口',done:'你把蛋糕和貝殼放在門口。現在去找'+w.o.name+'，跟對方說話！'}];},
     ask:'生日快樂！門口有驚喜喔',thanks:'哇！蛋糕！還有貝殼！你們還記得我的生日…謝謝你，真的謝謝！',cheer:w=>'生日快樂，'+w.o.name+'！🎂',end:w=>w.o.name+'好開心。'},
   {id:'beach',menu:'小芳：海邊需要幫忙…',reward:90,who:()=>people.find(n=>n.guard),name:'淨灘日',
     intro:w=>'昨天風好大，沙灘上被吹來好多垃圾，海龜吃到會生病。'+w.o.name+'一個人撿不完。你可以去幫忙撿四個地方嗎？撿完去跟他說一聲，我請你 $90。',
@@ -3972,7 +3972,7 @@ const STORIES=[
     steps:w=>[
       {at:[34,-40],r:6,col:0x9fe0c8,big:1.4,text:'漂流瓶 1/3：開船到碼頭東北邊的海上，撈起漂流瓶（靠近發亮的地方，慢下來）',done:'你撈起瓶子，裡面的紙條寫著：「往西北邊開，有一座燈塔島，島上有一個舊木箱，是我小時候藏的。」'},
       {at:[-52.5,-47],col:0x8a5a34,big:3.2,text:'漂流瓶 2/3：照紙條說的，往西北邊開到燈塔島，把船停在島邊，上島找舊木箱',done:'找到了！木箱裡有一張發黃的照片，是好多年前的夕陽街，還有一枚舊硬幣。'},
-      {at:[20.2,-22.6],r:2.4,col:0xd8a93a,big:1.2,text:'漂流瓶 3/3：把船開回碼頭，下船走到碼頭盡頭',done:'你帶著瓶子和木箱回到碼頭。去找'+w.o.name+'，給他看。'}],
+      {at:[20.2,-22.6],r:2.4,col:0xd8a93a,big:1.2,text:'漂流瓶 3/3：把船開回碼頭，下船走到碼頭盡頭',done:'你帶著瓶子和木箱回到碼頭。去找'+w.o.name+'，給對方看。'}],
     ask:'你看我在海上找到什麼',thanks:'這…這是我小時候跟朋友一起藏的！我都忘了。照片上這個小孩就是我。謝謝你把它找回來，這枚硬幣送你當紀念。',cheer:()=>'哇，是好久以前的夕陽街！',end:w=>w.o.name+'看著老照片，眼睛紅紅的。'},
   {id:'garden',menu:'小芳：公園想種花…',reward:130,who:()=>people.slice().sort((a,b)=>b.o.calm-a.o.calm)[0],name:'公園花圃',
     intro:w=>'公園只有草，有點單調。'+w.o.name+'一直說想要有花。我這裡有三包花種子，你可以幫忙種在公園裡嗎？種子要先澆水才會發芽，所以先去加油站旁邊的水龍頭裝水。種好跟'+w.o.name+'說一聲，我給你 $130。花會一直開在那裡喔。',
@@ -3983,21 +3983,21 @@ const STORIES=[
     steps:w=>[
       {at:[20.2,-22.6],r:2.4,col:0x30343c,big:1.2,text:'流星之夜 1/3：走到碼頭盡頭，拿小芳的相機',done:'你拿到相機了。開船去西北邊的燈塔島，等天黑。'},
       {at:[-52.5,-47],col:0xfff2a8,big:1.6,when:()=>dark>.75,fx:()=>meteorNow(true),wait:'流星之夜 2/3：你到燈塔島了，但是天還太亮。等到晚上 8 點以後（可以在島上坐著等，或回家睡到晚上）',text:'流星之夜 2/3：天黑以後，開船到燈塔島，上島拍流星',done:'咻——！一顆好亮的流星劃過天空，你按下快門。拍到了！'},
-      {at:[20.2,-22.6],r:2.4,col:0x30343c,big:1.2,text:'流星之夜 3/3：把船開回碼頭，下船走到碼頭盡頭',done:'你回到碼頭了。去找'+w.o.name+'，給他看照片。'}],
+      {at:[20.2,-22.6],r:2.4,col:0x30343c,big:1.2,text:'流星之夜 3/3：把船開回碼頭，下船走到碼頭盡頭',done:'你回到碼頭了。去找'+w.o.name+'，給對方看照片。'}],
     ask:'你看，我拍到流星了',thanks:'哇——！真的是流星！尾巴好長！我要把這張貼在房間牆上。謝謝你半夜還跑那麼遠！',cheer:()=>'是流星耶！好亮！',end:w=>w.o.name+'抱著照片跳來跳去。'},
   {id:'bigday',menu:'小芳：阿德明天要面試…',reward:160,who:()=>people.find(n=>n.o.name==='阿德'),name:'大日子',
     intro:w=>w.o.name+'明天要去城裡面試新工作，他好緊張，昨天晚上都睡不著。我想幫他打打氣！我在店裡的衣服區幫他留了一件帥氣的西裝外套，你可以幫我拿給他嗎？再到第二條馬路的咖啡攤，買一杯熱咖啡讓他提神。兩樣都放在他家門口（13 號），然後跟他說一聲。做完我給你 $160。',
     steps:w=>{const H=houses[w.home],f=H.front;return[
       {at:[31.9,18.7],col:0x1f2a44,big:1.2,when:()=>shopOpen(),wait:'大日子 1/3：商店現在沒開（小芳早上 9 點到晚上 8 點在），等開門再進去拿外套',text:'大日子 1/3：走進夕陽商店，到牆邊的衣服區拿小芳留的西裝外套',done:'你從衣架上拿下一件用袋子包好的西裝外套，上面貼著紙條：「給'+w.o.name+'，加油！」'},
-      {at:[58.3,33.9],r:3.4,col:0x6b4a2f,big:1,text:'大日子 2/3：到第二條馬路的咖啡攤，拿一杯熱咖啡（小芳已經付過錢了）',done:'咖啡攤老闆把熱咖啡裝好：「是給'+w.o.name+'的吧？幫我跟他說加油！」'},
-      {at:[f.x+f.dx*.9,f.z+f.dz*.9],col:0x1f2a44,big:1.4,text:'大日子 3/3：把外套和咖啡放在 '+H.no+' 號門口',done:'你把外套掛在門把上，咖啡放在旁邊。現在去找'+w.o.name+'，跟他說話！'}];},
+      {at:[58.3,33.9],r:3.4,col:0x6b4a2f,big:1,text:'大日子 2/3：到第二條馬路的咖啡攤，拿一杯熱咖啡（小芳已經付過錢了）',done:'咖啡攤老闆把熱咖啡裝好：「是給'+w.o.name+'的吧？幫我跟對方說加油！」'},
+      {at:[f.x+f.dx*.9,f.z+f.dz*.9],col:0x1f2a44,big:1.4,text:'大日子 3/3：把外套和咖啡放在 '+H.no+' 號門口',done:'你把外套掛在門把上，咖啡放在旁邊。現在去找'+w.o.name+'，跟對方說話！'}];},
     ask:'門口有東西要給你，面試加油',thanks:'這件外套…還有咖啡？大家都在幫我加油啊。我本來好緊張，現在覺得一定可以！謝謝你，也幫我謝謝小芳。',cheer:w=>w.o.name+'，面試加油！',end:w=>w.o.name+'把外套穿起來，站得直直的。'},
   {id:'kite',menu:'小芳：屋頂上卡了一個風箏…',reward:100,who:()=>ROOF&&people.find(n=>n.o.kid&&n.home>=0),name:'屋頂上的風箏',
     intro:w=>'剛剛風好大，'+w.o.name+'在公園放的風箏被吹走了，掉在我們商店的屋頂上！'+w.o.name+'哭得好傷心。屋頂太高，小孩子不能爬。商店後面有一把梯子，你可以幫忙爬上去拿下來嗎？拿到就送去'+w.o.name+'家，我給你 $100。',
     steps:w=>{const H=houses[w.home],f=H.front;return[
       {at:[(ROOF.x0+ROOF.x1)/2,ROOF.z0+1.6],y:ROOF.y,col:0xe0503a,big:2.2,when:()=>onRoofTop,wait:'屋頂上的風箏 1/2：風箏在屋頂上，站在店裡面拿不到。繞到商店後面，在梯子下面按 L 爬上去',
         text:'屋頂上的風箏 1/2：繞到夕陽商店後面，爬梯子（按 L）上屋頂，拿卡住的紅色風箏',done:'你把風箏拿起來了！線纏在冷氣機上，你慢慢把它解開。好，現在從梯子下去（回到矮牆的缺口按 L）。'},
-      {at:[f.x+f.dx*.9,f.z+f.dz*.9],col:0xe0503a,big:1.6,text:'屋頂上的風箏 2/2：把風箏送到 '+H.no+' 號門口（'+w.o.name+'家）',done:'你把風箏靠在門邊。現在去找'+w.o.name+'，跟他說話！'}];},
+      {at:[f.x+f.dx*.9,f.z+f.dz*.9],col:0xe0503a,big:1.6,text:'屋頂上的風箏 2/2：把風箏送到 '+H.no+' 號門口（'+w.o.name+'家）',done:'你把風箏靠在門邊。現在去找'+w.o.name+'，跟對方說話！'}];},
     ask:'你的風箏我從屋頂拿下來了',thanks:'我的風箏！你爬到屋頂上去拿的嗎？好厲害！我下次會把線抓緊一點。謝謝你！',cheer:w=>w.o.name+'的風箏回來了！',end:w=>w.o.name+'抱著風箏笑了。'}];
 // --- the park flower beds: they grow as you plant them in the 'garden' story, and then stay for good ---
 const GARDEN=[[16.6,22.6,0xff6f91,'粉紅色的花'],[26.3,19.9,0xffd24a,'黃色的花'],[17.5,17.5,0xb48cff,'紫色的花']],gardenBeds=[];
@@ -4009,11 +4009,11 @@ const GARDEN=[[16.6,22.6,0xff6f91,'粉紅色的花'],[26.3,19.9,0xffd24a,'黃色
 function gardenStep(){const q=quest,on=q&&q.type==='story'&&q.S.id==='garden';gardenBeds.forEach((G,i)=>{G.visible=!!stats.done.garden||!!on&&q.i>i+1;});}
 // --- a little story in steps: go to each place in turn, then talk to the person it is all for ---
 function storyQuest(){gardenStep();const q=quest;if(!q||q.type!=='story')return;
-  if(q.i>=q.steps.length){q.text=q.S.name+'：去找'+q.who.o.name+'，跟他說話'+(q.who.hidden?'（對方現在不在街上，可能去上班了，等他回來）':'');return;}
+  if(q.i>=q.steps.length){q.text=q.S.name+'：去找'+q.who.o.name+'，跟對方說話'+(q.who.hidden?'（對方現在不在街上，可能去上班了，等對方回來）':'');return;}
   const s=q.steps[q.i];
   if(ride&&Math.abs(ride.v)>(s.r?4:2)||onBus||Math.hypot(pos.x-s.at[0],pos.z-s.at[1])>(s.r||2.2))return;
   if(s.when&&!s.when()){q.text=s.wait;return;}
-  q.i++;sfxCoin();say(s.carry==='cake'&&(q.squash||0)>=3?'蛋糕盒打開……奶油歪到一邊了。「沒關係啦，還是很好吃！」':s.done);if(s.fx)s.fx();q.text=q.i<q.steps.length?q.steps[q.i].text:q.S.name+'：去找'+q.who.o.name+'，跟他說話';}
+  q.i++;sfxCoin();say(s.carry==='cake'&&(q.squash||0)>=3?'蛋糕盒打開……奶油歪到一邊了。「沒關係啦，還是很好吃！」':s.done);if(s.fx)s.fx();q.text=q.i<q.steps.length?q.steps[q.i].text:q.S.name+'：去找'+q.who.o.name+'，跟對方說話';}
 // --- ten hidden stars: tucked away at the edges of the map (two of them out at sea), to reward looking around ---
 const STARS=[[-36,-9.5],[31,-10],[-36.9,-4],[40.5,21],[52.5,70],[21.5,24.5],[-21,3],[8,24],[72,-52],[-50.5,-58.5]],starGot={},starM=[];
 {const geo=new THREE.OctahedronGeometry(.28),mat=new THREE.MeshBasicMaterial({color:new THREE.Color(3.2,2.6,.6)});
@@ -4050,7 +4050,7 @@ function showDecor(){for(const k in decorG){const g=decorG[k],on=!!decorOwn[k];d
 const MOVABLE={plant:'盆栽',tank:'金魚缸',lamp:'立燈',chair:'單人沙發'},decorAt={};let decorHeld=null;
 function liftDecor(k){const g=decorG[k];if(!decorOwn[k]||decorHeld)return;if(held){say('你手上已經拿著東西了，先放下（E）。');return;}
   const sat=(g.userData.acts||[]).find(a=>seat&&seat.k===a||people.some(n=>n.want===a&&!n.hidden&&(n.phase==='at'||Math.hypot(n.pos.x-ACT[a].ap[0],n.pos.z-ACT[a].ap[1])<1.3)));
-  if(sat){say(seat&&seat.k===sat?'你正坐在上面呢，先站起來。':'有人正坐在'+MOVABLE[k]+'上，等他起來再搬。');return;}
+  if(sat){say(seat&&seat.k===sat?'你正坐在上面呢，先站起來。':'有人正坐在'+MOVABLE[k]+'上，等對方起來再搬。');return;}
   if(Math.hypot(pos.x-g.position.x,pos.z-g.position.z)>3){say('走近一點才搬得動'+MOVABLE[k]+'。');return;}
   decorHeld=k;g.visible=false;decorPut(g,g.userData.home[0],g.userData.home[1],false);if(g.userData.hit)g.userData.hit.layers.set(1);sfxBump();
   for(const a of g.userData.acts||[])for(const m of people)if(m.want===a&&m.goal&&!m.hidden){m.resume=null;setGoal(m,m.goal.id);}   // anyone on their way to sit in it picks another spot
@@ -4097,8 +4097,8 @@ function startFare(){if(!ride||ride.kind!=='car'){say('要坐在車子裡才能�
   const c=people.filter(n=>!n.hidden&&!n.lie&&!n.guard&&!n.o.job&&n.home>=0&&n.like>-2&&n.goal&&n.goal.id!=='work'&&n.goal.id!=='sleep'&&n.goal.id!=='lift');
   if(!c.length){say('現在沒有人要叫車。晚一點再試試。');return;}
   const n=c[Math.floor(Math.random()*c.length)],ds=D.filter(d=>Math.hypot(d[1]-n.pos.x,d[2]-n.pos.z)>16&&d[0]!=='碼頭'),d=ds[Math.floor(Math.random()*ds.length)]||D[0];
-  const dist=Math.hypot(d[1]-n.pos.x,d[2]-n.pos.z);quest={type:'ride',from:n,dest:d,reward:Math.round((25+dist*.9)*(carKind==='van'?1.3:1)),fare:true,text:'載客：去接'+n.o.name+'（他會走到你的車旁邊），載他去'+d[0]};
-  sfxBell();actKey='';say('叮！'+n.o.name+'叫車，要去'+d[0]+'。把車開到他附近停好，他會自己走過來上車。車錢 $'+quest.reward+'。');}
+  const dist=Math.hypot(d[1]-n.pos.x,d[2]-n.pos.z);quest={type:'ride',from:n,dest:d,reward:Math.round((25+dist*.9)*(carKind==='van'?1.3:1)),fare:true,text:'載客：去接'+n.o.name+'（客人會走到你的車旁邊），載客人去'+d[0]};
+  sfxBell();actKey='';say('叮！'+n.o.name+'叫車，要去'+d[0]+'。把車開到客人附近停好，客人會自己走過來上車。車錢 $'+quest.reward+'。');}
 // --- people who know you a little will call you over themselves when they need a hand ---
 let favorAt=0;
 function askFavor(){const now=performance.now()/1000;if(quest||talkN||ride||onBus||seat||emote||now<favorAt||!$('talk').hidden)return;favorAt=now+8;
@@ -4133,7 +4133,7 @@ function showTalk(n,line,opts){
   if(rainOn&&use.umbrella&&!n.brolly&&!buddy&&!quest&&!n.guard&&!n.visitor&&n.home>=0&&n.like>-2&&!roomAt(n.pos.x,n.pos.z)&&houses[n.home].front)add('☂️ 要不要一起撐傘？我送你回家',()=>{
     const H=houses[n.home];buddy=n;buddyCome=false;buddyUmb=true;buddyT=200;buddySay=6;n.resume=null;setGoal(n,'hang');closeTalk();
     n.react={say:n.o.kid?'好啊！謝謝你！我家是 '+H.no+' 號。':'真的嗎？太好了，我正愁沒帶傘。我家是 '+H.no+' 號。',t:2.6,pose:'wave'};setWaypoint(H.front.x,H.front.z,H.no+'號（'+n.o.name+'家）');
-    say('☂️ '+n.o.name+'躲到你的傘下了。慢慢走，帶他走到 '+H.no+' 號家門口（傘要一直拿著）。');});
+    say('☂️ '+n.o.name+'躲到你的傘下了。慢慢走，帶對方走到 '+H.no+' 號家門口（傘要一直拿著）。');});
   if(!n.guard&&!n.visitor&&n.home>=0)add('你跟誰比較好？',()=>{const R2=relOf(n),b=R2.best,w=R2.worst;showTalk(n,(b&&rel(n,b)>=1?'我跟'+b.o.name+'最好'+(b.home===n.home?'，我們住一起嘛。':'，常常一起聊天。'):'我跟大家都還好，沒有特別熟的。')+(w&&rel(n,w)<=-1?'至於'+w.o.name+'…我們不太合，見面常常講沒兩句就不高興。':'街上的人我都不討厭。'));});
   if(quest&&quest.type==='letter'&&quest.to===n)add('這是'+quest.from.o.name+'給你的信',()=>finishQuest(n,'啊，謝謝你特地送來！'));
   else if(quest&&quest.type==='ball'&&quest.from===n){const b=ballFor(quest);
@@ -4278,7 +4278,7 @@ function rideQuest(){const q=quest;if(!q||q.type!=='ride')return;const n=q.from,
   if(Math.abs(car.v)<.6&&Math.hypot(car.x-q.dest[1],car.z-q.dest[2])<5){
     const fx=Math.cos(car.h),fz=-Math.sin(car.h);n.riding=false;n.hidden=false;n.root.visible=true;n.pos.set(car.x-fz*1.8,0,car.z+fx*1.8);n.phase='go';n.act=n.want;begin(n);
     quest=null;cash+=q.reward;if(q.fare)fares++;addRep(q.fare?1:2);n.like=Math.min(5,n.like+(q.fare?.5:2));n.mood=Math.min(1,n.mood+.2);sfxCoin();sfxDoor(car.x,car.z);n.react={say:'到了，謝謝你！',t:2.5,pose:'wave'};
-    let tip='';if(q.fare){if(carDirt<.25){const t=Math.max(2,Math.round(q.reward*.25));cash+=t;tip='車子乾淨又舒服，多給你 $'+t+' 小費！';}else if(carDirt>.7)tip='他下車時拍了拍褲子：「你的車該洗了…」';}
+    let tip='';if(q.fare){if(carDirt<.25){const t=Math.max(2,Math.round(q.reward*.25));cash+=t;tip='車子乾淨又舒服，多給你 $'+t+' 小費！';}else if(carDirt>.7)tip='客人下車時拍了拍褲子：「你的車該洗了…」';}
     say('任務完成！'+n.o.name+'下車了，給你 $'+q.reward+'。'+tip);}
 }
 // --- the snack stall in the park can become yours. Then every neighbour who eats there puts money in the till, and a trickle comes from passers-by while it is open; you call in to collect it. ---
@@ -4324,8 +4324,8 @@ function fridge(H){if(Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z
   if(H.lot.forSale){if(!homeOwned){say('這間房子還沒有人住，冰箱是空的。');return;}if(fridgeDay!==day){fridgeDay=day;fridgeN=0;}
     if(fridgeN>=3){say('冰箱裡今天的東西被你吃完了。明天會再補滿，或去小吃攤、商店買吃的。');return;}fridgeN++;stam=1;stats.fridge=(stats.fridge||0)+1;say('你打開自己家的冰箱，拿了點東西吃。體力全滿！（今天還能再拿 '+(3-fridgeN)+' 次）');return;}
   const own=people.filter(n=>n.home===H.id),home=own.filter(n=>!n.hidden&&!n.lie&&roomAt(n.pos.x,n.pos.z)&&roomAt(n.pos.x,n.pos.z).house===H),best=own.reduce((m,n)=>Math.max(m,n.like),-9);
-  if(best>=3){stam=Math.min(1,stam+.5);say((home[0]||own[0]).o.name+'家的冰箱。你們是好朋友，他說過想吃什麼自己拿。你拿了一顆水果吃，體力恢復了一半。');return;}
-  if(home.length){const n=home[0];n.like=Math.max(-5,n.like-.3);if(!n.react)react(n,'欸！那是我家的冰箱耶。',2,'glare');say('這是'+n.o.name+'家的冰箱，他就在旁邊看著你…跟他變成好朋友（好感 3 以上）才可以拿。');}
+  if(best>=3){stam=Math.min(1,stam+.5);say((home[0]||own[0]).o.name+'家的冰箱。你們是好朋友，對方說過想吃什麼自己拿。你拿了一顆水果吃，體力恢復了一半。');return;}
+  if(home.length){const n=home[0];n.like=Math.max(-5,n.like-.3);if(!n.react)react(n,'欸！那是我家的冰箱耶。',2,'glare');say('這是'+n.o.name+'家的冰箱，對方就在旁邊看著你…跟對方變成好朋友（好感 3 以上）才可以拿。');}
   else say('這是別人家的冰箱，主人不在，不能亂拿。跟住在這裡的人變成好朋友（好感 3 以上）才可以拿。');}
 // --- the post: once you own a home, letters arrive in its letterbox every morning. A friend's thank-you card (sometimes with a little money in it),
 //     the utility bill every other day, and the street's flyer with tomorrow's news. Open the letterbox to read them; bills are paid as you read ---
@@ -4415,16 +4415,16 @@ function faintStep(){const now=performance.now()/1000;
   if(now<faintAt||seasonIdx!==1||clock<12||clock>16||rainOn||dark>.3)return;faintAt=now+rnd(240,420);
   const c=people.filter(n=>!n.hidden&&!n.lie&&!n.react&&!n.guard&&!n.o.kid&&!n.riding&&n.phase==='go'&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<35&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>4);
   if(!c.length)return;const n=c[Math.floor(Math.random()*c.length)];n.faint=true;n.faintT=75;faintWho=n;stats.faints=(stats.faints||0)+1;
-  react(n,'頭好暈……好熱……',3,'bend');say('⚠️ '+n.o.name+'在大太陽下頭暈、走不動了！走過去跟他說話幫幫他（給他喝飲料、扶他到陰涼處），或用手機叫救護車。');}
+  react(n,'頭好暈……好熱……',3,'bend');say('⚠️ '+n.o.name+'在大太陽下頭暈、走不動了！走過去跟對方說話幫幫忙（給他喝飲料、扶他到陰涼處），或用手機叫救護車。');}
 function faintHelp(n,how){n.faint=false;faintWho=null;n.like=Math.min(5,n.like+(how==='drink'?2:1.5));n.mood=Math.min(1,n.mood+.2);addRep(1);stats.firstAid=(stats.firstAid||0)+1;sfxCoin();
   for(const m of people)if(m!==n&&!m.hidden&&!m.lie&&!m.react&&Math.hypot(m.pos.x-n.pos.x,m.pos.z-n.pos.z)<12)react(m,'還好有你在！',1.8,'wave');}
 function faintTalk(n){const el=$('talk');el.hidden=false;el.textContent='';talkN=n;const h=document.createElement('strong');h.textContent=n.o.name+' 🥵';const p=document.createElement('p');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3.4){el.hidden=true;say('走近一點才能幫'+n.o.name+'。');return;}
   p.textContent=n.o.name+'臉紅紅的、滿頭大汗：「頭好暈……太陽好大……」';
-  if(drinks)add('🥤 給他喝一罐飲料',()=>{drinks--;actKey='';faintHelp(n,'drink');el.hidden=true;react(n,'咕嚕咕嚕……啊，活過來了！謝謝你，你救了我。',2.6,'wave');say('你讓'+n.o.name+'慢慢喝水，他的臉色好多了。（好感 +2、名聲 +1）');});
-  add('🌳 扶他到陰涼的地方坐一下',()=>{faintHelp(n,'shade');el.hidden=true;n.pos.x+=(Math.random()-.5)*1.2;react(n,'坐在樹蔭下好多了……謝謝你扶我過來。',2.6,null);say('你扶'+n.o.name+'到陰涼的地方，陪他休息一下。（好感 +1.5、名聲 +1）');});
-  add('📞 幫他叫救護車',()=>{el.hidden=true;callAmbFor(n);});
+  if(drinks)add('🥤 給對方喝一罐飲料',()=>{drinks--;actKey='';faintHelp(n,'drink');el.hidden=true;react(n,'咕嚕咕嚕……啊，活過來了！謝謝你，你救了我。',2.6,'wave');say('你讓'+n.o.name+'慢慢喝水，臉色好多了。（好感 +2、名聲 +1）');});
+  add('🌳 扶對方到陰涼的地方坐一下',()=>{faintHelp(n,'shade');el.hidden=true;n.pos.x+=(Math.random()-.5)*1.2;react(n,'坐在樹蔭下好多了……謝謝你扶我過來。',2.6,null);say('你扶'+n.o.name+'到陰涼的地方，陪對方休息一下。（好感 +1.5、名聲 +1）');});
+  add('📞 幫忙叫救護車',()=>{el.hidden=true;callAmbFor(n);});
   add('等一下再來',()=>{el.hidden=true;talkN=null;});}
 function callAmbFor(n){if(amb.on&&amb.forN){say('救護車已經在路上了。');return;}const S=WORLD.street;amb.forN=n;n.ambOn=true;amb.dir=n.pos.x>0?-1:1;amb.x=Math.max(-78,Math.min(122,amb.dir>0?n.pos.x-70:n.pos.x+70));amb.z=(S.z0+S.z1)/2;amb.h=amb.dir>0?0:Math.PI;amb.v=12;amb.on=true;amb.g.visible=true;amb.seen=true;amb.stopT=0;
   say('📞 你打給救護車：「這裡有人中暑了！」救護車馬上出發，喔咿喔咿——');stats.ambCalls=(stats.ambCalls||0)+1;}
@@ -5011,7 +5011,7 @@ function updNPC(n,dt,t){
     const q=A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
     n.pos.x+=(q[0]-n.pos.x)*k4;n.pos.z+=(q[2]-n.pos.z)*k4;ty=q[1];tyaw=A.yaw||0;name=A.pose;lie=!!A.lie;n.settle+=dt;
     if(A.pv&&n.phase==='at'){n.pos.x=q[0];n.pos.z=q[2];n.y=q[1];}                              // on a swing: ride with the seat exactly, no lagging behind it
-    if(n.phase==='in'&&n.settle>1){n.phase='at';if(n.goal.id==='guest'){sfxBell();say('叮咚！'+n.o.name+'來你家作客了。可以跟他聊天、請他喝飲料。');}
+    if(n.phase==='in'&&n.settle>1){n.phase='at';if(n.goal.id==='guest'){sfxBell();say('叮咚！'+n.o.name+'來你家作客了。可以跟對方聊天、請對方喝飲料。');}
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
         if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14)say('🤒 '+n.o.name+'來探望感冒的'+sickWho.o.name+'了。');}}
     if(A.bus)label='等公車';
@@ -5139,7 +5139,7 @@ function passingHello(){
   for(const n of people){if(n.hidden||n.lie||n.react||n.riding||n.like<0||n.need.food>=.3||(n.hungryAt||0)>now||n.goal&&GOALS[n.goal.id]&&GOALS[n.goal.id].need==='food')continue;   // someone hungry (and not already off to eat) says so as you pass
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.6)continue;const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;
     n.hungryAt=now+150;n.helloAt=now+90;stats.hungrySeen=(stats.hungrySeen||0)+1;react(n,n.o.kid?'肚子咕嚕咕嚕叫……好餓喔。':'唉，肚子好餓喔……早知道剛剛先吃點東西。',2,'idle');
-    const k=food.bento?'便當':food.egg?'茶葉蛋':'';say(k?'💡 '+n.o.name+'肚子餓了。你背包裡有'+k+'：跟他說話，或打開背包（I）送給他。':'💡 '+n.o.name+'肚子餓了。便利亭（第二條馬路口）有賣茶葉蛋和便當，買了可以送他。');return;}
+    const k=food.bento?'便當':food.egg?'茶葉蛋':'';say(k?'💡 '+n.o.name+'肚子餓了。你背包裡有'+k+'：跟對方說話，或打開背包（I）送給對方。':'💡 '+n.o.name+'肚子餓了。便利亭（第二條馬路口）有賣茶葉蛋和便當，買了可以送他。');return;}
   for(const n of people){if(n.hidden||n.lie||n.react||n.riding||Math.abs(n.like)<2||(n.helloAt||0)>now)continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>2.4)continue;
     const a=roomAt(n.pos.x,n.pos.z),b=myRoom();if((a&&a.house)!==(b&&b.house))continue;
