@@ -1112,7 +1112,11 @@ function wetPatch(x,z,k){let w=hoseWet.find(q=>Math.hypot(q.x-x,q.z-z)<1.2);
 // someone looking at the alley mural says what they think of it, if you are close enough to hear (once per visit)
 const MURAL_LINES=[['這幅夕陽畫得真好，跟傍晚的海一模一樣。','是誰畫的呢？顏色好溫暖。','每次走到這裡都忍不住停下來看。'],['哇，太陽好大顆！','我也想畫一幅！','這是我們家前面的海耶！']];
 const STEP_LINES=['聽說這棟公寓快整修好了，到時候會有新鄰居搬來！','坐在這裡看車子開來開去，還滿有趣的。','以前這裡是一間雜貨店，你知道嗎？'];   // what someone sitting on the apartment step says as you come by
-function muralStep(){for(const g of APT_WASH)g.visible=!rainOn;   // the washing comes in when it rains
+const WASH_Q=new THREE.Quaternion(),WASH_V=new THREE.Vector3();
+function muralStep(){for(const g of APT_WASH){g.visible=!rainOn&&windS<9;if(!g.visible)continue;   // the washing comes in when it rains, or when the wind is typhoon-strong
+  g.getWorldQuaternion(WASH_Q);WASH_V.set(windX,0,windZ).applyQuaternion(WASH_Q.invert());   // the wind as the washing line sees it: only the part across the line swings the cloth out
+  const fl=Math.min(.28,.03+windS*.03),sp=2+windS*.35;
+  for(const pv of g.userData.cloth||[]){const lean=Math.max(-1.1,Math.min(1.1,WASH_V.x*.1));pv.rotation.z=lean+Math.sin(carClock*sp+pv.userData.ph)*fl;pv.rotation.x=Math.sin(carClock*sp*.7+pv.userData.ph*2)*fl*.4;}}
 for(const n of people){const A=!n.hidden&&n.phase==='at'&&ACT[n.act],mural=A&&A.type==='mural',step=A&&A.label==='坐在公寓門口的台階上';
   if(!mural&&!step){n.muralSaid=false;continue;}if(n.muralSaid||n.react||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>(step?5:8))continue;
   n.muralSaid=true;const L=step?STEP_LINES:MURAL_LINES[n.o.kid?1:0];react(n,L[Math.floor(Math.random()*L.length)],2.8,null);stats[step?'stepTalk':'muralTalk']=(stats[step?'stepTalk':'muralTalk']||0)+1;}}

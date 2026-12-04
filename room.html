@@ -1085,7 +1085,8 @@ PREFAB.apartment=o=>{const c=cv(128,256),g=c.getContext('2d'),e=cv(128,256),ge=e
   {const c=cv(256,64),g=c.getContext('2d');g.fillStyle='#1c4a50';g.fillRect(0,0,256,64);g.fillStyle='#ffe2b0';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText(o.sign||'夕陽公寓',128,45);
     const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const m=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:0x332211}));m.position.set(fx+.03,3.05,0);m.rotation.y=Math.PI/2;add(m);}
   {const y=o.h/o.floors*2,z=o.cols[0],lg=new THREE.Group();lg.userData.dyn=true;add(lg);APT_WASH.push(lg);const prevC=cur;cur=lg;box(.02,.02,2.3,M.steel,fx+.75,y+1.75,z);   // washing hung out on a line above the top-floor balcony
-    [[0xf2efe8,-.72,.66],[0x6fa8dc,-.12,.8],[0xe06a5a,.45,.6],[0xf2d27a,.88,.5]].forEach(q=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,q[2]),new THREE.MeshStandardMaterial({color:q[0],roughness:.9,side:THREE.DoubleSide}));m.position.set(fx+.75,y+1.75-q[2]/2,z+q[1]);m.rotation.y=Math.PI/2;add(m);});cur=prevC;}
+    lg.userData.cloth=[];[[0xf2efe8,-.72,.66],[0x6fa8dc,-.12,.8],[0xe06a5a,.45,.6],[0xf2d27a,.88,.5]].forEach((q,i)=>{const pv=new THREE.Group();pv.position.set(fx+.75,y+1.75,z+q[1]);pv.userData.ph=i*1.7;lg.add(pv);lg.userData.cloth.push(pv);   // each piece hangs from a pivot on the line so the wind can swing it
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,q[2]),new THREE.MeshStandardMaterial({color:q[0],roughness:.9,side:THREE.DoubleSide}));m.position.set(0,-q[2]/2,0);m.rotation.y=Math.PI/2;m.castShadow=true;pv.add(m);});cur=prevC;}
   box(.7,.24,2,M.concrete,fx+.35,.12,0);r.solid.push([fx,fx+.7,-1,1]);   // a wide concrete front step to sit on
   r.spots=[{type:'bench',ap:[fx+1.15,-.45],an:[fx+.42,.26,-.45],yaw:Math.PI/2,pose:'sit',label:'坐在公寓門口的台階上'},{type:'bench',ap:[fx+1.15,.5],an:[fx+.42,.26,.5],yaw:Math.PI/2,pose:'sit',label:'坐在公寓門口的台階上'}];
   return r;};
@@ -4240,7 +4241,11 @@ function wetPatch(x,z,k){let w=hoseWet.find(q=>Math.hypot(q.x-x,q.z-z)<1.2);
 // someone looking at the alley mural says what they think of it, if you are close enough to hear (once per visit)
 const MURAL_LINES=[['這幅夕陽畫得真好，跟傍晚的海一模一樣。','是誰畫的呢？顏色好溫暖。','每次走到這裡都忍不住停下來看。'],['哇，太陽好大顆！','我也想畫一幅！','這是我們家前面的海耶！']];
 const STEP_LINES=['聽說這棟公寓快整修好了，到時候會有新鄰居搬來！','坐在這裡看車子開來開去，還滿有趣的。','以前這裡是一間雜貨店，你知道嗎？'];   // what someone sitting on the apartment step says as you come by
-function muralStep(){for(const g of APT_WASH)g.visible=!rainOn;   // the washing comes in when it rains
+const WASH_Q=new THREE.Quaternion(),WASH_V=new THREE.Vector3();
+function muralStep(){for(const g of APT_WASH){g.visible=!rainOn&&windS<9;if(!g.visible)continue;   // the washing comes in when it rains, or when the wind is typhoon-strong
+  g.getWorldQuaternion(WASH_Q);WASH_V.set(windX,0,windZ).applyQuaternion(WASH_Q.invert());   // the wind as the washing line sees it: only the part across the line swings the cloth out
+  const fl=Math.min(.28,.03+windS*.03),sp=2+windS*.35;
+  for(const pv of g.userData.cloth||[]){const lean=Math.max(-1.1,Math.min(1.1,WASH_V.x*.1));pv.rotation.z=lean+Math.sin(carClock*sp+pv.userData.ph)*fl;pv.rotation.x=Math.sin(carClock*sp*.7+pv.userData.ph*2)*fl*.4;}}
 for(const n of people){const A=!n.hidden&&n.phase==='at'&&ACT[n.act],mural=A&&A.type==='mural',step=A&&A.label==='坐在公寓門口的台階上';
   if(!mural&&!step){n.muralSaid=false;continue;}if(n.muralSaid||n.react||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>(step?5:8))continue;
   n.muralSaid=true;const L=step?STEP_LINES:MURAL_LINES[n.o.kid?1:0];react(n,L[Math.floor(Math.random()*L.length)],2.8,null);stats[step?'stepTalk':'muralTalk']=(stats[step?'stepTalk':'muralTalk']||0)+1;}}
