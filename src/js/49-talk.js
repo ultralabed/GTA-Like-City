@@ -1109,9 +1109,11 @@ function hoseStep(dt,t){if(!hoseOn){if(hoseG)hoseG.visible=false;return;}const c
     for(let i=0;i<16;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.045,6,4),wm);hoseG.add(d);hoseG.drops.push(d);}hoseG.foam=[];
     for(let i=0;i<14;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.07+.04*((i*5)%3),8,6),foamMat);hoseG.foam.push(f);}scene.add(hoseG);}
   if(hoseG.foamOn!==c){hoseG.foam.forEach((f,i)=>{if(f.parent)f.parent.remove(f);f.position.set(-1.4+2.8*((i*.37)%1),1+.3*((i*.61)%1),-.65+1.3*((i*.83)%1));c.g.add(f);});hoseG.foamOn=c;}
-  hoseOn.t+=dt;const T=hoseOn.t,away=Math.hypot(pos.x-c.x,pos.z-c.z)>9||ride;
+  hoseOn.t+=dt;let T=hoseOn.t;const away=Math.hypot(pos.x-c.x,pos.z-c.z)>9||ride;
   if(away){hoseOn=null;hoseG.visible=false;hoseG.foam.forEach(f=>f.visible=false);say('你走開了，水管自己捲回去。車子只洗了一半。');return;}
-  hoseG.visible=true;const ax=pos.x-Math.sin(yaw)*.35,az=pos.z-Math.cos(yaw)*.35,ay=1.05+(jumpY||0),bx=c.x,bz=c.z,by=1.15;   // from your hands to the car, with a sag in the middle
+  const lx=-Math.sin(yaw),lz=-Math.cos(yaw),dc=Math.max(1,Math.hypot(c.x-pos.x,c.z-pos.z)),cx=(c.x-pos.x)/dc,cz=(c.z-pos.z)/dc,hit=lx*cx+lz*cz>Math.cos(.6)||dc<2.2;   // the water goes where you face; only spray on the car counts
+  if(!hit){hoseOn.t=Math.max(0,hoseOn.t-dt);T=hoseOn.t;hoseOn.miss=(hoseOn.miss||0)+dt;if(hoseOn.miss>1.2&&!hoseOn.told){hoseOn.told=1;say('水噴到地上了：轉過去對準車子沖。');}}else hoseOn.miss=0;
+  hoseG.visible=true;const ax=pos.x+lx*.35,az=pos.z+lz*.35,ay=1.05+(jumpY||0),bx=hit?c.x:pos.x+lx*Math.min(dc,4.5),bz=hit?c.z:pos.z+lz*Math.min(dc,4.5),by=hit?1.15:0;   // from your hands to the car (or the ground), with a sag in the middle
   hoseG.drops.forEach((d,i)=>{const u=((i/16)+T*1.6)%1;d.position.set(ax+(bx-ax)*u,ay+(by-ay)*u+Math.sin(u*Math.PI)*.55,az+(bz-az)*u);d.scale.setScalar(.7+.6*Math.sin(t*19+i));d.visible=third||u>.22;});   // in first person the drops right at your eyes would look huge
   const fk=T<1.6?T/1.6:T<2.6?1:Math.max(0,1-(T-2.6)/.6);hoseG.foam.forEach((f,i)=>{f.visible=fk>.04;f.scale.setScalar(fk*(.8+.3*Math.sin(t*3+i)));});   // soap builds up, then rinses off
   hoseOn.snd=(hoseOn.snd||0)-dt;if(hoseOn.snd<=0){hoseOn.snd=.5;noise(.5,1800,.7,.05);}
