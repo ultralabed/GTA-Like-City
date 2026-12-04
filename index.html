@@ -514,7 +514,7 @@ const WORLD={
     {type:'spot',kind:'patrol',x:-31,z:5,yaw:1.57,pose:'window',shared:true,label:'巡邏'},{type:'spot',kind:'patrol',x:38,z:14.3,yaw:-1.57,pose:'window',shared:true,label:'巡邏'},{type:'spot',kind:'patrol',x:-16,z:5,yaw:1.57,pose:'window',shared:true,label:'巡邏'},{type:'spot',kind:'patrol',x:14,z:5,yaw:-1.57,pose:'window',shared:true,label:'巡邏'},
     {type:'spot',kind:'patrol',x:-14,z:14,yaw:1.57,pose:'window',shared:true,label:'巡邏'},{type:'spot',kind:'patrol',x:20,z:14.4,yaw:0,pose:'window',shared:true,label:'巡邏'},
     {type:'spot',kind:'catch',chase:true,catch:true,pose:'idle',shared:true,label:'找你談談'},
-    {type:'spot',kind:'lift',chase:true,lift:true,pose:'idle',shared:true,label:'等你開車載他'},
+    {type:'spot',kind:'lift',chase:true,lift:true,pose:'idle',shared:true,label:'等你開車載'},
     {type:'spot',kind:'hang',chase:true,hang:true,pose:'idle',shared:true,label:'跟你一起散步'},
     // places to walk to
     // beside the three flower beds (they only exist once you have planted them in the 'garden' story)
@@ -2247,7 +2247,7 @@ function splashStep(dt){
   for(const m of puddles.children){const dx=pos.x-m.position.x,dz=pos.z-m.position.z;if(dx*dx+dz*dz>m.scale.x*m.scale.x)continue;
     splashAt=now;splashRing.position.x=pos.x;splashRing.position.z=pos.z;splashRing.visible=true;ringT=.45;noise(.22,ride?700:1100,.7,ride?.3:.16);
     const reach=ride?3.2:1.8;let hit=0;for(const n of people)if(!n.hidden&&!n.lie&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<reach){notify(n,'splash',ride);hit++;}
-    if(!toldSplash){toldSplash=true;say('嘩啦！你衝過水坑，水往兩邊噴。'+(hit?'':'旁邊有人的話會被濺濕，他會不高興。'));}
+    if(!toldSplash){toldSplash=true;say('嘩啦！你衝過水坑，水往兩邊噴。'+(hit?'':'旁邊有人的話會被濺濕，對方會不高興。'));}
     return;}}
 function updateWeather(dt){
   splashStep(dt);cloudStep(dt);bowStep(dt);fwStep(dt);meteorStep(dt);seasonStep();snowmanStep(dt);windStep(dt);marketStep();
@@ -2558,7 +2558,7 @@ function crashSeen(x,z,kind){const out=[];for(const n of people){if(n.hidden||n.
     else if(kind==='paid'){n.like=Math.min(5,n.like+.1);react(n,n.guard?'有停下來處理，很好。':'還好有停下來道歉。',1.8,null);}
     else{n.like=Math.max(-5,n.like-.3);n.mood=Math.max(0,n.mood-.08);react(n,n.guard?'站住！撞了車不能跑！':'喂！撞了人家的車就跑掉？',2,'startle');}}return out.length;}
 function crashWith(c,sp){if(crash||c.hold>0)return false;const fee=Math.min(90,Math.round(15+sp*5));crash={c,fee,t:0,stopT:0,x:c.x,z:c.z};crashSeen(c.x,c.z,'bang');c.hold=30;c.honk=1.6;sfxHonk(c.x,c.z);stats.crash=(stats.crash||0)+1;
-  say('碰！你撞到別人的車了，對方停下來了。把車停在旁邊等 3 秒，跟他道歉並賠 $'+fee+' 修車費；如果直接開走，就是「肇事逃逸」，巡邏員會來找你。');return true;}
+  say('碰！你撞到別人的車了，對方停下來了。把車停在旁邊等 3 秒，跟對方道歉並賠 $'+fee+' 修車費；如果直接開走，就是「肇事逃逸」，巡邏員會來找你。');return true;}
 function crashStep(dt){const k=crash;if(!k)return;const c=k.c;if(!c.on){crash=null;return;}k.t+=dt;
   const d=Math.hypot(c.x-pos.x,c.z-pos.z),still=!ride||Math.abs(ride.v)<.5;
   if(d<14&&still){k.stopT+=dt;if(k.stopT>3){const pay=Math.min(cash,k.fee);cash-=pay;c.hold=1.5;crash=null;stats.crashPaid=(stats.crashPaid||0)+1;if(pay)sfxCoin();
@@ -2777,7 +2777,7 @@ function swingFlyStep(dt){const F=swingFly;if(!F)return;const nx=pos.x+F.vx*dt,n
 function valetStep(){if(!valet.swap)return;valet.swap=false;const r=rides[0],c=valet;
   r.away=false;r.x=c.x;r.z=c.z;r.h=c.h;r.v=0;r.g.position.set(c.x,0,c.z);r.g.rotation.set(0,c.h,0);r.g.visible=true;
   c.on=false;c.g.visible=false;c.tag.hidden=true;c.t=1e9;c.dwell=0;sfxDoor(c.x,c.z);
-  say('修車廠的人把你的車開來了，停在路邊。他把鑰匙交給你，自己走回去了。走過去按 F 上車。');}
+  say('修車廠的人把你的車開來了，停在路邊。對方把鑰匙交給你，自己走回去了。走過去按 F 上車。');}
 function taxiStopped(c){
   if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus)say('到'+nm+'了。司機說：「謝謝，慢走！」');}
   else if(onBus!==c)say('計程車停在你旁邊了。走過去按 F 上車（它會等你一下）。');}
@@ -3418,10 +3418,10 @@ function dropCan(){if(!cans)return;cans--;const s=LITTER.find(q=>!q.on&&q.m.geom
 const wallet={m:new THREE.Mesh(new THREE.BoxGeometry(.17,.04,.12),new THREE.MeshStandardMaterial({color:0x7a4f2a,roughness:.55,emissive:0x3a2208,emissiveIntensity:.5})),n:null,on:false,held:false,t:0,next:rnd(120,260)};wallet.m.visible=false;wallet.m.castShadow=true;scene.add(wallet.m);
 function walletDrop(force){const c=people.filter(n=>!n.hidden&&!n.lie&&!n.guard&&n.phase==='go'&&!n.react&&!roomAt(n.pos.x,n.pos.z)&&n!==buddy&&(force||(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>6&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<34)));
   if(!c.length||wallet.on||wallet.held)return null;const n=c[Math.floor(Math.random()*c.length)];wallet.n=n;wallet.on=true;wallet.t=170;wallet.m.position.set(n.pos.x,.03,n.pos.z);wallet.m.rotation.y=rnd(0,6);wallet.m.visible=true;
-  if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<18)say('💼 '+n.o.name+'走著走著，錢包從口袋掉到地上了，他沒有發現！');return n;}
+  if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<18)say('💼 '+n.o.name+'走著走著，錢包從口袋掉到地上了，對方沒有發現！');return n;}
 function walletMenu(){const n=wallet.n,el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='💼 撿到一個錢包';const p=document.createElement('p');p.textContent='這是'+n.o.name+'的錢包，裡面有 $30。你要怎麼做？';el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
-  add('拿去還給'+n.o.name,()=>{el.hidden=true;say('你把錢包收好。找到'+n.o.name+'、點他說話，就能還給他。（手機的「現在可以做什麼？」可以幫你帶路）');});
+  add('拿去還給'+n.o.name,()=>{el.hidden=true;say('你把錢包收好。找到'+n.o.name+'、點對方說話，就能還給對方。（手機的「現在可以做什麼？」可以幫你帶路）');});
   add('把裡面的錢收下',()=>{el.hidden=true;wallet.held=false;cash+=30;stCash=cash;n.mood=Math.max(0,n.mood-.15);stats.walletKept=(stats.walletKept||0)+1;wallet.next=rnd(300,520);sfxCoin();
     const seen=people.filter(m=>!m.hidden&&!m.lie&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<11);                     // anyone outdoors close by sees what you do
     if(seen.length){for(const m of seen){m.like=Math.max(-5,m.like-.4);if(!m.react)react(m,m.guard?'喂！那不是你的錢包吧？':'那是別人的錢包耶…',2,'glare');}say('你把 $30 收進自己口袋。可是'+seen[0].o.name+(seen.length>1?'他們':'')+'在旁邊都看到了！');addRep(-1);}
@@ -3457,7 +3457,7 @@ let buddy=null,buddyT=0,buddySay=0,walks=0;
 function askWalk(n){if(buddy){showTalk(n,'你不是已經跟'+buddy.o.name+'在散步了嗎？');return;}
   if(n.mood<.4||n.goal.id==='work'||n.goal.id==='sleep'){showTalk(n,'現在不太方便，下次吧。');return;}
   if(rainOn&&!n.brolly){showTalk(n,'下雨耶，我沒帶傘。等雨停再去好不好？');return;}
-  buddy=n;buddyCome=false;buddyT=100;buddySay=6;n.resume=null;setGoal(n,'hang');showTalk(n,'好啊！走吧，你帶路。',[['走吧',closeTalk]]);say(n.o.name+'要跟你一起散步。他會跟著你走，大約一分半鐘。走到不同的地方，他會聊不同的事。');}
+  buddy=n;buddyCome=false;buddyT=100;buddySay=6;n.resume=null;setGoal(n,'hang');showTalk(n,'好啊！走吧，你帶路。',[['走吧',closeTalk]]);say(n.o.name+'要跟你一起散步。對方會跟著你走，大約一分半鐘。走到不同的地方，他會聊不同的事。');}
 // --- phone a friend: anyone who likes you well enough (2 or more) will come and find you for a walk, wherever they are — unless they are at work, asleep, or it is pouring and they have no umbrella ---
 let buddyCome=false,buddyUmb=false;   // buddyUmb: you are walking them home under your umbrella
 function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.home>=0&&n.like>=2);}   // children have no phone
@@ -3487,8 +3487,8 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(typhoonNow())add('🌀 今天颱風天：停班停課，商店沒開，公車和計程車都停駛。待在屋子裡最安全，雨傘拿出來會被吹翻。');else if(day===typhoonDay-1)add('🌀 明天有颱風：商店明天不開，今天先去買飲料。');
   if(homeOwned&&mailBox.length){const H=houses.find(h=>h.lot.forSale),f=H&&H.front;add('📬 你家信箱有 '+mailBox.length+' 封信'+(mailBox.some(m=>m.k==='bill')?'（有帳單要繳）':'')+'：走到門口的信箱點一下。',f?[f.x,f.z,'你家的信箱']:null);}
   if(brokeCar)add('🚗 馬路上有車拋錨了：走到它旁邊站 2 秒，幫忙推一把（$20，名聲 +1）。',[brokeCar.x,brokeCar.z,'拋錨的車']);
-  if(wallet.held){const n=wallet.n;add('💼 你撿到'+n.o.name+'的錢包：'+(n.hidden?'他現在不在街上（可能在上班），等他回來再還。':n.lie?'他在睡覺，等他醒來再還。':'找到他、點他說話就能還給他。'),n.hidden?null:[n.pos.x,n.pos.z,n.o.name+'現在的位置']);}
-  if(sickWho){const H=houses[sickWho.home],f=H.front;if(bag.soup)add('🤒 把熱湯送到 '+H.no+' 號，給感冒的'+sickWho.o.name+'（走進去，點床上的他）。',f?[f.x,f.z,H.no+' 號門口']:null);else add('🤒 '+sickWho.o.name+'感冒在家（'+H.no+' 號）：到公園的小吃攤買一碗熱湯（$15）去探望他。',[23.5,14.6,'公園的小吃攤']);}
+  if(wallet.held){const n=wallet.n;add('💼 你撿到'+n.o.name+'的錢包：'+(n.hidden?'對方現在不在街上（可能在上班），等對方回來再還。':n.lie?'對方在睡覺，等對方醒來再還。':'找到對方、點對方說話就能還給對方。'),n.hidden?null:[n.pos.x,n.pos.z,n.o.name+'現在的位置']);}
+  if(sickWho){const H=houses[sickWho.home],f=H.front;if(bag.soup)add('🤒 把熱湯送到 '+H.no+' 號，給感冒的'+sickWho.o.name+'（走進去，點床上的人）。',f?[f.x,f.z,H.no+' 號門口']:null);else add('🤒 '+sickWho.o.name+'感冒在家（'+H.no+' 號）：到公園的小吃攤買一碗熱湯（$15）去探望對方。',[23.5,14.6,'公園的小吃攤']);}
   if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)add('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。',shop);
     if(paperDay!==day)add('📰 送報紙（每家 $12，今天還沒送）：到商店櫃台接。',shop);
     add('📦 送貨（$30 起）、幫鄰居搬家（要貨卡或廂型車）：到商店櫃台接。',shop);add('🚕 開車載客：坐進你的車按 K。',r.away?null:[r.x,r.z,'你的車']);}
@@ -3525,9 +3525,9 @@ function bagMenu(line){if(ride||onBus)return;const el=$('talk');el.hidden=false;
   if(n){if(drinks)add('🎁 送'+n.o.name+'一罐飲料',()=>{drinks--;actKey='';n.like=Math.min(5,n.like+2);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);addRep(1);stats.gave=(stats.gave||0)+1;
       el.hidden=true;react(n,n.o.kid?'哇！是飲料！謝謝！':'哇，謝謝！你人真好。',2.4,'wave');});
     if(fishBag>=5)add('🎁 送'+n.o.name+'一條魚',()=>{giveFish(n);el.hidden=true;react(n,n.o.kid?'好大的魚！我要拿回家給媽媽看！':'一條魚！今天晚上可以煮魚湯了，謝謝你！',2.6,'wave');});
-    for(const k of ['dish','bento','egg'])if(food[k])add('🎁 送'+n.o.name+(k==='dish'?'一盤你煮的菜':k==='bento'?'一個便當':'一顆茶葉蛋')+(hungry(n)?'（他看起來肚子餓了）':''),()=>{const line=giveFood(n,k);el.hidden=true;react(n,line,2.6,'wave');});
+    for(const k of ['dish','bento','egg'])if(food[k])add('🎁 送'+n.o.name+(k==='dish'?'一盤你煮的菜':k==='bento'?'一個便當':'一顆茶葉蛋')+(hungry(n)?'（看起來肚子餓了）':''),()=>{const line=giveFood(n,k);el.hidden=true;react(n,line,2.6,'wave');});
     if(!drinks&&fishBag<5&&!food.egg&&!food.bento&&!food.dish)rows.push('（旁邊的'+n.o.name+'：你身上沒有可以送的東西。買飲料、便利亭的食物或釣魚，就可以送人了。）');}
-  else if(drinks||fishBag>=5||food.egg||food.bento||food.dish){const q=document.createElement('p');q.style.fontSize='12px';q.textContent='想送東西給別人？走到他旁邊再打開背包（按 I）。';el.appendChild(q);}
+  else if(drinks||fishBag>=5||food.egg||food.bento||food.dish){const q=document.createElement('p');q.style.fontSize='12px';q.textContent='想送東西給別人？走到對方旁邊再打開背包（按 I）。';el.appendChild(q);}
   if(!line)p.textContent=rows.join('\n');
   add('關上背包',()=>{el.hidden=true;});}
 function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📱 手機';const p=document.createElement('p');el.append(h,p);
@@ -3536,10 +3536,10 @@ function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidd
   for(const n of F.slice(0,7))add(n.o.name+(n.hidden?(n.o.kid?'（上學中）':'（上班中）'):n.lie?'（睡覺中）':'')+' ♥'.repeat(Math.min(3,Math.floor(n.like/1.6))),()=>{sfxBell();
     if(buddy){phoneMenu(buddy===n?n.o.name+'：「我不是正在你旁邊嗎？哈哈。」':n.o.name+'：「你不是跟'+buddy.o.name+'在一起嗎？下次再約我。」');return;}
     if(n.hidden){phoneMenu('嘟——嘟——沒人接。'+n.o.name+(n.o.kid?'還在學校，放學再打。':'還在上班，下班再打。'));return;}
-    if(n.lie||n.goal.id==='sleep'){n.like=Math.max(-5,n.like-.1);phoneMenu(n.o.name+'：「嗯…我在睡覺…明天再說好嗎…」（吵到他了）');return;}
+    if(n.lie||n.goal.id==='sleep'){n.like=Math.max(-5,n.like-.1);phoneMenu(n.o.name+'：「嗯…我在睡覺…明天再說好嗎…」（吵到對方了）');return;}
     if(n.mood<.4){phoneMenu(n.o.name+'：「我現在心情不太好，改天吧。」');return;}
     if(rainOn&&!n.brolly){phoneMenu(n.o.name+'：「外面在下'+(seasonIdx===3?'雪':'雨')+'，我沒有傘。等停了再約！」');return;}
-    buddy=n;buddyCome=true;buddyT=240;buddySay=999;n.resume=null;n.react=null;setGoal(n,'hang');stats.calls=(stats.calls||0)+1;el.hidden=true;say('📱 '+n.o.name+'：「好啊，你在哪？我過去找你！」他會走過來，然後陪你散步。');});
+    buddy=n;buddyCome=true;buddyT=240;buddySay=999;n.resume=null;n.react=null;setGoal(n,'hang');stats.calls=(stats.calls||0)+1;el.hidden=true;say('📱 '+n.o.name+'：「好啊，你在哪？我過去找你！」對方會走過來，然後陪你散步。');});
   add('📋 現在可以做什麼？',()=>{todoMenu();});
   add('🎒 打開背包',()=>{bagMenu();});
   if(waypoint)add('📍 取消導航（'+waypoint.name+'）',()=>{el.hidden=true;setWaypoint(null);});
@@ -3555,12 +3555,12 @@ function buddyLine(n){const z=pos.z,x=pos.x;
 function buddyStep(dt){const n=buddy;if(!n){buddyUmb=false;return;}const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);buddyT-=dt;buddySay-=dt;
   const end=(line,ok)=>{buddy=null;if(buddyUmb){buddyUmb=false;setWaypoint(null);}n.react={say:line,t:3,pose:ok?'wave':null};n.cool={};if(ok){walks++;n.like=Math.min(5,n.like+.4);n.mood=Math.min(1,n.mood+.15);addRep(0);say('散步結束。'+n.o.name+'更喜歡你了。');}};
   if(n.hidden||n.lie||n.goal.id!=='hang'){buddy=null;return;}
-  if(buddyCome){if(d<5){buddyCome=false;buddyT=100;buddySay=5;n.react={say:'嗨！我來了。走吧！',t:2.2,pose:'wave'};say(n.o.name+'到了！他會跟著你散步，大約一分半鐘。');}else if(buddyT<=0){end('',false);say(n.o.name+'找不到你，先回去了。');return;}}   // phoned: still on the way over
+  if(buddyCome){if(d<5){buddyCome=false;buddyT=100;buddySay=5;n.react={say:'嗨！我來了。走吧！',t:2.2,pose:'wave'};say(n.o.name+'到了！對方會跟著你散步，大約一分半鐘。');}else if(buddyT<=0){end('',false);say(n.o.name+'找不到你，先回去了。');return;}}   // phoned: still on the way over
   if(ride||onBus){end('你要坐車啊？那我先回去了，下次再走。',buddyT<60);return;}if(d>28&&!buddyCome){end('',false);say(n.o.name+'跟不上你，自己先回去了。');return;}
   if(buddyUmb){const H=houses[n.home],f=H&&H.front;
     if(!use.umbrella&&rainOn){buddyUmb=false;end('哇，好冷！沒關係，我自己跑回家好了。',false);setWaypoint(null);return;}
     if(f&&Math.hypot(n.pos.x-f.x,n.pos.z-f.z)<5&&Math.hypot(pos.x-f.x,pos.z-f.z)<3.5){buddyUmb=false;buddy=null;n.cool={};n.like=Math.min(5,n.like+1.5);n.mood=Math.min(1,n.mood+.2);addRep(1);stats.umbrella=(stats.umbrella||0)+1;setWaypoint(null);
-      n.react={say:n.o.kid?'到家了！謝謝你送我回來，我的頭髮都沒濕！':'到了！一點都沒淋濕，真的謝謝你。下次換我請你喝東西！',t:3,pose:'wave'};say('☂️ 你把'+n.o.name+'平安送到家了，他一點都沒淋濕。（好感 +1.5、名聲 +1）');return;}
+      n.react={say:n.o.kid?'到家了！謝謝你送我回來，我的頭髮都沒濕！':'到了！一點都沒淋濕，真的謝謝你。下次換我請你喝東西！',t:3,pose:'wave'};say('☂️ 你把'+n.o.name+'平安送到家了，對方一點都沒淋濕。（好感 +1.5、名聲 +1）');return;}
     if(buddyT<=0){buddyUmb=false;end('走好久喔……我自己跑回去好了，還是謝謝你！',false);setWaypoint(null);return;}
     if(d<4.5&&!n.react&&buddySay<=0){buddySay=rnd(10,15);n.react={say:['雨好大喔，幸好有你的傘。','小心地上有水坑。','你的傘好大，兩個人都撐得下耶。','我家快到了，就在前面。'][Math.floor(Math.random()*4)],t:2.8,pose:null};}
     return;}
@@ -3596,13 +3596,13 @@ function inviteStep(){const now=performance.now()/1000;
   if(invite){const n=invite.n,d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);
     if(n.hidden||n.lie){invite=null;return;}
     if(d<2.6&&!ride&&!onBus){invite=null;inviteAt=now+rnd(200,330);n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);stam=1;stats.visits=(stats.visits||0)+1;addRep(0);sfxBell();n.react={say:invite0[1],t:3.2,pose:'wave',talk:true};
-      say('你去找'+n.o.name+'了，他很開心（好感 +0.5）。你們聊了一會兒，你也覺得精神都來了（體力全滿）。');return;}
+      say('你去找'+n.o.name+'了，對方很開心（好感 +0.5）。你們聊了一會兒，你也覺得精神都來了（體力全滿）。');return;}
     if(now>invite.until){invite=null;inviteAt=now+rnd(160,260);n.like=Math.max(-5,n.like-.1);say(n.o.name+'等不到你，傳訊息說：「沒關係，下次吧。」');}
     return;}
   if(now<inviteAt||quest||buddy||ride||onBus||aloft||(seat&&seat.lie)||talkN||!$('talk').hidden)return;inviteAt=now+30;
   const F=people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.home>=0&&n.like>=3&&!n.hidden&&!n.lie&&!n.react&&n.goal.id!=='work'&&n.goal.id!=='sleep'&&n.goal.id!=='trash'&&n.mood>.5&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>12);
   if(!F.length||Math.random()<.5)return;const n=F[Math.floor(Math.random()*F.length)];invite0=inviteWhy(n);invite={n,until:now+150};sfxBell();setTimeout(sfxBell,350);
-  say('📱 '+n.o.name+'打電話來：「'+invite0[0]+'」（兩分半鐘內走到他旁邊；小雷達的橘點是他）');}
+  say('📱 '+n.o.name+'打電話來：「'+invite0[0]+'」（兩分半鐘內走到對方旁邊；小雷達的橘點就是）');}
 let invite0=['',''];
 // --- the news station on the car radio: weather, what is on tonight, and the things that have happened on the street — including what you did ---
 let newsAt=0,newsNo=0;
@@ -3656,7 +3656,7 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
 $('bStats').onclick=showStats;
 // --- "what next?": a short list of things you have not done yet, most useful first ---
 const getGuide=()=>[
-  [()=>stats.jobs<1,'跟街上的人說話（點他），選「需要幫忙嗎？」接第一個任務賺錢。'],
+  [()=>stats.jobs<1,'跟街上的人說話（點對方），選「需要幫忙嗎？」接第一個任務賺錢。'],
   [()=>stats.drive<50,'黃色的車停在 1 號前面，走過去按 F 上車，W A S D 開車。'],
   [()=>!bag.flashlight||!bag.umbrella,'手電筒和雨傘放在每間房子的大門旁邊，走近按 E 撿起來。'],
   [()=>paperDay!==day&&clock>=9&&clock<20,'去夕陽商店櫃台（8 號）接今天的「送報紙」，最多賺 $100。'],
@@ -3689,7 +3689,7 @@ const getGuide=()=>[
   [()=>!bag.kite&&cash>=40,'商店有賣風箏（$40）。風大的時候到外面按 5 放風箏。'],
   [()=>shells<3,'沙灘上有小貝殼，走過去就能撿起來換錢。'],
   [()=>!stats.done.citizen,(()=>{const L=CITIZEN(),left=L.filter(c=>c[1]<c[2]);return'大目標：成為「榮譽市民」。九件大事還差 '+left.length+' 件'+(left[0]?'，例如：'+left[0][0]+(left[0][2]>1?'（'+left[0][1]+'/'+left[0][2]+'）':''):'')+'。在「我的紀錄」看全部。';})()],
-  [()=>people.filter(n=>n.like>=3).length<3,'多跟同一個人聊天、幫他忙、請他喝飲料，他會變成你的好朋友（♥♥♥），之後會來你家作客。']];
+  [()=>people.filter(n=>n.like>=3).length<3,'多跟同一個人聊天、幫對方的忙、請對方喝飲料，對方會變成你的好朋友（♥♥♥），之後會來你家作客。']];
 function showGuide(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;
   const h=document.createElement('strong');h.textContent='接下來可以做什麼？';el.appendChild(h);
   const box=document.createElement('div');box.style.cssText='max-height:42vh;overflow:auto;margin:6px 0;flex:1 1 100%;width:100%';el.appendChild(box);
@@ -3706,12 +3706,12 @@ $('bGuide').onclick=showGuide;
 // --- the full list of keys, grouped by what you are doing ---
 const KEYS=[['走路','W A S D 走、Shift 跑、空白鍵 跳、V 換第一／第三人稱、滑鼠轉頭、Esc 放開滑鼠'],
   ['手上的東西','E 撿起／放下、點畫面 丟出去、1 手電筒、2 雨傘、3 喝飲料、4 滑板、5 風箏（要有風）、M 手機地圖'],
-  ['手機','M 看地圖；Y 打電話給朋友（好感 2 以上），約他過來陪你散步'],
+  ['手機','M 看地圖；Y 打電話給朋友（好感 2 以上），約對方過來陪你散步'],
   ['背包','I 打開背包：看身上帶了什麼、喝飲料、拿出手電筒；站在別人旁邊打開，可以送他飲料或一條魚'],
   ['表情動作','C 蹲下（走得慢又安靜，小橘不會怕你，蹲著摸牠更快變熟）、X 揮手（附近的人會回應）、J 跳舞（愛玩的人會跟你一起跳，動一下就停）'],
   ['坐和睡','Q 坐下／站起來、Z 躺下睡覺（時間會快轉）'],
   ['車子、機車、腳踏車、小船','F 上下車（船要靠岸才能下）、W 油門、S 煞車倒車、A D 轉彎、H 喇叭、R 收音機（只有車）、空白鍵 手煞車（車和機車，轉彎變急）'],
-  ['開車載客','坐在車子裡按 K 接一位客人；開到他附近停好，他上車後載到目的地再停好'],
+  ['開車載客','坐在車子裡按 K 接一位客人；開到客人附近停好，客人上車後載到目的地再停好'],
   ['加油機旁邊','C 加油、N 幫車子噴漆換顏色（$30）、U 改裝車子（升級引擎、省油裝置）'],
   ['計時賽','把車開到黑白格子旗旁邊按 B 開始，照順序穿過發亮的圈圈'],
   ['公車和計程車','公車停站時 F 上車（$5）、車上 F 按下車鈴或下車；T 招計程車，停在旁邊後 F 上車選目的地'],
@@ -3779,7 +3779,7 @@ function offer(n){                                                          // t
   if(others.length&&Math.random()<.3){const to=others[Math.floor(Math.random()*others.length)];
     return{type:'letter',from:n,to,reward:50,text:'把'+n.o.name+'的信拿給 '+houses[to.home].no+' 號的'+to.o.name,ask:'可以幫我把這封信拿給 '+houses[to.home].no+' 號的'+to.o.name+'嗎？'};}
   if(Math.random()<.5){const D=[['公園',19.5,11.3],['夕陽商店',36.5,11.3],['街的西邊',-30,7.8],['街的東邊',41,11.3]].filter(d=>Math.hypot(d[1]-n.pos.x,d[2]-n.pos.z)>14),d=D[Math.floor(Math.random()*D.length)];
-    return{type:'ride',from:n,dest:d,reward:60,text:'開車載'+n.o.name+'去'+d[0]+'（他會走到你的黃色車旁邊等你，上車後他就會坐進來）',ask:'你有車對吧？可以載我去'+d[0]+'嗎？我走去你的車那邊等你。'};}
+    return{type:'ride',from:n,dest:d,reward:60,text:'開車載'+n.o.name+'去'+d[0]+'（客人會走到你的黃色車旁邊等你，上車後就會坐進來）',ask:'你有車對吧？可以載我去'+d[0]+'嗎？我走去你的車那邊等你。'};}
   const pl=Object.values(ACT).filter(A=>A.type==='plant'&&A.house===n.home).slice(0,2);
   if(pl.length&&Math.random()<.3)return{type:'water',from:n,plants:pl,done:0,t:0,last:0,reward:30+15*pl.length,text:'幫'+n.o.name+'家（'+houses[n.home].no+' 號）的 '+pl.length+' 盆盆栽澆水：走進屋子，站在盆栽旁邊等一下',
     ask:'我今天好忙，可以幫我家的盆栽澆水嗎？我家是 '+houses[n.home].no+' 號，有 '+pl.length+' 盆，站在旁邊澆一下就好。'};
@@ -3791,7 +3791,7 @@ function offer(n){                                                          // t
       start(){dg.x=d[1];dg.z=d[2];dg.path=[];dg.think=0;dg.lost=[d[1],d[2]];dg.lead=false;}};}
   if(Math.random()<.5){const S=LOST_AT.filter(d=>!blocked(d[1],d[2])&&Math.hypot(d[1]-n.pos.x,d[2]-n.pos.z)>8),d=S[Math.floor(Math.random()*S.length)],thing=['鑰匙','錢包','手錶'][Math.floor(Math.random()*3)];
     if(d)return{type:'find',from:n,at:d,thing,reward:55,text:'幫'+n.o.name+'找'+thing+'：好像掉在'+d[0]+'（走過去找會發亮的小東西）',ask:'我的'+thing+'不見了，好像掉在'+d[0]+'。可以幫我找嗎？'};}
-  if(n.need.food<.6&&Math.random()<.6||Math.random()<.25)return{type:'drink',from:n,reward:45,text:'幫'+n.o.name+'買一罐飲料（販賣機或商店 $20），拿回來給他',ask:'我好渴，可是走不開。可以幫我買一罐飲料嗎？錢我會加倍還你。'};
+  if(n.need.food<.6&&Math.random()<.6||Math.random()<.25)return{type:'drink',from:n,reward:45,text:'幫'+n.o.name+'買一罐飲料（販賣機或商店 $20），拿回來給對方',ask:'我好渴，可是走不開。可以幫我買一罐飲料嗎？錢我會加倍還你。'};
   const kind=Math.random()<.5?'tennis':'basket',name=BALLS[kind][0];
   return{type:'ball',from:n,kind,reward:40,text:'拿一顆'+name+'給'+n.o.name,ask:'我想要一顆'+name+'，可以幫我拿一顆過來嗎？'};}
 // --- a lost thing: it lies somewhere outside and glints; walk up to it to pick it up, then take it back ---
@@ -4009,7 +4009,7 @@ const GARDEN=[[16.6,22.6,0xff6f91,'粉紅色的花'],[26.3,19.9,0xffd24a,'黃色
 function gardenStep(){const q=quest,on=q&&q.type==='story'&&q.S.id==='garden';gardenBeds.forEach((G,i)=>{G.visible=!!stats.done.garden||!!on&&q.i>i+1;});}
 // --- a little story in steps: go to each place in turn, then talk to the person it is all for ---
 function storyQuest(){gardenStep();const q=quest;if(!q||q.type!=='story')return;
-  if(q.i>=q.steps.length){q.text=q.S.name+'：去找'+q.who.o.name+'，跟他說話'+(q.who.hidden?'（他現在不在街上，可能去上班了，等他回來）':'');return;}
+  if(q.i>=q.steps.length){q.text=q.S.name+'：去找'+q.who.o.name+'，跟他說話'+(q.who.hidden?'（對方現在不在街上，可能去上班了，等他回來）':'');return;}
   const s=q.steps[q.i];
   if(ride&&Math.abs(ride.v)>(s.r?4:2)||onBus||Math.hypot(pos.x-s.at[0],pos.z-s.at[1])>(s.r||2.2))return;
   if(s.when&&!s.when()){q.text=s.wait;return;}
@@ -4442,7 +4442,7 @@ function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=n
       say('恭喜！小吃攤是你的了。鄰居來吃東西你就有收入，記得常常回來點「收帳」。');});}
   if(!quest&&deliverN<3)add('打工：外送熱便當（限時，今天還能送 '+(3-deliverN)+' 次）',()=>{deliverStart();el.hidden=true;});
   if(sickWho&&!bag.soup){const c=stallOwned?0:15;add('外帶一碗熱湯'+(c?' $'+c:'（老闆免費）')+'：給感冒的'+sickWho.o.name,()=>{if(cash<c){say('熱湯一碗 $'+c+'，你的錢不夠。');return;}cash-=c;bag.soup=true;if(c)sfxCoin();el.hidden=true;
-    say('你買了一碗熱湯，用蓋子蓋好。趁熱送到 '+houses[sickWho.home].no+' 號給'+sickWho.o.name+'吧（走進去，點床上的他）。');});}
+    say('你買了一碗熱湯，用蓋子蓋好。趁熱送到 '+houses[sickWho.home].no+' 號給'+sickWho.o.name+'吧（走進去，點床上的人）。');});}
   add('離開',()=>{el.hidden=true;});}
 // --- a job that needs a big vehicle: carry a neighbour's boxes from one house to another without bumping them about ---
 const moveBoxes=(function(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xc9a26a,roughness:.9}),tp=new THREE.MeshStandardMaterial({color:0x8a6a3a,roughness:.9});
@@ -4697,7 +4697,7 @@ const GOALS={                                                           // type 
   picnic:{label:'去野餐',type:'picnic',need:'food',gain:1.5,dur:.7,outside:true,also:'fun'},
   patrol:{label:'巡邏',type:'patrol',need:'calm',gain:0,dur:.06},
   catch:{label:'找你談談',type:'catch'},
-  lift:{label:'等你開車載他',type:'lift'},
+  lift:{label:'等你開車載',type:'lift'},
   hang:{label:'跟你一起散步',type:'hang'},
   drive:{label:'開車出去兜風',type:'exit',need:'fun',gain:1.2,dur:1.1,also:'calm'}   // weekends: people with a car of their own take it out for a spin
 };
@@ -4816,7 +4816,7 @@ let sickWho=null,sickTold=true,sickVisits=0;
 function sickRoll(force){if(sickWho)return null;if(!force&&Math.random()>.4)return null;
   const c=people.filter(n=>n.home>=0&&!n.guard&&!n.visitor&&!n.o.job&&n.lie&&n.goal.id==='sleep'&&n!==buddy&&!(quest&&(quest.from===n||quest.to===n||quest.who===n)));
   if(!c.length)return null;const n=c[Math.floor(Math.random()*c.length)];n.sick=rnd(14,20);sickWho=n;sickTold=false;sickVisits=0;return n;}
-function sickStep(){if(sickWho&&!sickTold&&clock>=8&&clock<21){sickTold=true;say('📢 聽說'+sickWho.o.name+'感冒了，今天請假，在 '+houses[sickWho.home].no+' 號家裡躺著休息。公園的小吃攤有賣熱湯（$15），可以買去探望他。');}}
+function sickStep(){if(sickWho&&!sickTold&&clock>=8&&clock<21){sickTold=true;say('📢 聽說'+sickWho.o.name+'感冒了，今天請假，在 '+houses[sickWho.home].no+' 號家裡躺著休息。公園的小吃攤有賣熱湯（$15），可以買去探望對方。');}}
 // --- tidying up: someone walking past a cone, bin or box that has been knocked over stops and stands it up again ---
 const tidyUp=new THREE.Vector3();let tidied=0;
 function tidyStep(){for(const b of bodies){if(!b.prop||b.held||b.fixing||Math.hypot(b.v.x,b.v.z)>.15||b.p.y>b.r+.1||roomAt(b.p.x,b.p.z))continue;

@@ -44,7 +44,7 @@ const GOALS={                                                           // type 
   picnic:{label:'去野餐',type:'picnic',need:'food',gain:1.5,dur:.7,outside:true,also:'fun'},
   patrol:{label:'巡邏',type:'patrol',need:'calm',gain:0,dur:.06},
   catch:{label:'找你談談',type:'catch'},
-  lift:{label:'等你開車載他',type:'lift'},
+  lift:{label:'等你開車載',type:'lift'},
   hang:{label:'跟你一起散步',type:'hang'},
   drive:{label:'開車出去兜風',type:'exit',need:'fun',gain:1.2,dur:1.1,also:'calm'}   // weekends: people with a car of their own take it out for a spin
 };
@@ -163,7 +163,7 @@ let sickWho=null,sickTold=true,sickVisits=0;
 function sickRoll(force){if(sickWho)return null;if(!force&&Math.random()>.4)return null;
   const c=people.filter(n=>n.home>=0&&!n.guard&&!n.visitor&&!n.o.job&&n.lie&&n.goal.id==='sleep'&&n!==buddy&&!(quest&&(quest.from===n||quest.to===n||quest.who===n)));
   if(!c.length)return null;const n=c[Math.floor(Math.random()*c.length)];n.sick=rnd(14,20);sickWho=n;sickTold=false;sickVisits=0;return n;}
-function sickStep(){if(sickWho&&!sickTold&&clock>=8&&clock<21){sickTold=true;say('📢 聽說'+sickWho.o.name+'感冒了，今天請假，在 '+houses[sickWho.home].no+' 號家裡躺著休息。公園的小吃攤有賣熱湯（$15），可以買去探望他。');}}
+function sickStep(){if(sickWho&&!sickTold&&clock>=8&&clock<21){sickTold=true;say('📢 聽說'+sickWho.o.name+'感冒了，今天請假，在 '+houses[sickWho.home].no+' 號家裡躺著休息。公園的小吃攤有賣熱湯（$15），可以買去探望對方。');}}
 // --- tidying up: someone walking past a cone, bin or box that has been knocked over stops and stands it up again ---
 const tidyUp=new THREE.Vector3();let tidied=0;
 function tidyStep(){for(const b of bodies){if(!b.prop||b.held||b.fixing||Math.hypot(b.v.x,b.v.z)>.15||b.p.y>b.r+.1||roomAt(b.p.x,b.p.z))continue;

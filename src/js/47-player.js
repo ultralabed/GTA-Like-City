@@ -284,7 +284,7 @@ function crashSeen(x,z,kind){const out=[];for(const n of people){if(n.hidden||n.
     else if(kind==='paid'){n.like=Math.min(5,n.like+.1);react(n,n.guard?'有停下來處理，很好。':'還好有停下來道歉。',1.8,null);}
     else{n.like=Math.max(-5,n.like-.3);n.mood=Math.max(0,n.mood-.08);react(n,n.guard?'站住！撞了車不能跑！':'喂！撞了人家的車就跑掉？',2,'startle');}}return out.length;}
 function crashWith(c,sp){if(crash||c.hold>0)return false;const fee=Math.min(90,Math.round(15+sp*5));crash={c,fee,t:0,stopT:0,x:c.x,z:c.z};crashSeen(c.x,c.z,'bang');c.hold=30;c.honk=1.6;sfxHonk(c.x,c.z);stats.crash=(stats.crash||0)+1;
-  say('碰！你撞到別人的車了，對方停下來了。把車停在旁邊等 3 秒，跟他道歉並賠 $'+fee+' 修車費；如果直接開走，就是「肇事逃逸」，巡邏員會來找你。');return true;}
+  say('碰！你撞到別人的車了，對方停下來了。把車停在旁邊等 3 秒，跟對方道歉並賠 $'+fee+' 修車費；如果直接開走，就是「肇事逃逸」，巡邏員會來找你。');return true;}
 function crashStep(dt){const k=crash;if(!k)return;const c=k.c;if(!c.on){crash=null;return;}k.t+=dt;
   const d=Math.hypot(c.x-pos.x,c.z-pos.z),still=!ride||Math.abs(ride.v)<.5;
   if(d<14&&still){k.stopT+=dt;if(k.stopT>3){const pay=Math.min(cash,k.fee);cash-=pay;c.hold=1.5;crash=null;stats.crashPaid=(stats.crashPaid||0)+1;if(pay)sfxCoin();
@@ -503,7 +503,7 @@ function swingFlyStep(dt){const F=swingFly;if(!F)return;const nx=pos.x+F.vx*dt,n
 function valetStep(){if(!valet.swap)return;valet.swap=false;const r=rides[0],c=valet;
   r.away=false;r.x=c.x;r.z=c.z;r.h=c.h;r.v=0;r.g.position.set(c.x,0,c.z);r.g.rotation.set(0,c.h,0);r.g.visible=true;
   c.on=false;c.g.visible=false;c.tag.hidden=true;c.t=1e9;c.dwell=0;sfxDoor(c.x,c.z);
-  say('修車廠的人把你的車開來了，停在路邊。他把鑰匙交給你，自己走回去了。走過去按 F 上車。');}
+  say('修車廠的人把你的車開來了，停在路邊。對方把鑰匙交給你，自己走回去了。走過去按 F 上車。');}
 function taxiStopped(c){
   if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus)say('到'+nm+'了。司機說：「謝謝，慢走！」');}
   else if(onBus!==c)say('計程車停在你旁邊了。走過去按 F 上車（它會等你一下）。');}
