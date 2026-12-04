@@ -11,7 +11,7 @@ const tileMap=(function(){const c=document.createElement('canvas');c.width=c.hei
 const wallTex={board:(function(){const c=cv(256,256),g=c.getContext('2d');g.fillStyle='#f4f4f4';g.fillRect(0,0,256,256);for(let r=0;r<5;r++){const y=r*51.2,gr=g.createLinearGradient(0,y,0,y+51.2);gr.addColorStop(0,'rgba(255,255,255,.5)');gr.addColorStop(.85,'rgba(0,0,0,.06)');gr.addColorStop(1,'rgba(0,0,0,.34)');g.fillStyle=gr;g.fillRect(0,y,256,51.2);
       for(let k=0;k<26;k++){g.fillStyle='rgba(0,0,0,'+rnd(.01,.035)+')';g.fillRect(rnd(0,256),y+rnd(2,46),rnd(20,90),1);}}return tex(c,true,1);})(),
   brick:(function(){const c=cv(256,256),g=c.getContext('2d');g.fillStyle='#bdbdbd';g.fillRect(0,0,256,256);for(let r=0;r<8;r++)for(let k=-1;k<4;k++){const v=228+Math.floor(rnd(-16,16));g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(k*64+(r%2)*32+2,r*32+2,60,28);}return tex(c,true,1.5);})()};
-const LAUNDRY=[];
+const LAUNDRY=[];let LAUNDRY_IM=null;   // every house's washing, drawn as one batch; each house keeps where its 4 pieces start (H.wash)
 const porchMat=new THREE.MeshBasicMaterial({color:0xffe9b8}),brickMat=new THREE.MeshStandardMaterial({color:0x9a5a48,roughness:.9});
 function gableRoof(H,fx,fz,fw,fd,chimney){const alongX=fw>=fd,L=(alongX?fw:fd)+.8,s=(alongX?fd:fw)/2+.4,h=s*.56,y0=RH+WALL_T+.14,sl=Math.hypot(s,h);
   const mk=(P,N,U,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(U),2));
@@ -121,7 +121,10 @@ houses.forEach(H=>{
           if(inWorld(p0[0],p0[1],.3)&&inWorld(p1[0],p1[1],.3)&&!houses.some(o=>o!==H&&houseDist(o,p1[0],p1[1])<.8)){[p0,p1].forEach(q=>{box(.05,1.8,.05,M.steel,q[0],.9,q[1]);box(along?.05:.5,.04,along?.5:.05,M.steel,q[0],1.76,q[1]);});
             box(along?2.7:.012,.012,along?.012:2.7,M.steel,(p0[0]+p1[0])/2,1.74,(p0[1]+p1[1])/2,{shadow:false});
             const cols=(L.people||[]).flatMap(q=>[q.top,q.bottom]).concat([0xf4f0e8,0xe8d9c0,0x9ad0c2,0xf2c23d]);
-            for(let i=0;i<4;i++){const q=at(-1.3-i*.62,lat),tall=i%2?.62:.46;LAUNDRY.push([along?.4:.02,tall,along?.02:.4,q[0],1.72-tall/2,q[1],cols[(i*3+H.id)%cols.length]]);}}}
+            const mid=at(-2.25,lat);H.wash={i0:LAUNDRY.length,out:true,t:-1,rain:false,soak:0,helped:-1,x:mid[0],z:mid[1]};
+            for(let i=0;i<4;i++){const q=at(-1.3-i*.62,lat),tall=i%2?.62:.46;LAUNDRY.push([along?.4:.02,tall,along?.02:.4,q[0],1.72-tall/2,q[1],cols[(i*3+H.id)%cols.length]]);}
+            {const hm=new THREE.Mesh(new THREE.BoxGeometry(along?2.6:.5,1.1,along?.5:2.6),new THREE.MeshBasicMaterial({visible:false}));hm.position.set(mid[0],1.35,mid[1]);scene.add(hm);   // click the line to take the washing in for them when it rains
+              hm.userData={get tip(){return washTip(H);},act:()=>washTake(H)};interact.push(hm);}}}
         {const fl=at(1.38,-sg*.78),flag=box(.02,.12,.07,M.coral,fl[0]+(along?0:.11),1.25,fl[1]+(along?.11:0));flag.userData.dyn=true;flag.visible=false;H.mailFlag=flag;}
         {const hq=at(1.38,-sg*1.55);box(.05,.62,.05,M.steel,hq[0],.31,hq[1]);const reel=new THREE.Mesh(new THREE.TorusGeometry(.15,.05,8,18),new THREE.MeshStandardMaterial({color:0x2f9a4c,roughness:.6}));reel.position.set(hq[0],.62,hq[1]);reel.rotation.y=along?Math.PI/2:0;reel.castShadow=true;add(reel);   // a garden hose on a reel by the gate: wash your own car at home
           reel.userData={tip:'點一下：用水管洗自己的車（車要停在家門口）',act:()=>hoseWash(H)};interact.push(reel);H.hose=hq;}}}}   // the little red flag goes up when there is post waiting
@@ -129,7 +132,7 @@ houses.forEach(H=>{
 bH=null;dev=null;root=scene;cur=scene;
 // all the washing on all the lines is one batch (one thing to draw), and it flutters in the wind like the leaves do
 {const lm=sway(new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide}),false),im=new THREE.InstancedMesh(unitBox,lm,Math.max(1,LAUNDRY.length)),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),pp=new THREE.Vector3(),sc=new THREE.Vector3(),col=new THREE.Color();
-  LAUNDRY.forEach((b,i)=>{m4.compose(pp.set(b[3],b[4],b[5]),q,sc.set(b[0],b[1],b[2]));im.setMatrixAt(i,m4);im.setColorAt(i,col.set(b[6]));});im.count=LAUNDRY.length;im.castShadow=true;im.frustumCulled=false;scene.add(im);}
+  LAUNDRY.forEach((b,i)=>{m4.compose(pp.set(b[3],b[4],b[5]),q,sc.set(b[0],b[1],b[2]));im.setMatrixAt(i,m4);im.setColorAt(i,col.set(b[6]));});im.count=LAUNDRY.length;im.castShadow=true;im.frustumCulled=false;scene.add(im);LAUNDRY_IM=im;}
 for(const H of houses){weldStatic(H.shell);weldStatic(H.inner);}
 
 // doors: you click them; people open them as they walk up and shut them behind themselves
