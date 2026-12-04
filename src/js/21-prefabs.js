@@ -414,6 +414,7 @@ PREFAB.block=o=>{
   return{solid:[[-o.w/2,o.w/2,-o.d/2,o.d/2]],boxes:[[-o.w/2,o.w/2,0,o.h,-o.d/2,o.d/2]]};
 };
 // an apartment building (you cannot go in yet): the same lit-window walls as a block, with balconies, a front door under a canopy and a sign on the +x face
+const APT_WASH=[];   // the apartment washing line: taken in while it rains
 PREFAB.apartment=o=>{const c=cv(128,256),g=c.getContext('2d'),e=cv(128,256),ge=e.getContext('2d'),px=256/7;   // its own wall picture: 4 m wide by 7 m (two 3.5 m floors) tall, three tall windows per floor
   g.fillStyle='#'+o.col.toString(16).padStart(6,'0');g.fillRect(0,0,128,256);ge.fillStyle='#000';ge.fillRect(0,0,128,256);
   for(const f of[0,1])for(const x of[10,52,94]){const y0=256-(f*3.5+2.6)*px,hh=1.6*px;g.fillStyle='#55606c';g.fillRect(x-2,y0-2,28,hh+4);g.fillStyle='#2a3340';g.fillRect(x,y0,24,hh);
@@ -429,8 +430,8 @@ PREFAB.apartment=o=>{const c=cv(128,256),g=c.getContext('2d'),e=cv(128,256),ge=e
   box(.08,2.2,1.4,M.walnut,fx+.04,1.1,0);box(.1,.06,1.5,M.brass,fx+.1,1.1,.45);box(1.3,.1,2.2,M.steel,fx+.65,2.55,0);                          // the front door, its handle and a canopy over it
   {const c=cv(256,64),g=c.getContext('2d');g.fillStyle='#1c4a50';g.fillRect(0,0,256,64);g.fillStyle='#ffe2b0';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText(o.sign||'夕陽公寓',128,45);
     const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const m=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:0x332211}));m.position.set(fx+.03,3.05,0);m.rotation.y=Math.PI/2;add(m);}
-  {const y=o.h/o.floors*2,z=o.cols[0];box(.02,.02,2.3,M.steel,fx+.75,y+1.75,z);   // washing hung out on a line above the top-floor balcony
-    [[0xf2efe8,-.72,.66],[0x6fa8dc,-.12,.8],[0xe06a5a,.45,.6],[0xf2d27a,.88,.5]].forEach(q=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,q[2]),new THREE.MeshStandardMaterial({color:q[0],roughness:.9,side:THREE.DoubleSide}));m.position.set(fx+.75,y+1.75-q[2]/2,z+q[1]);m.rotation.y=Math.PI/2;add(m);});}
+  {const y=o.h/o.floors*2,z=o.cols[0],lg=new THREE.Group();lg.userData.dyn=true;add(lg);APT_WASH.push(lg);const prevC=cur;cur=lg;box(.02,.02,2.3,M.steel,fx+.75,y+1.75,z);   // washing hung out on a line above the top-floor balcony
+    [[0xf2efe8,-.72,.66],[0x6fa8dc,-.12,.8],[0xe06a5a,.45,.6],[0xf2d27a,.88,.5]].forEach(q=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,q[2]),new THREE.MeshStandardMaterial({color:q[0],roughness:.9,side:THREE.DoubleSide}));m.position.set(fx+.75,y+1.75-q[2]/2,z+q[1]);m.rotation.y=Math.PI/2;add(m);});cur=prevC;}
   box(.7,.24,2,M.concrete,fx+.35,.12,0);r.solid.push([fx,fx+.7,-1,1]);   // a wide concrete front step to sit on
   r.spots=[{type:'bench',ap:[fx+1.15,-.45],an:[fx+.42,.26,-.45],yaw:Math.PI/2,pose:'sit',label:'坐在公寓門口的台階上'},{type:'bench',ap:[fx+1.15,.5],an:[fx+.42,.26,.5],yaw:Math.PI/2,pose:'sit',label:'坐在公寓門口的台階上'}];
   return r;};
