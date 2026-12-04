@@ -1111,9 +1111,10 @@ function wetPatch(x,z,k){let w=hoseWet.find(q=>Math.hypot(q.x-x,q.z-z)<1.2);
   w.k=Math.min(1,w.k+k);w.r=Math.min(2.6,w.r+k*.9);}
 // someone looking at the alley mural says what they think of it, if you are close enough to hear (once per visit)
 const MURAL_LINES=[['這幅夕陽畫得真好，跟傍晚的海一模一樣。','是誰畫的呢？顏色好溫暖。','每次走到這裡都忍不住停下來看。'],['哇，太陽好大顆！','我也想畫一幅！','這是我們家前面的海耶！']];
-function muralStep(){for(const n of people){const at=!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='mural';
-  if(!at){n.muralSaid=false;continue;}if(n.muralSaid||n.react||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>8)continue;
-  n.muralSaid=true;const L=MURAL_LINES[n.o.kid?1:0];react(n,L[Math.floor(Math.random()*L.length)],2.8,null);stats.muralTalk=(stats.muralTalk||0)+1;}}
+const STEP_LINES=['聽說這棟公寓快整修好了，到時候會有新鄰居搬來！','坐在這裡看車子開來開去，還滿有趣的。','以前這裡是一間雜貨店，你知道嗎？'];   // what someone sitting on the apartment step says as you come by
+function muralStep(){for(const n of people){const A=!n.hidden&&n.phase==='at'&&ACT[n.act],mural=A&&A.type==='mural',step=A&&A.label==='坐在公寓門口的台階上';
+  if(!mural&&!step){n.muralSaid=false;continue;}if(n.muralSaid||n.react||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>(step?5:8))continue;
+  n.muralSaid=true;const L=step?STEP_LINES:MURAL_LINES[n.o.kid?1:0];react(n,L[Math.floor(Math.random()*L.length)],2.8,null);stats[step?'stepTalk':'muralTalk']=(stats[step?'stepTalk':'muralTalk']||0)+1;}}
 function hoseSpray(lx,lz){const now=performance.now()/1000;   // whoever is in the stream of water reacts: on a hot summer day it is fun, otherwise they are cross
   for(const n of people){if(n.hidden||n.lie||(n.sprayAt&&now-n.sprayAt<20))continue;const dx=n.pos.x-pos.x,dz=n.pos.z-pos.z,a=dx*lx+dz*lz,side=Math.abs(dx*lz-dz*lx);
     if(a<.6||a>5||side>.9)continue;n.sprayAt=now;const hot=seasonIdx===1&&clock>=11&&clock<17&&!rainOn;
