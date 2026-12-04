@@ -143,13 +143,15 @@ const DECOR_SAY={plant:['這盆栽養得好綠！你都怎麼澆水的？','有�
 // the beach shower: you can rinse off too; the water runs while you or a neighbour is under it
 let meSandy=-1;
 function rinseMe(){const M0=marks.shower&&marks.shower[0];if(!M0||!SHOWER)return;if(ride){say('先下車再去沖水。');return;}
-  {const u=people.find(n=>!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='rinse');if(u&&Math.hypot(pos.x-M0.x,pos.z-M0.z)<=4){SHOWER.myTurn=true;say(u.o.name+'正在沖水。你在旁邊等一下，沖完就輪到你（走開就不排了）。');return;}}
+  {const u=people.find(n=>!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='rinse');if(u&&Math.hypot(pos.x-M0.x,pos.z-M0.z)<=4){const ah=people.filter(n=>!n.hidden&&n.goal&&(n.goal.id==='rinseQ'||n.goal.id==='rinseQ2'));SHOWER.myTurn=true;SHOWER.ahead=ah;   // neighbours already in line go first
+    say(u.o.name+'正在沖水。'+(ah.length?'前面還有 '+ah.map(n=>n.o.name).join('、')+' 在排，你排在後面':'你在旁邊等一下，沖完就輪到你')+'（走開就不排了）。');return;}}
   if(Math.hypot(pos.x-M0.x,pos.z-M0.z)>1.8){say('走到沖水台下面再按一次。');return;}
   if(SHOWER.me>0)return;SHOWER.me=4;if(!third){const fx=$('showerFx');if(fx){fx.classList.add('on');clearTimeout(rinseMe.t);rinseMe.t=setTimeout(()=>fx.classList.remove('on'),3800);}}stats.rinseMe=(stats.rinseMe||0)+1;
   if(meSandy===day){meSandy=-1;stam=Math.min(1,stam+.2);say('嘩啦啦～身上的海水和沙子都沖掉了，好清爽！體力恢復一點。',true);}
   else say(clock>=11&&clock<16&&seasonIdx===1?'嘩啦啦～大熱天沖一下冷水，好涼快！':'嘩啦啦～水有點冰！',true);}
 function showerStep(dt,t){if(!SHOWER)return;if(inSea(pos.x,pos.z))meSandy=day;SHOWER.me=Math.max(0,(SHOWER.me||0)-dt);
   if(SHOWER.myTurn){const M1=marks.shower[0],d=Math.hypot(pos.x-M1.x,pos.z-M1.z);if(d>4||ride)SHOWER.myTurn=false;   // you are waiting your turn: wander off and you lose your place
+    else if((SHOWER.ahead||[]).some(n=>!n.hidden&&n.goal&&['rinse','rinseQ','rinseQ2'].includes(n.goal.id))){}   // someone who was in line before you has not had a turn yet: keep waiting
     else if(!people.some(n=>!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='rinse')){SHOWER.myTurn=false;stats.rinseWait=(stats.rinseWait||0)+1;pos.x=M1.x;pos.z=M1.z+.45;rinseMe();}}   // step onto the pad and rinse straight away, before anyone in the queue gets there
   const busy=SHOWER.me>0||people.some(n=>!n.hidden&&n.want&&ACT[n.want]&&ACT[n.want].type==='rinse');   // the one waiting in line steps up once the shower is free
   if(!busy)for(const n of people)if(!n.hidden&&n.goal&&n.goal.id==='rinseQ'&&n.phase==='at'&&!n.react){react(n,n.o.kid?'輪到我了！':'好，換我了。',1.2,null,()=>{if(n.goal&&n.goal.id==='rinseQ'){n.goal=null;setGoal(n,'rinse');}});stats.rinseQueue=(stats.rinseQueue||0)+1;break;}

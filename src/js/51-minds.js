@@ -148,7 +148,8 @@ function weeklyNow(n){const d=day%7;for(const W of WEEKLY)if(W[0]===n.o.name&&W[
 function weeklyToday(){const d=day%7;return WEEKLY.filter(W=>W[1]===d&&people.some(n=>n.o.name===W[0]));}
 
 function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(const k in n.need)n.need[k]=rnd(.25,.6);n.need.energy=1;}   // a visitor arriving: fresh, with things they feel like doing
-  const was=n.goal.id;if(was==='swim'&&ok)n.sandy=day;if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:.6;}n.goal=null;choose(n);
+  const was=n.goal.id;if(was==='swim'&&ok)n.sandy=day;if(was==='rinse')n.sandy=-1;   // clean before choosing what next, or they would join the queue again
+  if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:.6;}n.goal=null;choose(n);
   if(was==='washcar'){n.washDay=day;const P=parked.find(q=>q.m.owner===n.o.name);if(P){P.clean=1;if(ok&&n.washHelp!==day&&Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<40)sparkle(P.c.g.position.x,P.c.g.position.z,P.c.g.rotation.y);}}
   if(was==='rinse'){n.sandy=-1;if(ok)react(n,n.o.kid?'好涼喔！沙子都沖掉了～':'沖乾淨了，好舒服。',1.6,null);}
   if(ok&&was==='picnic')react(n,'吃飽了，在外面吃東西特別香。',1.8,null);
@@ -468,7 +469,7 @@ function neighbourChat(){
         else{const L=[['哼，又是你。','彼此彼此。'],['你家的音樂昨天很吵。','你家的狗才吵！'],['借過。','路又不是你的。']][Math.floor(Math.random()*3)];REL[k]=Math.max(-3,r-.1);
           a.react={say:L[0],t:3,pose:'glare',at:b};b.react={say:L[1],t:3.2,pose:'glare',at:a};a.mood-=.06;b.mood-=.06;}
         break;}
-      {const busy=n=>!n.goal||['work','sleep','party','trash','visit','guest','lift','catch','patrol'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
+      {const busy=n=>!n.goal||['work','sleep','party','trash','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
         const plan=!plain&&r>=1.5&&!busy(a)&&!busy(b)&&clock>9&&clock<20&&!rainOn&&dark<.5&&Math.random()<.4&&OUTINGS.filter(o=>(!o[2]||o[2]())).sort(()=>Math.random()-.5)
           .find(o=>utility(a,o[0])>-1&&utility(b,o[0])>-1&&freeAct(a,o[0])&&freeAct(b,o[0]));
         if(plan){const id=plan[0];if(!plain)REL[k]=Math.min(3,r+.2);stats.outings=(stats.outings||0)+1;
