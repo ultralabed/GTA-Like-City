@@ -61,7 +61,8 @@ const TEMPLATES={
       {kind:'beach',x:-1.6,z:1.3},{kind:'bowl',x:2.3,z:.4},
       {kind:'tennis',x:-1.9,z:-.6},{kind:'tennis',x:-1.7,z:-.95},{kind:'tennis',x:-.85,y:.445,z:.75},
       {kind:'orb',x:2.55,z:1.3}
-    ]},
+    ],
+    stools:[{x:-.35,z:1.95}]},                                       // a light wooden stool in the living room: a physics object you can bump, kick or knock over
   // a little shop: one big room with a counter, shelves and a wide front window
   shop:{
     rooms:[
@@ -231,6 +232,7 @@ const houses=WORLD.lots.map((L,i)=>{
     const c=turnPt(R.x,R.z,q),cx=L.x+c[0],cz=L.z+c[1],w=q%2?R.d:R.w,d=q%2?R.w:R.d;
     return{id:R.id,name:R.name,house:H,w,d,walls:W,cx,cz,x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,
       furniture:R.furniture.concat(R.id==='living'&&L.extra||[]).map(it=>{const p=turnPt(it.x||0,it.z||0,q);return Object.assign({},it,{x:p[0],z:p[1],rot:(it.rot||0)+q});})};});
+  H.stools=(T.stools||[]).map(b=>{const p=turnPt(b.x,b.z,q);return{x:L.x+p[0],z:L.z+p[1]};});
   H.balls=(L.balls==='all'?T.balls:T.balls.slice(0,2)).map(b=>{const p=turnPt(b.x,b.z,q);return Object.assign({},b,{x:L.x+p[0],z:L.z+p[1]});});
   H.x0=Math.min(...H.rooms.map(r=>r.x0))-WALL_T;H.x1=Math.max(...H.rooms.map(r=>r.x1))+WALL_T;
   H.z0=Math.min(...H.rooms.map(r=>r.z0))-WALL_T;H.z1=Math.max(...H.rooms.map(r=>r.z1))+WALL_T;

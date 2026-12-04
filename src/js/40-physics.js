@@ -50,6 +50,10 @@ function addProp(name,kind,r,m,e,drag,build,lift,x,z){const g=new THREE.Group(),
   const cone=g=>{M3(new THREE.BoxGeometry(.3,.03,.3),rubber,-.235,g);M3(new THREE.CylinderGeometry(.025,.12,.46,12),orange,0,g);M3(new THREE.CylinderGeometry(.063,.086,.1,12),white,.04,g);};
   const bin=g=>{M3(new THREE.CylinderGeometry(.21,.17,.66,14),green,0,g);M3(new THREE.CylinderGeometry(.225,.225,.05,14),rubber,.35,g);M3(new THREE.BoxGeometry(.12,.03,.03),rubber,.39,g);};
   const box=g=>{M3(new THREE.BoxGeometry(.4,.34,.4),card,0,g);M3(new THREE.BoxGeometry(.405,.345,.06),tape,0,g);};
+  const wood=new THREE.MeshStandardMaterial({color:0xa8774a,roughness:.7}),seatW=new THREE.MeshStandardMaterial({color:0xc4935e,roughness:.6});
+  const stool=g=>{M3(new THREE.BoxGeometry(.36,.04,.36),seatW,.205,g);for(const [lx,lz] of [[-.14,-.14],[.14,-.14],[-.14,.14],[.14,.14]]){const l=M3(new THREE.BoxGeometry(.035,.41,.035),wood,-.02,g);l.position.x=lx;l.position.z=lz;}
+    for(const k of [-1,1]){const r=M3(new THREE.BoxGeometry(.3,.025,.025),wood,-.1,g);r.position.z=k*.14;}};   // four legs and two rungs
+  for(const H of houses)for(const q of H.stools||[]){const b=addProp('小板凳','stool',.2,1.5,.3,.3,stool,.025,q.x,q.z);b.house=H.id;}
   for(const q of WORLD.props||[]){const P=q.kind==='cone'?['三角錐',.17,1.2,.35,.25,cone,.08]:q.kind==='bin'?['垃圾桶',.24,7,.2,.12,bin,.09]:['紙箱',.2,.9,.3,.5,box,-.03];addProp(P[0],q.kind,P[1],P[2],P[3],P[4],P[5],P[6],q.x,q.z);}}
 const qUp=new THREE.Quaternion(),vUp=new THREE.Vector3(),vTo=new THREE.Vector3();
 let baskets=0;

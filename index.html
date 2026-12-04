@@ -389,7 +389,8 @@ const TEMPLATES={
       {kind:'beach',x:-1.6,z:1.3},{kind:'bowl',x:2.3,z:.4},
       {kind:'tennis',x:-1.9,z:-.6},{kind:'tennis',x:-1.7,z:-.95},{kind:'tennis',x:-.85,y:.445,z:.75},
       {kind:'orb',x:2.55,z:1.3}
-    ]},
+    ],
+    stools:[{x:-.35,z:1.95}]},                                       // a light wooden stool in the living room: a physics object you can bump, kick or knock over
   // a little shop: one big room with a counter, shelves and a wide front window
   shop:{
     rooms:[
@@ -559,6 +560,7 @@ const houses=WORLD.lots.map((L,i)=>{
     const c=turnPt(R.x,R.z,q),cx=L.x+c[0],cz=L.z+c[1],w=q%2?R.d:R.w,d=q%2?R.w:R.d;
     return{id:R.id,name:R.name,house:H,w,d,walls:W,cx,cz,x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,
       furniture:R.furniture.concat(R.id==='living'&&L.extra||[]).map(it=>{const p=turnPt(it.x||0,it.z||0,q);return Object.assign({},it,{x:p[0],z:p[1],rot:(it.rot||0)+q});})};});
+  H.stools=(T.stools||[]).map(b=>{const p=turnPt(b.x,b.z,q);return{x:L.x+p[0],z:L.z+p[1]};});
   H.balls=(L.balls==='all'?T.balls:T.balls.slice(0,2)).map(b=>{const p=turnPt(b.x,b.z,q);return Object.assign({},b,{x:L.x+p[0],z:L.z+p[1]});});
   H.x0=Math.min(...H.rooms.map(r=>r.x0))-WALL_T;H.x1=Math.max(...H.rooms.map(r=>r.x1))+WALL_T;
   H.z0=Math.min(...H.rooms.map(r=>r.z0))-WALL_T;H.z1=Math.max(...H.rooms.map(r=>r.z1))+WALL_T;
@@ -1603,6 +1605,10 @@ function addProp(name,kind,r,m,e,drag,build,lift,x,z){const g=new THREE.Group(),
   const cone=g=>{M3(new THREE.BoxGeometry(.3,.03,.3),rubber,-.235,g);M3(new THREE.CylinderGeometry(.025,.12,.46,12),orange,0,g);M3(new THREE.CylinderGeometry(.063,.086,.1,12),white,.04,g);};
   const bin=g=>{M3(new THREE.CylinderGeometry(.21,.17,.66,14),green,0,g);M3(new THREE.CylinderGeometry(.225,.225,.05,14),rubber,.35,g);M3(new THREE.BoxGeometry(.12,.03,.03),rubber,.39,g);};
   const box=g=>{M3(new THREE.BoxGeometry(.4,.34,.4),card,0,g);M3(new THREE.BoxGeometry(.405,.345,.06),tape,0,g);};
+  const wood=new THREE.MeshStandardMaterial({color:0xa8774a,roughness:.7}),seatW=new THREE.MeshStandardMaterial({color:0xc4935e,roughness:.6});
+  const stool=g=>{M3(new THREE.BoxGeometry(.36,.04,.36),seatW,.205,g);for(const [lx,lz] of [[-.14,-.14],[.14,-.14],[-.14,.14],[.14,.14]]){const l=M3(new THREE.BoxGeometry(.035,.41,.035),wood,-.02,g);l.position.x=lx;l.position.z=lz;}
+    for(const k of [-1,1]){const r=M3(new THREE.BoxGeometry(.3,.025,.025),wood,-.1,g);r.position.z=k*.14;}};   // four legs and two rungs
+  for(const H of houses)for(const q of H.stools||[]){const b=addProp('小板凳','stool',.2,1.5,.3,.3,stool,.025,q.x,q.z);b.house=H.id;}
   for(const q of WORLD.props||[]){const P=q.kind==='cone'?['三角錐',.17,1.2,.35,.25,cone,.08]:q.kind==='bin'?['垃圾桶',.24,7,.2,.12,bin,.09]:['紙箱',.2,.9,.3,.5,box,-.03];addProp(P[0],q.kind,P[1],P[2],P[3],P[4],P[5],P[6],q.x,q.z);}}
 const qUp=new THREE.Quaternion(),vUp=new THREE.Vector3(),vTo=new THREE.Vector3();
 let baskets=0;
@@ -4949,9 +4955,9 @@ function sickRoll(force){if(sickWho)return null;if(!force&&Math.random()>.4)retu
 function sickStep(){if(sickWho&&!sickTold&&clock>=8&&clock<21){sickTold=true;say('📢 聽說'+sickWho.o.name+'感冒了，今天請假，在 '+houses[sickWho.home].no+' 號家裡躺著休息。公園的小吃攤有賣熱湯（$15），可以買去探望對方。');}}
 // --- tidying up: someone walking past a cone, bin or box that has been knocked over stops and stands it up again ---
 const tidyUp=new THREE.Vector3();let tidied=0;
-function tidyStep(){for(const b of bodies){if(!b.prop||b.held||b.fixing||Math.hypot(b.v.x,b.v.z)>.15||b.p.y>b.r+.1||roomAt(b.p.x,b.p.z))continue;
+function tidyStep(){for(const b of bodies){if(!b.prop||b.held||b.fixing||Math.hypot(b.v.x,b.v.z)>.15||b.p.y>b.r+.1)continue;const rb=roomAt(b.p.x,b.p.z);if(rb&&b.kind!=='stool')continue;   // indoors only the stool: someone in the same room sets it back on its legs
     if(tidyUp.set(0,1,0).applyQuaternion(b.mesh.quaternion).y>.8)continue;                                     // already standing
-    for(const n of people){if(n.hidden||n.lie||n.react||n.sick>0||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)>2.3)continue;
+    for(const n of people){if(n.hidden||n.lie||n.react||n.sick>0||roomAt(n.pos.x,n.pos.z)!==rb||Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)>(rb?3.2:2.3))continue;
       b.fixing=true;react(n,n.guard?'誰把'+b.name+'弄倒的？我來扶好。':n.o.patience<.5?'誰把'+b.name+'弄倒了啦！':'咦，'+b.name+'倒了，我扶起來。',1.7,'bend',()=>{b.fixing=false;if(b.held)return;b.mesh.quaternion.setFromAxisAngle(up3,rnd(0,6.28));b.v.set(0,0,0);b.w=0;tidied++;});n.react.at={pos:b.p};break;}}litterNpc();}
 // someone who cares about the street picks up a bit of litter they walk right past (not every time: you still get your share)
 function litterNpc(){for(const s of LITTER){if(!s.on||s.taking)continue;const x=s.m.position.x,z=s.m.position.z;
