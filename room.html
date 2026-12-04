@@ -3150,7 +3150,9 @@ function visitStep(){const r=myRoom(),H=r&&r.house;if(H===visitHouse)return;cons
     else{n.like=Math.max(-5,n.like-.3);react(n,'哇！你怎麼這麼晚跑進我家？嚇死我了。',2.4,'startle');}}
   else if(n.like>=2){if(!n.o.kid)n.teaAt=now+40;react(n,n.o.kid?'哇，你來我家玩！':'歡迎歡迎！進來坐，不用客氣。要喝杯茶嗎？',2.2,'wave');}
   else if(n.like<=-2){n.like=Math.max(-5,n.like-.2);react(n,'誰讓你進來的？請你出去。',2.2,'glare');}
-  else react(n,n.o.kid?'你是誰？你要找我爸爸媽媽嗎？':'喔，你好……有什麼事嗎？',2,'idle');}
+  else react(n,n.o.kid?'你是誰？你要找我爸爸媽媽嗎？':'喔，你好……有什麼事嗎？',2,'idle');
+  if(!night&&n.like>-2){const m=people.find(q=>houses[q.home]===H&&hungPhoto[q.o.name]&&!q.photoTold&&!q.hidden&&!q.lie&&inHouse(q,H)&&q.goal&&q.goal.id!=='sleep');   // someone whose photo you gave them shows you where it hangs (once)
+    if(m){m.photoTold=true;setTimeout(()=>{const r2=myRoom();if(!m.hidden&&!m.lie&&inHouse(m,H)&&r2&&r2.house===H){react(m,m.o.kid?'你看你看！你幫我拍的照片在那裡！':'對了，你看！你幫我拍的那張照片，我夾在畫框上了。',2.8,'wave');stats.photoTold=(stats.photoTold||0)+1;}else m.photoTold=false;},2800);}}}
 // --- a friend who gave you their key texts you from work: they left the TV or the lamp on. Let yourself in, switch it off, and they thank you.
 let forgotDay=-1,forgot=null;
 // --- the park basketball match: once 阿傑's chapter three is done, every Saturday 3 to 5 pm his team plays at the park hoop ---
