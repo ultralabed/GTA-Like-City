@@ -929,14 +929,14 @@ function storyQuest(){gardenStep();const q=quest;if(!q||q.type!=='story')return;
   if(s.when&&!s.when()){q.text=s.wait;return;}
   q.i++;sfxCoin();say(s.carry==='cake'&&(q.squash||0)>=3?'蛋糕盒打開……奶油歪到一邊了。「沒關係啦，還是很好吃！」':s.done);if(s.fx)s.fx();q.text=q.i<q.steps.length?q.steps[q.i].text:q.S.name+'：去找'+q.who.o.name+'，跟對方說話';}
 // --- ten hidden stars: tucked away at the edges of the map (two of them out at sea), to reward looking around ---
-const STARS=[[-36,-9.5],[31,-10],[-36.9,-4],[40.5,21],[52.5,70],[21.5,24.5],[-21,3],[8,24],[72,-52],[-50.5,-58.5]],starGot={},starM=[];
+const STARS=[[-36,-9.5],[31,-10],[-36.9,-4],[40.5,21],[52.5,70],[21.5,24.5],[-21,3],[8,24],[72,-52],[-50.5,-58.5],[32.2,29.6]],starGot={},starM=[];
 {const geo=new THREE.OctahedronGeometry(.28),mat=new THREE.MeshBasicMaterial({color:new THREE.Color(3.2,2.6,.6)});
   STARS.forEach((p,i)=>{const m=new THREE.Mesh(geo,mat);m.position.set(p[0],1.1,p[1]);m.scale.y=1.5;scene.add(m);starM.push(m);});}
 function starStep(){const t=performance.now()/1000;let n=0;
   STARS.forEach((p,i)=>{const m=starM[i];if(starGot[i]){m.visible=false;n++;return;}
     const d=Math.hypot(pos.x-p[0],pos.z-p[1]);m.visible=d<70;if(!m.visible)return;m.rotation.y=t*1.6+i;m.position.y=1.1+Math.sin(t*2+i)*.12;
     if(d<1.7&&!onBus){starGot[i]=1;n++;m.visible=false;cash+=20;sfxCoin();tone(1320,.25,.2,'triangle');
-      const all=Object.keys(starGot).length>=STARS.length;if(all){cash+=300;addRep(2);}
+      const all=Object.keys(starGot).length>=STARS.length;if(all&&!stats.starPrize){stats.starPrize=1;cash+=300;addRep(2);}   // the big prize only once (a star added later does not pay it twice)
       say('⭐ 你找到一顆藏起來的星星！（'+Object.keys(starGot).length+'/'+STARS.length+'，+$20）'+(all?' 全部找齊了！大獎 $300！':p[1]<-20?' 這顆要開船才拿得到。':''));}});}
 // --- things for your home, from the shop ---
 const decorOwn={};
