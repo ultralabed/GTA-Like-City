@@ -104,7 +104,7 @@ function visitStep(){const r=myRoom(),H=r&&r.house;if(H===visitHouse)return;cons
   if(!night&&n.like>-2){const m=people.find(q=>houses[q.home]===H&&hungPhoto[q.o.name]&&!q.photoTold&&!q.hidden&&!q.lie&&inHouse(q,H)&&q.goal&&q.goal.id!=='sleep');   // someone whose photo you gave them shows you where it hangs (once)
     if(m){m.photoTold=true;setTimeout(()=>{const r2=myRoom();if(!m.hidden&&!m.lie&&inHouse(m,H)&&r2&&r2.house===H){react(m,m.o.kid?'你看你看！你幫我拍的照片在那裡！':'對了，你看！你幫我拍的那張照片，我夾在畫框上了。',2.8,'wave');stats.photoTold=(stats.photoTold||0)+1;}else m.photoTold=false;},2800);}}}
 // --- a friend who gave you their key texts you from work: they left the TV or the lamp on. Let yourself in, switch it off, and they thank you.
-let forgotDay=-1,forgot=null;
+let forgotDay=-1,forgot=null,tvLeft=null;
 // --- the park basketball match: once 阿傑's chapter three is done, every Saturday 3 to 5 pm his team plays at the park hoop ---
 const HOOP={x:19.2,z:23.4},GAME_TEAM=['阿傑','阿豪','大衛','阿寬'];let game={day:-1};
 const gameOn=()=>!!stats.done['p3_阿傑']&&day%7===6&&clock>=15&&clock<17&&!rainOn&&!typhoonNow();
@@ -172,8 +172,11 @@ function forgotStep(){
   if(forgot){const H=forgot.H,fam=people.filter(n=>houses[n.home]===H);
     if(!H.S.tv&&!H.S.lamp){const n=forgot.n;forgot=null;cash+=30;stCash=cash;sfxCoin();fam.forEach(m=>m.like=Math.min(5,m.like+1));stats.forgot=(stats.forgot||0)+1;addRep(1);
       say('📱 '+n.o.name+'：「家裡的電視和燈都關好了？太感謝你了！這 $30 給你買飲料。」（'+H.no+'號一家都更喜歡你了）');return;}
-    if(fam.some(n=>!n.hidden)){const n=forgot.n;forgot=null;say('📱 '+n.o.name+'：「我們回家了，電視還開著……沒關係啦，下次再麻煩你。」');}
+    if(fam.some(n=>!n.hidden)){const n=forgot.n;tvLeft={H};forgot=null;say('📱 '+n.o.name+'：「我們回家了，電視還開著……沒關係啦，下次再麻煩你。」');}
     return;}
+  if(tvLeft){const H=tvLeft.H,m=people.find(q=>houses[q.home]===H&&!q.hidden&&!q.lie&&inHouse(q,H));   // whoever gets in first sees the TV that was left on all day, and switches it off (unless someone has sat down to watch it)
+    if(!H.S.tv)tvLeft=null;else if(m&&!people.some(q=>houses[q.home]===H&&!q.hidden&&ACT[q.act]&&ACT[q.act].type==='tv'&&q.phase==='at')){tvLeft=null;H.S.tv=false;applySwitches();stats.tvOffHome=(stats.tvOffHome||0)+1;
+      if(!m.react)react(m,m.o.kid?'電視開了一整天耶！關掉關掉。':'咦，電視果然開了一整天……關掉關掉，好浪費電。',2.4,null);}}
   if(forgotDay===day||clock<9.5||clock>15||Math.random()>1/400)return;
   const Hs=houses.filter(H=>houseKeys[H.no]&&!H.S.tv&&!H.S.lamp);if(!Hs.length)return;
   const H=Hs[Math.floor(Math.random()*Hs.length)],fam=people.filter(n=>houses[n.home]===H);if(!fam.length||!fam.every(n=>n.hidden))return;
