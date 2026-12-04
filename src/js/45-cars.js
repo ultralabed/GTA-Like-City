@@ -272,7 +272,12 @@ function carDanger(n,q){
   n.waitWhy='等車子過';
   for(const c of cars){if(!c.on||c.v<1)continue;const fx=Math.cos(c.h),fz=-Math.sin(c.h),rx=n.pos.x-c.x,rz=n.pos.z-c.z,ahead=rx*fx+rz*fz;   // works for cars on either street
     if(ahead>-2.5&&ahead<c.v*4+4&&Math.abs(-rx*fz+rz*fx)<6)return true;}
-  return false;
+  for(const P of parked){if(!P.c.g.visible)continue;const v=P.away?(P.t>2.1&&P.t<9?P.lv||0:0):(P.back!=null&&P.back<5?P.rv||0:0);if(v<1)continue;   // a neighbour driving out or home counts as traffic too
+    const S=!!P.m.side,dir=S?1:P.m.south?1:-1,fx=S?0:dir,fz=S?dir:0,G=P.c.g.position,rx=n.pos.x-G.x,rz=n.pos.z-G.z,ahead=rx*fx+rz*fz;
+    if(ahead>-2.5&&ahead<v*4+4&&Math.abs(-rx*fz+rz*fx)<6)return true;}
+  if(ride&&!ride.S.water&&!ride.away&&Math.abs(ride.v)>1.5){const v=Math.abs(ride.v),sg=Math.sign(ride.v),fx=Math.cos(ride.h)*sg,fz=-Math.sin(ride.h)*sg,rx=n.pos.x-ride.x,rz=n.pos.z-ride.z,ahead=rx*fx+rz*fz;   // and so do you, driving or riding towards them
+    if(ahead>-2.5&&ahead<v*3+4&&Math.abs(-rx*fz+rz*fx)<5){if(!n.waitYou){n.waitYou=true;stats.npcWaitYou=(stats.npcWaitYou||0)+1;}return true;}}
+  n.waitYou=false;return false;
 }
 // --- routes: every car follows a list of points. Some go straight along the main street, some turn at the junction. ---
 // The side street joins the main street from the south between x = JX0 and JX1 (a T-junction).
