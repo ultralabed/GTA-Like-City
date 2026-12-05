@@ -67,7 +67,7 @@ function orderMenu(line){const el=$('talk');el.hidden=false;el.textContent='';ta
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const mine=PARCELS.find(P=>P.mine),L=GOODS.map((G,i)=>[G,i]).filter(q=>q[0][3]&&!q[0][3]());
   p.textContent=line||(mailOrder?'你訂的「'+GOODS[mailOrder.g][0]+'」正在路上，送到再訂下一樣。':mine?'你的包裹「'+GOODS[mine.g][0]+'」已經在 '+mine.H.no+' 號門口了，先去拆開吧。':L.length?'要訂什麼？送貨員會開車送到 '+myHome().no+' 號（你家）門口。（價錢已經加上運費 $'+ORDER_FEE+'）':'店裡的東西你都有了，沒有可以訂的。');
-  if(!mailOrder&&!mine)for(const q of L){const G=q[0],cost=G[1]+ORDER_FEE;add(G[0]+' $'+cost,()=>{if(cash<cost){orderMenu('錢不夠（要 $'+cost+'）。先去打工賺錢吧。');return;}
+  if(!mailOrder&&!mine)for(const q of L){const G=q[0],cost=G[1]+ORDER_FEE;add(G[0]+' $'+cost,()=>{if(cardShort(cost)){orderMenu('錢不夠（要 $'+cost+'）。先去打工賺錢吧。');return;}
       cash-=cost;stCash=cash;mailOrder={g:q[1],h:myHome().id,t:rnd(40,90),late:0,car:null};stats.orders=(stats.orders||0)+1;sfxCoin();saveGame();orderMenu('訂好了：「'+G[0]+'」（$'+cost+'）。大約一兩分鐘後，送貨員會開車送到 '+myHome().no+' 號門口。');});}
   add('回手機',()=>{phoneMenu();});add('關掉',()=>{el.hidden=true;});}
 const KEPT=[];let keptRepDay=-1;                                                                         // KEPT: parcels you are looking after for neighbours who were out: {h: house index, no, wet}
@@ -149,7 +149,7 @@ function boothMenu(line){if(Math.hypot(pos.x-BOOTH.x,pos.z-BOOTH.z)>4){say('走�
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const g=people.find(n=>n.guard),here=g&&!g.hidden&&Math.hypot(g.pos.x-BOOTH.x,g.pos.z-BOOTH.z)<6;
   p.textContent=line||(here?'巡邏員阿國：「有什麼事嗎？」':'巡守亭裡沒有人，桌上有一本登記簿和一支電話。（晚上 10 點以後阿國會在這裡守夜）');
-  if(heat>0){const f=25*heat;add('自首：付罰款 $'+f+'，把星星清掉',()=>{if(cash<f){boothMenu('你的錢不夠付罰款（要 $'+f+'）。先去打工賺錢吧。');return;}cash-=f;stCash=cash;heat=0;stats.surrender=(stats.surrender||0)+1;sfxCoin();
+  if(heat>0){const f=25*heat;add('自首：付罰款 $'+f+'，把星星清掉',()=>{if(cardShort(f)){boothMenu('你的錢不夠付罰款（要 $'+f+'）。先去打工賺錢吧。');return;}cash-=f;stCash=cash;heat=0;stats.surrender=(stats.surrender||0)+1;sfxCoin();
     boothMenu((here?'阿國：「':'你在登記簿上寫下名字，放了罰款。電話那頭的阿國說：「')+'好，知錯能改就好。以後小心一點喔。」（星星清掉了）');});}
   if(wallet.held&&wallet.n){add('把撿到的錢包交給巡守亭',()=>{const n=wallet.n;wallet.held=false;wallet.next=rnd(300,520);cash+=10;stCash=cash;n.like=Math.min(5,n.like+.8);addRep(1);stats.walletDesk=(stats.walletDesk||0)+1;
     boothMenu('「謝謝你！我會轉交給'+n.o.name+'。」（拿到 $10 的感謝金，名聲 +1）');});}
@@ -172,7 +172,7 @@ function kioskMenu(line){if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)>4.5){say('�
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🏪 夕陽便利亭（24 小時）';const p=document.createElement('p');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const night=clock>=22||clock<6;p.textContent=line||'店員小林：「歡迎光臨！'+(night?'這麼晚還沒睡啊？':'')+'」你有 $'+cash+'。';
-  const buy=(name,c,fn)=>add(name+' $'+c,()=>{if(cash<c){kioskMenu('小林：「不好意思，'+name+'要 $'+c+'喔。」');return;}cash-=c;stCash=cash;sfxCoin();stats.kiosk=(stats.kiosk||0)+1;fn();});
+  const buy=(name,c,fn)=>add(name+' $'+c,()=>{if(cardShort(c)){kioskMenu('小林：「不好意思，'+name+'要 $'+c+'喔。」');return;}cash-=c;stCash=cash;sfxCoin();stats.kiosk=(stats.kiosk||0)+1;fn();});
   buy('一罐飲料',22,()=>{drinks++;actKey='';kioskMenu('小林：「飲料給你，要冰的喔。」（放進背包）');});
   buy('茶葉蛋',10,()=>{food.egg++;kioskMenu('小林幫你把茶葉蛋裝進小袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送給肚子餓的人）');});
   buy('微波便當',30,()=>{food.bento++;kioskMenu('小林幫你把便當微波熱了，裝進袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送人）');});
@@ -674,7 +674,7 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
   const km=m=>m<1000?Math.round(m)+' 公尺':(m/1000).toFixed(1)+' 公里',n=BADGES.filter(B=>stats.done[B[0]]).length;
   for(const t of['走路：'+km(stats.walk),'開車和騎車：'+km(stats.drive),'完成任務：'+stats.jobs+' 個','總共賺到：$'+stats.earned,'搭公車 '+busTrips+' 次、計程車 '+taxiTrips+' 次','自己開車載客：'+fares+' 位','撿到的貝殼：'+shells+' 個','釣到 '+fishCount+' 次、投進 '+baskets+' 球','找到的星星：'+Object.keys(starGot).length+' / '+STARS.length,'— 今日挑戰（每個 $40，三個全過再 $60）—'].concat(daily.list.map(d=>{const D=DAILY.find(q=>q[0]===d.id);return(d.done?'✅ ':'⬜ ')+D[1]+(d.done?'':'（'+Math.min(D[3],Math.floor(D[2]()-d.base))+' / '+D[3]+'）');})).concat(['成就：'+n+' / '+BADGES.length])){const p=document.createElement('p');p.textContent=t;p.style.margin='2px 0';box.appendChild(p);}
   {const S=k=>stats[k]||0,L=[['☂️ 撐傘送人回家',S('umbrella'),'次'],['🍳 在家自己煮飯',S('cooked'),'次'],['🍱 吃自己的食物',S('ate'),'次'],['🎁 請別人吃東西',S('gave'),'次'],['🍵 去鄰居家喝茶',S('tea'),'次'],['🚪 去鄰居家拜訪',S('visits'),'次'],
-      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['📸 空拍工作完成',S('airJobs'),'次'],['📸 空拍照片',S('airShots'),'張'],['🛸 空拍機起飛',S('droneFlights'),'次'],['🛸 空拍機飛過最高',S('droneTop'),'公尺'],['👋 對空拍機揮手的人',S('droneWaves'),'人次'],['📦 海上快遞送完',S('courier'),'趟'],['⏱️ 海上快遞準時送完',S('courierFast'),'趟'],['🏰 蓋好的沙堡',S('castles'),'座'],['👀 停下來看沙堡的人',S('castleFans')+S('castleKids'),'人次'],['🎣 參加釣魚比賽',S('derbies'),'次'],['🏆 釣魚比賽第一名',derbyWins,'次'],['🌊 騎水上摩托車',S('jetRides'),'次'],['🌊 水上摩托車計時賽最佳',jetBest?+jetBest.toFixed(1):0,'秒'],['💦 騎水上摩托車噴到人',S('jetSplash'),'次'],['🍾 撿到瓶中信',S('bottles'),'個'],['🎁 照謎語找到小鐵盒',treCount,'個'],['🎁 鐵盒裡的小收藏',Object.keys(treKeep).length,'/ 8 樣'],['🎁 把多的小收藏送給鄰居',S('treGifts'),'次'],['💝 剛好送到對方最喜歡的',S('treFavs'),'次'],['🍾 跟小孩要到瓶中信',S('bottleAsk'),'次'],['🏧 到提款機存錢',S('bankIn'),'次'],['🏦 拿到的利息一共',bankGot,'元'],['📱 用手機從戶頭轉錢',S('bankWire'),'次'],['🏦 罰單和賠償從戶頭扣的錢',S('bankFine'),'元'],['🏦 戶頭最多有過',S('bankTop'),'元'],['🚲 租街角單車',S('hires'),'次'],['🚲 準時還車',S('hireBack'),'次'],['🚲 幫忙調度單車',S('hireJobs'),'次'],['🎫 買街角單車一日票',S('hirePass'),'次'],['🚲 幫缺車的站補車拿到',S('hireBonus'),'元'],['🚲 租車一共花了',S('hireSpent'),'元'],['💰 夕陽商店分紅一共',S('shopPaid'),'元'],['🛒 分紅最多那天的客人',S('shopBest'),'位'],['📣 辦特賣',S('shopPromo'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['🚗 鄰居開車經過按喇叭跟你打招呼',S('carWaves'),'次'],['🚦 鄰居倒車前先停下來讓車',S('carYield'),'次'],['🚦 鄰居開車停下來等紅燈',S('carRedStop'),'次'],['🖼️ 送鄰居照片',S('photoGift'),'張'],['🚗 撞到鄰居停著的車',S('dentPaid')+S('dentHidden'),'次'],['🙇 撞了車自己去道歉',S('dentConfess'),'次'],['💦 用水管噴到鄰居（開心／生氣）',S('hoseFun')+'／'+S('hoseOops'),''],['🚶 路人等你的車開過去才過馬路',S('npcWaitYou'),'次'],['🚶 擋在鄰居車子後面，被請借過',S('carWaitYou'),'次'],['🙇 鄰居被輕按喇叭、說抱歉讓開',S('npcShoo'),'次'],['🚿 在海邊沖水台沖水',S('rinseMe'),'次'],['🧽 幫鄰居洗車',S('washHelp'),'次'],['🚿 在家門口用水管洗自己的車',S('hoseWash'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
+      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['💳 刷提款卡付錢',S('cardPays'),'次'],['💳 刷卡一共付了',S('cardSum'),'元'],['📸 空拍工作完成',S('airJobs'),'次'],['📸 空拍照片',S('airShots'),'張'],['🛸 空拍機起飛',S('droneFlights'),'次'],['🛸 空拍機飛過最高',S('droneTop'),'公尺'],['👋 對空拍機揮手的人',S('droneWaves'),'人次'],['📦 海上快遞送完',S('courier'),'趟'],['⏱️ 海上快遞準時送完',S('courierFast'),'趟'],['🏰 蓋好的沙堡',S('castles'),'座'],['👀 停下來看沙堡的人',S('castleFans')+S('castleKids'),'人次'],['🎣 參加釣魚比賽',S('derbies'),'次'],['🏆 釣魚比賽第一名',derbyWins,'次'],['🌊 騎水上摩托車',S('jetRides'),'次'],['🌊 水上摩托車計時賽最佳',jetBest?+jetBest.toFixed(1):0,'秒'],['💦 騎水上摩托車噴到人',S('jetSplash'),'次'],['🍾 撿到瓶中信',S('bottles'),'個'],['🎁 照謎語找到小鐵盒',treCount,'個'],['🎁 鐵盒裡的小收藏',Object.keys(treKeep).length,'/ 8 樣'],['🎁 把多的小收藏送給鄰居',S('treGifts'),'次'],['💝 剛好送到對方最喜歡的',S('treFavs'),'次'],['🍾 跟小孩要到瓶中信',S('bottleAsk'),'次'],['🏧 到提款機存錢',S('bankIn'),'次'],['🏦 拿到的利息一共',bankGot,'元'],['📱 用手機從戶頭轉錢',S('bankWire'),'次'],['🏦 罰單和賠償從戶頭扣的錢',S('bankFine'),'元'],['🏦 戶頭最多有過',S('bankTop'),'元'],['🚲 租街角單車',S('hires'),'次'],['🚲 準時還車',S('hireBack'),'次'],['🚲 幫忙調度單車',S('hireJobs'),'次'],['🎫 買街角單車一日票',S('hirePass'),'次'],['🚲 幫缺車的站補車拿到',S('hireBonus'),'元'],['🚲 租車一共花了',S('hireSpent'),'元'],['💰 夕陽商店分紅一共',S('shopPaid'),'元'],['🛒 分紅最多那天的客人',S('shopBest'),'位'],['📣 辦特賣',S('shopPromo'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['🚗 鄰居開車經過按喇叭跟你打招呼',S('carWaves'),'次'],['🚦 鄰居倒車前先停下來讓車',S('carYield'),'次'],['🚦 鄰居開車停下來等紅燈',S('carRedStop'),'次'],['🖼️ 送鄰居照片',S('photoGift'),'張'],['🚗 撞到鄰居停著的車',S('dentPaid')+S('dentHidden'),'次'],['🙇 撞了車自己去道歉',S('dentConfess'),'次'],['💦 用水管噴到鄰居（開心／生氣）',S('hoseFun')+'／'+S('hoseOops'),''],['🚶 路人等你的車開過去才過馬路',S('npcWaitYou'),'次'],['🚶 擋在鄰居車子後面，被請借過',S('carWaitYou'),'次'],['🙇 鄰居被輕按喇叭、說抱歉讓開',S('npcShoo'),'次'],['🚿 在海邊沖水台沖水',S('rinseMe'),'次'],['🧽 幫鄰居洗車',S('washHelp'),'次'],['🚿 在家門口用水管洗自己的車',S('hoseWash'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
     const p=document.createElement('p');p.textContent='— 街坊生活 —';p.style.margin='6px 0 2px';box.appendChild(p);
     for(const r of L){const q=document.createElement('p');q.textContent=r[0]+'：'+r[1]+' '+r[2];q.style.margin='2px 0';q.style.opacity=r[1]?1:.6;box.appendChild(q);}}
   for(const B of BADGES){const p=document.createElement('p');p.textContent=(stats.done[B[0]]?'🏅 ':'⬜ ')+B[2];p.style.opacity=stats.done[B[0]]?1:.6;p.style.margin='2px 0';box.appendChild(p);}
@@ -806,7 +806,7 @@ function moveSpeed(dt,want){const wd=waterDepth();
   const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||Math.hypot(joy.x,joy.y)>.93)&&want>.1&&stam>0&&!ride&&!seat;
   if(run&&crouch){crouch=false;actKey='';}
   stam=Math.max(0,Math.min(1,stam+(run?(performance.now()<buzzUntil?-.035:-.09):seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}
-function buyDrink(){if(cash<20){say('飲料一罐 $20，你的錢不夠。幫鄰居做事可以賺錢。');return;}
+function buyDrink(){if(cardShort(20)){say('飲料一罐 $20，你的錢不夠。幫鄰居做事可以賺錢。');return;}
   cash-=20;drinks++;sfxCoin();actKey='';say('你買了一罐飲料（剩 $'+cash+'）。按右下角「喝飲料」補體力，或在聊天時請別人喝。');}
 function drinkUp(){if(!drinks)return;drinks--;stam=1;actKey='';cans++;say('咕嚕咕嚕。體力補滿了，可以繼續跑。'+(cans===1&&!canTold?'手上留下一個空罐：經過垃圾桶就會丟進去。':''));canTold=true;}
 function describe(n){const g=n.goal,G=GOALS[g.id],pr=progress(n);
@@ -1120,10 +1120,10 @@ let homeRented=false,rentDay=0;const RENT=60;
 function homeMenu(H,line){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🏠 '+H.no+' 號'+(homeRented?'（你租的）':'（出售中）');const p=document.createElement('p');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   p.textContent=line||(homeRented?'房東說：「錢存夠了嗎？$500 這間就整個賣給你，以後不用再繳房租。」你有 $'+cash+'。':'門上貼著牌子：「出售 $500，也可以租，一週 $60。」你有 $'+cash+'。');
-  add('買下來 $500',()=>{if(cash<500){homeMenu(H,'買下來要 $500，你現在有 $'+cash+'，還差 $'+(500-cash)+'。'+(homeRented?'':'錢不夠的話，可以先租。'));return;}
+  add('買下來 $500',()=>{if(cardShort(500)){homeMenu(H,'買下來要 $500，你現在有 $'+cash+'，還差 $'+(500-cash)+'。'+(homeRented?'':'錢不夠的話，可以先租。'));return;}
     const was=homeRented;cash-=500;homeOwned=true;homeRented=false;mailBox=mailBox.filter(m=>!m.rent);if(H.mailFlag)H.mailFlag.visible=mailBox.length>0;closeTalk();sfxCoin();sfxBell();saveGame();
     say(was?'恭喜！'+H.no+' 號現在整個是你的了，以後不用再繳房租。':'恭喜！你買下 '+H.no+' 號了，這裡是你的家。門可以開了；裡面有床可以睡、衣櫃可以換衣服。搭計程車也可以直接說「回家」。');});
-  if(!homeRented)add('先租下來（一週 $'+RENT+'）',()=>{if(cash<RENT){homeMenu(H,'租一週要先付 $'+RENT+'，你現在只有 $'+cash+'。');return;}
+  if(!homeRented)add('先租下來（一週 $'+RENT+'）',()=>{if(cardShort(RENT)){homeMenu(H,'租一週要先付 $'+RENT+'，你現在只有 $'+cash+'。');return;}
     cash-=RENT;homeOwned=true;homeRented=true;rentDay=day;stats.rentPaid=(stats.rentPaid||0)+RENT;closeTalk();sfxCoin();sfxBell();saveGame();
     say('你租下 '+H.no+' 號了！第一週的 $'+RENT+' 已經付了。以後每 7 天信箱會收到房租帳單，記得去信箱繳；兩張沒繳，房東就會把鑰匙收回去。存到 $500 可以直接買下來。');});
   else add('先開門就好',()=>{closeTalk();let D=null,bd=3;for(const d of doors){const e=Math.hypot(d.x-H.front.x,d.z-H.front.z);if(e<bd){bd=e;D=d;}}if(D)D.user=D.t<.5;});
@@ -1372,7 +1372,7 @@ function hireRent(D){if(ride)return'先下車再租。';if(Math.hypot(pos.x-D.x,
   return'🚲 嗶！'+D.name+'的街角單車解鎖了（'+(pass?'一日票：第一個小時免費':'先付 $'+HIRE_BASE+'，可以騎 1 小時')+'）。走到橘色的車旁邊按 F 騎上去，先按 S 倒退離開欄杆；騎到任何一站停好、下車，就會自動還車。';}
 // a job for the bike company: one dock has plenty and another is nearly empty, so ride one across (twice a day at most)
 const HIRE_PASS=12;let hirePassDay=-1;
-function hirePass(){if(hirePassDay===day)return'你已經有今天的一日票了。';if(cash<HIRE_PASS)return'一日票要 $'+HIRE_PASS+'，你的錢不夠。';cash-=HIRE_PASS;hirePassDay=day;stats.hirePass=(stats.hirePass||0)+1;sfxCoin();return'🎫 買好了！今天每次租街角單車，第一個小時都免費（超過的時間一樣每半小時 $'+HIRE_STEP+'）。';}
+function hirePass(){if(hirePassDay===day)return'你已經有今天的一日票了。';if(cardShort(HIRE_PASS))return'一日票要 $'+HIRE_PASS+'，你的錢不夠。';cash-=HIRE_PASS;hirePassDay=day;stats.hirePass=(stats.hirePass||0)+1;sfxCoin();return'🎫 買好了！今天每次租街角單車，第一個小時都免費（超過的時間一樣每半小時 $'+HIRE_STEP+'）。';}
 let hireJobDay=-1,hireJobN=0;
 function hireJob(D,T2){if(ride)return'先下車。';if(Math.hypot(pos.x-D.x,pos.z-D.z)>4.5)return'走近一點。';if(hire)return'你手上已經有一台街角單車了。';if(D.n<=0)return'🚲 '+D.name+'現在沒有車。';if(hireJobDay===day&&hireJobN>=2)return'今天已經幫忙調度兩次了，明天再來。';
   if(hireJobDay!==day){hireJobDay=day;hireJobN=0;}hireJobN++;const r=hireBike();D.n--;const s=hireSlot(D,D.n);r.away=false;r.x=s[0];r.z=s[1];r.h=D.h;r.v=0;r.g.position.set(r.x,0,r.z);r.g.rotation.set(0,r.h,0);r.g.visible=true;hire={t0:nowH(),from:D.id,paid:0,out:false,job:{to:T2.id,pay:20}};hireShow();
@@ -1539,15 +1539,20 @@ function airStep(dt){if(!airBeams)airMake();const J=airJob;airBeams.forEach((m,i
   say('📸 喀嚓！三張都拍好了，一共賺到 $'+(J.pay+AIR_BONUS)+'（含全套獎金 $'+AIR_BONUS+'）。小芳：「好漂亮，明信片一定很好賣！」（名聲 +1）明天還有新的地方要拍。');}
 const airSave=()=>({d:airDay,l:airJob?airJob.left:null,p:airJob?airJob.pay:0});
 function airLoad(o){airJob=null;airDay=-1;if(o){airDay=o.d==null?-1:o.d;if(Array.isArray(o.l)&&o.l.length&&airDay===day){const l=o.l.filter(i=>Number.isInteger(i)&&i>=0&&i<AIR_SPOTS.length).slice(0,3);if(l.length)airJob={left:l,hold:0,pay:o.p||0};}}}
+// --- your bank card: where the till takes cards (shops, the kiosk, vending machines, the bus, taxis, the pump, the town hall), whatever your pocket
+//     is short of comes straight out of your account. Street stalls, the ice-cream van and the busker's hat are cash only. ---
+function cardShort(c){if(cash>=c)return false;const need=c-cash;if(bank<need)return true;bank-=need;cash+=need;stCash=cash;stats.cardPays=(stats.cardPays||0)+1;stats.cardSum=(stats.cardSum||0)+need;sfxCoin();
+  setTimeout(()=>say('💳 身上的錢不夠，差的 $'+need+' 刷提款卡從戶頭付了（戶頭剩 $'+bank+'）。'),1200);return false;}
+const cashOnlyHint=c=>cash<c&&cash+bank>=c?'（這裡只收現金。你戶頭裡有 $'+bank+'，可以先去商店旁的提款機領。）':'';
 const SHARE_COST=400,SHARE_CUT=5,SHARE_MAX=150,PROMO_COST=20;let shopPartner=false,shopSales=0,shopYest=-1,shopYestPay=0,shopPromoDay=-1,shopSaidT=0;
 function shopSold(n){shopSales++;if(shopPartner&&shopPromoDay===day&&!n.react&&performance.now()-shopSaidT>20000&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14){shopSaidT=performance.now();
   react(n,n.o.kid?'今天糖果比較便宜耶！':['今天特賣，買到賺到！','特賣真划算，明天還有嗎？','便宜的時候多買一點。'][shopSales%3],2,'wave');}}
 function shopDayEnd(){const k=shopSales;shopSales=0;if(!shopPartner)return'';const pay=Math.min(SHARE_MAX,k*SHARE_CUT);shopYest=k;shopYestPay=pay;if(!pay)return' 💼 夕陽商店昨天沒有客人，今天沒有分紅。';
   cash+=pay;stats.shopPaid=(stats.shopPaid||0)+pay;stats.shopBest=Math.max(stats.shopBest||0,k);sfxCoin();return' 💰 夕陽商店昨天來了 '+k+' 位客人，分給你 $'+pay+'。';}
 function shareText(){return'今天到現在來了 '+shopSales+' 位客人（明天早上分你 $'+Math.min(SHARE_MAX,shopSales*SHARE_CUT)+'）。'+(shopYest>=0?'昨天 '+shopYest+' 位，分了 $'+shopYestPay+'。':'')+'到現在一共分到 $'+(stats.shopPaid||0)+'。'+(shopPromoDay===day?'今天正在特賣。':'');}
-function shareBuy(){if(shopPartner)return'你已經是合夥人了。';if(rep<3)return'小芳：「入股啊……等街坊更認識你一點再說吧。」（名聲要 3 以上，現在是 '+rep+'）';if(cash<SHARE_COST)return'小芳：「入股要 $'+SHARE_COST+' 喔，你現在只有 $'+cash+'。」';
+function shareBuy(){if(shopPartner)return'你已經是合夥人了。';if(rep<3)return'小芳：「入股啊……等街坊更認識你一點再說吧。」（名聲要 3 以上，現在是 '+rep+'）';if(cardShort(SHARE_COST))return'小芳：「入股要 $'+SHARE_COST+' 喔，你現在只有 $'+cash+'。」';
   cash-=SHARE_COST;shopPartner=true;stats.shopShare=1;sfxCoin();return'小芳：「太好了，合夥人！以後每一位來買東西的客人，我都分你 $'+SHARE_CUT+'，每天早上算給你。」';}
-function sharePromo(){if(!shopPartner)return'';if(shopPromoDay===day)return'今天已經在特賣了。';if(cash<PROMO_COST)return'宣傳費要 $'+PROMO_COST+'，你的錢不夠。';cash-=PROMO_COST;shopPromoDay=day;stats.shopPromo=(stats.shopPromo||0)+1;sfxCoin();
+function sharePromo(){if(!shopPartner)return'';if(shopPromoDay===day)return'今天已經在特賣了。';if(cardShort(PROMO_COST))return'宣傳費要 $'+PROMO_COST+'，你的錢不夠。';cash-=PROMO_COST;shopPromoDay=day;stats.shopPromo=(stats.shopPromo||0)+1;sfxCoin();
   return'小芳在門口貼了「今日特賣」。今天街坊會比較想來逛。';}
 let promoSign=null;   // the little red board by the shop door on a sale day
 function promoSignStep(){const on=shopPartner&&shopPromoDay===day;if(!promoSign){if(!on)return;const SH=houses.find(h=>h.lot.tpl==='shop'),f=SH&&SH.front;if(!f)return;
@@ -1564,7 +1569,7 @@ function shopMenu(line){
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   if(!shopOpen()){p.textContent='店員不在，現在沒辦法結帳。小芳早上 9 點到晚上 8 點顧店。';add('好',()=>{el.hidden=true;});return;}
   const off=shopOff();p.textContent=line||'歡迎光臨！你有 $'+cash+'。'+(off<1?'你是街上的好鄰居，全部打 '+(off*10)+' 折！':off>1?'…你最近名聲不太好，東西貴兩成。':'')+'想買什麼？';
-  for(const G of GOODS){if(G[3]&&G[3]())continue;const c=Math.round(G[1]*off);add(G[0]+' $'+c+(off<1?'（原價 $'+G[1]+'）':''),()=>{if(cash<c){shopMenu('錢不夠喔。'+G[0]+'要 $'+c+'，你只有 $'+cash+'。');return;}
+  for(const G of GOODS){if(G[3]&&G[3]())continue;const c=Math.round(G[1]*off);add(G[0]+' $'+c+(off<1?'（原價 $'+G[1]+'）':''),()=>{if(cardShort(c)){shopMenu('錢不夠喔。'+G[0]+'要 $'+c+'，你只有 $'+cash+'。');return;}
     cash-=c;G[2]();sfxCoin();actKey='';shopMenu('謝謝！'+G[0]+'給你。你還有 $'+cash+'。');});}
   for(const S of STORIES){if(quest||stats.done[S.id])continue;const who=S.who();if(!who)continue;add(S.menu,()=>{
     shopMenu(S.intro(who));const el2=$('talk');[...el2.querySelectorAll('button')].forEach(b=>b.remove());
@@ -1617,7 +1622,7 @@ function clothesMenu(line){
   const off=shopOff(),left=SHOP_WEAR.map((W,i)=>i).filter(i=>!wearOwned.includes(i));
   if(!left.length){p.textContent=line||'架上的衣服你全都買走了！回家點衣櫃左邊的門就能換著穿。';add('好',()=>{el.hidden=true;});return;}
   p.textContent=line||'買了會馬上穿上，之後在家裡的衣櫃也換得到。你有 $'+cash+'。'+(off<1?'好鄰居打 '+(off*10)+' 折！':off>1?'…你最近名聲不太好，貴兩成。':'');
-  for(const i of left){const W=SHOP_WEAR[i],c=Math.round(W[5]*off);add(W[0]+' $'+c,()=>{if(cash<c){clothesMenu('錢不夠喔。「'+W[0]+'」要 $'+c+'，你只有 $'+cash+'。');return;}
+  for(const i of left){const W=SHOP_WEAR[i],c=Math.round(W[5]*off);add(W[0]+' $'+c,()=>{if(cardShort(c)){clothesMenu('錢不夠喔。「'+W[0]+'」要 $'+c+'，你只有 $'+cash+'。');return;}
     cash-=c;wearOwned.push(i);wear(WEAR_FREE+i);railSync();sfxCoin();stats.clothes=(stats.clothes||0)+1;actKey='';clothesMenu('很好看！你換上了「'+W[0]+'」。'+(third?'':'按 V 可以看看自己。')+'你還有 $'+cash+'。');});}
   add('不買了',()=>{el.hidden=true;});
 }
@@ -1750,8 +1755,8 @@ function faintTalk(n){const el=$('talk');el.hidden=false;el.textContent='';talkN
   add('等一下再來',()=>{el.hidden=true;talkN=null;});}
 function callAmbFor(n){if(amb.on&&amb.forN){say('救護車已經在路上了。');return;}const S=WORLD.street;amb.forN=n;n.ambOn=true;amb.dir=n.pos.x>0?-1:1;amb.x=Math.max(-78,Math.min(122,amb.dir>0?n.pos.x-70:n.pos.x+70));amb.z=(S.z0+S.z1)/2;amb.h=amb.dir>0?0:Math.PI;amb.v=12;amb.on=true;amb.g.visible=true;amb.seen=true;amb.stopT=0;
   say('📞 你打給救護車：「這裡有人中暑了！」救護車馬上出發，喔咿喔咿——');stats.ambCalls=(stats.ambCalls||0)+1;}
-function buyCoffee(){if(cash<12){say('咖啡一杯 $12，你的錢不夠。');return;}cash-=12;stam=1;buzzUntil=performance.now()+90000;sfxCoin();stats.coffee=(stats.coffee||0)+1;say('你買了一杯熱咖啡（$12）。好香！體力全滿，接下來 90 秒跑步不太會累。');}
-function eatSnack(free){if(!free){if(cash<15){say('點心一份 $15，你的錢不夠。');return false;}cash-=15;}stam=Math.min(1,stam+.6);sfxCoin();return true;}
+function buyCoffee(){if(cardShort(12)){say('咖啡一杯 $12，你的錢不夠。');return;}cash-=12;stam=1;buzzUntil=performance.now()+90000;sfxCoin();stats.coffee=(stats.coffee||0)+1;say('你買了一杯熱咖啡（$12）。好香！體力全滿，接下來 90 秒跑步不太會累。');}
+function eatSnack(free){if(!free){if(cardShort(15)){say('點心一份 $15，你的錢不夠。');return false;}cash-=15;}stam=Math.min(1,stam+.6);sfxCoin();return true;}
 function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;
   const h=document.createElement('strong');h.textContent=stallOwned?'你的小吃攤':'公園小吃攤';const p=document.createElement('p');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
@@ -1760,10 +1765,10 @@ function buySnack(){const el=$('talk');el.hidden=false;el.textContent='';talkN=n
     add('吃一份（老闆免費）',()=>{eatSnack(true);el.hidden=true;say('你吃了一份自己攤子的點心。體力恢復了一些。');});}
   else{p.textContent='老闆：「要吃點什麼？」你有 $'+cash+'。'+(homeOwned?'老闆小聲說：「我想退休了。$800 這個攤子就讓給你，以後鄰居來吃東西，錢都是你的。」':'');
     add('買一份點心 $15',()=>{if(eatSnack(false)){el.hidden=true;say('你買了一份點心吃掉了（剩 $'+cash+'）。體力恢復了一些。');}});
-    if(homeOwned)add('買下這個攤子 $800',()=>{if(cash<800){say('買攤子要 $800，你只有 $'+cash+'。多接任務、打工、開車載客存錢吧。');return;}cash-=800;stallOwned=true;stallTill=0;stallSold=0;sfxCoin();sfxBell();el.hidden=true;saveGame();
+    if(homeOwned)add('買下這個攤子 $800',()=>{if(cardShort(800)){say('買攤子要 $800，你只有 $'+cash+'。多接任務、打工、開車載客存錢吧。');return;}cash-=800;stallOwned=true;stallTill=0;stallSold=0;sfxCoin();sfxBell();el.hidden=true;saveGame();
       say('恭喜！小吃攤是你的了。鄰居來吃東西你就有收入，記得常常回來點「收帳」。');});}
   if(!quest&&deliverN<3)add('打工：外送熱便當（限時，今天還能送 '+(3-deliverN)+' 次）',()=>{deliverStart();el.hidden=true;});
-  if(sickWho&&!bag.soup){const c=stallOwned?0:15;add('外帶一碗熱湯'+(c?' $'+c:'（老闆免費）')+'：給感冒的'+sickWho.o.name,()=>{if(cash<c){say('熱湯一碗 $'+c+'，你的錢不夠。');return;}cash-=c;bag.soup=true;if(c)sfxCoin();el.hidden=true;
+  if(sickWho&&!bag.soup){const c=stallOwned?0:15;add('外帶一碗熱湯'+(c?' $'+c:'（老闆免費）')+'：給感冒的'+sickWho.o.name,()=>{if(cardShort(c)){say('熱湯一碗 $'+c+'，你的錢不夠。');return;}cash-=c;bag.soup=true;if(c)sfxCoin();el.hidden=true;
     say('你買了一碗熱湯，用蓋子蓋好。趁熱送到 '+houses[sickWho.home].no+' 號給'+sickWho.o.name+'吧（走進去，點床上的人）。');});}
   add('離開',()=>{el.hidden=true;});}
 // --- a job that needs a big vehicle: carry a neighbour's boxes from one house to another without bumping them about ---

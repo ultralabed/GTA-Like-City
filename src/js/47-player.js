@@ -487,7 +487,7 @@ let onBus=null,busBell=false,isleSeen=false,hbT=0,skidT=0,toldHb=false;
 function nearBus(){if(ride||onBus)return null;for(const c of cars)if((c.bus||c.taxi)&&c.on&&c.dwell>0&&Math.hypot(c.x-pos.x,c.z-pos.z)<5.2)return c;return null;}
 function boardBus(){const c=nearBus();if(!c)return;
   if(c.taxi){putDown();standUp();onBus=c;busBell=false;vel.x=vel.z=0;jumpY=jumpV=0;sfxDoor(c.x,c.z);taxiMenu();return;}
-  if(cash<5){say('公車票要 $5，你的錢不夠。');return;}
+  if(cardShort(5)){say('公車票要 $5，你的錢不夠。');return;}
   putDown();standUp();cash-=5;sfxCoin();onBus=c;busBell=false;c.dwell=Math.max(c.dwell,1.5);vel.x=vel.z=0;jumpY=jumpV=0;busTrips++;
   say(c.line==='south'?'你上了南線公車（藍綠色，車票 $5）。它會右轉進第二條馬路，在那邊的公車站停。':'你上公車了（車票 $5）。到下一站會停；想提早下車就按「下車鈴」。');}
 let busTrips=0;
@@ -507,7 +507,7 @@ const nearVan=()=>!ride&&!onBus&&iceVan.on&&iceVan.dwell>0&&Math.hypot(iceVan.x-
 function vanArrived(c){if(Math.hypot(c.x-pos.x,c.z-pos.z)<60)say('叮叮咚～冰淇淋車來了，停在公園旁邊！走過去可以買（$10）。它只停一下下。',true);
   for(const n of people){if(n.hidden||n.lie||n.react||n.guard||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-c.x,n.pos.z-c.z)>18)continue;
     react(n,n.o.playful>.5?'冰淇淋車！我要吃！':'喔，冰淇淋車來了。',2,n.o.playful>.5?'wave':null);n.need.food=Math.min(1,n.need.food+.12);n.mood=Math.min(1,n.mood+.06);}}
-function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買。');return;}if(cash<10){say('冰淇淋一支 $10，你的錢不夠。');return;}
+function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買。');return;}if(cash<10){say('冰淇淋一支 $10，你的錢不夠。'+cashOnlyHint(10));return;}
   cash-=10;iceCreams++;stam=Math.min(1,stam+.35);sfxCoin();actKey='';say('你買了一支冰淇淋（$10），冰冰甜甜的。體力恢復了一些。'+(dark<.3&&rain<.1?'天氣熱，要快點吃，不然會融化！':''));}
 // --- the taxi: wave for it beside the main street, tell the driver where to, pay, and ride ---
 const TAXI_TO=[['公園',19.5],['夕陽商店',36.5],['街的西邊',-30],['1 號門口',0],['西邊的公車站',-21.8],['第二條馬路口',42.5]];
@@ -520,7 +520,7 @@ function callCar(){const r=rides[0],S=WORLD.street;
   if(valet.on||valet.t<1e8||r.away)return'你的車已經在路上了，在路邊等一下。';
   if(myRoom()||!(pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44))return'要站在大馬路旁邊的人行道上，車子才開得過來。';
   if(Math.hypot(r.x-pos.x,r.z-pos.z)<25)return'你的車就在附近而已，自己走過去吧。';
-  if(cash<30)return'把車開過來要 $30，你的錢不夠。';
+  if(cardShort(30))return'把車開過來要 $30，你的錢不夠。';
   cash-=30;sfxCoin();const m=carMesh(PAINTS[paintIdx][0],carKind);m.g.visible=false;m.rider.visible=true;scene.remove(valet.g);Object.assign(valet,m);   // the car that comes looks like yours
   const dir=pos.z>(S.z0+S.z1)/2?1:-1;valet.busDir=dir;valet.stopX=kerbX(pos.x,dir)+dir*valet.hl;valet.served=false;valet.swap=false;valet.t=0;
   r.away=true;r.g.visible=false;r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);stats.valet=(stats.valet||0)+1;return null;}
@@ -557,7 +557,7 @@ function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textConten
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const H14=houses.find(h=>h.lot.forSale),dests=homeOwned&&H14?[['回家（'+H14.no+' 號）',H14.front.x]].concat(TAXI_TO):TAXI_TO;
   for(const D of dests){const far=Math.abs(D[1]-c.x);if(far<9)continue;const fare=10+Math.round(far*.4);
-    add(D[0]+' $'+fare,()=>{if(cash<fare){taxiMenu('錢不夠喔，去'+D[0]+'要 $'+fare+'，你只有 $'+cash+'。');return;}
+    add(D[0]+' $'+fare,()=>{if(cardShort(fare)){taxiMenu('錢不夠喔，去'+D[0]+'要 $'+fare+'，你只有 $'+cash+'。');return;}
       cash-=fare;sfxCoin();const ahead=(D[1]-c.x)*c.busDir>6,fd=ahead?c.busDir:-c.busDir;c.dest=D[0];c.stopX=kerbX(D[1],fd)+fd*c.hl;c.served=false;c.dwell=.6;el.hidden=true;taxiTrips++;
       say('司機：「好，去'+D[0]+'。」車錢 $'+fare+(ahead?'':'。那個地方在後面，計程車會先開到街尾掉頭')+'。');});}
   add('不坐了',()=>{el.hidden=true;leaveBus();});}
@@ -569,7 +569,7 @@ function refuel(){const r=ride||rides.find(q=>q.S.tank&&Math.hypot(q.x-PUMP.x,q.
   if(!r||!r.S.tank||Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5){say('要先把車子或機車停在加油機旁邊（5 公尺內）才能加油。');return;}
   if(Math.abs(r.v)>=.6){say('先停好再加油。');return;}
   const need=1-r.fuel,cost=Math.ceil(need*r.S.full);if(cost<1){say(r.S.name+'的油是滿的。');return;}
-  if(cash<1){say('你沒有錢加油。先去做任務賺錢吧。');return;}
+  if(cardShort(cost)&&cash<1){say('你沒有錢加油。先去做任務賺錢吧。');return;}
   const pay=Math.min(cost,cash);r.fuel=Math.min(1,r.fuel+pay/r.S.full);cash-=pay;sfxCoin();actKey='';
   say(pay<cost?'你的錢只夠加一部分：花了 $'+pay+'，'+r.S.name+'的油現在 '+Math.round(r.fuel*100)+'%。':'加滿了！花了 $'+pay+'。');}
 // --- tuning your car at the pump: a stronger engine (two steps) and a thriftier one ---
@@ -589,7 +589,7 @@ function tuneMenu(line){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='車子改裝';const p=document.createElement('p');
   p.textContent=line||'車況 '+Math.round((1-carDmg)*100)+'%。'+(carDirt>.7?'車子很髒。':carDirt>.3?'車子有點髒。':'車子很乾淨。')+'引擎：第 '+carUp.eng+' 級（最多 2 級）。省油裝置：'+(carUp.eco?'已安裝':'還沒裝')+'。你有 $'+cash+'。';el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
-  const buy=(cost,fn,msg)=>{if(cash<cost){tuneMenu('錢不夠，這個要 $'+cost+'，你只有 $'+cash+'。');return;}cash-=cost;fn();applyTune();sfxCoin();noise(.5,300,.8,.2);tuneMenu(msg+' 你還有 $'+cash+'。');};
+  const buy=(cost,fn,msg)=>{if(cardShort(cost)){tuneMenu('錢不夠，這個要 $'+cost+'，你只有 $'+cash+'。');return;}cash-=cost;fn();applyTune();sfxCoin();noise(.5,300,.8,.2);tuneMenu(msg+' 你還有 $'+cash+'。');};
   if(carDirt>.1)add('洗車 $8',()=>buy(8,()=>{carDirt=0;showDirt();sparkle(rides[0].x,rides[0].z,rides[0].h);noise(1.2,1800,.5,.1);},'嘩啦啦——洗好了！車子亮晶晶，載客人的時候他們會多給小費。'));
   if(carDmg>.02){const c=Math.max(5,Math.ceil(carDmg*90));add('修車（恢復到 100%）$'+c,()=>buy(c,()=>{carDmg=0;},'修好了！鈑金敲平、引擎也檢查過，跟新的一樣。'));}
   if(carUp.eng<2){const c=carUp.eng?260:160;add('升級引擎（第 '+(carUp.eng+1)+' 級）$'+c,()=>buy(c,()=>{carUp.eng++;},'引擎換好了！車子加速更快、最高速度更高（大約 '+Math.round(SPEC.car.max*(1+.16*(carUp.eng+1))*3.6)+' km/h）。'));}
@@ -639,7 +639,7 @@ function dirtStep(dt){const r=rides[0];if(ride===r&&Math.abs(r.v)>1){const d0=ca
   if(Math.abs(carDirt-dirtShown)>.03)showDirt();}
 function setPaint(i){paintIdx=((i%PAINTS.length)+PAINTS.length)%PAINTS.length;showDirt();}
 function repaint(){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5){say('要把車子停在加油機旁邊才能噴漆。');return;}
-  if(cash<30){say('噴漆要 $30，你的錢不夠。');return;}cash-=30;setPaint(paintIdx+1);sfxCoin();noise(.6,2600,.4,.12);actKey='';
+  if(cardShort(30)){say('噴漆要 $30，你的錢不夠。');return;}cash-=30;setPaint(paintIdx+1);sfxCoin();noise(.6,2600,.4,.12);actKey='';
   say('嘶——噴好了！你的車現在是'+PAINTS[paintIdx][1]+'（花了 $30）。再按一次換下一種顏色。');}
 // --- one step of you. Returns true when it has already placed the camera (riding or sitting) ---
 function playerStep(dt,f,s){

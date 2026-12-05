@@ -111,7 +111,7 @@ const busker=(function(){const n=makePerson(person('吉他手阿樂',1.76,0xd2a2
   const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.09,14),new THREE.MeshStandardMaterial({color:0xc98a4a,roughness:.5}));body.rotation.x=Math.PI/2;g.add(body);
   const neck=new THREE.Mesh(new THREE.BoxGeometry(.6,.05,.04),new THREE.MeshStandardMaterial({color:0x4a2f1a,roughness:.6}));neck.position.x=.45;g.add(neck);g.position.set(.02,.18,.2);g.rotation.z=.35;n.J.spine.add(g);
   const hit=new THREE.Mesh(new THREE.BoxGeometry(.8,1.8,.8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=0;n.root.add(hit);
-  hit.userData={tip:'點一下：給街頭藝人 $5',act:()=>{if(!buskOn)return;if(Math.hypot(X-pos.x,Z-pos.z)>4){say('走近一點再打賞。');return;}if(cash<5){say('你身上不到 $5。');return;}
+  hit.userData={tip:'點一下：給街頭藝人 $5',act:()=>{if(!buskOn)return;if(Math.hypot(X-pos.x,Z-pos.z)>4){say('走近一點再打賞。');return;}if(cash<5){say('你身上不到 $5。'+cashOnlyHint(5));return;}
     cash-=5;n.tips++;sfxCoin();addRep(n.tips===1||n.tips%4===0?1:0);n.thanks=3;say(n.tips===1?'你放了 $5 在吉他盒裡。阿樂對你點點頭，彈得更起勁了。附近的人也看到了。':'你又給了 $5。阿樂：「謝謝！這首送給你。」');}};interact.push(hit);return n;})();
 let buskOn=false,buskForce=false,buskTold=false;const BUSK_TUNE=[392,494,587,494,440,523,659,523,392,494,587,784,659,587,494,440];
 function updateBusker(dt,t){const n=busker,d=day%7;buskOn=buskForce||((d===6||d===0)&&clock>=14&&clock<17.5&&rain<.3);n.root.visible=buskOn&&Math.hypot(n.bx-pos.x,n.bz-pos.z)<70;if(!buskOn){n.tag.hidden=true;buskTold=false;return;}
@@ -243,7 +243,7 @@ function fleaMenu(line){if(!fleaOn()){say('二手市集只在星期天早上 8 �
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   p.textContent=line||'阿珠：「來看看喔，都是鄰居不要的好東西，便宜賣！」你有 $'+cash+'。';
   const left=FLEA_ITEMS.filter(it=>!bag[it[0]]);
-  for(const it of left)add(it[1]+' $'+it[2],()=>{if(cash<it[2]){fleaMenu('阿珠：「'+it[1]+'要 $'+it[2]+'，你的錢不太夠喔。」');return;}cash-=it[2];stCash=cash;bag[it[0]]=true;actKey='';sfxCoin();stats.flea=(stats.flea||0)+1;
+  for(const it of left)add(it[1]+' $'+it[2],()=>{if(cash<it[2]){fleaMenu('阿珠：「'+it[1]+'要 $'+it[2]+'，你的錢不太夠喔。」'+cashOnlyHint(it[2]));return;}cash-=it[2];stCash=cash;bag[it[0]]=true;actKey='';sfxCoin();stats.flea=(stats.flea||0)+1;
     showItems&&showItems();fleaMenu('阿珠：「謝謝！'+it[1]+'給你，好好用喔。」（放進背包了，按 '+ITEM[it[0]].key+' 拿出來）');});
   if(!left.length)p.textContent=(line?line+'\n':'')+'阿珠：「我這裡的東西你都有了耶！下個星期天再來看看。」';
   if(fishBag)add('把釣到的魚賣給阿珠 +$'+Math.round(fishBag*1.2)+'（比商店多兩成）',()=>{const v=Math.round(fishBag*1.2);fishBag=0;cash+=v;stCash=cash;sfxCoin();fleaMenu('阿珠：「好新鮮的魚！中午可以加菜了。」（+$'+v+'）');});
