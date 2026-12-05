@@ -32,6 +32,7 @@ const GOALS={                                                           // type 
   booth:{label:'在巡守亭守夜',type:'boothSpot',need:'calm',gain:.2,dur:2},
   dinner:{label:'跟家人吃晚餐',type:'snack',need:'food',gain:2.6,dur:.6,also:'calm'},
   date:{label:'去約會',type:'dateSpot',need:'calm',gain:1,dur:1.2,outside:true,also:'fun'},
+  atm:{label:'去提款機領錢',type:'atmSpot',need:'calm',gain:.3,dur:.15,outside:true},
   flea:{label:'去逛二手市集',type:'fleaSpot',need:'fun',gain:1.1,dur:.35,outside:true,also:'calm'},
   walkdog:{label:'帶小黃去散步',type:'stroll',need:'care',gain:1.6,dur:.45,outside:true,also:'fit'},
   volley:{label:'去沙灘打排球',type:'volley',need:'fit',gain:1.3,dur:.6,outside:true,also:'fun'},
@@ -84,6 +85,7 @@ function utility(n,id){
   if(id==='latesnack'){if(!(clock>=21.5||clock<1)||n.o.kid||n.need.food>.6||rainOn&&!n.brolly||n.cool[id]>0||!freeAct(n,id))return -1;return 1.5+(1-n.need.food);}   // late at night, a bit peckish: down to the kiosk
   if(id==='dinner'){if(clock<18.6||clock>=19.7||n.home<0||n.guard||n.visitor||n.need.food>.9||n.cool[id]>0||n.ateWith===day||!mates(n).some(m=>!m.hidden)||!freeAct(n,id))return -1;return 2.45;}   // seven o'clock: the household eats together
   if(id==='date'){const P=datePair();if(!P||!P.includes(n)||!dateNow()||n.cool[id]>0||!freeAct(n,id))return -1;return 2.7;}   // their evening together: nothing else comes close
+  if(id==='atm'){if(n.o.kid||n.guard||n.visitor||n.atmDay===day||clock<7.5||clock>=21.5||rainOn||n.cool[id]>0||bankBusy()||!freeAct(n,id))return -1;return (n.o.name.charCodeAt(0)+n.o.name.length+day)%3===0?1.9:.5;}   // about one grown-up in three needs cash on any given day; one at a time, and not while you are using the machine
   if(id==='flea'){if(!fleaOn()||n.o.kid||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+n.o.playful*.5+(1-n.need.fun)*.4;}   // Sunday morning: a browse round the flea market
   if(id==='walkdog'){const dg=pets[0];if(!dg||dg.owner!==n||dg.lost||dg.lead||dg.carry||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;   // morning and evening: out with the dog
     const win=(clock>=7&&clock<8.6)||(clock>=17.5&&clock<20);if(!win||n.walkedDog===day+(clock<12?.1:.2))return -1;return 2.2;}
@@ -158,7 +160,7 @@ function weeklyNow(n){const d=day%7;for(const W of WEEKLY)if(W[0]===n.o.name&&W[
 function weeklyToday(){const d=day%7;return WEEKLY.filter(W=>W[1]===d&&people.some(n=>n.o.name===W[0]));}
 
 function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(const k in n.need)n.need[k]=rnd(.25,.6);n.need.energy=1;}   // a visitor arriving: fresh, with things they feel like doing
-  const was=n.goal.id;if(was==='shop'&&ok)shopSold(n);if(was==='swim'&&ok)n.sandy=day;if(was==='rinse')n.sandy=-1;   // clean before choosing what next, or they would join the queue again
+  const was=n.goal.id;if(was==='shop'&&ok)shopSold(n);if(was==='atm'&&ok)atmDone(n);if(was==='swim'&&ok)n.sandy=day;if(was==='rinse')n.sandy=-1;   // clean before choosing what next, or they would join the queue again
   if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:.6;}n.goal=null;choose(n);
   if(was==='washcar'){n.washDay=day;const P=parked.find(q=>q.m.owner===n.o.name);if(P){P.clean=1;if(ok&&n.washHelp!==day&&Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<40)sparkle(P.c.g.position.x,P.c.g.position.z,P.c.g.rotation.y);}}
   if(was==='rinse'){n.sandy=-1;if(ok)react(n,n.o.kid?'好涼喔！沙子都沖掉了～':'沖乾淨了，好舒服。',1.6,null);}
@@ -488,7 +490,7 @@ function neighbourChat(){
         else{const L=[['哼，又是你。','彼此彼此。'],['你家的音樂昨天很吵。','你家的狗才吵！'],['借過。','路又不是你的。']][Math.floor(Math.random()*3)];REL[k]=Math.max(-3,r-.1);
           a.react={say:L[0],t:3,pose:'glare',at:b};b.react={say:L[1],t:3.2,pose:'glare',at:a};a.mood-=.06;b.mood-=.06;}
         break;}
-      {const busy=n=>!n.goal||['work','sleep','party','trash','washline','parcel','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
+      {const busy=n=>!n.goal||['work','sleep','party','trash','washline','parcel','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2','atm'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
         const plan=!plain&&r>=1.5&&!busy(a)&&!busy(b)&&clock>9&&clock<20&&!rainOn&&dark<.5&&Math.random()<.4&&OUTINGS.filter(o=>(!o[2]||o[2]())).sort(()=>Math.random()-.5)
           .find(o=>utility(a,o[0])>-1&&utility(b,o[0])>-1&&freeAct(a,o[0])&&freeAct(b,o[0]));
         if(plan){const id=plan[0];if(!plain)REL[k]=Math.min(3,r+.2);stats.outings=(stats.outings||0)+1;
@@ -569,6 +571,9 @@ const VNET={x:-30,z:-9.6,half:2.6};
 const FLEA={mats:[[25.8,15.95],[28.2,15.95]],sellerAt:[27,16.95]};
 let fleaForce=false;const fleaOn=()=>fleaForce||(day%7===0&&clock>=8&&clock<12&&!rainOn);
 {let i=0;for(const [x,z] of [[25.2,14.95],[26.4,14.95],[27.6,14.95],[28.8,14.95]])ACT['flea'+(++i)]={type:'fleaSpot',ap:[x,z],yaw:0,pose:'read',label:'逛二手市集',owner:-950-i,pub:true};}
+
+// --- the cash machine outside the shop: one person at a time stands in front of it ---
+ACT.atm1={type:'atmSpot',ap:[BANK_AT[0],BANK_AT[1]-1.05],yaw:0,pose:'window',label:'在提款機領錢',owner:-1100,pub:true};
 
 // --- dates: the two grown-ups (from different homes) who get on best of all go out together every other evening, 7 to half past 9:
 //     they stand side by side at the end of the pier looking at the sea and say sweet things; anyone passing teases them a little ---

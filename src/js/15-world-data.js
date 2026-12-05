@@ -178,6 +178,7 @@ const WORLD={
     // the little park
     {type:'vending',x:16.2,z:15.75,rot:2},{type:'vending',x:-7.4,z:3.45},
     {type:'pump',x:28,z:13.5,rot:2},
+    {type:'atm',x:31.6,z:15.75,rot:2},                                    // the cash machine on the pavement west of the shop door
     {type:'parking',x:-34.8,z:1.1,owner:'阿豪'},
     {type:'parking',x:.9,z:17.9,owner:'大衛',south:true,col:0xc4553b},
     {type:'parking',x:45.4,z:50.7,rot:1,owner:'建宏',side:true,col:0x3f8f5a},     // on the side street, between the two houses south of the bus stop: 建宏's green car pulls out onto the side street and heads south out of town     // and one between numbers 2 and 4, on the other side of the road: 大衛's red car                         // a parking space beside number 7: its owner drives to work

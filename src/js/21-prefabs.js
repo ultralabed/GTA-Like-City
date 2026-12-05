@@ -356,6 +356,15 @@ PREFAB.pump=()=>{
   scr.userData={tip:'點一下：加油（要先把車停在旁邊）',act:()=>refuel()};interact.push(scr);
   return{solid:[[-.4,.4,-.28,.28]],boxes:[[-.3,.3,0,1.8,-.2,.2]]};
 };
+PREFAB.atm=()=>{                                                        // a cash machine: a teal cabinet with a lit screen, a keypad and a little roof
+  box(.86,1.7,.56,M.teal,0,.85,0,{r:.03});box(.9,.1,.6,M.black,0,.05,0);box(1,.06,.86,M.steel,0,1.76,.12);
+  const front=cardAt(.78,1.5,cardMat(.78,1.5,(g,W,H)=>{g.fillStyle='#1f7f8c';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='bold '+(W*.15)+'px '+FONT;g.textAlign='center';g.fillText('夕陽儲蓄機',W*.5,H*.1);
+    g.fillStyle='#10141a';g.fillRect(W*.12,H*.15,W*.76,H*.3);g.fillStyle='#bfe9ff';g.fillRect(W*.15,H*.17,W*.7,H*.26);g.fillStyle='#14506a';g.font='bold '+(W*.1)+'px '+FONT;g.fillText('存錢・領錢',W*.5,H*.27);g.font=(W*.075)+'px '+FONT;g.fillText('每天利息 1%',W*.5,H*.37);
+    g.fillStyle='#2a2c32';g.fillRect(W*.2,H*.5,W*.6,H*.22);for(let r=0;r<3;r++)for(let k=0;k<4;k++){g.fillStyle=k===3?(r===0?'#e94f37':r===1?'#f2c23d':'#59b85a'):'#d9dde2';g.fillRect(W*(.24+k*.135),H*(.52+r*.065),W*.1,H*.045);}
+    g.fillStyle='#10141a';g.fillRect(W*.2,H*.78,W*.6,H*.035);g.fillStyle='#fff';g.font=(W*.07)+'px '+FONT;g.fillText('取鈔口',W*.5,H*.88);},{basic:true,px:320}),0,.9,.282);
+  front.userData={get tip(){return bankTip();},act:()=>bankMenu()};interact.push(front);
+  return{solid:[[-.46,.46,-.3,.3]],boxes:[[-.43,.43,0,1.7,-.28,.28]]};
+};
 PREFAB.vending=()=>{
   box(1,1.9,.7,M.coral,0,.95,0,{r:.035});box(1.02,.1,.72,M.black,0,.05,0);
   const front=cardAt(.9,1.72,cardMat(.9,1.72,(g,W,H)=>{g.fillStyle='#c4553b';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='bold '+(W*.13)+'px '+FONT;g.textAlign='center';g.fillText('冰涼飲料',W*.38,H*.075);
