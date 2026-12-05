@@ -68,6 +68,10 @@ function orderMenu(line){const el=$('talk');el.hidden=false;el.textContent='';ta
       cash-=cost;stCash=cash;mailOrder={g:q[1],t:rnd(40,90),late:0,car:null};stats.orders=(stats.orders||0)+1;sfxCoin();saveGame();orderMenu('訂好了：「'+G[0]+'」（$'+cost+'）。大約一兩分鐘後，送貨員會開車送到 1 號門口。');});}
   add('回手機',()=>{phoneMenu();});add('關掉',()=>{el.hidden=true;});}
 const KEPT=[];let keptRepDay=-1;                                                                         // KEPT: parcels you are looking after for neighbours who were out: {h: house index, no, wet}
+function parcelTaken(n){const H=houses[n.home],P=H&&H.parcel;if(!P||P.mine)return;parcelGone(P);stats.parcelIn=(stats.parcelIn||0)+1;stats.parcelWalk=(stats.parcelWalk||0)+1;n.mood=Math.min(1,n.mood+.08);
+  if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)react(n,n.o.playful>.5?'耶，包裹到了！來看看是什麼。':'喔，我的包裹到了！',2.2,null);}
+for(const H of houses){const f=H.front;if(!f||H.no===1||H.lot.tpl==='shop'||H.lot.forSale)continue;const ax=f.x+f.dx*1.0-f.dz*.45,az=f.z+f.dz*1.0+f.dx*.45,px=f.x+f.dx*.35-f.dz*.98,pz=f.z+f.dz*.35+f.dx*.98;   // where someone stands to pick a parcel up from beside their front door
+  ACT['parcel'+H.id]={type:'parcel',ap:[ax,az],yaw:Math.atan2(px-ax,pz-az),pose:'pickup',label:'在門口拿包裹',house:H.id,owner:-1800-H.id,room:null};}
 function parcelHome(H){return people.some(n=>n.home===H.id&&!n.hidden&&!n.visitor&&inHouse(n,H));}
 function parcelTip(P){return parcelHome(P.H)?'包裹：'+P.H.no+' 號的（家裡有人，等一下就會出來拿）':'點一下：'+P.H.no+' 號沒人在家，幫他們把包裹先收著'+(rainOn?'（下雨了，包裹快淋濕了）':'');}
 function parcelKeep(P){if(Math.hypot(P.m.position.x-pos.x,P.m.position.z-pos.z)>3.2){say('走近一點才拿得到包裹。');return;}
@@ -83,7 +87,9 @@ function courierStep(dt,t){const C=COURIER,S=WORLD.street,mid=(S.z0+S.z1)/2;
     react(n,K.wet?'下雨還幫我把包裹收起來，真是太謝謝你了！':'啊，是我的包裹！謝謝你幫我收著！',2.8,'wave');n.react.at={pos};say('📦 你把包裹交給'+n.o.name+'了。（好感上升'+(first?'，名聲 +1，一天一次':'')+'）');saveGame();}
   if(mailOrder){const O=mailOrder;if(O.t>0)O.t-=dt;else{O.late+=dt;if(O.car&&O.car.on&&O.car.dwellP>0&&C.car!==O.car)O.car.dwellP=Math.max(O.car.dwellP,4);                 // the van waits if the courier is still busy elsewhere
       if(O.late>150&&!(O.car&&C.car===O.car)){if(O.car)O.car.orderCar=false;mailOrder=null;mineParcel(O.g);say('📦 你訂的「'+GOODS[O.g][0]+'」已經放在 1 號（你家）門口了。');}}}   // no van could come (night, storm, empty road): it turns up anyway
-  for(let i=PARCELS.length-1;i>=0;i--){const P=PARCELS[i];if(P.mine)continue;P.t-=dt;if(P.t>0)continue;const who=people.find(n=>n.home===P.H.id&&!n.hidden&&!n.visitor&&!n.lie&&inHouse(n,P.H));if(!who){P.t=10;continue;}   // nobody in: it waits on the step
+  for(let i=PARCELS.length-1;i>=0;i--){const P=PARCELS[i];if(P.mine)continue;P.t-=dt;if(P.t>0)continue;P.ready=true;                        // the bell has been heard: a grown-up who is in walks to the door for it (51-minds: the 'parcel' goal)
+    if(people.some(n=>n.home===P.H.id&&n.goal&&n.goal.id==='parcel')){P.wait=0;continue;}P.wait=(P.wait||0)+dt;if(P.wait<60)continue;P.wait=40;     // nobody free to come (only children in, say): after a minute it is just taken in
+    const who=people.find(n=>n.home===P.H.id&&!n.hidden&&!n.visitor&&!n.lie&&inHouse(n,P.H));if(!who)continue;
     parcelGone(P);stats.parcelIn=(stats.parcelIn||0)+1;if(!who.react&&Math.hypot(who.pos.x-pos.x,who.pos.z-pos.z)<12)react(who,who.o.kid?'包裹來了！是我的嗎？':'喔，我的包裹到了！',2.2,null);}
   if(!C.car){for(const c of cars){if(!c.on||!(c.dwellP>3)||c.courier===c.parkX)continue;c.courier=c.parkX;                                   // one decision each time a car draws in
       const mine=!!c.orderCar&&!!mailOrder&&mailOrder.car===c;if(!mine&&(clock<7.5||clock>20.5||Math.random()>(C.sure?1:.6)))continue;

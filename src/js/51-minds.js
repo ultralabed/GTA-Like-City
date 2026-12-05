@@ -24,6 +24,7 @@ const GOALS={                                                           // type 
   watch:{label:'去海邊看煙火',type:'watch',need:'fun',gain:.8,dur:.9,outside:true,also:'calm'},
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   washline:{label:'去收衣服',type:'washline',need:'care',gain:.4,dur:.12,outside:true},
+  parcel:{label:'去門口拿包裹',type:'parcel',need:'care',gain:.2,dur:.07,outside:true},
   mural:{label:'去後巷看壁畫',type:'mural',need:'fun',gain:.5,dur:.2,outside:true,also:'calm'},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
@@ -93,6 +94,8 @@ function utility(n,id){
   if(id==='drive'){if(!isWeekend()||clock<10||clock>=16.5||rainOn||typhoonNow()||n.o.kid||n.visitor||n.droveDay===day||n.cool[id]>0)return -1;
     if(!Object.values(ACT).some(A=>A.only===n.o.name&&A.car))return -1;return 1.25+n.o.playful*.4+(1-n.need.fun)*.5;}
   if(id==='party'){const P=partyHost();if(!P||!partyGuest(n,P)||n.cool[id]>0||!freeAct(n,id))return -1;return 2.6;}   // a friend's birthday party tonight: almost nothing beats it
+  if(id==='parcel'){const H=houses[n.home],P=H&&H.parcel;if(!P||P.mine||!P.ready||n.o.kid||n.hidden||n.visitor||n.guard||n.lie||!(n.goal&&n.goal.id==='parcel')&&!inHouse(n,H))return -1;   // the doorbell went: one grown-up who is in goes to the door for the parcel
+    if(people.some(m=>m!==n&&m.home===n.home&&m.goal&&m.goal.id==='parcel'))return -1;return 2.6;}
   if(id==='washline'){const H=houses[n.home];if(!H||!H.wash||!H.wash.need||n.o.kid||n.hidden||n.visitor||n.guard||n.lie)return -1;   // the washing needs taking in (or putting out): one grown-up from the house goes
     if(people.some(m=>m!==n&&m.home===n.home&&m.goal&&m.goal.id==='washline'))return -1;return 2.65;}
   if(n.o.kid&&id!=='sleep'){                                               // children: no errands, and nowhere far from home unless a grown-up from their own house is going
@@ -219,10 +222,13 @@ function brain(n,dt){
   if(g.id!=='sleep'&&g.id!=='work'&&n.need.energy<.06&&utility(n,'sleep')>0){setGoal(n,'sleep');return;}   // so does being worn out
   if(trashCall&&!n.hidden&&g.id!=='trash'&&g.id!=='work'&&g.id!=='sleep'&&n.home>=0&&utility(n,'trash')>0){n.resume=g;setGoal(n,'trash');react(n,n.o.patience<.5?'垃圾車來了！快快快！':'啊，垃圾車來了。',1.4,null);return;}   // the rubbish truck's tune: drop what you are doing, take the bag out, then come back to it
   if(g.id==='trash'&&!trashCall){endGoal(n,false);return;}
+  if(g.id==='parcel'&&!(houses[n.home].parcel&&houses[n.home].parcel.ready)){endGoal(n,false);return;}   // it has gone already (you are looking after it, perhaps)
+  if(g.id!=='parcel'&&g.id!=='washline'&&g.id!=='work'&&g.id!=='sleep'&&g.id!=='trash'&&n.home>=0&&houses[n.home].parcel&&houses[n.home].parcel.ready&&utility(n,'parcel')>0){n.resume=g;setGoal(n,'parcel');react(n,n.o.playful>.5?'叮咚？是我的包裹嗎！':'有人按門鈴，我去看看。',1.4,null);return;}
   if(g.id==='washline'&&!(houses[n.home].wash&&houses[n.home].wash.need)){endGoal(n,false);return;}   // someone else (maybe you) already did it
   if(g.id!=='washline'&&g.id!=='work'&&g.id!=='sleep'&&g.id!=='trash'&&n.home>=0&&houses[n.home].wash&&houses[n.home].wash.need==='in'&&utility(n,'washline')>0){n.resume=g;setGoal(n,'washline');react(n,n.o.patience<.5?'啊！下雨了！衣服還在外面！':'糟糕，下雨了，我去收衣服。',1.4,null);return;}   // rain: drop what you are doing, run for the washing, then go back to it
   if(g.id==='visit'&&!sickWho){endGoal(n,false);return;}                  // they got better before you arrived                // missed it: the truck has gone
   if(g.id==='washline'&&g.elapsed>=G.dur){washlineDone(n);endGoal(n,true);return;}
+  if(g.id==='parcel'&&g.elapsed>=G.dur){parcelTaken(n);endGoal(n,true);return;}
   const done=g.id==='work'?!onShift(n):g.id==='sleep'?n.need.energy>=.97:(g.elapsed>=G.dur||(G.kicks&&g.kicks>=G.kicks));
   if(done)endGoal(n,true);
 }
@@ -316,6 +322,7 @@ function pose(P,name,n,t){
   else if(name==='water'){P.arx=-1.15;P.erx=-.4;P.sx=.16;P.nx=.22;P.arz=-.1+Math.sin(t*2)*.08;}
   else if(name==='fish'){P.alx=P.arx=-1.05;P.elx=P.erx=-.5;P.alz=.12;P.arz=-.12;P.sx=.06+Math.sin(t*.8+n.stand*5)*.03;}                 // both hands out in front, holding the rod
   else if(name==='shoot'){const k=Math.max(0,Math.sin(t*1.6+n.stand*3));P.alx=P.arx=-1.2-k*1.5;P.elx=P.erx=-1.2+k*1.1;P.klx=P.krx=(1-k)*.5;P.hlx=P.hrx=-(1-k)*.25;P.yo=k*.06-.04;}   // crouch, then push the ball up
+  else if(name==='pickup'){P.sx=.8;P.alx=P.arx=-1.0;P.elx=P.erx=-.25;P.nx=.25;P.hlx=P.hrx=-.35;P.klx=P.krx=.6;}   // bending down to something on the ground
   else if(name==='unpeg'){const k=t*2.4+n.stand*3;P.alx=-2.75+Math.max(0,Math.sin(k))*1.1;P.arx=-2.75+Math.max(0,Math.sin(k+Math.PI))*1.1;P.alz=.12;P.arz=-.12;P.elx=P.erx=-.3;P.nx=-.32;}   // reaching up to the washing line, one hand then the other
   else if(name==='window'){P.alz=.45;P.arz=-.45;P.elx=P.erx=-1.1;P.ny=Math.sin(t*.3+n.stand*7)*.35;}
   else if(name==='scrub'){const k=t*4.2+n.stand*3;P.arx=-1.25+Math.sin(k)*.22;P.arz=-.15+Math.cos(k)*.25;P.erx=-.35;P.alx=-.3;P.elx=-.5;P.sx=.28;P.nx=.2;P.klx=P.krx=.12;}   // bent over the bonnet, one hand going round and round with the sponge
@@ -481,7 +488,7 @@ function neighbourChat(){
         else{const L=[['哼，又是你。','彼此彼此。'],['你家的音樂昨天很吵。','你家的狗才吵！'],['借過。','路又不是你的。']][Math.floor(Math.random()*3)];REL[k]=Math.max(-3,r-.1);
           a.react={say:L[0],t:3,pose:'glare',at:b};b.react={say:L[1],t:3.2,pose:'glare',at:a};a.mood-=.06;b.mood-=.06;}
         break;}
-      {const busy=n=>!n.goal||['work','sleep','party','trash','washline','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
+      {const busy=n=>!n.goal||['work','sleep','party','trash','washline','parcel','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
         const plan=!plain&&r>=1.5&&!busy(a)&&!busy(b)&&clock>9&&clock<20&&!rainOn&&dark<.5&&Math.random()<.4&&OUTINGS.filter(o=>(!o[2]||o[2]())).sort(()=>Math.random()-.5)
           .find(o=>utility(a,o[0])>-1&&utility(b,o[0])>-1&&freeAct(a,o[0])&&freeAct(b,o[0]));
         if(plan){const id=plan[0];if(!plain)REL[k]=Math.min(3,r+.2);stats.outings=(stats.outings||0)+1;
