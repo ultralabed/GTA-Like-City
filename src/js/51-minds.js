@@ -34,6 +34,7 @@ const GOALS={                                                           // type 
   date:{label:'去約會',type:'dateSpot',need:'calm',gain:1,dur:1.2,outside:true,also:'fun'},
   atm:{label:'去提款機領錢',type:'atmSpot',need:'calm',gain:.3,dur:.15,outside:true},
   atmQ:{label:'排隊等提款機',type:'atmQSpot',need:'calm',gain:0,dur:.4,outside:true},
+  castle:{label:'去沙灘看沙堡',type:'castleSpot',need:'fun',gain:1.2,dur:.12,outside:true},
   comb:{label:'去沙灘撿瓶子',type:'combSpot',need:'fun',gain:1.2,dur:.08,outside:true},
   flea:{label:'去逛二手市集',type:'fleaSpot',need:'fun',gain:1.1,dur:.35,outside:true,also:'calm'},
   walkdog:{label:'帶小黃去散步',type:'stroll',need:'care',gain:1.6,dur:.45,outside:true,also:'fit'},
@@ -89,6 +90,8 @@ function utility(n,id){
   if(id==='date'){const P=datePair();if(!P||!P.includes(n)||!dateNow()||n.cool[id]>0||!freeAct(n,id))return -1;return 2.7;}   // their evening together: nothing else comes close
   if(id==='atm'){if(n.o.kid||n.guard||n.visitor||n.atmDay===day||clock<7.5||clock>=21.5||rainOn||n.cool[id]>0||bankBusy()||!freeAct(n,id))return -1;return (n.o.name.charCodeAt(0)+n.o.name.length+day)%3===0?1.9:.5;}   // about one grown-up in three needs cash on any given day; one at a time, and not while you are using the machine
   if(id==='atmQ'){if(n.o.kid||n.guard||n.visitor||n.atmDay===day||clock<7.5||clock>=21.5||rainOn||n.cool[id]>0||(n.o.name.charCodeAt(0)+n.o.name.length+day)%3!==0||!(bankBusy()||!freeAct(n,'atm'))||!freeAct(n,id))return -1;return 1.8;}   // the machine is taken (by a neighbour, or by you): wait a step behind
+  if(id==='castle'){if(!n.o.kid||!castleDone()||n.castleSaw===castle.id||clock<8||clock>=19||rainOn||n.cool[id]>0)return -1;   // a finished sandcastle: each child comes down once to see it
+    ACT.castle1.ap[0]=castle.x;ACT.castle1.ap[1]=castle.z+.95;ACT.castle2.ap[0]=castle.x+.95;ACT.castle2.ap[1]=castle.z;return freeAct(n,id)?2:-1;}
   if(id==='comb'){if(!n.o.kid||!treBottleOn()||clock<14||clock>=19||rainOn||n.cool[id]>0)return -1;const b=treBottleAt();ACT.comb1.ap[0]=b[0];ACT.comb1.ap[1]=b[1]+.7;   // afternoon, and the bottle is still lying there: a child goes and gets it (not from under your nose)
     if(Math.hypot(pos.x-b[0],pos.z-b[1])<12||!freeAct(n,id))return -1;return 2.1;}
   if(id==='flea'){if(!fleaOn()||n.o.kid||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+n.o.playful*.5+(1-n.need.fun)*.4;}   // Sunday morning: a browse round the flea market
@@ -166,7 +169,7 @@ function weeklyNow(n){const d=day%7;for(const W of WEEKLY)if(W[0]===n.o.name&&W[
 function weeklyToday(){const d=day%7;return WEEKLY.filter(W=>W[1]===d&&people.some(n=>n.o.name===W[0]));}
 
 function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(const k in n.need)n.need[k]=rnd(.25,.6);n.need.energy=1;}   // a visitor arriving: fresh, with things they feel like doing
-  const was=n.goal.id;if(was==='shop'&&ok)shopSold(n);if(was==='atm'&&ok)atmDone(n);if(was==='comb'&&ok)treKidTake(n);if(was==='swim'&&ok)n.sandy=day;if(was==='rinse')n.sandy=-1;   // clean before choosing what next, or they would join the queue again
+  const was=n.goal.id;if(was==='shop'&&ok)shopSold(n);if(was==='atm'&&ok)atmDone(n);if(was==='comb'&&ok)treKidTake(n);if(was==='castle'&&ok)castleKid(n);if(was==='swim'&&ok)n.sandy=day;if(was==='rinse')n.sandy=-1;   // clean before choosing what next, or they would join the queue again
   if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:.6;}n.goal=null;choose(n);
   if(was==='washcar'){n.washDay=day;const P=parked.find(q=>q.m.owner===n.o.name);if(P){P.clean=1;if(ok&&n.washHelp!==day&&Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<40)sparkle(P.c.g.position.x,P.c.g.position.z,P.c.g.rotation.y);}}
   if(was==='rinse'){n.sandy=-1;if(ok)react(n,n.o.kid?'好涼喔！沙子都沖掉了～':'沖乾淨了，好舒服。',1.6,null);}
@@ -579,8 +582,9 @@ const FLEA={mats:[[25.8,15.95],[28.2,15.95]],sellerAt:[27,16.95]};
 let fleaForce=false;const fleaOn=()=>fleaForce||(day%7===0&&clock>=8&&clock<12&&!rainOn);
 {let i=0;for(const [x,z] of [[25.2,14.95],[26.4,14.95],[27.6,14.95],[28.8,14.95]])ACT['flea'+(++i)]={type:'fleaSpot',ap:[x,z],yaw:0,pose:'read',label:'逛二手市集',owner:-950-i,pub:true};}
 
-// --- the cash machine outside the shop: one person at a time stands in front of it ---
+ACT.castle1={type:'castleSpot',ap:[0,-9],yaw:Math.PI,pose:'window',label:'蹲著看沙堡',owner:-1111,pub:true};ACT.castle2={type:'castleSpot',ap:[0,-9],yaw:-Math.PI/2,pose:'window',label:'蹲著看沙堡',owner:-1112,pub:true};   // moved to beside your castle
 ACT.comb1={type:'combSpot',ap:[0,-10.7],yaw:Math.PI,pose:'window',label:'在沙灘撿東西',owner:-1110,pub:true};   // moved to wherever today's bottle is
+// --- the cash machine outside the shop: one person at a time stands in front of it ---
 ACT.atmQ1={type:'atmQSpot',ap:[BANK_AT[0]+.2,BANK_AT[1]-2.25],yaw:0,pose:'window',label:'排隊等提款機',owner:-1101,pub:true};
 ACT.atm1={type:'atmSpot',ap:[BANK_AT[0],BANK_AT[1]-1.05],yaw:0,pose:'window',label:'在提款機領錢',owner:-1100,pub:true};
 
