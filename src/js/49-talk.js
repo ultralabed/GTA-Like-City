@@ -6,8 +6,8 @@ let cash=60,rep=0,drinks=0,stam=1,quest=null,talkN=null;const food={egg:0,bento:
 // the patrol officer then comes after you, faster the more stars you have. Stay out of trouble for a while and it fades.
 let heat=0,heatAt=0,saveNo=0;
 function addRep(d){rep=Math.max(-9,Math.min(20,rep+d));if(d<0){heat=Math.min(3,heat+1);heatAt=performance.now();say('有人看到了！巡邏員會來找你。'+'★'.repeat(heat));}}
-function fine(n){const amt=Math.min(cash,25*heat),h=heat;heat=0;cash-=amt;sfxBump();
-  showTalk(n,'請注意安全，不要嚇到別人。'+(amt?'這次罰你 $'+amt+'。':'這次先警告你。'),[['對不起，我會小心',closeTalk]]);
+function fine(n){const due=25*heat,c=Math.min(cash,due),fromBank=Math.min(bank,due-c),amt=c+fromBank,h=heat;heat=0;cash-=c;bank-=fromBank;if(fromBank)stats.bankFine=(stats.bankFine||0)+fromBank;sfxBump();   // not enough in your pocket: the rest comes out of your account
+  showTalk(n,'請注意安全，不要嚇到別人。'+(amt?'這次罰你 $'+amt+'。'+(fromBank?'（身上的錢不夠，$'+fromBank+' 從你的戶頭扣。）':''):'這次先警告你。'),[['對不起，我會小心',closeTalk]]);
   say('你被巡邏員攔下來了（'+'★'.repeat(h)+'）'+(amt?'，罰了 $'+amt+'。':'。'));}
 // --- the patrol car: with two stars or more while you are driving, it comes after you with its lights and siren going. Stop and you get a ticket; outrun it for long enough and it gives up (the stars stay). ---
 const pcar=(function(){const m=carMesh(0xf1f0ea,'sedan');m.g.visible=false;m.rider.visible=true;const navy=new THREE.MeshStandardMaterial({color:0x1f2a44,roughness:.5}),red=new THREE.MeshBasicMaterial({color:0x330808}),blue=new THREE.MeshBasicMaterial({color:0x081433});
@@ -564,6 +564,7 @@ function phoneMenu(line){if(ride||onBus||aloft)return;const el=$('talk');el.hidd
   add('📋 現在可以做什麼？',()=>{todoMenu();});
   add('🎒 打開背包',()=>{bagMenu();});
   add('📦 網購（送到你家門口，運費 $'+ORDER_FEE+'）',()=>{orderMenu();});
+  if(bank>0)add('🏦 行動銀行（戶頭 $'+bank+'）',()=>{bankPhone();});
   if(waypoint)add('📍 取消導航（'+waypoint.name+'）',()=>{el.hidden=true;setWaypoint(null);});
   if(faintWho&&!faintWho.ambOn)add('🚑 叫救護車：'+faintWho.o.name+'中暑了',()=>{el.hidden=true;callAmbFor(faintWho);});
   add('修車廠：把我的車開過來（$30）',()=>{sfxBell();const no=callCar();if(no){phoneMenu('修車廠：「'+no+'」');return;}el.hidden=true;say('📱 修車廠：「好，馬上開過去！」（$30）你的車會沿著大馬路開過來，停在你旁邊。');});
@@ -661,7 +662,7 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
   const km=m=>m<1000?Math.round(m)+' 公尺':(m/1000).toFixed(1)+' 公里',n=BADGES.filter(B=>stats.done[B[0]]).length;
   for(const t of['走路：'+km(stats.walk),'開車和騎車：'+km(stats.drive),'完成任務：'+stats.jobs+' 個','總共賺到：$'+stats.earned,'搭公車 '+busTrips+' 次、計程車 '+taxiTrips+' 次','自己開車載客：'+fares+' 位','撿到的貝殼：'+shells+' 個','釣到 '+fishCount+' 次、投進 '+baskets+' 球','找到的星星：'+Object.keys(starGot).length+' / '+STARS.length,'— 今日挑戰（每個 $40，三個全過再 $60）—'].concat(daily.list.map(d=>{const D=DAILY.find(q=>q[0]===d.id);return(d.done?'✅ ':'⬜ ')+D[1]+(d.done?'':'（'+Math.min(D[3],Math.floor(D[2]()-d.base))+' / '+D[3]+'）');})).concat(['成就：'+n+' / '+BADGES.length])){const p=document.createElement('p');p.textContent=t;p.style.margin='2px 0';box.appendChild(p);}
   {const S=k=>stats[k]||0,L=[['☂️ 撐傘送人回家',S('umbrella'),'次'],['🍳 在家自己煮飯',S('cooked'),'次'],['🍱 吃自己的食物',S('ate'),'次'],['🎁 請別人吃東西',S('gave'),'次'],['🍵 去鄰居家喝茶',S('tea'),'次'],['🚪 去鄰居家拜訪',S('visits'),'次'],
-      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏧 到提款機存錢',S('bankIn'),'次'],['🏦 拿到的利息一共',bankGot,'元'],['🏦 戶頭最多有過',S('bankTop'),'元'],['🚲 租街角單車',S('hires'),'次'],['🚲 準時還車',S('hireBack'),'次'],['🚲 幫忙調度單車',S('hireJobs'),'次'],['🎫 買街角單車一日票',S('hirePass'),'次'],['🚲 幫缺車的站補車拿到',S('hireBonus'),'元'],['🚲 租車一共花了',S('hireSpent'),'元'],['💰 夕陽商店分紅一共',S('shopPaid'),'元'],['🛒 分紅最多那天的客人',S('shopBest'),'位'],['📣 辦特賣',S('shopPromo'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['🚗 鄰居開車經過按喇叭跟你打招呼',S('carWaves'),'次'],['🚦 鄰居倒車前先停下來讓車',S('carYield'),'次'],['🚦 鄰居開車停下來等紅燈',S('carRedStop'),'次'],['🖼️ 送鄰居照片',S('photoGift'),'張'],['🚗 撞到鄰居停著的車',S('dentPaid')+S('dentHidden'),'次'],['🙇 撞了車自己去道歉',S('dentConfess'),'次'],['💦 用水管噴到鄰居（開心／生氣）',S('hoseFun')+'／'+S('hoseOops'),''],['🚶 路人等你的車開過去才過馬路',S('npcWaitYou'),'次'],['🚶 擋在鄰居車子後面，被請借過',S('carWaitYou'),'次'],['🙇 鄰居被輕按喇叭、說抱歉讓開',S('npcShoo'),'次'],['🚿 在海邊沖水台沖水',S('rinseMe'),'次'],['🧽 幫鄰居洗車',S('washHelp'),'次'],['🚿 在家門口用水管洗自己的車',S('hoseWash'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
+      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🏧 到提款機存錢',S('bankIn'),'次'],['🏦 拿到的利息一共',bankGot,'元'],['📱 用手機從戶頭轉錢',S('bankWire'),'次'],['🏦 戶頭最多有過',S('bankTop'),'元'],['🚲 租街角單車',S('hires'),'次'],['🚲 準時還車',S('hireBack'),'次'],['🚲 幫忙調度單車',S('hireJobs'),'次'],['🎫 買街角單車一日票',S('hirePass'),'次'],['🚲 幫缺車的站補車拿到',S('hireBonus'),'元'],['🚲 租車一共花了',S('hireSpent'),'元'],['💰 夕陽商店分紅一共',S('shopPaid'),'元'],['🛒 分紅最多那天的客人',S('shopBest'),'位'],['📣 辦特賣',S('shopPromo'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['🚗 鄰居開車經過按喇叭跟你打招呼',S('carWaves'),'次'],['🚦 鄰居倒車前先停下來讓車',S('carYield'),'次'],['🚦 鄰居開車停下來等紅燈',S('carRedStop'),'次'],['🖼️ 送鄰居照片',S('photoGift'),'張'],['🚗 撞到鄰居停著的車',S('dentPaid')+S('dentHidden'),'次'],['🙇 撞了車自己去道歉',S('dentConfess'),'次'],['💦 用水管噴到鄰居（開心／生氣）',S('hoseFun')+'／'+S('hoseOops'),''],['🚶 路人等你的車開過去才過馬路',S('npcWaitYou'),'次'],['🚶 擋在鄰居車子後面，被請借過',S('carWaitYou'),'次'],['🙇 鄰居被輕按喇叭、說抱歉讓開',S('npcShoo'),'次'],['🚿 在海邊沖水台沖水',S('rinseMe'),'次'],['🧽 幫鄰居洗車',S('washHelp'),'次'],['🚿 在家門口用水管洗自己的車',S('hoseWash'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
     const p=document.createElement('p');p.textContent='— 街坊生活 —';p.style.margin='6px 0 2px';box.appendChild(p);
     for(const r of L){const q=document.createElement('p');q.textContent=r[0]+'：'+r[1]+' '+r[2];q.style.margin='2px 0';q.style.opacity=r[1]?1:.6;box.appendChild(q);}}
   for(const B of BADGES){const p=document.createElement('p');p.textContent=(stats.done[B[0]]?'🏅 ':'⬜ ')+B[2];p.style.opacity=stats.done[B[0]]?1:.6;p.style.margin='2px 0';box.appendChild(p);}
@@ -1414,6 +1415,17 @@ function bankMenu(){const u=bankUser();if(ride){say('先下車，再走過去用
   if(bank>=50)add('領 $50',()=>bankTake(50));if(bank>=200)add('領 $200',()=>bankTake(200));if(bank>0)add('戶頭的 $'+bank+' 全部領出來',()=>bankTake(bank));add('離開',()=>'');}
 let atmSaidT=-1e9;function atmDone(n){n.atmDay=day;stats.atmSeen=(stats.atmSeen||0)+(Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<9?1:0);
   if(Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<7&&!roomAt(pos.x,pos.z)&&performance.now()-atmSaidT>30000){atmSaidT=performance.now();say(n.o.name+'：「'+['領好了，等一下去買東西。','這個月要省一點花了……','好了，換你用吧！'][(day+n.o.name.length)%3]+'」',true);}}
+const BANK_FEE=3;function bankWire(k){if(bank<k+BANK_FEE)return'戶頭的錢不夠轉 $'+k+'（還要 $'+BANK_FEE+' 手續費）。';bank-=k+BANK_FEE;cash+=k;stats.bankWire=(stats.bankWire||0)+1;sfxCoin();return'📱 從戶頭轉了 $'+k+' 到身上（手續費 $'+BANK_FEE+'）。戶頭還有 $'+bank+'。';}
+function bankPhone(line){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🏦 行動銀行';const p=document.createElement('p');
+  p.textContent=(line?line+' ':'')+'身上 $'+cash+'，戶頭 $'+bank+'，明天早上利息 +$'+bankDue()+'。用手機把錢從戶頭轉到身上，每次手續費 $'+BANK_FEE+'；到提款機領不用手續費，存錢也要到提款機。';el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  for(const k of [50,200])if(bank>=k+BANK_FEE)add('轉 $'+k+' 到身上（手續費 $'+BANK_FEE+'）',()=>bankPhone(bankWire(k)));
+  add('📍 帶我去提款機',()=>{el.hidden=true;setWaypoint(BANK_AT[0],BANK_AT[1]-1.2,'提款機');});add('關掉',()=>{el.hidden=true;});}
+// someone waiting behind you while you have the machine's menu open: a polite word first, then they give up and come back later
+let bankNagT=0,bankNagN=0;const bankQueue=()=>people.find(n=>n.act==='atmQ1'&&n.want==='atmQ1'&&n.phase==='at'&&!n.hidden);
+function bankStep(dt){if(!bankBusy()){bankNagT=0;bankNagN=0;return;}const q=bankQueue();if(!q||q.react)return;bankNagT+=dt;
+  if(bankNagN===0&&bankNagT>6){bankNagN=1;react(q,q.o.patience<.5?'欸，你好了沒？後面有人在等耶。':'不好意思，你用好了嗎？',2.2,null);stats.atmHog=(stats.atmHog||0)+1;}
+  else if(bankNagN===1&&bankNagT>20){bankNagN=2;react(q,'我等一下再來好了……',2,null,()=>{q.cool.atmQ=.6;q.cool.atm=.5;q.resume=null;endGoal(q,false);});}}
 const bankSave=()=>({b:bank,g:bankGot,y:bankYest});function bankLoad(o){bank=o&&o.b>0?Math.floor(o.b):0;bankGot=o&&o.g||0;bankYest=o&&o.y||0;}
 const SHARE_COST=400,SHARE_CUT=5,SHARE_MAX=150,PROMO_COST=20;let shopPartner=false,shopSales=0,shopYest=-1,shopYestPay=0,shopPromoDay=-1,shopSaidT=0;
 function shopSold(n){shopSales++;if(shopPartner&&shopPromoDay===day&&!n.react&&performance.now()-shopSaidT>20000&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14){shopSaidT=performance.now();
