@@ -402,7 +402,7 @@ function updateCars(dt){
     c.yo=c.parkX!=null&&!c.parkDone&&c.dir&&(c.dwellP>0||(c.parkX-px0)*c.dir<14)?-Math.min(.85,Math.max(.1,1.7-c.hw)):0;   // stopping at a house: draw in to the kerb first, so the lane is not blocked
     if(c.yieldT>0){c.yieldT-=dt;if(!c.passing&&Math.abs(fx)>.97){c.yo=-Math.min(.85,Math.max(.1,1.7-c.hw));want=Math.min(want,(c.off||0)<c.yo*.8?0:1.8);}else want=Math.min(want,2.2);}   // an ambulance is coming: indicate, pull over to the kerb and stop until it has gone by
     c.v=Math.max(0,c.v+Math.max(-16*dt,Math.min(3*dt,want-c.v)));c.x+=fx*c.v*dt;c.z+=fz*c.v*dt;
-    if(c.v<.2&&gap<4&&!(c.dwell>0)&&!c.stops.some(sp=>sp.st()!=='g')){c.wait+=dt;if(c.wait>3.5&&c.honk<=0){c.honk=1.4;sfxHonk(c.x,c.z);c.wait=1.2;if(Math.hypot(c.x-pos.x,c.z-pos.z)<32)say('叭叭！車子在等前面的人讓路。',true);}}else c.wait=0;
+    if(c.v<.2&&gap<4&&!(c.dwell>0)&&!(c.dwellP>0)&&!(holdGap<8&&holdGap<=gap+.01)&&!c.stops.some(sp=>sp.st()!=='g')){c.wait+=dt;if(c.wait>3.5&&c.honk<=0){c.honk=1.4;sfxHonk(c.x,c.z);c.wait=1.2;if(Math.hypot(c.x-pos.x,c.z-pos.z)<32)say('叭叭！車子在等前面的人讓路。',true);}}else c.wait=0;
     c.honk-=dt;
     {const str8=c.dir!==0||(Math.abs(fz)>.97&&c.z>20&&c.x>JX0&&c.x<JX1),byRide=(rideGap<8&&rideGap<=gap+.01)||(holdGap<8&&holdGap<=gap+.01),stuck=byRide&&c.v<.3;   // str8: on a straight stretch of either street, where there is another lane to pull out into
      c.rideWait=nearRd>14?0:stuck&&!c.passing?(c.rideWait||0)+dt:(c.rideWait||0);      // overtaking a vehicle standing in my lane

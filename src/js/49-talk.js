@@ -46,6 +46,42 @@ function ambStep(dt,t){const c=amb,S=WORLD.street;
   if(!c.seen&&Math.hypot(c.x-pos.x,c.z-pos.z)<30){c.seen=true;say(ride?'🚑 救護車來了！慢下來，讓它先過。':'🚑 喔咿喔咿——救護車開過去了。',true);
     for(const n of people)if(!n.hidden&&!n.react&&!n.lie&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<25&&Math.random()<.5)react(n,n.o.kid?'哇，救護車！':['救護車…希望大家都平安。','是救護車，讓一讓。'][Math.floor(Math.random()*2)],1.8,null);}
   if(c.x<-80||c.x>125){c.on=false;c.g.visible=false;}}
+// --- the parcel courier: now and then the driver of a car that has drawn in to the kerb gets out with a box, walks along the pavement and up the garden path,
+//     leaves it by the front door and goes back to the car, which waits. Someone at home takes the parcel in a little later ---
+const COURIER={n:null,car:null,H:null,path:null,i:0,st:0,t:0,box:null,ph:0,x:0,z:0,yaw:0},PARCELS=[];
+function courierMake(){const n=makePerson(person('送貨員小凱',1.74,0xdcab85,0x1e1612,0xe8862a,0x2b3344,0x18181c,false,null,null,.8,.5,{}));interact.pop();n.root.visible=false;n.tag.hidden=true;
+  const b=parcelMesh();b.position.set(0,1.06-n.stand,.36);n.root.add(b);COURIER.box=b;COURIER.n=n;return n;}
+function parcelMesh(){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(.36,.26,.3),new THREE.MeshStandardMaterial({color:0xb98b56,roughness:.9})),tp=new THREE.Mesh(new THREE.BoxGeometry(.37,.265,.06),new THREE.MeshStandardMaterial({color:0xe9dcc0,roughness:.7}));
+  b.castShadow=true;g.add(b,tp);return g;}
+function courierStep(dt,t){const C=COURIER,S=WORLD.street,mid=(S.z0+S.z1)/2;
+  for(let i=PARCELS.length-1;i>=0;i--){const P=PARCELS[i];P.t-=dt;if(P.t>0)continue;const who=people.find(n=>n.home===P.H.id&&!n.hidden&&!n.visitor&&!n.lie&&inHouse(n,P.H));if(!who){P.t=10;continue;}   // nobody in: it waits on the step
+    scene.remove(P.m);{const k=interact.indexOf(P.hit);if(k>=0)interact.splice(k,1);}PARCELS.splice(i,1);P.H.parcel=null;stats.parcelIn=(stats.parcelIn||0)+1;if(!who.react&&Math.hypot(who.pos.x-pos.x,who.pos.z-pos.z)<12)react(who,who.o.kid?'包裹來了！是我的嗎？':'喔，我的包裹到了！',2.2,null);}
+  if(!C.car){for(const c of cars){if(!c.on||!(c.dwellP>3)||c.courier===c.parkX)continue;c.courier=c.parkX;                                   // one decision each time a car draws in
+      if(clock<7.5||clock>20.5||Math.random()>(C.sure?1:.6))continue;
+      const cz=c.Z==null?c.z:c.Z,cx=c.X==null?c.x:c.X,south=cz>mid;let best=null,bd=14;
+      for(const H of houses){const f=H.front;if(!f||Math.abs(f.dz)<.5||H.parcel||H.lot.tpl==='shop'||H.lot.forSale||(f.z>mid)!==south)continue;const d=Math.abs(f.x-cx);if(d<bd){bd=d;best=H;}}
+      if(!best)continue;const f=best.front,wz=south?S.z1+.9:S.z0-.9,n=C.n||courierMake();
+      C.car=c;C.H=best;C.path=[[cx,wz],[f.x,wz],[f.x+f.dx*.95,f.z+f.dz*.95]];C.i=0;C.st=1;C.x=cx;C.z=south?S.z1+.25:S.z0-.25;n.root.visible=true;C.box.visible=true;sfxDoor(cx,cz);stats.courierOut=(stats.courierOut||0)+1;break;}
+    if(!C.car)return;}
+  const n=C.n,c=C.car,J=n.J;if(c.on&&c.dwellP>0)c.dwellP=Math.max(c.dwellP,1.5);                                                          // the car waits for its driver
+  let walk=false,bend=0;
+  if(C.st===1||C.st===3){const p=C.path[C.i],dx=p[0]-C.x,dz=p[1]-C.z,d=Math.hypot(dx,dz),stp=1.5*dt;
+    if(d<=stp){C.x=p[0];C.z=p[1];C.i+=C.st===1?1:-1;if(C.st===1&&C.i>=C.path.length){C.st=2;C.t=2;}
+      else if(C.st===3&&C.i<0){n.root.visible=false;n.tag.hidden=true;sfxDoor(C.x,C.z);C.car=null;C.H=null;C.st=0;if(c.on&&c.dwellP>0)c.dwellP=1.2;return;}}   // back in the car, and off it goes
+    else{C.x+=dx/d*stp;C.z+=dz/d*stp;C.yaw=Math.atan2(dx,dz);walk=true;}}
+  else{C.t-=dt;const f=C.H.front;C.yaw=Math.atan2(-f.dx,-f.dz);bend=C.t<1.4&&C.t>.5?1:0;
+    if(C.t<=.9&&C.box.visible){C.box.visible=false;const m=parcelMesh();m.position.set(f.x+f.dx*.35-f.dz*.98,.13,f.z+f.dz*.35+f.dx*.98);m.rotation.y=Math.atan2(f.dx,f.dz)+.2;scene.add(m);
+      const P={H:C.H,m,t:rnd(25,70)};PARCELS.push(P);C.H.parcel=P;stats.parcels=(stats.parcels||0)+1;tone(180,.08,.2*hear(C.x,C.z,18),'square');setTimeout(()=>tone(180,.08,.2*hear(C.x,C.z,18),'square'),160);
+      const hit=new THREE.Mesh(new THREE.BoxGeometry(.5,.4,.45),new THREE.MeshBasicMaterial({visible:false}));hit.userData={tip:'包裹：'+C.H.no+' 號的（別人的東西不能拿喔）'};m.add(hit);interact.push(hit);P.hit=hit;
+      if(Math.hypot(C.x-pos.x,C.z-pos.z)<14)say('📦 送貨員把一個包裹放在 '+C.H.no+' 號門口，按了門鈴。',true);}
+    if(C.t<=0){C.st=3;C.i=C.path.length-2;}}
+  C.ph+=walk?dt*7.2:0;const w=walk?Math.sin(C.ph):0,carry=C.box.visible,kk=1-Math.exp(-dt*12),to=(o,k,v)=>{o.rotation[k]+=(v-o.rotation[k])*kk;};
+  n.root.position.set(C.x,n.stand+(walk?Math.abs(Math.cos(C.ph))*.02-.02:0),C.z);n.root.rotation.y=C.yaw;
+  to(J.hl,'x',-w*.55);to(J.hr,'x',w*.55);to(J.kl,'x',walk?Math.max(0,Math.sin(C.ph+.9))*.9:bend*.5);to(J.kr,'x',walk?Math.max(0,Math.sin(C.ph+.9+Math.PI))*.9:bend*.5);
+  to(J.al,'x',carry?-.8-bend*.5:w*.45);to(J.ar,'x',carry?-.8-bend*.5:-w*.45);to(J.el,'x',carry?-1.0:-.3);to(J.er,'x',carry?-1.0:-.3);to(J.spine,'x',bend?.6:.05);
+  C.box.position.y=1.06-n.stand-bend*.5;liveBody(n,t,dt,walk,0,false,'n');
+  pv3.set(C.x,2,C.z).project(camera);const show=Math.hypot(C.x-pos.x,C.z-pos.z)<10&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!myRoom();n.tag.hidden=!show;
+  if(show){n.tag.style.left=((pv3.x+1)/2*canvas.clientWidth)+'px';n.tag.style.top=((1-pv3.y)/2*canvas.clientHeight)+'px';const s2=n.o.name+' · '+(C.st===3?'回車上':'送包裹到 '+C.H.no+' 號');if(n.tag.textContent!==s2)n.tag.textContent=s2;}}
 // --- the booth itself: a little hut with a lit window and a sign. Click it to turn yourself in (pay a fine and the stars go), hand in a wallet you found, or ask the way ---
 const BOOTH={x:8.8,z:3.1};
 const booth=(function(){const pc=cur;cur=scene;const B=BOOTH,wall=new THREE.MeshStandardMaterial({color:0xe8e2d2,roughness:.8}),trim=new THREE.MeshStandardMaterial({color:0x2c4a7a,roughness:.6}),
