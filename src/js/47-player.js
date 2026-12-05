@@ -426,7 +426,7 @@ function fishing(){
     const pool=FISH.filter(F=>F[3].includes(where)&&(F[4]==null||F[4]===night));let tot=0;for(const F of pool)tot+=F[2];let r=Math.random()*tot,F=pool[0];for(const q of pool){r-=q[2];if(r<=0){F=q;break;}}
     const isNew=!fishGot[F[0]];fishGot[F[0]]=(fishGot[F[0]]||0)+1;fishBag+=F[1];fishCount++;fish=null;sfxCoin();const n=Object.keys(fishGot).length;
     if(isNew&&n===FISH.length){cash+=200;say('釣到'+F[0]+'了！圖鑑全部收集完成（'+n+'/'+FISH.length+'）！大獎 $200！');}
-    else say('釣到'+F[0]+'了！'+(isNew?'【新的！圖鑑 '+n+'/'+FISH.length+'】':'')+(F[1]?'值 $'+F[1]+'，拿去夕陽商店可以賣掉（魚簍共值 $'+fishBag+'）。':'沒人要買這個。'));}
+    else say('釣到'+F[0]+'了！'+(isNew?'【新的！圖鑑 '+n+'/'+FISH.length+'】':'')+(F[1]?'值 $'+F[1]+'，拿去夕陽商店可以賣掉（魚簍共值 $'+fishBag+'）。':'沒人要買這個。')+derbyCatch(F));}
   else{fish=null;say('太早拉了，魚還沒咬。');}
   actKey='';}
 function fishStep(dt,t){
