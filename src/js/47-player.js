@@ -300,7 +300,7 @@ function dentParked(P,sp){const n=P.owner;if(!n||!P.c.g.visible)return false;con
   if(P.away||P.back!=null){const fee=Math.min(60,Math.round(10+sp*4)),pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();P.lv=P.rv=0;n.like=Math.max(-5,n.like-.4);stats.dentMoving=(stats.dentMoving||0)+1;crashSeen(P.c.g.position.x,P.c.g.position.z,'bang');   // you ran into them while they were driving: they saw it all
     sfxHonk(P.c.g.position.x,P.c.g.position.z);say('碰！你撞到'+n.o.name+'正在開的車！'+n.o.name+'從車窗探出頭：「'+(n.like>=2?'哎唷！小心一點啦，還好我開得慢。':'欸！你怎麼開車的？撞到我了啦！')+'」你道歉，賠了 $'+pay+' 修車費。');return true;}
   const fee=Math.min(60,Math.round(10+sp*4)),seen=crashSeen(P.m.x,P.m.z,'bang'),owner=!n.hidden&&!n.lie&&Math.hypot(n.pos.x-P.m.x,n.pos.z-P.m.z)<25;
-  if(owner||seen){const pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();stats.dentPaid=(stats.dentPaid||0)+1;n.like=Math.max(-5,n.like-.3);P.dent=false;
+  if(owner||seen){const pay=payOwed(fee);if(pay)sfxCoin();stats.dentPaid=(stats.dentPaid||0)+1;n.like=Math.max(-5,n.like-.3);P.dent=false;
     if(owner)react(n,n.like>=2?'我的車！……好啦，你有停下來就好。':'喂！我的車被你撞凹了！',2.2,'startle');
     say('碰！你撞到'+n.o.name+'停在家門口的車了。'+(owner?n.o.name+'聽到聲音跑出來看。':'旁邊的人都看到了。')+'你道歉，賠了 $'+pay+' 修車費（'+n.o.name+'有點不高興）。',true);}
   else{P.dent=true;dentShow(P,true);P.dentFee=fee;stats.dentHidden=(stats.dentHidden||0)+1;say('碰！你撞到'+n.o.name+'停在家門口的車，車門凹了一塊。旁邊沒有人看到……（老實的話，可以去跟'+n.o.name+'說對不起）',true);}
@@ -309,7 +309,7 @@ function dentParked(P,sp){const n=P.owner;if(!n||!P.c.g.visible)return false;con
 const dentMat=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.9,transparent:true,opacity:.45,depthWrite:false});
 function dentShow(P,on){if(on&&!P.dentM){P.dentM=[-1,1].map(k=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.22,14),dentMat);m.scale.set(1.4,.7,1);m.position.set(.3,.72,k*.93);m.rotation.y=k>0?0:Math.PI;P.c.g.add(m);return m;});}
   if(P.dentM)P.dentM.forEach(m=>m.visible=!!on);}
-function dentConfess(n,P){closeTalk();const pay=Math.min(cash,P.dentFee||30);cash-=pay;if(pay)sfxCoin();P.dent=false;dentShow(P,false);n.like=Math.min(5,n.like+.2);addRep(1);stats.dentConfess=(stats.dentConfess||0)+1;
+function dentConfess(n,P){closeTalk();const pay=payOwed(P.dentFee||30);if(pay)sfxCoin();P.dent=false;dentShow(P,false);n.like=Math.min(5,n.like+.2);addRep(1);stats.dentConfess=(stats.dentConfess||0)+1;
   const line=n.like>=2?'原來是你啊……謝謝你老實跟我說，這樣我反而比較不生氣。':'喔……好吧，謝謝你自己來說，很多人都直接跑掉。';react(n,line,2.6,null);say('你跟'+n.o.name+'說對不起，賠了 $'+pay+' 修車費。'+n.o.name+'說：「'+line+'」（誠實讓名聲 +1）',true);}
 // people outdoors close to a crash see it: they jump, and they remember whether you stayed to sort it out
 function crashSeen(x,z,kind){const out=[];for(const n of people){if(n.hidden||n.lie||n.react||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-x,n.pos.z-z)>18)continue;out.push(n);
@@ -320,7 +320,7 @@ function crashWith(c,sp){if(crash||c.hold>0)return false;const fee=Math.min(90,M
   say('碰！你撞到別人的車了，對方停下來了。把車停在旁邊等 3 秒，跟對方道歉並賠 $'+fee+' 修車費；如果直接開走，就是「肇事逃逸」，巡邏員會來找你。');return true;}
 function crashStep(dt){const k=crash;if(!k)return;const c=k.c;if(!c.on){crash=null;return;}k.t+=dt;
   const d=Math.hypot(c.x-pos.x,c.z-pos.z),still=!ride||Math.abs(ride.v)<.5;
-  if(d<14&&still){k.stopT+=dt;if(k.stopT>3){const pay=Math.min(cash,k.fee);cash-=pay;c.hold=1.5;crash=null;stats.crashPaid=(stats.crashPaid||0)+1;if(pay)sfxCoin();
+  if(d<14&&still){k.stopT+=dt;if(k.stopT>3){const pay=payOwed(k.fee);c.hold=1.5;crash=null;stats.crashPaid=(stats.crashPaid||0)+1;if(pay)sfxCoin();
       if(pay<k.fee){rep=Math.max(-9,rep-1);say('你跟對方道歉，可是錢不夠賠（要 $'+k.fee+'，你只有 $'+pay+'）。對方很不高興地開走了，名聲 -1。');}
       else{say('你跟對方說對不起，賠了 $'+pay+' 修車費。對方說：「沒關係，下次開慢一點。」然後開走了。');crashSeen(k.x,k.z,'paid');}}}
   else k.stopT=0;

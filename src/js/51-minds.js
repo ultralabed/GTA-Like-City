@@ -33,7 +33,7 @@ const GOALS={                                                           // type 
   dinner:{label:'跟家人吃晚餐',type:'snack',need:'food',gain:2.6,dur:.6,also:'calm'},
   date:{label:'去約會',type:'dateSpot',need:'calm',gain:1,dur:1.2,outside:true,also:'fun'},
   atm:{label:'去提款機領錢',type:'atmSpot',need:'calm',gain:.3,dur:.15,outside:true},
-  atmQ:{label:'排隊等提款機',type:'atmQSpot',need:'calm',gain:0,dur:.12,outside:true},
+  atmQ:{label:'排隊等提款機',type:'atmQSpot',need:'calm',gain:0,dur:.4,outside:true},
   flea:{label:'去逛二手市集',type:'fleaSpot',need:'fun',gain:1.1,dur:.35,outside:true,also:'calm'},
   walkdog:{label:'帶小黃去散步',type:'stroll',need:'care',gain:1.6,dur:.45,outside:true,also:'fit'},
   volley:{label:'去沙灘打排球',type:'volley',need:'fit',gain:1.3,dur:.6,outside:true,also:'fun'},
@@ -231,6 +231,7 @@ function brain(n,dt){
   if(g.id==='washline'&&!(houses[n.home].wash&&houses[n.home].wash.need)){endGoal(n,false);return;}   // someone else (maybe you) already did it
   if(g.id!=='washline'&&g.id!=='work'&&g.id!=='sleep'&&g.id!=='trash'&&n.home>=0&&houses[n.home].wash&&houses[n.home].wash.need==='in'&&utility(n,'washline')>0){n.resume=g;setGoal(n,'washline');react(n,n.o.patience<.5?'啊！下雨了！衣服還在外面！':'糟糕，下雨了，我去收衣服。',1.4,null);return;}   // rain: drop what you are doing, run for the washing, then go back to it
   if(g.id==='visit'&&!sickWho){endGoal(n,false);return;}                  // they got better before you arrived                // missed it: the truck has gone
+  if(g.id==='atmQ'&&doing&&!bankBusy()&&freeAct(n,'atm')){n.cool.atmQ=.6;n.resume=null;setGoal(n,'atm');return;}   // the machine is free: step up to it
   if(g.id==='washline'&&g.elapsed>=G.dur){washlineDone(n);endGoal(n,true);return;}
   if(g.id==='parcel'&&g.elapsed>=G.dur){parcelTaken(n);endGoal(n,true);return;}
   const done=g.id==='work'?!onShift(n):g.id==='sleep'?n.need.energy>=.97:(g.elapsed>=G.dur||(G.kicks&&g.kicks>=G.kicks));
