@@ -79,3 +79,11 @@ function farStep(dt){farT-=dt;if(farT>0)return;farT=.25;let baked=false,on=0;con
     if(far){farTint(H);on++;}
     if(H.far)H.far.g.visible=far;H.shell.visible=!far;}
   farStats.on=on;}
+// one piece out of a whole group (a parked hire bike, a bike dock): same baking as the far houses, kept in the group's own coordinates
+function flatBake(root){root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),mt=new THREE.Matrix4(),list=[];
+  root.traverse(m=>{if(!m.isMesh)return;const M=m.material;if(Array.isArray(M)||M.transparent||!M.color||M.isMeshBasicMaterial||!m.geometry.attributes.normal)return;for(let q=m;q&&q!==root;q=q.parent)if(!q.visible)return;list.push(m);});
+  let tot=0;const gs=list.map(m=>{const ge=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();ge.applyMatrix4(mt.multiplyMatrices(inv,m.matrixWorld));tot+=ge.attributes.position.count;return ge;});
+  const P=new Float32Array(tot*3),N=new Float32Array(tot*3),C=new Float32Array(tot*3),G=new THREE.BufferGeometry();let o=0;
+  gs.forEach((ge,i)=>{const c=ge.attributes.position.count,M=list[i].material,a=M.map?farMapAvg(M.map):[1,1,1];P.set(ge.attributes.position.array.subarray(0,c*3),o*3);N.set(ge.attributes.normal.array.subarray(0,c*3),o*3);
+    for(let k=o*3,e=(o+c)*3;k<e;k+=3){C[k]=M.color.r*a[0];C[k+1]=M.color.g*a[1];C[k+2]=M.color.b*a[2];}o+=c;ge.dispose();});
+  G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('color',new THREE.BufferAttribute(C,3));return G;}
