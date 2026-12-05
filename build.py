@@ -46,4 +46,14 @@ for f in sorted(glob.glob('src/js/*.js')):
 dup = {k: v for k, v in seen.items() if len(v) > 1}
 if dup:
     print('NAME USED TWICE: ' + '; '.join(k + ' at ' + ', '.join(v) for k, v in dup.items())); sys.exit(1)
+# The same goes for two top-level functions with one name: the later one silently replaces the earlier (a new sea job once
+# took the names of the parcel courier's functions and simply never ran).
+fseen = collections.defaultdict(list)
+for f in sorted(glob.glob('src/js/*.js')):
+    for i, l in enumerate(open(f, encoding='utf8')):
+        m = re.match(r'(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(', l)
+        if m: fseen[m.group(1)].append(f'{os.path.basename(f)}:{i+1}')
+fdup = {k: v for k, v in fseen.items() if len(v) > 1}
+if fdup:
+    print('FUNCTION DECLARED TWICE: ' + '; '.join(k + ' at ' + ', '.join(v) for k, v in fdup.items())); sys.exit(1)
 print('names ok')

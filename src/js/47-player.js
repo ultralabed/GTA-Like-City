@@ -128,7 +128,7 @@ function drawMap(radar){
   for(const d of pets)dot(d.x,d.z,k*.4,'#d9a441');dot(cat.x,cat.z,k*.3,'#e08a3c');
   for(const n of people)if(!n.hidden)dot(n.pos.x,n.pos.z,k*.55,'#'+n.o.top.toString(16).padStart(6,'0'));
   g.fillStyle='#35c9a0';g.fillRect(X(PUMP.x)-k*.7,Y(PUMP.z)-k*.7,k*1.4,k*1.4);
-  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the seaJob buoy, and where the parcels still have to go
+  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the sea-courier buoy, and where the parcels still have to go
   g.fillStyle='#1f7f8c';g.fillRect(X(BANK_AT[0])-k*.7,Y(BANK_AT[1])-k*.7,k*1.4,k*1.4);if(!radar){g.fillStyle='#20242c';g.fillText('🏧',X(BANK_AT[0]),Y(BANK_AT[1])-k*1.9);}   // the cash machine
   for(const D of BIKE_DOCKS){g.fillStyle='#ff8a1f';g.fillRect(X(D.x)-k*.8,Y(D.z)-k*.8,k*1.6,k*1.6);if(!radar){g.fillStyle='#20242c';g.fillText('🚲'+D.n,X(D.x),Y(D.z)-k*1.9);}}   // hire-bike docks: orange squares, with how many bikes are there
   if(wallet.on){g.fillStyle='#ffd77a';g.strokeStyle='#5a3a1c';g.lineWidth=2;g.beginPath();g.arc(X(wallet.m.position.x),Y(wallet.m.position.z),Math.max(4,k*.8),0,7);g.fill();g.stroke();}   // a dropped wallet shows as a gold dot                        // the petrol pump
@@ -660,7 +660,36 @@ function playerStep(dt,f,s){
   return false;
 }
 // --- the action buttons ---
-// --- the sea seaJob: on the boat or the jet ski, pick up four parcels at the orange buoy west of the pier and run them out to the three
+// --- the camera drone: bought at the shop. Send it up and your eyes go with it: W A S D fly it the way you are looking, Space climbs, C drops.
+//     You stay where you are, holding the controller. It comes home when the battery runs out or the signal gets too weak. ---
+const DRONE_RANGE=90,DRONE_TOP=40,DRONE_BATT=90;
+const drone={on:false,x:0,y:0,z:0,batt:DRONE_BATT,vx:0,vy:0,vz:0,warn:0,top:0};
+const droneCan=()=>!ride&&!onBus&&!myRoom()&&aloft!==true&&waterDepth()<.3;
+function droneStow(msg){if(!drone.on)return;drone.on=false;actKey='';if(drone.top>(stats.droneTop||0))stats.droneTop=Math.round(drone.top);if(msg)say(msg);}
+function toggleDrone(){if(!bag.drone)return;if(drone.on){droneStow('空拍機飛回你手上了。放著不用它會慢慢充電。');return;}
+  if(!droneCan()){say(myRoom()?'空拍機要到外面才能飛。':'現在不方便放空拍機：先下車、站到岸上。');return;}
+  if(rain>.5||windS>7){say(windS>7?'風太大了，空拍機會被吹走，等風小一點。':'雨太大，空拍機會壞掉，等雨停再飛。');return;}
+  if(drone.batt<8){say('空拍機快沒電了（'+Math.round(drone.batt/DRONE_BATT*100)+'%），讓它充一下。');return;}
+  drone.on=true;drone.x=pos.x;drone.z=pos.z;drone.y=3;drone.vx=drone.vy=drone.vz=0;drone.warn=0;drone.top=3;crouch=false;emote='';actKey='';stats.droneFlights=(stats.droneFlights||0)+1;noise(.5,1800,2,.12);
+  say('🛸 空拍機起飛！你看到的是它的鏡頭。W A S D 往你看的方向飛，空白鍵升高、C 降低（手機用「升高」「降低」按鈕），再按 8 收回。電池 '+Math.round(drone.batt/DRONE_BATT*100)+'%，最遠 '+DRONE_RANGE+' 公尺。');}
+function droneLift(d){if(drone.on)drone.vy=d*9;}
+const droneText=()=>'空拍機：高度 '+drone.y.toFixed(0)+' 公尺，離你 '+Math.hypot(drone.x-pos.x,drone.z-pos.z).toFixed(0)+' 公尺，電池 '+Math.round(drone.batt/DRONE_BATT*100)+'%';
+function droneStep(dt,f,s){const D=drone;if(!D.on){D.batt=Math.min(DRONE_BATT,D.batt+dt*.5);return;}
+  if(!droneCan()){droneStow(ride||onBus?'你上車了，空拍機自己飛回來收好。':'空拍機自己飛回來收好了。');return;}
+  if(rain>.6||windS>8){droneStow('天氣變壞了，空拍機趕快飛回來。');return;}
+  D.batt-=dt;if(D.batt<=0){D.batt=0;droneStow('空拍機沒電了，自動飛回你手上。放著不用會慢慢充電。');return;}
+  if(D.batt<15&&!D.warn){D.warn=1;say('空拍機電池剩不到 15 秒，快沒電了。',true);}
+  const sn=Math.sin(yaw),cs=Math.cos(yaw),e=1-Math.exp(-dt*4);let tx=-sn*f+cs*s,tz=-cs*f-sn*s;const tl=Math.hypot(tx,tz);if(tl>1){tx/=tl;tz/=tl;}
+  const up=(keys.Space?1:0)-(keys.KeyC?1:0);D.vx+=(tx*8-D.vx)*e;D.vz+=(tz*8-D.vz)*e;D.vy+=((up*5)-D.vy)*e;
+  let nx=D.x+D.vx*dt,nz=D.z+D.vz*dt;const ny=Math.max(1.4,Math.min(DRONE_TOP,D.y+D.vy*dt));
+  const far=Math.hypot(nx-pos.x,nz-pos.z);if(far>DRONE_RANGE){const k=DRONE_RANGE/far;nx=pos.x+(nx-pos.x)*k;nz=pos.z+(nz-pos.z)*k;D.vx=D.vz=0;if(D.warn<2){D.warn=2;say('訊號太弱了，空拍機飛不出去了。最遠只能離你 '+DRONE_RANGE+' 公尺。',true);}}
+  if(ny<7.5&&roomAt(nx,nz)){D.vx=D.vz=0;}else{D.x=nx;D.z=nz;}                                // it will not fly into a house; go over the roof
+  D.y=roomAt(D.x,D.z)?Math.max(7.5,ny):ny;if(D.y>D.top)D.top=D.y;
+  if(D.y>=30&&!stats.droneHigh){stats.droneHigh=1;addRep(1);say('🛸 從這麼高看下去，整條夕陽街、沙灘和燈塔島都在腳下。你把這一幕記下來了（名聲 +1）。');}
+  camera.position.set(D.x,D.y+(reduce?0:Math.sin(performance.now()/260)*.03),D.z);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
+  if(D.y<10)for(const n of people){if(n.hidden||n.lie||n.react||n.droneDay===day||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-D.x,n.pos.z-D.z)>9)continue;
+    n.droneDay=day;stats.droneWaves=(stats.droneWaves||0)+1;if(n.o.kid)n.like=Math.min(5,n.like+.1);react(n,n.o.kid?'哇！是空拍機！嗨——':'咦，有空拍機在拍我？',2.6,'wave');break;}}
+// --- the sea courier job: on the boat or the jet ski, pick up four parcels at the orange buoy west of the pier and run them out to the three
 //     swimming rafts and the lighthouse island, in any order you like. Paid per parcel, with a bonus for a quick round. Three rounds a day. ---
 const CR_START=[16.6,-21.5],CR_PAY=12,CR_BONUS=30,CR_MAX=3,CR_LIMIT=240;
 const crDrops=()=>[...WORLD.rafts.map((r,i)=>({x:r[0],z:r[1],R:r[2]+3.6,y:3.4,name:['西邊的浮台','中間的浮台','東邊的浮台'][i]})),{x:WORLD.isle.x+WORLD.isle.r*.8,z:WORLD.isle.z+WORLD.isle.r*.6,R:6.8,y:4.8,name:'燈塔島'}];
@@ -739,12 +768,12 @@ function castleStep(dt){if(!castle)return;
   for(const n of people)if(!n.hidden&&!n.lie&&!n.react&&n.castleSaw!==castle.id&&n.phase!=='at'&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-castle.x,n.pos.z-castle.z)<3.2){castleFan(n);break;}}
 const castleSave=()=>castle?{x:+castle.x.toFixed(2),z:+castle.z.toFixed(2),s:castle.s,d:castle.d,sh:castle.sh||0,r:castleRepDay}:{r:castleRepDay};
 function castleLoad(o){castle=null;castleRepDay=-1;if(o){castleRepDay=o.r==null?-1:o.r;if(o.s&&o.d===day&&onSand(o.x,o.z))castle={x:o.x,z:o.z,s:Math.min(4,o.s),d:o.d,sh:Math.min(3,o.sh||0),melt:0,id:++castleId};}castleShow();}
-const KEY={serve:'F',call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J',sand:'6',courier:'7'};
+const KEY={serve:'F',call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J',sand:'6',courier:'7',dup:'空白',ddn:'C'};
 const RADIO=['drive','dusk','day','shop','beach','news',''];let radioIdx=0;                // the car radio: pick your own tune, or silence
 function nextRadio(){radioIdx=(radioIdx+1)%RADIO.length;wantSince=-9;newsAt=0;say('收音機：'+(RADIO[radioIdx]==='news'?'夕陽街新聞台（會播報天氣、活動和街上發生的事）':RADIO[radioIdx]?TRACKS[RADIO[radioIdx]].name:'關掉'));}
 let runLock=false;                                                          // the Run button: stays on until you press it again
 function toggleRun(){runLock=!runLock;say(runLock?'跑步：開。體力用完會自動變回走路。':'跑步：關。');}
-const ACTS={serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],courier:['接海上快遞',startCourier],off:['',leaveBus]};
+const ACTS={serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],courier:['接海上快遞',startCourier],dup:['空拍機升高',()=>droneLift(1)],ddn:['空拍機降低',()=>droneLift(-1)],off:['',leaveBus]};
 let actKey='x';
 function mkBtn(text,key,fn,on){const b=document.createElement('button');b.type='button';b.textContent=text;if(on!=null)b.setAttribute('aria-pressed',on);
   if(!isTouch&&key){const k=document.createElement('kbd');k.textContent=key;b.appendChild(k);}
@@ -752,7 +781,8 @@ function mkBtn(text,key,fn,on){const b=document.createElement('button');b.type='
 function updateActs(){
   const list=[],it=ride?null:nearItem(),nb=ride||held||it?null:nearBall(),nr=ride?null:nearRide();
   const nbus=nearBus();
-  if(onBus)list.push('off');
+  if(drone.on)list.push('dup','ddn');
+  else if(onBus)list.push('off');
   else if(aloft){list.push('climb');if(aloft===true)list.push('scope');else if(nearFolk(4).length)list.push('wave');}                                                   // up the lighthouse there is only the way down and the telescope
   else if(ride){list.push('out','horn');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
   else{if(nearVan())list.push('ice');if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
@@ -767,15 +797,17 @@ function updateActs(){
     if(fish||atShore())list.push('fish');
     if(!seat&&onSand(pos.x,pos.z))list.push('sand');}
   const what=it?ITEM[it.item].name:nb?nb.name:held?held.name:'';
-  const key=list.join(',')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'');
+  const key=list.join(',')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on;
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
   for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='climb'?(onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?'爬梯子上屋頂':'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):ACTS[id][0]+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));
+  if(bag.drone)bg.appendChild(mkBtn(drone.on?'收回空拍機':'空拍機','8',toggleDrone,drone.on));
 }
 addEventListener('keydown',e=>{if(e.repeat)return;
+  if(drone.on&&e.code!=='Digit8'&&e.code!=='KeyM'&&e.code!=='KeyP')return;                // while it is up, the keys fly the drone
   if(e.code==='Space')jump();
   else if(e.code==='KeyE'){if(decorHeld)dropDecor();else if(held)putDown();else pickUp();}
   else if(e.code==='KeyF'){if(onBus)leaveBus();else if(ride)getOut();else if(clerkCustomer())clerkServe();else if(nearVan())buyIce();else if(nearBus())boardBus();else getIn();}
@@ -787,6 +819,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;
   else if(e.code==='Digit3')drinkUp();
   else if(e.code==='Digit4')toggleItem('board');
   else if(e.code==='Digit5')toggleItem('kite');
+  else if(e.code==='Digit8')toggleDrone();
   else if(e.code==='Digit7'){if(atCourier())startCourier();}
   else if(e.code==='Digit6'){if(!ride&&!onBus&&!seat&&onSand(pos.x,pos.z))castleBuild();}
   else if(e.code==='KeyH')horn();
