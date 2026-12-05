@@ -4960,6 +4960,8 @@ function utility(n,id){
 }
 function setGoal(n,id){let w=freeAct(n,id);
   if(!w){id=n.visitor?'work':'window';w=freeAct(n,id)||Object.keys(ACT).find(k=>ACT[k].type===GOALS[id].type&&(ACT[k].house==null||ACT[k].house===n.home));}   // nowhere to do it: fall back to something that always exists
+  if(!w||!ACT[w]){stats.noSpot=(stats.noSpot||0)+1;stats.noSpotWho=n.o.name+':'+id+':home'+n.home;   // safety net: nowhere at all to do it (seen once in a random-play run). Stay where they were, or take any spot at home, rather than break the game
+    w=n.want&&ACT[n.want]?n.want:n.act&&ACT[n.act]?n.act:Object.keys(ACT).find(k=>ACT[k].house===n.home&&!ACT[k].decorOff)||Object.keys(ACT).find(k=>ACT[k].shared&&ACT[k].house==null);}
   n.goal={id,elapsed:0,kicks:0};n.want=w;}
 function choose(n){
   if(n.resume){const r=n.resume;n.resume=null;                          // go back to what you were doing before
@@ -5025,7 +5027,8 @@ function brain(n,dt){
   for(const k in DECAY)n.need[k]=Math.max(0,n.need[k]-DECAY[k]*dh*(atWork&&k!=='energy'?.35:n.o.kid&&atWork&&!n.lie?.3:1));   // school is not as tiring as a job: children come home with energy left to play
   for(const k in n.cool)n.cool[k]-=dh;
   n.mood+=(.75-n.mood)*dt*.01;
-  const doing=n.act===n.want&&(n.phase==='at'||(ACT[n.act].chase&&n.phase==='go'));
+  if(!ACT[n.want]){setGoal(n,g.id);return;}
+  const doing=n.act===n.want&&!!ACT[n.act]&&(n.phase==='at'||(ACT[n.act].chase&&n.phase==='go'));
   if(doing&&G.need){g.elapsed+=dh;n.need[G.need]=Math.min(1,n.need[G.need]+G.gain*dh);
     if(G.also)n.need[G.also]=Math.min(1,n.need[G.also]+G.gain*.5*dh);}
   if(n.react)return;                                                    // finish reacting before deciding anything
