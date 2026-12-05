@@ -735,15 +735,15 @@ let castle=null,castleG=null,castleAt=-1e9,castleRepDay=-1,castleId=0;
 const onSand=(x,z)=>z>WORLD.shore+1&&z<-6.5&&x>-90&&x<110&&!roomAt(x,z);
 const castleDone=()=>!!castle&&castle.s>=4;
 const castleNear=(r)=>!!castle&&Math.hypot(pos.x-castle.x,pos.z-castle.z)<(r||2.2);
-function castleMake(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xcfb583,roughness:1}),P=[];
+function castleMesh(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xcfb583,roughness:1}),P=[];
   const part=()=>{const q=new THREE.Group();g.add(q);P.push(q);return q;},add=(q,geo,x,y,z,mat)=>{const k=new THREE.Mesh(geo,mat||m);k.position.set(x,y,z);k.castShadow=true;q.add(k);return k;};
   {const q=part(),d=add(q,new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2),0,0,0);d.scale.y=.36;}
   {const q=part();add(q,new THREE.BoxGeometry(.56,.2,.56),0,.24,0);for(const i of [-1,1])for(const j of [-1,1]){add(q,new THREE.CylinderGeometry(.085,.1,.34,10),i*.28,.3,j*.28);add(q,new THREE.ConeGeometry(.1,.12,10),i*.28,.53,j*.28);}}
   {const q=part();add(q,new THREE.CylinderGeometry(.13,.15,.4,12),0,.52,0);add(q,new THREE.ConeGeometry(.17,.2,12),0,.82,0);}
   {const q=part();add(q,new THREE.CylinderGeometry(.008,.008,.3,5),0,1.05,0,M.black);const f=add(q,new THREE.PlaneGeometry(.16,.1),.085,1.14,0,new THREE.MeshBasicMaterial({color:0xe5483c,side:THREE.DoubleSide}));f.castShadow=false;}
   const sh=[];for(let i=0;i<3;i++){const k=add(g,new THREE.SphereGeometry(.045,8,5),Math.cos(i*2.1+.4)*.4,.075,Math.sin(i*2.1+.4)*.4,M.ceramic);k.scale.y=.45;k.visible=false;sh.push(k);}
-  g.visible=false;scene.add(g);castleG={g,P,sh};}
-function castleShow(){if(!castleG)castleMake();const {g,P,sh}=castleG;if(!castle){g.visible=false;return;}
+  g.visible=false;scene.add(g);return{g,P,sh};}
+function castleShow(){if(!castleG)castleG=castleMesh();const {g,P,sh}=castleG;if(!castle){g.visible=false;return;}
   g.visible=true;g.position.set(castle.x,-.01,castle.z);g.scale.set(1,Math.max(.12,1-(castle.melt||0)/25*.85),1);P.forEach((q,i)=>q.visible=i<castle.s);sh.forEach((k,i)=>k.visible=i<(castle.sh||0));}
 function castleGone(why){if(!castle)return;const near=castleNear(40);castle=null;castleShow();actKey='';if(near&&why)say(why,true);}
 function castleBuild(){if(ride||onBus||seat)return;const now=performance.now();if(now-castleAt<900)return;
@@ -768,6 +768,29 @@ function castleStep(dt){if(!castle)return;
   for(const n of people)if(!n.hidden&&!n.lie&&!n.react&&n.castleSaw!==castle.id&&n.phase!=='at'&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-castle.x,n.pos.z-castle.z)<3.2){castleFan(n);break;}}
 const castleSave=()=>castle?{x:+castle.x.toFixed(2),z:+castle.z.toFixed(2),s:castle.s,d:castle.d,sh:castle.sh||0,r:castleRepDay}:{r:castleRepDay};
 function castleLoad(o){castle=null;castleRepDay=-1;if(o){castleRepDay=o.r==null?-1:o.r;if(o.s&&o.d===day&&onSand(o.x,o.z))castle={x:o.x,z:o.z,s:Math.min(4,o.s),d:o.d,sh:Math.min(3,o.sh||0),melt:0,id:++castleId};}castleShow();}
+// --- and the children build their own: on a dry afternoon one of them goes down to the same patch of sand and pats a castle up, stage by stage.
+//     Click it while they are at it to lend a hand. It goes the way of yours: rain, or the night tide. ---
+const KID_SAND=[6,-8.3];let kidCastle=null,kidCastleG=null,kidHelpAt=-1e9;
+const kidBuilder=()=>people.find(n=>!n.hidden&&n.goal&&n.goal.id==='sandplay'&&n.act===n.want&&n.phase==='at');
+const kidCastleDone=()=>!!kidCastle&&kidCastle.d===day&&kidCastle.s>=4;
+function kidCastleMake(){kidCastleG=castleMesh();const h=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.3,1.1),new THREE.MeshBasicMaterial({visible:false}));h.position.y=.6;kidCastleG.g.add(h);
+  h.userData={get tip(){const K=kidCastle;return!K?'':K.s<4&&kidBuilder()?'點一下：幫'+K.by+'拍一拍沙子':K.by+'堆的沙堡'+(K.s<4?'（還沒蓋完）':'');},act:kidCastleHelp};interact.push(h);kidCastleG.g.scale.setScalar(.85);}
+function kidCastleShow(){if(!kidCastleG)kidCastleMake();const {g,P,sh}=kidCastleG,K=kidCastle;if(!K){g.visible=false;g.position.y=-50;return;}
+  g.visible=true;g.position.set(K.x,-.01,K.z);g.scale.set(.85,.85*Math.max(.12,1-(K.melt||0)/25*.85),.85);P.forEach((q,i)=>q.visible=i<K.s);sh.forEach((k,i)=>k.visible=i<(K.sh||0));}
+function kidCastleUp(n,helped){const K=kidCastle;if(!K||K.s>=4)return;K.s++;K.t=0;kidCastleShow();noise(.1,420,.9,Math.hypot(pos.x-K.x,pos.z-K.z)<14?.1:0);
+  if(K.s<4)return;stats.kidCastles=(stats.kidCastles||0)+1;if(n){n.need.fun=Math.min(1,n.need.fun+.3);n.mood=Math.min(1,n.mood+.2);react(n,helped?'蓋好了！我們一起蓋的！':'蓋好了！你看我的沙堡！',3.5,'wave',()=>{if(n.goal&&n.goal.id==='sandplay')endGoal(n,true);});}
+  if(Math.hypot(pos.x-K.x,pos.z-K.z)<25)say('🏰 '+K.by+'的沙堡蓋好了'+(helped?'，你也有幫忙。':'。'),true);}
+function kidCastleHelp(){const K=kidCastle;if(!K)return;if(Math.hypot(pos.x-K.x,pos.z-K.z)>3){say('走近一點才摸得到沙堡。');return;}const n=kidBuilder();
+  if(K.s>=4){say('這是'+K.by+'堆的沙堡，蓋得很認真。');return;}if(!n){say(K.by+'的沙堡才蓋到一半，人不知道跑哪去了。');return;}
+  const now=performance.now();if(now-kidHelpAt<1200)return;kidHelpAt=now;castleAt=now;K.helped=(K.helped||0)+1;n.like=Math.min(5,n.like+.4);stats.kidCastleHelp=(stats.kidCastleHelp||0)+1;
+  const last=K.s===3;kidCastleUp(n,true);if(!last){react(n,'謝謝你幫我！再來要蓋'+['','城牆','高塔','旗子'][K.s]+'！',2.5,'wave');say('你幫'+K.by+'拍了拍沙子（'+K.s+'/4）。'+K.by+'很開心。',true);}}
+function kidCastleStep(dt){const n=kidBuilder();let K=kidCastle;
+  if(K&&K.d!==day){kidCastle=K=null;kidCastleShow();}
+  if(K&&(rain>.5||snowCover>.3)){K.melt=(K.melt||0)+dt;kidCastleShow();if(K.melt>=25){kidCastle=K=null;kidCastleShow();}}
+  if(!n)return;if(!K||K.s>=4){if(K&&K.s>=4)return;kidCastle=K={x:KID_SAND[0],z:KID_SAND[1]-.85,s:0,d:day,sh:0,melt:0,t:0,by:n.o.name};kidCastleShow();}
+  if(K.s===0)K.by=n.o.name;K.t+=dt;if(K.t>=3.2)kidCastleUp(n,false);}
+const kidCastleSave=()=>kidCastle?{s:kidCastle.s,d:kidCastle.d,by:kidCastle.by,sh:kidCastle.sh||0}:null;
+function kidCastleLoad(o){kidCastle=null;if(o&&o.d===day&&o.s>0&&typeof o.by==='string')kidCastle={x:KID_SAND[0],z:KID_SAND[1]-.85,s:Math.min(4,o.s),d:o.d,sh:Math.min(3,o.sh||0),melt:0,t:0,by:o.by.slice(0,8)};kidCastleShow();}
 const KEY={serve:'F',call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J',sand:'6',courier:'7',dup:'空白',ddn:'C'};
 const RADIO=['drive','dusk','day','shop','beach','news',''];let radioIdx=0;                // the car radio: pick your own tune, or silence
 function nextRadio(){radioIdx=(radioIdx+1)%RADIO.length;wantSince=-9;newsAt=0;say('收音機：'+(RADIO[radioIdx]==='news'?'夕陽街新聞台（會播報天氣、活動和街上發生的事）':RADIO[radioIdx]?TRACKS[RADIO[radioIdx]].name:'關掉'));}
