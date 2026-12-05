@@ -34,6 +34,7 @@ function ambStep(dt,t){const c=amb,S=WORLD.street;
   c.sirT-=dt;const near=hear(c.x,c.z,70);if(c.sirT<=0){c.sirT=.42;const hi=Math.floor(t/.42)%2;tone(hi?960:740,.4,.13*near,'sawtooth');}
   let vt=12;for(const k of cars){if(!k.on||k.bus&&k.dwell>0)continue;const kx=k.X==null?k.x:k.X,kz=k.Z==null?k.z:k.Z,d=(kx-c.x)*c.dir;if(d>-7&&d<40&&Math.abs(k.z-c.z)<6)k.yieldT=.4;   // everyone ahead, both ways, pulls over to the kerb and lets it by
     if(d>2&&d<13&&k.v>.3&&Math.abs(kz-c.z)-k.hw<.95)vt=Math.min(vt,d<6.5?0:5);}                                       // a car that has not got out of the way yet: the ambulance eases off rather than drive through it
+  for(const n of people){if(n.hidden||n===c.forN)continue;const d=(n.pos.x-c.x)*c.dir;if(d>1&&d<18&&Math.abs(n.pos.z-c.z)<1.5&&!roomAt(n.pos.x,n.pos.z))vt=Math.min(vt,Math.max(0,(d-4)*1.6));}   // someone crossing in front: it waits for them
   {const out=!myRoom()&&!aloft&&!onBus&&!(ride&&ride.S.water),px=ride?ride.x:pos.x,pz=ride?ride.z:pos.z,pd=(px-c.x)*c.dir,lat=Math.abs(pz-c.z),hw=ride?ride.S.R:.3,inWay=out&&pd>1&&pd<18&&lat-hw<1.2;   // you, in the middle of the road in front of it
     if(inWay)vt=Math.min(vt,Math.max(0,(pd-(ride?ride.S.len:0)-4)*1.6));
     if(inWay&&c.v<1.5){c.blkT=(c.blkT||0)+dt;if(!c.blkSaid){c.blkSaid=1;sfxHonk(c.x,c.z);say('🚑 你擋到救護車了！快讓到路邊！',true);}

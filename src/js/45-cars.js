@@ -372,7 +372,7 @@ function updateCars(dt){
     c.still=c.v<.1?(c.still||0)+dt:0;const me=cars.indexOf(c);let holdGap=1e9;                                  // the nearest thing ahead that is a car stopped by a bump or a breakdown: worth pulling out round, like one of yours
     for(let k=0;k<cars.length;k++){const o=cars[k];if(o===c||!o.on)continue;
       if(c.still>4&&o.v<.3&&me<k)continue;                                          // two cars each waiting for the other: the first one goes
-      const ox=Math.cos(o.h),oz=-Math.sin(o.h),oX=o.X==null?o.x:o.X,oZ=o.Z==null?o.z:o.Z;const g1=gap;for(const q of[-1,0,1])see(oX+ox*o.hl*q,oZ+oz*o.hl*q,1.7);if(gap<g1&&o.hold>1.5)holdGap=gap;
+      const ox=Math.cos(o.h),oz=-Math.sin(o.h),oX=o.X==null?o.x:o.X,oZ=o.Z==null?o.z:o.Z;const g1=gap;for(const q of[-1,0,1])see(oX+ox*o.hl*q,oZ+oz*o.hl*q,1.7);if(gap<g1&&(o.hold>1.5||o.dwellP>1))holdGap=gap;
       if(gap<g1&&(o.off||0)>1&&ox*fx+oz*fz<-.5)gap=Math.max(0,gap-14);}                 // someone overtaking is coming towards me in my lane: stop well short, so they have room to finish and pull back in
     for(const sp of c.stops){const st=sp.st();if(st==='g')continue;                     // red or yellow light: stop at the line (on yellow only if there is room to stop gently)
       const dx=sp.p[0]-px0,dz=sp.p[1]-pz0,d=dx*fx+dz*fz;if(d>(st==='y'?5:-.6)&&d<gap&&Math.abs(-dx*fz+dz*fx)<2)gap=d;}
@@ -399,7 +399,8 @@ function updateCars(dt){
     let want=gap<1.3?0:Math.min(CAR_SPEED,Math.sqrt(2*5*(gap-1.3)));                             // the fastest speed that can still stop in time
     if(c.truck)want=Math.min(want,2.8);
     if(Math.abs(turn)>.2)want=Math.min(want,3.6);                                      // slow down for corners
-    c.yo=0;if(c.yieldT>0){c.yieldT-=dt;if(!c.passing&&Math.abs(fx)>.97){c.yo=-Math.min(.85,Math.max(.1,1.7-c.hw));want=Math.min(want,(c.off||0)<c.yo*.8?0:1.8);}else want=Math.min(want,2.2);}   // an ambulance is coming: indicate, pull over to the kerb and stop until it has gone by
+    c.yo=c.parkX!=null&&!c.parkDone&&c.dir&&(c.dwellP>0||(c.parkX-px0)*c.dir<14)?-Math.min(.85,Math.max(.1,1.7-c.hw)):0;   // stopping at a house: draw in to the kerb first, so the lane is not blocked
+    if(c.yieldT>0){c.yieldT-=dt;if(!c.passing&&Math.abs(fx)>.97){c.yo=-Math.min(.85,Math.max(.1,1.7-c.hw));want=Math.min(want,(c.off||0)<c.yo*.8?0:1.8);}else want=Math.min(want,2.2);}   // an ambulance is coming: indicate, pull over to the kerb and stop until it has gone by
     c.v=Math.max(0,c.v+Math.max(-16*dt,Math.min(3*dt,want-c.v)));c.x+=fx*c.v*dt;c.z+=fz*c.v*dt;
     if(c.v<.2&&gap<4&&!(c.dwell>0)&&!c.stops.some(sp=>sp.st()!=='g')){c.wait+=dt;if(c.wait>3.5&&c.honk<=0){c.honk=1.4;sfxHonk(c.x,c.z);c.wait=1.2;if(Math.hypot(c.x-pos.x,c.z-pos.z)<32)say('叭叭！車子在等前面的人讓路。',true);}}else c.wait=0;
     c.honk-=dt;
