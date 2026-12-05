@@ -49,7 +49,7 @@ function ambStep(dt,t){const c=amb,S=WORLD.street;
 // --- the parcel courier: now and then the driver of a car that has drawn in to the kerb gets out with a box, walks along the pavement and up the garden path,
 //     leaves it by the front door and goes back to the car, which waits. Someone at home takes the parcel in a little later ---
 const COURIER={n:null,car:null,H:null,path:null,i:0,st:0,t:0,box:null,ph:0,x:0,z:0,yaw:0},PARCELS=[];
-function courierMake(){const n=makePerson(person('送貨員小凱',1.74,0xdcab85,0x1e1612,0xe8862a,0x2b3344,0x18181c,false,null,null,.8,.5,{}));interact.pop();n.root.visible=false;n.tag.hidden=true;
+function courierMake(){const n=makePerson(person('送貨員小凱',1.74,0xdcab85,0x1e1612,0xe8862a,0x2b3344,0x18181c,false,null,null,.8,.5,{}));COURIER.hit=interact.pop();COURIER.hit.userData={tip:'點一下：跟送貨員小凱說話',act:()=>courierTalk()};n.root.visible=false;n.tag.hidden=true;
   const b=parcelMesh();b.position.set(0,1.06-n.stand,.36);n.root.add(b);COURIER.box=b;COURIER.n=n;return n;}
 function parcelMesh(){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(.36,.26,.3),new THREE.MeshStandardMaterial({color:0xb98b56,roughness:.9})),tp=new THREE.Mesh(new THREE.BoxGeometry(.37,.265,.06),new THREE.MeshStandardMaterial({color:0xe9dcc0,roughness:.7}));
   b.castShadow=true;g.add(b,tp);return g;}
@@ -83,6 +83,17 @@ function orderSave(){const mine=PARCELS.find(P=>P.mine);return mailOrder?{g:mail
 function orderLoad(o){if(!o||!GOODS[o.g])return;const OH=houses[o.h]&&houses[o.h].front?houses[o.h]:HOME1;if(o.door)mineParcel(o.g,OH);else mailOrder={g:o.g,h:OH.id,t:o.t||0,late:0,car:null};}
 function orderCarPick(c,name){const O=mailOrder;if(!O||O.t>0||O.car&&O.car.on&&O.car.orderCar)return;const f=orderHome(O).front,S=WORLD.street,want=f.z>(S.z0+S.z1)/2?'east':'west';if(name!==want)return;   // the next ordinary car going the right way is the delivery van
   const dir=want==='east'?1:-1;let x=f.x+dir*2.1;if(x>-4.5&&x<8.5)x=dir>0?8.6:-4.6;c.parkX=x;c.orderCar=true;O.car=c;}
+function courierTalk(line){const C=COURIER;if(!C.car||!C.n||!C.n.root.visible)return;if(Math.hypot(C.x-pos.x,C.z-pos.z)>4){say('走近一點再跟送貨員說話。');return;}
+  C.hold=5;const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📦 送貨員小凱';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  const carrying=C.box.visible&&C.st===1,back=()=>{C.box.visible=false;C.st=3;C.i=Math.max(0,C.i-1);};
+  p.textContent=line||(!C.box.visible?'「送完了，我要趕下一家囉！」':C.mine?'「你好！我在送 '+C.H.no+' 號的包裹，是你家嗎？」':'「你好！我在送 '+C.H.no+' 號的包裹。」');
+  if(carrying&&C.mine&&mailOrder)add('那是我訂的，直接給我吧',()=>{const G=GOODS[mailOrder.g];C.car.orderCar=false;mailOrder=null;G[2]();back();stats.parcelHand=(stats.parcelHand||0)+1;stats.ordersCame=(stats.ordersCame||0)+1;sfxCoin();saveGame();
+    courierTalk('「原來是你訂的！來，請收好。」你拿到了「'+G[0]+'」。');});
+  if(carrying&&!C.mine&&!parcelHome(C.H)&&KEPT.length<2)add(C.H.no+' 號沒人在家，我幫他們代收',()=>{KEPT.push({h:C.H.id,no:C.H.no,wet:!!rainOn});back();stats.parcelKeep=(stats.parcelKeep||0)+1;saveGame();
+    courierTalk('「太好了，那就麻煩你轉交囉，謝謝！」（你幫 '+C.H.no+' 號收著包裹了）');});
+  add('辛苦了！',()=>{el.hidden=true;C.hold=.8;stats.courierHi=(stats.courierHi||0)+1;say('送貨員小凱：「謝謝！你人真好。」');});
+  add('沒事，你忙',()=>{el.hidden=true;C.hold=.3;});}
 function courierStep(dt,t){const C=COURIER,S=WORLD.street,mid=(S.z0+S.z1)/2;
   if(KEPT.length&&!ride&&!onBus)for(let i=KEPT.length-1;i>=0;i--){const K=KEPT[i],n=people.find(m=>m.home===K.h&&!m.o.kid&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<3.5&&!roomAt(m.pos.x,m.pos.z)===!myRoom());if(!n)continue;   // you meet someone from that house: here you are
     KEPT.splice(i,1);const first=keptRepDay!==day;keptRepDay=day;n.like=Math.min(5,n.like+.8);n.mood=Math.min(1,n.mood+.1);if(first)addRep(1);stats.parcelGiven=(stats.parcelGiven||0)+1;sfxCoin();
@@ -98,13 +109,14 @@ function courierStep(dt,t){const C=COURIER,S=WORLD.street,mid=(S.z0+S.z1)/2;
       const cz=c.Z==null?c.z:c.Z,cx=c.X==null?c.x:c.X,south=cz>mid;let best=mine?orderHome(mailOrder):null,bd=14;
       if(!mine)for(const H of houses){const f=H.front;if(!f||Math.abs(f.dz)<.5||H.parcel||H.no===1||H.lot.tpl==='shop'||H.lot.forSale||(f.z>mid)!==south)continue;const d=Math.abs(f.x-cx);if(d<bd){bd=d;best=H;}}
       if(!best)continue;const f=best.front,wz=south?S.z1+.9:S.z0-.9,n=C.n||courierMake();
-      C.car=c;C.H=best;C.mine=mine;C.path=[[cx,wz],[f.x,wz],[f.x+f.dx*.95,f.z+f.dz*.95]];C.i=0;C.st=1;C.x=cx;C.z=south?S.z1+.25:S.z0-.25;n.root.visible=true;C.box.visible=true;sfxDoor(cx,cz);stats.courierOut=(stats.courierOut||0)+1;break;}
+      C.car=c;C.H=best;C.mine=mine;C.path=[[cx,wz],[f.x,wz],[f.x+f.dx*.95,f.z+f.dz*.95]];C.i=0;C.st=1;C.x=cx;C.z=south?S.z1+.25:S.z0-.25;n.root.visible=true;C.box.visible=true;C.hold=0;if(!interact.includes(C.hit))interact.push(C.hit);sfxDoor(cx,cz);stats.courierOut=(stats.courierOut||0)+1;break;}
     if(!C.car)return;}
   const n=C.n,c=C.car,J=n.J;if(c.on&&c.dwellP>0)c.dwellP=Math.max(c.dwellP,1.5);                                                          // the car waits for its driver
   let walk=false,bend=0;
-  if(C.st===1||C.st===3){const p=C.path[C.i],dx=p[0]-C.x,dz=p[1]-C.z,d=Math.hypot(dx,dz),stp=1.5*dt;
+  if(C.hold>0){C.hold-=dt;C.yaw=Math.atan2(pos.x-C.x,pos.z-C.z);}                                                                          // you are talking to him: he stops and turns to you
+  else if(C.st===1||C.st===3){const p=C.path[C.i],dx=p[0]-C.x,dz=p[1]-C.z,d=Math.hypot(dx,dz),stp=1.5*dt;
     if(d<=stp){C.x=p[0];C.z=p[1];C.i+=C.st===1?1:-1;if(C.st===1&&C.i>=C.path.length){C.st=2;C.t=2;}
-      else if(C.st===3&&C.i<0){n.root.visible=false;n.tag.hidden=true;sfxDoor(C.x,C.z);C.car=null;C.H=null;C.st=0;if(c.on&&c.dwellP>0)c.dwellP=1.2;return;}}   // back in the car, and off it goes
+      else if(C.st===3&&C.i<0){n.root.visible=false;n.tag.hidden=true;{const k=interact.indexOf(C.hit);if(k>=0)interact.splice(k,1);}sfxDoor(C.x,C.z);C.car=null;C.H=null;C.st=0;if(c.on&&c.dwellP>0)c.dwellP=1.2;return;}}   // back in the car, and off it goes
     else{C.x+=dx/d*stp;C.z+=dz/d*stp;C.yaw=Math.atan2(dx,dz);walk=true;}}
   else{C.t-=dt;const f=C.H.front;C.yaw=Math.atan2(-f.dx,-f.dz);bend=C.t<1.4&&C.t>.5?1:0;
     if(C.t<=.9&&C.box.visible){C.box.visible=false;tone(180,.08,.2*hear(C.x,C.z,18),'square');setTimeout(()=>tone(180,.08,.2*hear(C.x,C.z,18),'square'),160);
