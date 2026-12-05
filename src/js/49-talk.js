@@ -1351,7 +1351,7 @@ function hireMake(){hireMade=true;const tm=bikeMesh(false),orange=new THREE.Mesh
 function hireTip(D){return hire?'街角單車'+D.name+'：把租的車騎到這裡停好、下車，就會自動還車（'+(D.n<DOCK_CAP?'有空位':'現在停滿了')+'）':D.n>0?'點一下：租一台街角單車（'+D.name+'還有 '+D.n+' 台；先付 $'+HIRE_BASE+' 騎 1 小時，之後每半小時 $'+HIRE_STEP+'）':'街角單車'+D.name+'：現在沒有車可以租';}
 function hireRent(D){if(ride)return'先下車再租。';if(Math.hypot(pos.x-D.x,pos.z-D.z)>4.5)return'走近一點才能租車。';if(hire)return'你已經租了一台街角單車，先把它還回任何一站。';if(D.n<=0)return'🚲 '+D.name+'現在沒有車可以租，別站可能還有。';if(hirePassDay!==day&&cash<HIRE_BASE)return'租車要先付 $'+HIRE_BASE+'，你的錢不夠。';
   const r=hireBike();D.n--;const s=hireSlot(D,D.n);const pass=hirePassDay===day,pre=pass?0:HIRE_BASE;cash-=pre;sfxCoin();r.away=false;r.x=s[0];r.z=s[1];r.h=D.h;r.v=0;r.g.position.set(r.x,0,r.z);r.g.rotation.set(0,r.h,0);r.g.visible=true;hire={t0:nowH(),from:D.id,paid:pre,out:false,pass};stats.hires=(stats.hires||0)+1;hireShow();
-  return'🚲 嗶！'+D.name+'的街角單車解鎖了（'+(pass?'一日票：第一個小時免費':'先付 $'+HIRE_BASE+'，可以騎 1 小時')+'）。走到橘色的車旁邊按 F 騎上去；騎到任何一站停好、下車，就會自動還車。';}
+  return'🚲 嗶！'+D.name+'的街角單車解鎖了（'+(pass?'一日票：第一個小時免費':'先付 $'+HIRE_BASE+'，可以騎 1 小時')+'）。走到橘色的車旁邊按 F 騎上去，先按 S 倒退離開欄杆；騎到任何一站停好、下車，就會自動還車。';}
 // a job for the bike company: one dock has plenty and another is nearly empty, so ride one across (twice a day at most)
 const HIRE_PASS=12;let hirePassDay=-1;
 function hirePass(){if(hirePassDay===day)return'你已經有今天的一日票了。';if(cash<HIRE_PASS)return'一日票要 $'+HIRE_PASS+'，你的錢不夠。';cash-=HIRE_PASS;hirePassDay=day;stats.hirePass=(stats.hirePass||0)+1;sfxCoin();return'🎫 買好了！今天每次租街角單車，第一個小時都免費（超過的時間一樣每半小時 $'+HIRE_STEP+'）。';}

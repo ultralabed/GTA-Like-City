@@ -290,7 +290,8 @@ const rides=WORLD.rides.map(o=>{const m=o.kind==='car'?carMesh(0xf2c23d):o.kind=
 // the street-corner hire bike (orange): there is one, and it is only out on the street while you have it rented
 {const m=bikeMesh(false),orange=new THREE.MeshStandardMaterial({color:0xff8a1f,roughness:.4,metalness:.3});m.g.traverse(q=>{if(q.isMesh&&q.material.color&&q.material.color.getHex()===0xff5fa8)q.material=orange;});
   m.g.position.set(0,0,400);m.g.visible=false;rides.push(Object.assign(m,{kind:'bike',S:SPEC.bike,x:0,z:400,h:0,v:0,bumped:0,fuel:.7,away:true,share:true}));}
-const BIKE_DOCKS=[{id:0,name:'公園站',x:26.4,z:15.9,h:Math.PI/2,n:2},{id:1,name:'海邊站',x:15.5,z:-9.6,h:-Math.PI/2,n:1},{id:2,name:'南街站',x:58.9,z:47.3,h:Math.PI,n:2}];const DOCK_CAP=3;   // the three hire-bike docks: where, which way the bikes point, how many are parked there
+const BIKE_DOCKS=[{id:0,name:'公園站',x:26.4,z:15.9,h:Math.PI/2,n:2},{id:1,name:'海邊站',x:15.5,z:-9.6,h:-Math.PI/2,n:1},{id:2,name:'南街站',x:58.9,z:47.3,h:Math.PI,n:2}];const DOCK_CAP=3;for(const D of BIKE_DOCKS){const c=Math.cos(D.h),sn=Math.sin(D.h),Q=[[.88,-1.3],[1.1,1.78]].map(q=>[D.x+q[0]*c+q[1]*sn,D.z-q[0]*sn+q[1]*c]);colliders.push([Math.min(Q[0][0],Q[1][0]),Math.max(Q[0][0],Q[1][0]),Math.min(Q[0][1],Q[1][1]),Math.max(Q[0][1],Q[1][1])]);}   // the rail and the pay post are solid (just past the front wheels, so a parked bike can still pull out); the bikes themselves are not
+   // the three hire-bike docks: where, which way the bikes point, how many are parked there
 // --- bumping into someone else's car: they stop, and you either stop too and pay for the dent, or drive off and get reported ---
 let hitCar=null,crash=null,hitParked=null;
 // bumping a neighbour's car parked at home: if the owner or anyone outside sees, you pay for the dent there and then; if nobody does, the owner finds it later
