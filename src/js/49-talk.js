@@ -1409,7 +1409,8 @@ function hireLoad(o){o=o||{};{const HR=cyclists.find(c=>c.hireRider);if(HR&&HR.o
 const DERBY_PRIZE=[80,40,20],DERBY_POOL=[[8,'一條小魚'],[15,'一條鯛魚'],[15,'一條鯛魚'],[30,'一條大魚'],[30,'一條大魚'],[35,'一隻章魚']];
 let derbyBest=0,derbyName='',derbyBestDay=-1,derbyDone=-1,derbyAnn=-1,derbySign=null,derbyWins=0;
 const derbyDay=()=>day%7===6,derbyOn=()=>derbyDay()&&clock>=9&&clock<12&&!typhoonNow(),derbyMine=()=>derbyBestDay===day?derbyBest:0;
-function derbyRivals(){const A=people.filter(n=>n.home>=0&&!n.o.kid&&!n.guard&&!n.visitor).sort((a,b)=>((a.o.name.charCodeAt(0)*7+day*13)%31)-((b.o.name.charCodeAt(0)*7+day*13)%31)).slice(0,3);
+let derbyRC=null,derbyRCDay=-1;function derbyRivals(){if(derbyRC&&derbyRCDay===day)return derbyRC;derbyRCDay=day;return derbyRC=derbyRivals0();}   // worked out once a day
+function derbyRivals0(){const A=people.filter(n=>n.home>=0&&!n.o.kid&&!n.guard&&!n.visitor&&!n.o.job).sort((a,b)=>((a.o.name.charCodeAt(0)*7+day*13)%31)-((b.o.name.charCodeAt(0)*7+day*13)%31)).slice(0,3);
   return A.map((n,i)=>{const F=DERBY_POOL[(n.o.name.charCodeAt(0)+n.o.name.length*3+day*5+i)%DERBY_POOL.length];return{n,name:n.o.name,v:F[0],f:F[1]};});}
 function derbyCatch(F){if(!derbyOn()||F[1]<=derbyMine())return'';derbyBest=F[1];derbyName=F[0];derbyBestDay=day;return' 🎣 釣魚比賽：這是你今天最大的一條（$'+F[1]+'）！中午 12 點公布名次。';}
 function derbyResult(){derbyDone=day;const R=derbyRivals(),mine=derbyMine(),L=R.map(r=>({name:r.name,v:r.v,f:r.f,n:r.n}));if(mine>0)L.push({name:'你',v:mine+.5,f:derbyName,me:true});   // a tie goes to you
