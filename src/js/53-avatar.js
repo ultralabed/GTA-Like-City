@@ -51,6 +51,9 @@ function mkCyclist(o,x0,dir,sp,who,doing,hours){const m=bikeMesh(false),Q=RIDE_P
 const cyclists=[mkCyclist({name:'騎車的阿姨',h:1.62,skin:0xd9a67e,hair:0x2a1c14,top:0xe94f37,bottom:0x35508a,shoe:0xf2f2f2,long:true},-60,1,4.2,'騎車的阿姨','騎腳踏車兜風',null),
   mkCyclist({name:'騎車的高中生',h:1.72,skin:0xe8bf9a,hair:0x161210,top:0xf4f4f4,bottom:0x23324f,shoe:0x202020,long:false},45,-1,5.2,'騎車的高中生','騎車上下學',()=>!isWeekend()&&((clock>=6.8&&clock<8.6)||(clock>=16&&clock<18.2))),
   mkCyclist({name:'騎車的阿伯',h:1.66,skin:0xc99a74,hair:0xbdbdbd,top:0x5a7a4a,bottom:0x4a4036,shoe:0x3a2a1c,long:false},5,1,3.1,'騎車的阿伯','慢慢騎車散步',()=>clock>=8.5&&clock<16.5)];
+// a visitor on one of the orange hire bikes: only out on the street while a bike is missing from the park dock (see hireStep)
+{const c=mkCyclist({name:'租車的遊客',h:1.7,skin:0xe2b48c,hair:0x2a1c14,top:0x3fa7a0,bottom:0xd8cfc0,shoe:0xf2f2f2,long:false},200,1,4.4,'租街角單車的遊客','騎街角單車逛逛',()=>c.out),orange=new THREE.MeshStandardMaterial({color:0xff8a1f,roughness:.4,metalness:.3});
+  c.m.g.traverse(q=>{if(q.isMesh&&q.material.color&&q.material.color.getHex()===0xff5fa8)q.material=orange;});Object.assign(c,{hireRider:true,out:false,next:0,back:0});c.m.g.visible=false;cyclists.push(c);}
 const cyclist=cyclists[0];
 function updateCyclist(dt,t){for(const c of cyclists)stepCyclist(c,dt,t);}
 function stepCyclist(c,dt,t){const S=WORLD.street,z=c.dir>0?S.z1-.5:S.z0+.5,show=dark<.75&&rain<.3&&(!c.hours||c.hours());c.bell-=dt;

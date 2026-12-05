@@ -1355,8 +1355,11 @@ function hireBack(D,lost){const fee=hireFee()+(lost?HIRE_LOST:0),extra=Math.max(
   say(lost?'🚲 你租的街角單車太久沒還，工作人員把它牽回'+D.name+'了：租金 $'+(fee-HIRE_LOST)+' 加上調度費 $'+HIRE_LOST+'。':'🚲 還車成功（'+D.name+'）：騎了 '+mins+' 分鐘，一共 $'+fee+(extra>0?'（再付 $'+extra+'）。':'。'));}
 function hireStep(dt){if(!hireMade)hireMake();if(hire&&ride&&ride.share)hire.out=true;hireT-=dt;if(hireT>0)return;hireT=.3;
   if(nowH()>hireLife){hireLife=nowH()+rnd(.8,2);const D=BIKE_DOCKS[Math.floor(Math.random()*BIKE_DOCKS.length)],tot=BIKE_DOCKS.reduce((s,d)=>s+d.n,0);   // the docks have a life of their own: someone takes one, someone brings one back (never at the dock you are standing by)
-    if(Math.hypot(pos.x-D.x,pos.z-D.z)>25&&clock>6.5&&clock<22){const up=D.n<=0?1:D.n>=DOCK_CAP?-1:Math.random()<.5?1:-1;
+    if(Math.hypot(pos.x-D.x,pos.z-D.z)>25&&clock>6.5&&clock<22&&!(D.id===0&&D.n>0&&D.n<DOCK_CAP)){const up=D.n<=0?1:D.n>=DOCK_CAP?-1:Math.random()<.5?1:-1;
       if(up>0?tot<6&&(!hire||BIKE_DOCKS.some(d=>d!==D&&d.n<DOCK_CAP)||D.n+1<DOCK_CAP):tot>3){D.n+=up;hireShow();}}}
+  {const HR=cyclists.find(c=>c.hireRider),D=BIKE_DOCKS[0],farMe=Math.hypot(pos.x-D.x,pos.z-D.z)>30;   // the park dock is the real thing: when a visitor takes a bike you can meet them riding it up and down the main street, and it is back in the dock when they are done (they only set off and come back while you are not close enough to see the swap)
+    if(HR&&!HR.out){if(nowH()>HR.next&&D.n>0&&farMe&&dark<.6&&rain<.3&&clock>7&&clock<18.5){HR.out=true;D.n--;hireShow();HR.dir=Math.random()<.5?1:-1;HR.x=D.x;HR.v=0;HR.back=nowH()+rnd(1.5,3.5);stats.hireRiders=(stats.hireRiders||0)+1;}}
+    else if(HR&&nowH()>HR.back&&farMe&&Math.abs(HR.x-D.x)<3&&D.n<DOCK_CAP&&(!hire||D.n+1<DOCK_CAP||BIKE_DOCKS.some(d=>d!==D&&d.n<DOCK_CAP))){HR.out=false;D.n++;hireShow();HR.next=nowH()+rnd(1,3);HR.x=200;HR.m.g.visible=false;HR.tag.hidden=true;}}
   if(!hire)return;const r=hireBike();
   if(!hire.warned&&(nowH()-hire.t0)*60>=50&&hireFee()<=HIRE_BASE){hire.warned=true;say('🚲 街角單車：再 10 分鐘就滿 1 小時了，之後每半小時多 $'+HIRE_STEP+'。');}
   if(ride===r){hire.out=true;const now=performance.now();if(Math.abs(r.v)>1&&now-hireSeenT>40000){const n=people.find(q=>!q.hidden&&!q.react&&!q.lie&&!q.guard&&q.phase!=='go'&&q.goal&&q.goal.id!=='sleep'&&!roomAt(q.pos.x,q.pos.z)&&Math.hypot(q.pos.x-r.x,q.pos.z-r.z)<7);   // someone standing outside notices the orange bike
@@ -1364,8 +1367,8 @@ function hireStep(dt){if(!hireMade)hireMake();if(hire&&ride&&ride.share)hire.out
   if(hireFee()>=HIRE_MAX){hireBack(BIKE_DOCKS.find(d=>d.n<DOCK_CAP)||BIKE_DOCKS[hire.from],true);return;}
   if(!hire.out)return;const D=BIKE_DOCKS.find(d=>Math.hypot(r.x-d.x,r.z-d.z)<2.8);if(!D)return;
   if(D.n<DOCK_CAP)hireBack(D);else if(performance.now()-hireFullSaid>15000){hireFullSaid=performance.now();say('🚲 '+D.name+'停滿了，沒有空位。請把車還到別站。');}}
-const hireSave=()=>{const r=hireBike();return{n:BIKE_DOCKS.map(d=>d.n),r:hire?{t0:hire.t0,from:hire.from,paid:hire.paid,out:hire.out?1:0,x:r.x,z:r.z,h:r.h}:null};};
-function hireLoad(o){o=o||{};BIKE_DOCKS.forEach((d,i)=>{d.n=Array.isArray(o.n)&&o.n[i]!=null?Math.max(0,Math.min(DOCK_CAP,o.n[i]|0)):[2,1,2][i];});const r=hireBike(),q=o.r;
+const hireSave=()=>{const r=hireBike();const HR=cyclists.find(c=>c.hireRider);return{n:BIKE_DOCKS.map(d=>Math.min(DOCK_CAP,d.n+(d.id===0&&HR&&HR.out?1:0))),r:hire?{t0:hire.t0,from:hire.from,paid:hire.paid,out:hire.out?1:0,x:r.x,z:r.z,h:r.h}:null};};
+function hireLoad(o){o=o||{};{const HR=cyclists.find(c=>c.hireRider);if(HR&&HR.out){HR.out=false;HR.x=200;HR.m.g.visible=false;HR.tag.hidden=true;}}BIKE_DOCKS.forEach((d,i)=>{d.n=Array.isArray(o.n)&&o.n[i]!=null?Math.max(0,Math.min(DOCK_CAP,o.n[i]|0)):[2,1,2][i];});const r=hireBike(),q=o.r;
   if(q&&typeof q.t0==='number'){hire={t0:q.t0,from:q.from|0,paid:q.paid||HIRE_BASE,out:!!q.out};r.away=false;r.x=q.x;r.z=q.z;r.h=q.h||0;r.v=0;r.g.position.set(r.x,0,r.z);r.g.rotation.set(0,r.h,0);r.g.visible=true;}else{hire=null;hireAway();}hireShow();}
 // --- a share in the shop: pay once to be the shopkeeper's partner. Every neighbour who really finishes shopping counts, and next morning you get a cut for each of them ---
 const SHARE_COST=400,SHARE_CUT=5,SHARE_MAX=150,PROMO_COST=20;let shopPartner=false,shopSales=0,shopYest=-1,shopYestPay=0,shopPromoDay=-1,shopSaidT=0;
