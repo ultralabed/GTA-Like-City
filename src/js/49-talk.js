@@ -1331,8 +1331,8 @@ const GOODS=[['飲料',20,()=>{drinks++;}],['手電筒',60,()=>{bag.flashlight=t
 // a good name gets you a discount at the counter; a bad one costs you extra
 const shopOff=()=>rep>=10?.8:rep>=5?.9:rep<=-4?1.2:1;
 // --- street-corner hire bikes: three docks. Pay to unlock one, ride it anywhere, and park it at any dock with a free slot to give it back ---
-const BIKE_DOCKS=[{id:0,name:'公園站',x:26.4,z:15.9,h:Math.PI/2,n:2},{id:1,name:'海邊站',x:15.5,z:-9.6,h:-Math.PI/2,n:1},{id:2,name:'南街站',x:58.9,z:47.3,h:Math.PI,n:2}],DOCK_CAP=3,HIRE_BASE=5,HIRE_STEP=2,HIRE_MAX=40,HIRE_LOST=15;
-let hire=null,hireT=0,hireMade=false,hireLife=0,hireFullSaid=0;
+const HIRE_BASE=5,HIRE_STEP=2,HIRE_MAX=40,HIRE_LOST=15;
+let hireSeenT=-1e9,hire=null,hireT=0,hireMade=false,hireLife=0,hireFullSaid=0;
 const hireBike=()=>rides.find(r=>r.share),nowH=()=>day*24+clock;
 function hireFee(){if(!hire)return 0;const m=(nowH()-hire.t0)*60;return Math.min(HIRE_MAX,HIRE_BASE+Math.max(0,Math.ceil((m-60)/30))*HIRE_STEP);}
 function hireSlot(D,k){const o=(k-1)*.8;return[D.x+Math.sin(D.h)*o,D.z+Math.cos(D.h)*o];}
@@ -1357,7 +1357,10 @@ function hireStep(dt){if(!hireMade)hireMake();if(hire&&ride&&ride.share)hire.out
   if(nowH()>hireLife){hireLife=nowH()+rnd(.8,2);const D=BIKE_DOCKS[Math.floor(Math.random()*BIKE_DOCKS.length)],tot=BIKE_DOCKS.reduce((s,d)=>s+d.n,0);   // the docks have a life of their own: someone takes one, someone brings one back (never at the dock you are standing by)
     if(Math.hypot(pos.x-D.x,pos.z-D.z)>25&&clock>6.5&&clock<22){const up=D.n<=0?1:D.n>=DOCK_CAP?-1:Math.random()<.5?1:-1;
       if(up>0?tot<6&&(!hire||BIKE_DOCKS.some(d=>d!==D&&d.n<DOCK_CAP)||D.n+1<DOCK_CAP):tot>3){D.n+=up;hireShow();}}}
-  if(!hire)return;const r=hireBike();if(ride===r){hire.out=true;return;}
+  if(!hire)return;const r=hireBike();
+  if(!hire.warned&&(nowH()-hire.t0)*60>=50&&hireFee()<=HIRE_BASE){hire.warned=true;say('🚲 街角單車：再 10 分鐘就滿 1 小時了，之後每半小時多 $'+HIRE_STEP+'。');}
+  if(ride===r){hire.out=true;const now=performance.now();if(Math.abs(r.v)>1&&now-hireSeenT>40000){const n=people.find(q=>!q.hidden&&!q.react&&!q.lie&&!q.guard&&q.phase!=='go'&&q.goal&&q.goal.id!=='sleep'&&!roomAt(q.pos.x,q.pos.z)&&Math.hypot(q.pos.x-r.x,q.pos.z-r.z)<7);   // someone standing outside notices the orange bike
+      if(n){hireSeenT=now;stats.hireSeen=(stats.hireSeen||0)+1;react(n,n.o.kid?'橘色腳踏車好帥！':['喔，你也騎街角單車啊！','街角單車很方便吧，我上次也租過。','騎慢一點喔，記得還車！'][stats.hireSeen%3],2,'wave');}}return;}
   if(hireFee()>=HIRE_MAX){hireBack(BIKE_DOCKS.find(d=>d.n<DOCK_CAP)||BIKE_DOCKS[hire.from],true);return;}
   if(!hire.out)return;const D=BIKE_DOCKS.find(d=>Math.hypot(r.x-d.x,r.z-d.z)<2.8);if(!D)return;
   if(D.n<DOCK_CAP)hireBack(D);else if(performance.now()-hireFullSaid>15000){hireFullSaid=performance.now();say('🚲 '+D.name+'停滿了，沒有空位。請把車還到別站。');}}
