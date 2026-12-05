@@ -61,7 +61,7 @@ function freeAct(n,id){                                                 // find 
   if(type==='exit'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='exit')return k;}
   if(type==='washcar'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='washcar')return k;return null;}   // only your own car                      // someone with a car of their own drives; everyone else takes the bus
   const types=id==='dinner'?['snack','tv']:id==='tv'?['tv','stoolSeat']:null;   // TV: the sofa first, the stool when the sofa is full                                // family dinner: the table, and the sofa when the table is full
-  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only||A.decorOff||(A.stool&&A.stool.away))continue;   // nobody walks out into the street to sit on a stool you carried offif(A.market&&!marketOn)continue;                       // the night market stalls only serve when it is open
+  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only||A.decorOff||(A.stool&&A.stool.away))continue;if(A.market&&!marketOn)continue;   // nobody walks out into the street to sit on a stool you carried off; the night market stalls only serve when it is open
     if(type==='bedside'&&(!sickWho||A.house!==sickWho.home))continue;
     if(type==='party'){const P=partyHost();if(!P||A.house!==P.home)continue;}                       // only the birthday house has a party on                               // the only bedside worth visiting is the one with someone ill in it
     if(A.house!=null&&A.house!==n.home&&!A.pub&&type!=='serve')continue;                         // other people's houses are off limits
@@ -128,7 +128,7 @@ function utility(n,id){
   if(g.outside){if(rainOn)return -1;if(id==='watch')return fwOn?2.4+Math.random()*.3:-1;u*=dark>.6?.2:isWeekend()?1.25:.85;}   // fireworks tonight: nearly everyone wants to go and look       // more people are out and about at the weekend
   if(id==='flowers'&&(n.o.w.calm||1)>=1.2)u+=.18;                                               // the new flower beds are the talk of the street
   if(id==='shop'&&!shopOpen())return -1;
-  if(id==='shop'&&quest&&quest.type==='clerk')u+=.9;                      // you are behind the till: the street hears the shop has a new face, and drops in                                  // nobody behind the counter: closed                                        // few people go out after dark
+  if(id==='shop'&&quest&&quest.type==='clerk')u+=.9;if(id==='shop'&&shopPromoDay===day)u+=.7;                      // you are behind the till: the street hears the shop has a new face, and drops in                                  // nobody behind the counter: closed                                        // few people go out after dark
   if((id==='tv'||id==='dance')&&mates(n).some(m=>m.goal&&m.goal.id===id))u+=.15;   // more fun together
   if(id==='swing'){if(dark>.5)return -1;if(!n.o.kid)u*=n.o.playful>.75?.75:.25;}                          // mostly for the children; a playful grown-up has a go now and then
   if(n.o.kid&&(id==='ball'||id==='hoops'||id==='kite'||id==='dance'||id==='swing'))u+=.45;                            // what children would rather be doing
@@ -158,7 +158,7 @@ function weeklyNow(n){const d=day%7;for(const W of WEEKLY)if(W[0]===n.o.name&&W[
 function weeklyToday(){const d=day%7;return WEEKLY.filter(W=>W[1]===d&&people.some(n=>n.o.name===W[0]));}
 
 function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(const k in n.need)n.need[k]=rnd(.25,.6);n.need.energy=1;}   // a visitor arriving: fresh, with things they feel like doing
-  const was=n.goal.id;if(was==='swim'&&ok)n.sandy=day;if(was==='rinse')n.sandy=-1;   // clean before choosing what next, or they would join the queue again
+  const was=n.goal.id;if(was==='shop'&&ok)shopSold(n);if(was==='swim'&&ok)n.sandy=day;if(was==='rinse')n.sandy=-1;   // clean before choosing what next, or they would join the queue again
   if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:.6;}n.goal=null;choose(n);
   if(was==='washcar'){n.washDay=day;const P=parked.find(q=>q.m.owner===n.o.name);if(P){P.clean=1;if(ok&&n.washHelp!==day&&Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<40)sparkle(P.c.g.position.x,P.c.g.position.z,P.c.g.rotation.y);}}
   if(was==='rinse'){n.sandy=-1;if(ok)react(n,n.o.kid?'好涼喔！沙子都沖掉了～':'沖乾淨了，好舒服。',1.6,null);}
