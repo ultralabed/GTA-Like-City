@@ -599,31 +599,35 @@ function tuneMenu(line){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5
 const FLAG=WORLD.outdoor.find(o=>o.type==='flag');
 const RACE=[[-8,11.3],[20,11.3],[42,11.3],[52.6,24],[52.6,46],[52.6,24],[42,7.8],[10,7.8],[-28,7.8]];
 const gate=new THREE.Mesh(new THREE.TorusGeometry(2.6,.14,8,28),new THREE.MeshBasicMaterial({color:new THREE.Color(3,2,.4),transparent:true,opacity:.85,fog:false}));gate.visible=false;scene.add(gate);
-const MEDAL=[[38,'金牌 🥇',80],[50,'銀牌 🥈',50],[70,'銅牌 🥉',25]];let raceBest=0,seaBest=0;
+const MEDAL=[[38,'金牌 🥇',80],[50,'銀牌 🥈',50],[70,'銅牌 🥉',25]];let raceBest=0,seaBest=0,jetBest=0;
 // a second course out on the water, for the boat: it starts by the buoy off the end of the pier
-const SEA_START=[22.8,-27.5],SEA_RACE=[[38,-34],[58,-52],[40,-74],[5,-66],[-18,-42],[2,-27],[20,-29]],SEA_MEDAL=[[30,'金牌 🥇',90],[42,'銀牌 🥈',60],[60,'銅牌 🥉',30]];
+const SEA_START=[22.8,-27.5],SEA_RACE=[[38,-34],[58,-52],[40,-74],[5,-66],[-18,-42],[2,-27],[20,-29]],SEA_MEDAL=[[30,'金牌 🥇',90],[42,'銀牌 🥈',60],[60,'銅牌 🥉',30]],JET_MEDAL=[[21,'金牌 🥇',100],[27,'銀牌 🥈',65],[36,'銅牌 🥉',35]];   // the jet ski runs the same course against tighter times, with its own record
 {const b=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,.9,12),new THREE.MeshStandardMaterial({color:0xe2452f,roughness:.5}));b.position.set(SEA_START[0]+2.2,.3,SEA_START[1]);scene.add(b);
   const t=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:new THREE.Color(4,3,.6)}));t.position.set(SEA_START[0]+2.2,.95,SEA_START[1]);scene.add(t);}
 const atSeaStart=()=>!!ride&&!!ride.S.water&&!quest&&Math.hypot(ride.x-SEA_START[0],ride.z-SEA_START[1])<9;
 const atFlag=()=>atSeaStart()||(!!ride&&!ride.S.water&&!quest&&Math.hypot(ride.x-FLAG.x,ride.z-FLAG.z)<9);
 function startRace(){if(quest){say('你現在有別的任務，先做完再來比賽。');return;}
+  if(atSeaStart()&&ride.jet){quest={type:'race',sea:true,jet:true,gates:SEA_RACE,medal:JET_MEDAL,i:0,t0:performance.now(),reward:0,text:''};actKey='';sfxBell();stats.jetRaces=(stats.jetRaces||0)+1;
+    say('水上摩托車計時賽，開始！照順序穿過海面上發亮的圈圈，繞一大圈回到碼頭外面。金牌 21 秒、銀牌 27 秒、銅牌 36 秒內。'+(jetBest?'你的最佳紀錄 '+jetBest.toFixed(1)+' 秒。':''));return;}
   if(atSeaStart()){quest={type:'race',sea:true,gates:SEA_RACE,medal:SEA_MEDAL,i:0,t0:performance.now(),reward:0,text:''};actKey='';sfxBell();
     say('海上計時賽，開始！開船照順序穿過海面上發亮的圈圈，繞一大圈回到碼頭外面。金牌 30 秒、銀牌 42 秒、銅牌 60 秒內。'+(seaBest?'你的最佳紀錄 '+seaBest.toFixed(1)+' 秒。':''));return;}
   if(!ride||ride.S.water){say(ride?'海上計時賽的起點在碼頭盡頭外面的紅色浮標旁邊。':'計時賽要坐在車子、機車或腳踏車上才能開始。');return;}
   if(Math.hypot(ride.x-FLAG.x,ride.z-FLAG.z)>=9){say('把'+ride.S.name+'開到黑白格子旗旁邊再開始。');return;}
   quest={type:'race',gates:RACE,medal:MEDAL,i:0,t0:performance.now(),reward:0,text:''};actKey='';sfxBell();say('預備——開始！照順序穿過發亮的圈圈。金牌 38 秒、銀牌 50 秒、銅牌 70 秒內。'+(raceBest?'你的最佳紀錄 '+raceBest.toFixed(1)+' 秒。':''));}
+// the jet ski throws up spray: anyone within a few metres as you tear past gets wet (and says so)
+function jetStep(){const r=ride;if(!r||!r.jet||Math.abs(r.v)<8)return;const now=performance.now();for(const n of people){if(n.hidden||n.lie||now-(n.jetWetAt||-1e9)<20000||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>4.5)continue;n.jetWetAt=now;stats.jetSplash=(stats.jetSplash||0)+1;notify(n,'splash',true);}}
 function raceStep(){const q=quest,on=!!q&&q.type==='race';gate.visible=on;if(!on)return;
   const G2=q.gates,secs=(performance.now()-q.t0)/1000,c=G2[q.i],n=G2[q.i+1];
   gate.position.set(c[0],2.4,c[1]);if(n)gate.rotation.y=Math.atan2(n[0]-c[0],n[1]-c[1]);gate.material.opacity=.6+.3*Math.sin(performance.now()/150);gate.scale.setScalar(q.sea?1.6:1);
-  q.text=(q.sea?'海上計時賽':'計時賽')+'：第 '+(q.i+1)+'/'+G2.length+' 個圈圈，'+secs.toFixed(1)+' 秒';
+  q.text=(q.jet?'水上摩托車計時賽':q.sea?'海上計時賽':'計時賽')+'：第 '+(q.i+1)+'/'+G2.length+' 個圈圈，'+secs.toFixed(1)+' 秒';
   if(!ride){quest=null;say('你下'+(q.sea?'船':'車')+'了，計時賽取消。');return;}
   if(secs>170){quest=null;say('超過時間了，計時賽結束。再試一次吧。');return;}
   if(!q.sea&&q.i===4&&!q.warn&&Math.hypot(pos.x-c[0],pos.z-c[1])<16){q.warn=1;say('前面那個圈圈之後要掉頭往回開：先煞車、慢慢轉。');}
   if(Math.hypot(pos.x-c[0],pos.z-c[1])>(q.sea?6:4.2))return;
   q.i++;tone(880+q.i*60,.12,.2,'triangle');if(q.i<G2.length)return;
-  quest=null;const M3=q.medal,best=q.sea?seaBest:raceBest,m=M3.find(M2=>secs<=M2[0]),old=best?M3.findIndex(M2=>best<=M2[0]):-1,now=m?M3.indexOf(m):-1,better=!best||secs<best;
-  const pay=m&&(old<0||now<old)?m[2]:0;if(better){if(q.sea)seaBest=secs;else raceBest=secs;}cash+=pay;sfxCoin();
-  say('到終點！'+secs.toFixed(1)+' 秒'+(m?'，拿到'+m[1]:'，這次沒有獎牌')+(pay?'，獎金 $'+pay:'')+(better?'。新紀錄！':'。最佳紀錄還是 '+(q.sea?seaBest:raceBest).toFixed(1)+' 秒。'));}
+  quest=null;const M3=q.medal,best=q.jet?jetBest:q.sea?seaBest:raceBest,m=M3.find(M2=>secs<=M2[0]),old=best?M3.findIndex(M2=>best<=M2[0]):-1,now=m?M3.indexOf(m):-1,better=!best||secs<best;
+  const pay=m&&(old<0||now<old)?m[2]:0;if(better){if(q.jet)jetBest=secs;else if(q.sea)seaBest=secs;else raceBest=secs;}cash+=pay;sfxCoin();
+  say('到終點！'+secs.toFixed(1)+' 秒'+(m?'，拿到'+m[1]:'，這次沒有獎牌')+(pay?'，獎金 $'+pay:'')+(better?'。新紀錄！':'。最佳紀錄還是 '+(q.jet?jetBest:q.sea?seaBest:raceBest).toFixed(1)+' 秒。'));}
 // --- a new coat of paint for your car, at the pump ---
 const PAINTS=[[0xf2c23d,'黃色'],[0xd9463b,'紅色'],[0x2f6fd0,'藍色'],[0x2a2c32,'黑色'],[0xf4f0e8,'白色'],[0xff7ac0,'粉紅色'],[0x7a4fd0,'紫色'],[0xf08a2e,'橘色']];let paintIdx=0;
 // --- dirt: the car gets grubby as you drive (faster on wet roads); rain rinses it a little; a wash at the pump makes it shine ---
