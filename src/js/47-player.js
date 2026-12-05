@@ -128,6 +128,7 @@ function drawMap(radar){
   for(const d of pets)dot(d.x,d.z,k*.4,'#d9a441');dot(cat.x,cat.z,k*.3,'#e08a3c');
   for(const n of people)if(!n.hidden)dot(n.pos.x,n.pos.z,k*.55,'#'+n.o.top.toString(16).padStart(6,'0'));
   g.fillStyle='#35c9a0';g.fillRect(X(PUMP.x)-k*.7,Y(PUMP.z)-k*.7,k*1.4,k*1.4);
+  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the seaJob buoy, and where the parcels still have to go
   g.fillStyle='#1f7f8c';g.fillRect(X(BANK_AT[0])-k*.7,Y(BANK_AT[1])-k*.7,k*1.4,k*1.4);if(!radar){g.fillStyle='#20242c';g.fillText('🏧',X(BANK_AT[0]),Y(BANK_AT[1])-k*1.9);}   // the cash machine
   for(const D of BIKE_DOCKS){g.fillStyle='#ff8a1f';g.fillRect(X(D.x)-k*.8,Y(D.z)-k*.8,k*1.6,k*1.6);if(!radar){g.fillStyle='#20242c';g.fillText('🚲'+D.n,X(D.x),Y(D.z)-k*1.9);}}   // hire-bike docks: orange squares, with how many bikes are there
   if(wallet.on){g.fillStyle='#ffd77a';g.strokeStyle='#5a3a1c';g.lineWidth=2;g.beginPath();g.arc(X(wallet.m.position.x),Y(wallet.m.position.z),Math.max(4,k*.8),0,7);g.fill();g.stroke();}   // a dropped wallet shows as a gold dot                        // the petrol pump
@@ -604,7 +605,7 @@ const MEDAL=[[38,'金牌 🥇',80],[50,'銀牌 🥈',50],[70,'銅牌 🥉',25]];
 const SEA_START=[22.8,-27.5],SEA_RACE=[[38,-34],[58,-52],[40,-74],[5,-66],[-18,-42],[2,-27],[20,-29]],SEA_MEDAL=[[30,'金牌 🥇',90],[42,'銀牌 🥈',60],[60,'銅牌 🥉',30]],JET_MEDAL=[[21,'金牌 🥇',100],[27,'銀牌 🥈',65],[36,'銅牌 🥉',35]];   // the jet ski runs the same course against tighter times, with its own record
 {const b=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,.9,12),new THREE.MeshStandardMaterial({color:0xe2452f,roughness:.5}));b.position.set(SEA_START[0]+2.2,.3,SEA_START[1]);scene.add(b);
   const t=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:new THREE.Color(4,3,.6)}));t.position.set(SEA_START[0]+2.2,.95,SEA_START[1]);scene.add(t);}
-const atSeaStart=()=>!!ride&&!!ride.S.water&&!quest&&Math.hypot(ride.x-SEA_START[0],ride.z-SEA_START[1])<9;
+const atSeaStart=()=>!!ride&&!!ride.S.water&&!quest&&!seaJob&&Math.hypot(ride.x-SEA_START[0],ride.z-SEA_START[1])<9;
 const atFlag=()=>atSeaStart()||(!!ride&&!ride.S.water&&!quest&&Math.hypot(ride.x-FLAG.x,ride.z-FLAG.z)<9);
 function startRace(){if(quest){say('你現在有別的任務，先做完再來比賽。');return;}
   if(atSeaStart()&&ride.jet){quest={type:'race',sea:true,jet:true,gates:SEA_RACE,medal:JET_MEDAL,i:0,t0:performance.now(),reward:0,text:''};actKey='';sfxBell();stats.jetRaces=(stats.jetRaces||0)+1;
@@ -659,6 +660,45 @@ function playerStep(dt,f,s){
   return false;
 }
 // --- the action buttons ---
+// --- the sea seaJob: on the boat or the jet ski, pick up four parcels at the orange buoy west of the pier and run them out to the three
+//     swimming rafts and the lighthouse island, in any order you like. Paid per parcel, with a bonus for a quick round. Three rounds a day. ---
+const CR_START=[16.6,-21.5],CR_PAY=12,CR_BONUS=30,CR_MAX=3,CR_LIMIT=240;
+const crDrops=()=>[...WORLD.rafts.map((r,i)=>({x:r[0],z:r[1],R:r[2]+3.6,y:3.4,name:['西邊的浮台','中間的浮台','東邊的浮台'][i]})),{x:WORLD.isle.x+WORLD.isle.r*.8,z:WORLD.isle.z+WORLD.isle.r*.6,R:6.8,y:4.8,name:'燈塔島'}];
+let seaJob=null,seaJobDay=-1,seaJobRuns=0,seaJobBest={},seaJobG=null,seaJobSlowAt=-1e9;
+const seaJobPar=jet=>jet?38:60;
+const atCourier=()=>!!ride&&!!ride.S.water&&!quest&&!seaJob&&Math.hypot(ride.x-CR_START[0],ride.z-CR_START[1])<8;
+function seaJobMake(){const buoy=new THREE.Group(),or=new THREE.MeshStandardMaterial({color:0xf2761d,roughness:.6});
+  const b=new THREE.Mesh(new THREE.SphereGeometry(.42,14,10),or);b.scale.y=.7;b.position.y=.08;buoy.add(b);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.5,6),M.steel);pole.position.y=.95;buoy.add(pole);
+  const box=new THREE.Mesh(new THREE.BoxGeometry(.34,.3,.34),new THREE.MeshStandardMaterial({color:0xb98a55,roughness:.9}));box.position.y=1.8;buoy.add(box);
+  const tape=new THREE.Mesh(new THREE.BoxGeometry(.36,.06,.36),or);tape.position.y=1.8;buoy.add(tape);
+  buoy.position.set(CR_START[0],0,CR_START[1]);scene.add(buoy);
+  const marks=[];for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(.9,1.8,4),new THREE.MeshBasicMaterial({color:new THREE.Color(3,1.3,.2),transparent:true,opacity:.85,fog:false}));m.rotation.x=Math.PI;m.visible=false;scene.add(m);marks.push(m);}
+  seaJobG={buoy,marks};}
+const seaJobText=()=>{const c=seaJob,secs=(performance.now()-c.t0)/1000;return'海上快遞：還有 '+c.left.length+' 個包裹（'+c.left.map(d=>d.name).join('、')+'），'+secs.toFixed(0)+' 秒'+(secs<=seaJobPar(c.jet)?'（'+seaJobPar(c.jet)+' 秒內送完有獎金）':'');};
+function startCourier(){if(seaJob)return;if(!ride||!ride.S.water){say('要在小船或水上摩托車上才能接海上快遞。');return;}if(quest){say('你現在有別的任務，先做完。');return;}
+  if(Math.hypot(ride.x-CR_START[0],ride.z-CR_START[1])>=8){say('把船開到碼頭西邊的橘色浮標旁邊，才能拿包裹。');return;}
+  if(clock<7||clock>=19){say('海上快遞只在早上 7 點到晚上 7 點收件。');return;}
+  if(seaJobDay!==day){seaJobDay=day;seaJobRuns=0;}
+  if(seaJobRuns>=CR_MAX){say('今天的包裹都送完了（一天 '+CR_MAX+' 趟），明天再來。');return;}
+  seaJobRuns++;seaJob={left:crDrops(),t0:performance.now(),jet:!!ride.jet,off:0,n:0,pay:0};actKey='';sfxBell();stats.courierRuns=(stats.courierRuns||0)+1;
+  say('📦 你從浮標上拿了 4 個包裹：要送到三個浮台和燈塔島，順序隨你。開到發亮的橘色箭頭下面、慢下來，就會把包裹放好。每個 $'+CR_PAY+'，'+seaJobPar(seaJob.jet)+' 秒內全部送完再加 $'+CR_BONUS+'。');}
+function seaJobEnd(msg){seaJob=null;actKey='';say(msg);}
+function seaJobStep(dt){if(!seaJobG)seaJobMake();const G=seaJobG,t=performance.now()/1000,c=seaJob;
+  G.buoy.position.y=Math.sin(t*1.7)*.05;G.buoy.rotation.z=Math.sin(t*1.1)*.05;
+  G.marks.forEach((m,i)=>{const d=c&&c.left[i];m.visible=!!d;if(d){m.position.set(d.x,d.y+Math.sin(t*3+i)*.25,d.z);m.rotation.y=t*1.5;}});
+  if(!c)return;const secs=(performance.now()-c.t0)/1000,r=ride&&ride.S.water?ride:null;
+  if(!r){c.off+=dt;if(c.off>25){seaJobEnd('你離開船太久了，剩下的包裹被別人接手送走了。'+(c.pay?'已經送到的 $'+c.pay+' 還是你的。':''));return;}}else c.off=0;
+  if(secs>CR_LIMIT){seaJobEnd('送太久了，剩下的包裹被別人接手送走了。'+(c.pay?'已經送到的 $'+c.pay+' 還是你的。':''));return;}
+  if(!r)return;const i=c.left.findIndex(d=>Math.hypot(r.x-d.x,r.z-d.z)<d.R);if(i<0)return;
+  if(Math.abs(r.v)>=7){if(performance.now()-seaJobSlowAt>4000){seaJobSlowAt=performance.now();say('太快了！慢下來才能把包裹放好。',true);}return;}
+  const d=c.left.splice(i,1)[0];c.n++;c.pay+=CR_PAY;cash+=CR_PAY;stCash=cash;sfxCoin();actKey='';
+  if(c.left.length){say('📦 包裹送到'+d.name+'了（+$'+CR_PAY+'）。還有 '+c.left.length+' 個：'+c.left.map(q=>q.name).join('、')+'。',true);return;}
+  const kind=c.jet?'jet':'boat',par=seaJobPar(c.jet),fast=secs<=par,best=seaJobBest[kind];let bonus=0;if(fast){bonus=CR_BONUS;cash+=bonus;stCash=cash;}
+  const rec=!best||secs<best;if(rec)seaJobBest[kind]=+secs.toFixed(1);stats.courier=(stats.courier||0)+1;if(fast)stats.courierFast=(stats.courierFast||0)+1;if(seaJobRuns===1)addRep(1);sfxBell();
+  seaJobEnd('📦 四個包裹都送到了！用了 '+secs.toFixed(1)+' 秒，賺到 $'+(c.pay+bonus)+(fast?'（含準時獎金 $'+bonus+'）':'（超過 '+par+' 秒，沒有獎金）')+'。'+(rec?(best?'新紀錄！':''):'你的最快紀錄是 '+best+' 秒。')+(seaJobRuns<CR_MAX?'今天還可以再送 '+(CR_MAX-seaJobRuns)+' 趟。':'今天的包裹送完了。'));}
+const seaJobSave=()=>({d:seaJobDay,r:seaJobRuns,b:seaJobBest});
+function seaJobLoad(o){seaJob=null;seaJobDay=-1;seaJobRuns=0;seaJobBest={};if(o){seaJobDay=o.d==null?-1:o.d;seaJobRuns=o.r||0;if(o.b&&typeof o.b==='object')for(const k of ['jet','boat'])if(+o.b[k]>0)seaJobBest[k]=+o.b[k];}}
 // --- sandcastles: on the dry sand you can build one, a pat at a time; neighbours stop to look, children come down to see it and add a shell,
 //     rain flattens it and the tide takes it overnight. One castle at a time. ---
 const CASTLE_STAGE=['一個圓圓的沙堆','一圈城牆和四個角樓','中間一座高塔','塔頂一面小紅旗'];
@@ -699,12 +739,12 @@ function castleStep(dt){if(!castle)return;
   for(const n of people)if(!n.hidden&&!n.lie&&!n.react&&n.castleSaw!==castle.id&&n.phase!=='at'&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-castle.x,n.pos.z-castle.z)<3.2){castleFan(n);break;}}
 const castleSave=()=>castle?{x:+castle.x.toFixed(2),z:+castle.z.toFixed(2),s:castle.s,d:castle.d,sh:castle.sh||0,r:castleRepDay}:{r:castleRepDay};
 function castleLoad(o){castle=null;castleRepDay=-1;if(o){castleRepDay=o.r==null?-1:o.r;if(o.s&&o.d===day&&onSand(o.x,o.z))castle={x:o.x,z:o.z,s:Math.min(4,o.s),d:o.d,sh:Math.min(3,o.sh||0),melt:0,id:++castleId};}castleShow();}
-const KEY={serve:'F',call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J',sand:'6'};
+const KEY={serve:'F',call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J',sand:'6',courier:'7'};
 const RADIO=['drive','dusk','day','shop','beach','news',''];let radioIdx=0;                // the car radio: pick your own tune, or silence
 function nextRadio(){radioIdx=(radioIdx+1)%RADIO.length;wantSince=-9;newsAt=0;say('收音機：'+(RADIO[radioIdx]==='news'?'夕陽街新聞台（會播報天氣、活動和街上發生的事）':RADIO[radioIdx]?TRACKS[RADIO[radioIdx]].name:'關掉'));}
 let runLock=false;                                                          // the Run button: stays on until you press it again
 function toggleRun(){runLock=!runLock;say(runLock?'跑步：開。體力用完會自動變回走路。':'跑步：關。');}
-const ACTS={serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],off:['',leaveBus]};
+const ACTS={serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],courier:['接海上快遞',startCourier],off:['',leaveBus]};
 let actKey='x';
 function mkBtn(text,key,fn,on){const b=document.createElement('button');b.type='button';b.textContent=text;if(on!=null)b.setAttribute('aria-pressed',on);
   if(!isTouch&&key){const k=document.createElement('kbd');k.textContent=key;b.appendChild(k);}
@@ -714,7 +754,7 @@ function updateActs(){
   const nbus=nearBus();
   if(onBus)list.push('off');
   else if(aloft){list.push('climb');if(aloft===true)list.push('scope');else if(nearFolk(4).length)list.push('wave');}                                                   // up the lighthouse there is only the way down and the telescope
-  else if(ride){list.push('out','horn');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
+  else if(ride){list.push('out','horn');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
   else{if(nearVan())list.push('ice');if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
     if(seat)list.push('stand');else{if(nearSeat())list.push('sit');if(nearBed())list.push('nap');}
     if(decorHeld)list.push('drop');else if(held)list.push('throw','drop');else if(it||nb)list.push('pick');
@@ -747,6 +787,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;
   else if(e.code==='Digit3')drinkUp();
   else if(e.code==='Digit4')toggleItem('board');
   else if(e.code==='Digit5')toggleItem('kite');
+  else if(e.code==='Digit7'){if(atCourier())startCourier();}
   else if(e.code==='Digit6'){if(!ride&&!onBus&&!seat&&onSand(pos.x,pos.z))castleBuild();}
   else if(e.code==='KeyH')horn();
   else if(e.code==='KeyX')wave();
