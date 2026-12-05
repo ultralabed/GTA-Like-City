@@ -77,7 +77,7 @@ function freeAct(n,id){                                                 // find 
 function utility(n,id){
   const g=GOALS[id];
   if(n.guard)return id==='booth'?((clock>=22||clock<6)?2:-1):id==='patrol'?1:-1;   // the patrol officer walks his round; at night he keeps watch at the booth                                   // the patrol officer only patrols (and comes after you: see brain)
-  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang')return -1;
+  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
   if(id==='latesnack'){if(!(clock>=21.5||clock<1)||n.o.kid||n.need.food>.6||rainOn&&!n.brolly||n.cool[id]>0||!freeAct(n,id))return -1;return 1.5+(1-n.need.food);}   // late at night, a bit peckish: down to the kiosk
@@ -132,7 +132,7 @@ function utility(n,id){
   return u+rnd(0,.08);
 }
 function setGoal(n,id){let w=freeAct(n,id);
-  if(!w){id=n.visitor?'work':'window';w=freeAct(n,id)||Object.keys(ACT).find(k=>ACT[k].type===GOALS[id].type&&(ACT[k].house==null||ACT[k].house===n.home));}   // nowhere to do it: fall back to something that always exists
+  if(!w){id=n.visitor?'work':n.guard?'patrol':'window';w=freeAct(n,id)||Object.keys(ACT).find(k=>ACT[k].type===GOALS[id].type&&(ACT[k].house==null||ACT[k].house===n.home));}   // nowhere to do it: fall back to something that always exists
   if(!w||!ACT[w]){stats.noSpot=(stats.noSpot||0)+1;stats.noSpotWho=n.o.name+':'+id+':home'+n.home;   // safety net: nowhere at all to do it (seen once in a random-play run). Stay where they were, or take any spot at home, rather than break the game
     w=n.want&&ACT[n.want]?n.want:n.act&&ACT[n.act]?n.act:Object.keys(ACT).find(k=>ACT[k].house===n.home&&!ACT[k].decorOff)||Object.keys(ACT).find(k=>ACT[k].shared&&ACT[k].house==null);}
   n.goal={id,elapsed:0,kicks:0};n.want=w;}
