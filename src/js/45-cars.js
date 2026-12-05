@@ -399,26 +399,27 @@ function updateCars(dt){
     let want=gap<1.3?0:Math.min(CAR_SPEED,Math.sqrt(2*5*(gap-1.3)));                             // the fastest speed that can still stop in time
     if(c.truck)want=Math.min(want,2.8);
     if(Math.abs(turn)>.2)want=Math.min(want,3.6);                                      // slow down for corners
+    c.yo=0;if(c.yieldT>0){c.yieldT-=dt;if(!c.passing&&Math.abs(fx)>.97){c.yo=-Math.min(.85,Math.max(.1,1.7-c.hw));want=Math.min(want,(c.off||0)<c.yo*.8?0:1.8);}else want=Math.min(want,2.2);}   // an ambulance is coming: indicate, pull over to the kerb and stop until it has gone by
     c.v=Math.max(0,c.v+Math.max(-16*dt,Math.min(3*dt,want-c.v)));c.x+=fx*c.v*dt;c.z+=fz*c.v*dt;
     if(c.v<.2&&gap<4&&!(c.dwell>0)&&!c.stops.some(sp=>sp.st()!=='g')){c.wait+=dt;if(c.wait>3.5&&c.honk<=0){c.honk=1.4;sfxHonk(c.x,c.z);c.wait=1.2;if(Math.hypot(c.x-pos.x,c.z-pos.z)<32)say('叭叭！車子在等前面的人讓路。',true);}}else c.wait=0;
     c.honk-=dt;
     {const str8=c.dir!==0||(Math.abs(fz)>.97&&c.z>20&&c.x>JX0&&c.x<JX1),byRide=(rideGap<8&&rideGap<=gap+.01)||(holdGap<8&&holdGap<=gap+.01),stuck=byRide&&c.v<.3;   // str8: on a straight stretch of either street, where there is another lane to pull out into
      c.rideWait=nearRd>14?0:stuck&&!c.passing?(c.rideWait||0)+dt:(c.rideWait||0);      // overtaking a vehicle standing in my lane
       if(!c.passing){c.blockT=stuck?(c.blockT||0)+dt:0;
-        if(c.blockT>2.5&&str8&&!(c.dwell>0)){let clear=true;const chk=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz,L=dx*fz-dz*fx;if(L>1.6&&L<5.6&&d>-9&&d<62)clear=false;};   // is the other lane empty far enough ahead?
+        if(c.blockT>2.5&&str8&&!(c.dwell>0)&&!(c.yieldT>0)){let clear=true;const chk=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz,L=dx*fz-dz*fx;if(L>1.6&&L<5.6&&d>-9&&d<62)clear=false;};   // is the other lane empty far enough ahead?
           for(const o of cars)if(o!==c&&o.on)chk(o.X==null?o.x:o.X,o.Z==null?o.z:o.Z);if(pcar.on)chk(pcar.x,pcar.z);
           if(clear){c.passing=true;c.passT=0;c.blockT=0;}}}
       else{c.passT+=dt;let beside=false;for(const rd of rides){if(rd.away||rd.S.water)continue;const dx=rd.x-c.x,dz=rd.z-c.z,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)<1.9&&d>-(c.hl+rd.S.len+3)&&d<16)beside=true;}
         for(const o of cars){if(o===c||!o.on)continue;const dx=(o.X==null?o.x:o.X)-c.x,dz=(o.Z==null?o.z:o.Z)-c.z,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)<1.9&&d>-(c.hl+o.hl+2)&&d<c.hl+o.hl+5)beside=true;}   // and do not pull back in on top of a bus standing at its stop
         if(!beside||!str8){c.passing=false;}}
-      const o0=c.off||0;c.off=o0+((c.passing?3.4:0)-o0)*(1-Math.exp(-dt*1.5));if(Math.abs(c.off)<.01)c.off=0;c.slew=(c.off-o0)/Math.max(dt,1e-3);}
+      const o0=c.off||0,tg=c.passing?3.4:c.yo||0,rate=!c.passing&&(tg<0||o0<0)?2.4*Math.min(1,c.v/1.5):1.5;c.off=o0+(tg-o0)*(1-Math.exp(-dt*rate));if(Math.abs(c.off)<.01)c.off=0;c.slew=(c.off-o0)/Math.max(dt,1e-3);}
     c.X=c.x+fz*(c.off||0);c.Z=c.z-fx*(c.off||0);                                                                                       // where the car really is: its place on the route, plus how far it has pulled out to the left
     c.g.position.set(c.X,0,c.Z);c.g.rotation.y=c.h+Math.max(-.45,Math.min(.45,(c.slew||0)*.16))*(c.v>.3?1:.4);spinWheels(c,c.v,dt,Math.max(-1,Math.min(1,turn*2)));
     const hx=Math.abs(fx)*c.hl+Math.abs(fz)*c.hw+.05,hz=Math.abs(fz)*c.hl+Math.abs(fx)*c.hw;
     c.box[0]=c.X-hx;c.box[1]=c.X+hx;c.box[2]=c.Z-hz;c.box[3]=c.Z+hz;
     carLights(c,want<c.v-.5);
     {let bd=0;const nx=c.route[c.wi+1];                                                                                         // indicate before and through a bend, when pulling in to stop, and flash both after a bump
-      if(c.hold>0)bd=2;else if(c.passing&&(c.off||0)<3)bd=-1;else if(!c.passing&&(c.off||0)>.4)bd=1;else if(c.truck&&c.dwell>0)bd=2;else if(c.dwellP>0)bd=2;else if((c.bus||c.taxi||c.van||c.valet)&&(c.dwell>0||(!c.served&&(c.stopX-c.x)*c.busDir<14&&(c.stopX-c.x)*c.busDir>-1)))bd=1;
+      if(c.hold>0)bd=2;else if(c.passing&&(c.off||0)<3)bd=-1;else if(!c.passing&&(c.off||0)>.4)bd=1;else if(c.yo<0)bd=1;else if((c.off||0)<-.2)bd=-1;else if(c.truck&&c.dwell>0)bd=2;else if(c.dwellP>0)bd=2;else if((c.bus||c.taxi||c.van||c.valet)&&(c.dwell>0||(!c.served&&(c.stopX-c.x)*c.busDir<14&&(c.stopX-c.x)*c.busDir>-1)))bd=1;
       else if(nx&&tp){const sx2=nx[0]-tp[0],sz2=nx[1]-tp[1],L2=Math.hypot(sx2,sz2)||1,cr=(sx2*fz-sz2*fx)/L2;if(Math.abs(cr)>.2&&Math.hypot(tp[0]-c.x,tp[1]-c.z)<16)bd=cr>0?-1:1;}
       carBlink(c,bd);}
     if(c.broke&&!(c.hold>0))c.broke=false;

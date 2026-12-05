@@ -24,14 +24,24 @@ const amb=(function(){const m=carMesh(0xf6f6f2,'van');m.g.visible=false;m.rider.
   add3(.24,.12,.46,r1,m.roofX+.6,m.roofY+.08,-.3);add3(.24,.12,.46,r2,m.roofX+.6,m.roofY+.08,.3);
   return Object.assign(m,{x:0,z:0,h:0,v:0,on:false,next:rnd(150,300),dir:1,r1,r2,sirT:0,seen:false});})();
 function ambStep(dt,t){const c=amb,S=WORLD.street;
-  if(!c.on){c.next-=dt;if(c.next>0||clock<6.5||clock>23)return;c.next=rnd(300,600);c.dir=Math.random()<.5?1:-1;c.x=c.dir>0?-75:120;c.z=(S.z0+S.z1)/2;c.h=c.dir>0?0:Math.PI;c.v=12;c.on=true;c.g.visible=true;c.seen=false;return;}
+  if(!c.on){c.next-=dt;if(c.next>0||clock<6.5||clock>23)return;c.next=rnd(300,600);c.dir=Math.random()<.5?1:-1;c.x=c.dir>0?-75:120;c.z=(S.z0+S.z1)/2;c.h=c.dir>0?0:Math.PI;c.v=12;c.on=true;c.g.visible=true;c.seen=false;c.cap=12;c.blkT=0;c.blkSaid=0;c.pd0=0;return;}
   const fl=Math.floor(t*6)%2;c.r1.color.setRGB(fl?4:.2,.02,.02);c.r2.color.setRGB(fl?.2:4,.02,.02);
   if(c.forN){const n=c.forN,d=(n.pos.x-c.x)*c.dir;if(c.stopT>0){c.v=0;c.stopT-=dt;if(c.stopT<=0){n.hidden=true;n.faint=false;n.ambOn=false;faintWho=null;c.forN=null;c.v=12;addRep(1);stats.firstAid=(stats.firstAid||0)+1;
         say('救護人員把'+n.o.name+'扶上救護車，送去診所檢查。你做得很好！（名聲 +1）');setTimeout(()=>{const H=houses[n.home];if(H){const r=H.rooms[0];n.pos.set(r.cx,0,r.cz);}n.hidden=false;n.like=Math.min(5,n.like+2);},60000);}}
     else if(d<3){c.v=Math.max(0,c.v-20*dt);if(c.v<.5){c.v=0;c.stopT=4;sfxDoor(c.x,c.z);}}else c.v=Math.min(12,Math.max(4,d*.8));}
+  if(c.cap!=null)c.v=Math.min(c.v,c.cap);
   c.x+=c.dir*c.v*dt;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.wheels&&c.wheels.forEach(w=>w.rotation.z-=c.v*dt/.34);
   c.sirT-=dt;const near=hear(c.x,c.z,70);if(c.sirT<=0){c.sirT=.42;const hi=Math.floor(t/.42)%2;tone(hi?960:740,.4,.13*near,'sawtooth');}
-  for(const k of cars){if(!k.on||k.bus&&k.dwell>0)continue;if(Math.abs(k.x-c.x)<22&&Math.abs(k.z-c.z)<6)k.v=Math.min(k.v,2.2);}   // everyone slows and lets it by
+  let vt=12;for(const k of cars){if(!k.on||k.bus&&k.dwell>0)continue;const kx=k.X==null?k.x:k.X,kz=k.Z==null?k.z:k.Z,d=(kx-c.x)*c.dir;if(d>-7&&d<40&&Math.abs(k.z-c.z)<6)k.yieldT=.4;   // everyone ahead, both ways, pulls over to the kerb and lets it by
+    if(d>2&&d<13&&k.v>.3&&Math.abs(kz-c.z)-k.hw<.95)vt=Math.min(vt,d<6.5?0:5);}                                       // a car that has not got out of the way yet: the ambulance eases off rather than drive through it
+  {const out=!myRoom()&&!aloft&&!onBus&&!(ride&&ride.S.water),px=ride?ride.x:pos.x,pz=ride?ride.z:pos.z,pd=(px-c.x)*c.dir,lat=Math.abs(pz-c.z),hw=ride?ride.S.R:.3,inWay=out&&pd>1&&pd<18&&lat-hw<1.2;   // you, in the middle of the road in front of it
+    if(inWay)vt=Math.min(vt,Math.max(0,(pd-(ride?ride.S.len:0)-4)*1.6));
+    if(inWay&&c.v<1.5){c.blkT=(c.blkT||0)+dt;if(!c.blkSaid){c.blkSaid=1;sfxHonk(c.x,c.z);say('🚑 你擋到救護車了！快讓到路邊！',true);}
+      if(c.blkT>7&&c.blkSaid<2){c.blkSaid=2;stats.ambBlock=(stats.ambBlock||0)+1;addRep(-1);say('🚑 你擋住救護車太久了，被記了一顆星。'+'★'.repeat(heat));}}
+    if(out&&ride&&c.pd0>0&&pd<=0&&!c.blkSaid&&lat<9){const sp=Math.abs(ride.v||0);if(lat>=2.3&&sp<2.5){stats.ambYield=(stats.ambYield||0)+1;const first=c.thankDay!==day;c.thankDay=day;if(first)addRep(1);
+        say('🚑 你靠邊停下來讓救護車先過，救護車司機跟你揮手說謝謝！'+(first?'（名聲 +1，一天一次）':''));}}
+    c.pd0=out?pd:0;}
+  c.cap=Math.max(0,(c.cap==null?12:c.cap)+Math.max(-16*dt,Math.min(6*dt,vt-(c.cap==null?12:c.cap))));if(c.forN)c.v=Math.min(c.v,c.cap);else c.v=c.cap;
   if(!c.seen&&Math.hypot(c.x-pos.x,c.z-pos.z)<30){c.seen=true;say(ride?'🚑 救護車來了！慢下來，讓它先過。':'🚑 喔咿喔咿——救護車開過去了。',true);
     for(const n of people)if(!n.hidden&&!n.react&&!n.lie&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<25&&Math.random()<.5)react(n,n.o.kid?'哇，救護車！':['救護車…希望大家都平安。','是救護車，讓一讓。'][Math.floor(Math.random()*2)],1.8,null);}
   if(c.x<-80||c.x>125){c.on=false;c.g.visible=false;}}
