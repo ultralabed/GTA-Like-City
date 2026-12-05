@@ -1374,8 +1374,8 @@ const seaFx=(function(){const N=128,c=cv(N,N),g=c.getContext('2d'),img=g.createI
   return{nm,foam,ft,rings,wake,wt:0,boat:null};})();
 function seaStep(dt,t){seaFx.nm.offset.x+=dt*.035;seaFx.nm.offset.y+=dt*.022;const w=Math.sin(t*.7);seaFx.foam.position.z=WORLD.shore+.55+w*.45;seaFx.foam.material.opacity=.55+.4*Math.sin(t*.7+1.2);seaFx.ft.offset.x=Math.sin(t*.23)*.02;
   seaFx.rings.forEach((m,k)=>{const q=1+Math.sin(t*.7+k*1.6)*.022;m.scale.set(q,q,1);m.material.opacity=.3+.28*Math.sin(t*.7+k*1.6+1.2);});
-  const b=seaFx.boat||(seaFx.boat=rides.find(r=>r.kind==='boat'));                              // the boat churns the water white behind it, more the faster it goes
-  if(b&&Math.abs(b.v)>1.2&&ride===b){seaFx.wt-=dt;if(seaFx.wt<=0){seaFx.wt=.11;const w=seaFx.wake.find(q=>q.t>1.7);if(w){const fx=Math.cos(b.h),fz=-Math.sin(b.h),sd=(Math.random()-.5)*.5;w.t=0;w.k=Math.min(1,Math.abs(b.v)/7);w.m.position.set(b.x-fx*1.9*Math.sign(b.v)-fz*sd,-.003,b.z-fz*1.9*Math.sign(b.v)+fx*sd);w.m.visible=true;}}}
+  const b=ride&&ride.S&&ride.S.water?ride:null;                              // the boat churns the water white behind it, more the faster it goes
+  if(b&&Math.abs(b.v)>1.2&&ride===b){seaFx.wt-=dt;if(seaFx.wt<=0){seaFx.wt=.11;const w=seaFx.wake.find(q=>q.t>1.7);if(w){const fx=Math.cos(b.h),fz=-Math.sin(b.h),sd=(Math.random()-.5)*.5;w.t=0;w.k=Math.min(1,Math.abs(b.v)/7);{const L=b.S.len+.2;w.m.position.set(b.x-fx*L*Math.sign(b.v)-fz*sd,-.003,b.z-fz*L*Math.sign(b.v)+fx*sd);}w.m.visible=true;}}}
   for(const w of seaFx.wake){if(w.t>1.7)continue;w.t+=dt;const k=w.t/1.7;w.m.scale.setScalar(.7+k*2.2);w.m.material.opacity=.75*w.k*(1-k);if(w.t>1.7)w.m.visible=false;}}
 
 /* ---------- the small things that make ground look like ground ---------- */
@@ -2486,7 +2486,7 @@ function drawMap(radar){
   const dot=(x,z,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(X(x),Y(z),r,0,7);g.fill();};
   for(const c2 of cars)if(c2.on&&c2.x>BB.x0&&c2.x<BB.x1&&c2.z<BB.z1){const q=c2.box;g.fillStyle=c2.van?'#ffb7d5':c2.line?'#2f9fb0':c2.bus?'#e8a23a':'#d9d3c8';g.fillRect(X(q[0]),Y(q[2]),k*(q[1]-q[0]),k*(q[3]-q[2]));}
   if(pcar.on){g.fillStyle=Math.floor(performance.now()/250)%2?'#ff4a4a':'#4a7dff';g.beginPath();g.arc(X(pcar.x),Y(pcar.z),k*1.7,0,7);g.fill();}   // the patrol car: a dot that flashes red and blue
-  for(const r of rides){if(r.away)continue;g.fillStyle=r.kind==='car'?'#'+r.paint.color.getHexString():r.kind==='moto'?'#2a8fb0':r.kind==='boat'?'#f4efe4':r.share?'#ff8a1f':'#ff7ac0';g.save();g.translate(X(r.x),Y(r.z));g.rotate(-r.h);g.fillRect(-k*r.S.len*.9,-k*r.S.R*.9,k*r.S.len*1.8,k*r.S.R*1.8);g.restore();}
+  for(const r of rides){if(r.away)continue;g.fillStyle=r.kind==='car'?'#'+r.paint.color.getHexString():r.kind==='moto'?'#2a8fb0':r.jet?'#18a7a0':r.kind==='boat'?'#f4efe4':r.share?'#ff8a1f':'#ff7ac0';g.save();g.translate(X(r.x),Y(r.z));g.rotate(-r.h);g.fillRect(-k*r.S.len*.9,-k*r.S.R*.9,k*r.S.len*1.8,k*r.S.R*1.8);g.restore();}
   for(const d of pets)dot(d.x,d.z,k*.4,'#d9a441');dot(cat.x,cat.z,k*.3,'#e08a3c');
   for(const n of people)if(!n.hidden)dot(n.pos.x,n.pos.z,k*.55,'#'+n.o.top.toString(16).padStart(6,'0'));
   g.fillStyle='#35c9a0';g.fillRect(X(PUMP.x)-k*.7,Y(PUMP.z)-k*.7,k*1.4,k*1.4);
@@ -2589,6 +2589,7 @@ const SPEC={
   car:{name:'車',verb:'開車',tank:900,full:40,max:13,acc:5.5,rev:4,turn:1.5,pts:[1.15,-1.15],R:.95,back:6.4,up:3.2,mass:1200,len:2.4,exit:1.75},
   moto:{name:'機車',verb:'騎車',tank:1300,full:20,max:16,acc:7.5,rev:1.5,turn:2.1,pts:[.5,-.5],R:.4,back:5,up:2.5,mass:180,len:1,exit:.9},
   boat:{name:'小船',verb:'開船',water:true,max:9,acc:3.2,rev:2,turn:1.15,pts:[.9,-.9],R:.75,back:7.5,up:3.4,mass:350,len:1.7,exit:1.4},
+  jet:{name:'水上摩托車',verb:'騎水上摩托車',water:true,max:15,acc:6.5,rev:1.5,turn:1.8,pts:[.6,-.6],R:.5,back:6.2,up:2.8,mass:220,len:1.3,exit:1.2},   // a boat as far as the sea is concerned: quicker, nimbler, and you sit astride it
   bike:{name:'腳踏車',verb:'騎車',max:6.5,acc:3.6,rev:1.5,turn:2.6,pts:[.42,-.42],R:.36,back:4.4,up:2.3,mass:95,len:.9,exit:.85}
 };
 const SEA={x0:-95,x1:125,z0:-95};                                          // how far out the boat may go
@@ -2611,6 +2612,14 @@ function boatMesh(){
   [-.15,.15].forEach(z=>{cap(.06,.34,leg,-.3,.52,z*.7,-1.5);cap(.05,.3,leg,-.06,.34,z*.7,-.1);});
   cap(.04,.4,top,-.86,.88,-.2,.9);cap(.04,.36,top,-.42,.8,.2,-.6);
   rider.visible=false;cur=scene;return{g,wheels:[],rider};}
+function jetMesh(){                                                      // a little jet ski: white hull, teal deck, a black saddle and a handlebar
+  const g=new THREE.Group();scene.add(g);const tmp=new THREE.Group();cur=tmp;
+  const hull=new THREE.MeshStandardMaterial({color:0xf4efe4,roughness:.4}),deck=new THREE.MeshStandardMaterial({color:0x18a7a0,roughness:.4,metalness:.2});
+  box(2.3,.3,.84,hull,-.05,.1,0,{r:.12});box(.8,.24,.6,hull,1.2,.13,0,{r:.11});box(1.9,.16,.72,deck,-.1,.31,0,{r:.07});box(.7,.14,.5,deck,1.05,.3,0,{r:.07});
+  box(.62,.34,.46,deck,.5,.52,0,{r:.12});box(1.0,.17,.32,M.black,-.45,.47,0,{r:.07});box(.3,.1,.34,M.black,-.98,.42,0,{r:.04});
+  box(.07,.2,.07,M.steel,.42,.78,0);box(.06,.05,.62,M.black,.4,.89,0,{r:.02});box(.3,.02,.22,M.black,.62,.7,0);box(.18,.12,.22,M.steel,-1.24,.1,0,{r:.03});
+  [-.38,.38].forEach(z=>box(1.5,.03,.05,M.black,-.1,.4,z));                                                                          // a dark stripe along each side
+  cur=g;fuse(tmp,g);const rider=new THREE.Group();g.add(rider);rider.visible=false;cur=scene;return{g,wheels:[],rider};}
 function bikeMesh(moto){
   const g=new THREE.Group();scene.add(g);cur=g;
   const paint=new THREE.MeshStandardMaterial({color:moto?0x2a8fb0:0xff5fa8,roughness:.4,metalness:.5});
@@ -2653,6 +2662,8 @@ const rides=WORLD.rides.map(o=>{const m=o.kind==='car'?carMesh(0xf2c23d):o.kind=
 // the street-corner hire bike (orange): there is one, and it is only out on the street while you have it rented
 {const m=bikeMesh(false),orange=new THREE.MeshStandardMaterial({color:0xff8a1f,roughness:.4,metalness:.3});m.g.traverse(q=>{if(q.isMesh&&q.material.color&&q.material.color.getHex()===0xff5fa8)q.material=orange;});
   m.g.position.set(0,0,400);m.g.visible=false;rides.push(Object.assign(m,{kind:'bike',S:SPEC.bike,x:0,z:400,h:0,v:0,bumped:0,fuel:.7,away:true,share:true}));}
+// the jet ski, moored on the west side of the pier (the little boat is on the east side)
+{const m=jetMesh(),o={x:17.5,z:-16.8,h:Math.PI/2};m.g.rotation.order='YXZ';m.g.position.set(o.x,0,o.z);m.g.rotation.y=o.h;rides.push(Object.assign(m,{kind:'boat',pose:'jet',jet:true,S:SPEC.jet,x:o.x,z:o.z,h:o.h,v:0,bumped:0,fuel:.7}));}
 const BIKE_DOCKS=[{id:0,name:'公園站',x:26.4,z:15.9,h:Math.PI/2,n:2},{id:1,name:'海邊站',x:15.5,z:-9.6,h:-Math.PI/2,n:1},{id:2,name:'南街站',x:58.9,z:47.3,h:Math.PI,n:2}];const DOCK_CAP=3;for(const D of BIKE_DOCKS){const c=Math.cos(D.h),sn=Math.sin(D.h),Q=[[.88,-1.3],[1.1,1.78]].map(q=>[D.x+q[0]*c+q[1]*sn,D.z-q[0]*sn+q[1]*c]);colliders.push([Math.min(Q[0][0],Q[1][0]),Math.max(Q[0][0],Q[1][0]),Math.min(Q[0][1],Q[1][1]),Math.max(Q[0][1],Q[1][1])]);}   // the rail and the pay post are solid (just past the front wheels, so a parked bike can still pull out); the bikes themselves are not
    // the three hire-bike docks: where, which way the bikes point, how many are parked there
 // --- bumping into someone else's car: they stop, and you either stop too and pay for the dent, or drive off and get reported ---
@@ -2702,7 +2713,7 @@ function rideHit(r,x,z,h){hitCar=null;hitParked=null;
 }
 function nearRide(){let best=null,bd=1e9;for(const r of rides){if(r.away)continue;const d=Math.hypot(r.x-pos.x,r.z-pos.z)-r.S.R;if(d<2&&d<bd){bd=d;best=r;}}return best;}
 function getIn(){const r=nearRide();if(!r||ride)return;putDown();standUp();ride=r;r.v=0;vel.x=vel.z=0;jumpY=jumpV=0;if(r.rider)r.rider.visible=true;showItems();
-  say(r.kind==='car'?'你上車了。W 或往前推是油門，S 是煞車和倒車，A D 是方向盤。':r.kind==='moto'?'你騎上機車了。W 催油門，S 煞車，A D 轉彎。它比車子還快，小心騎。':r.kind==='boat'?'你坐上小船了。W 往前，S 煞車和倒退，A D 轉彎。船在水上會滑比較久才停。要下船請開回沙灘旁邊。':'你騎上腳踏車了。W 踩踏板，S 煞車，A D 轉彎。腳踏車可以騎上人行道。');}
+  say(r.kind==='car'?'你上車了。W 或往前推是油門，S 是煞車和倒車，A D 是方向盤。':r.kind==='moto'?'你騎上機車了。W 催油門，S 煞車，A D 轉彎。它比車子還快，小心騎。':r.jet?(stats.jetRides=(stats.jetRides||0)+1,'')+'你騎上水上摩托車了。W 催油門，S 煞車和倒退，A D 轉彎。它比小船快很多，轉彎也快。要下來請騎回沙灘或碼頭旁邊。':r.kind==='boat'?'你坐上小船了。W 往前，S 煞車和倒退，A D 轉彎。船在水上會滑比較久才停。要下船請開回沙灘旁邊。':'你騎上腳踏車了。W 踩踏板，S 煞車，A D 轉彎。腳踏車可以騎上人行道。');}
 function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下來再下車。');return;}
   if(r.S.water){const P=WORLD.pier,px=Math.max(P.x0+.5,Math.min(P.x1-.5,r.x)),pz=Math.max(P.z0+.6,Math.min(P.z1,r.z));
     if(Math.hypot(px-r.x,pz-r.z)<3.4){ride=null;r.v=0;pos.x=px;pos.z=pz;yaw=0;pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();say('你把船靠在碼頭邊，踏上碼頭了。');return;}
@@ -3689,6 +3700,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(hire&&hire.job){const D=BIKE_DOCKS[hire.job.to];add('🚲 打工：把橘色的街角單車騎到'+D.name+'停好（$'+hire.job.pay+'，已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘）',[D.x,D.z,'街角單車'+D.name]);}
   else if(hire){const r=hireBike(),D=BIKE_DOCKS.filter(d=>d.n<DOCK_CAP).sort((a,b)=>Math.hypot(a.x-r.x,a.z-r.z)-Math.hypot(b.x-r.x,b.z-r.z))[0];add('🚲 你租的街角單車：已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘（$'+hireFee()+'）。'+(D?'最近有空位的是'+D.name+'，騎過去停好、下車就還了':'每一站都滿了，等一下再還'),D?[D.x,D.z,'街角單車'+D.name]:null);}
   else if(!ride){const D=BIKE_DOCKS.filter(d=>d.n>0).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(D)add('🚲 街角單車：最近有車的是'+D.name+'（'+D.n+' 台，$'+HIRE_BASE+' 起）',[D.x,D.z,'街角單車'+D.name]);}
+  if(!stats.jetRides&&!ride){const J=rides.find(r=>r.jet);if(J)add('🌊 碼頭西邊停著一台水上摩托車：走到碼頭上靠近它按 F 騎上去，比小船快很多',[19.4,J.z,'水上摩托車']);}
   if(treSpot>=0)add('🍾 瓶中信的謎語：「'+TRE_SPOTS[treSpot][2]+'」'+(day>treNoteDay?'（應該是在'+TRE_SPOTS[treSpot][3]+'）':'')+' 找地上的紅色 ✕');
   else if(treBottleOn())add('🍾 聽說今天早上有東西被沖上沙灘，沿著海邊走走看');
   else if(treKid&&treKidDay===day){const K=people.find(n=>n.o.name===treKid);add('🍾 '+treKid+'撿走了今天的瓶子：去找'+treKid+'說話，問能不能借你看（交情好會直接給，不然用一罐飲料換）',K&&!K.hidden?[K.pos.x,K.pos.z,treKid]:null);}
@@ -3876,7 +3888,7 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
   const km=m=>m<1000?Math.round(m)+' 公尺':(m/1000).toFixed(1)+' 公里',n=BADGES.filter(B=>stats.done[B[0]]).length;
   for(const t of['走路：'+km(stats.walk),'開車和騎車：'+km(stats.drive),'完成任務：'+stats.jobs+' 個','總共賺到：$'+stats.earned,'搭公車 '+busTrips+' 次、計程車 '+taxiTrips+' 次','自己開車載客：'+fares+' 位','撿到的貝殼：'+shells+' 個','釣到 '+fishCount+' 次、投進 '+baskets+' 球','找到的星星：'+Object.keys(starGot).length+' / '+STARS.length,'— 今日挑戰（每個 $40，三個全過再 $60）—'].concat(daily.list.map(d=>{const D=DAILY.find(q=>q[0]===d.id);return(d.done?'✅ ':'⬜ ')+D[1]+(d.done?'':'（'+Math.min(D[3],Math.floor(D[2]()-d.base))+' / '+D[3]+'）');})).concat(['成就：'+n+' / '+BADGES.length])){const p=document.createElement('p');p.textContent=t;p.style.margin='2px 0';box.appendChild(p);}
   {const S=k=>stats[k]||0,L=[['☂️ 撐傘送人回家',S('umbrella'),'次'],['🍳 在家自己煮飯',S('cooked'),'次'],['🍱 吃自己的食物',S('ate'),'次'],['🎁 請別人吃東西',S('gave'),'次'],['🍵 去鄰居家喝茶',S('tea'),'次'],['🚪 去鄰居家拜訪',S('visits'),'次'],
-      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🍾 撿到瓶中信',S('bottles'),'個'],['🎁 照謎語找到小鐵盒',treCount,'個'],['🍾 跟小孩要到瓶中信',S('bottleAsk'),'次'],['🏧 到提款機存錢',S('bankIn'),'次'],['🏦 拿到的利息一共',bankGot,'元'],['📱 用手機從戶頭轉錢',S('bankWire'),'次'],['🏦 罰單和賠償從戶頭扣的錢',S('bankFine'),'元'],['🏦 戶頭最多有過',S('bankTop'),'元'],['🚲 租街角單車',S('hires'),'次'],['🚲 準時還車',S('hireBack'),'次'],['🚲 幫忙調度單車',S('hireJobs'),'次'],['🎫 買街角單車一日票',S('hirePass'),'次'],['🚲 幫缺車的站補車拿到',S('hireBonus'),'元'],['🚲 租車一共花了',S('hireSpent'),'元'],['💰 夕陽商店分紅一共',S('shopPaid'),'元'],['🛒 分紅最多那天的客人',S('shopBest'),'位'],['📣 辦特賣',S('shopPromo'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['🚗 鄰居開車經過按喇叭跟你打招呼',S('carWaves'),'次'],['🚦 鄰居倒車前先停下來讓車',S('carYield'),'次'],['🚦 鄰居開車停下來等紅燈',S('carRedStop'),'次'],['🖼️ 送鄰居照片',S('photoGift'),'張'],['🚗 撞到鄰居停著的車',S('dentPaid')+S('dentHidden'),'次'],['🙇 撞了車自己去道歉',S('dentConfess'),'次'],['💦 用水管噴到鄰居（開心／生氣）',S('hoseFun')+'／'+S('hoseOops'),''],['🚶 路人等你的車開過去才過馬路',S('npcWaitYou'),'次'],['🚶 擋在鄰居車子後面，被請借過',S('carWaitYou'),'次'],['🙇 鄰居被輕按喇叭、說抱歉讓開',S('npcShoo'),'次'],['🚿 在海邊沖水台沖水',S('rinseMe'),'次'],['🧽 幫鄰居洗車',S('washHelp'),'次'],['🚿 在家門口用水管洗自己的車',S('hoseWash'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
+      ['🔑 鄰居給你的備用鑰匙',Object.keys(houseKeys).length,'把'],['📺 幫鄰居關掉忘記關的電視',S('forgot'),'次'],['⏰ 被鬧鐘叫醒',S('alarms'),'次'],['🚑 叫救護車幫忙',S('firstAid'),'次'],['🌊 騎水上摩托車',S('jetRides'),'次'],['🍾 撿到瓶中信',S('bottles'),'個'],['🎁 照謎語找到小鐵盒',treCount,'個'],['🍾 跟小孩要到瓶中信',S('bottleAsk'),'次'],['🏧 到提款機存錢',S('bankIn'),'次'],['🏦 拿到的利息一共',bankGot,'元'],['📱 用手機從戶頭轉錢',S('bankWire'),'次'],['🏦 罰單和賠償從戶頭扣的錢',S('bankFine'),'元'],['🏦 戶頭最多有過',S('bankTop'),'元'],['🚲 租街角單車',S('hires'),'次'],['🚲 準時還車',S('hireBack'),'次'],['🚲 幫忙調度單車',S('hireJobs'),'次'],['🎫 買街角單車一日票',S('hirePass'),'次'],['🚲 幫缺車的站補車拿到',S('hireBonus'),'元'],['🚲 租車一共花了',S('hireSpent'),'元'],['💰 夕陽商店分紅一共',S('shopPaid'),'元'],['🛒 分紅最多那天的客人',S('shopBest'),'位'],['📣 辦特賣',S('shopPromo'),'次'],['🏀 去公園看或打籃球賽',S('games'),'次'],['🏠 家裡的溫馨度（0–5）',cozy(),'分'],['🪴 客人稱讚你家的擺設',S('decorPraise'),'次'],['🛋️ 客人試坐你的單人沙發',S('chairTry'),'次'],['🚗 鄰居開車經過按喇叭跟你打招呼',S('carWaves'),'次'],['🚦 鄰居倒車前先停下來讓車',S('carYield'),'次'],['🚦 鄰居開車停下來等紅燈',S('carRedStop'),'次'],['🖼️ 送鄰居照片',S('photoGift'),'張'],['🚗 撞到鄰居停著的車',S('dentPaid')+S('dentHidden'),'次'],['🙇 撞了車自己去道歉',S('dentConfess'),'次'],['💦 用水管噴到鄰居（開心／生氣）',S('hoseFun')+'／'+S('hoseOops'),''],['🚶 路人等你的車開過去才過馬路',S('npcWaitYou'),'次'],['🚶 擋在鄰居車子後面，被請借過',S('carWaitYou'),'次'],['🙇 鄰居被輕按喇叭、說抱歉讓開',S('npcShoo'),'次'],['🚿 在海邊沖水台沖水',S('rinseMe'),'次'],['🧽 幫鄰居洗車',S('washHelp'),'次'],['🚿 在家門口用水管洗自己的車',S('hoseWash'),'次'],['😴 在溫馨的家睡得特別好',S('cozySleep'),'次'],['📸 測速照相罰單',S('camFines'),'張'],['🅿️ 亂停車罰單',S('parkTickets'),'張'],['🚓 被巡邏車攔下開罰單',S('tickets'),'張']];
     const p=document.createElement('p');p.textContent='— 街坊生活 —';p.style.margin='6px 0 2px';box.appendChild(p);
     for(const r of L){const q=document.createElement('p');q.textContent=r[0]+'：'+r[1]+' '+r[2];q.style.margin='2px 0';q.style.opacity=r[1]?1:.6;box.appendChild(q);}}
   for(const B of BADGES){const p=document.createElement('p');p.textContent=(stats.done[B[0]]?'🏅 ':'⬜ ')+B[2];p.style.opacity=stats.done[B[0]]?1:.6;p.style.margin='2px 0';box.appendChild(p);}
@@ -6003,7 +6015,7 @@ const carryG={};{const mk=(k,parts)=>{const g=new THREE.Group();for(const [w,h,d
   mk('board',[[.42,.04,.42,0x8a5a32,0,-.07,0],[.43,.006,.43,0xd9b98a,0,-.047,0]]);}   // the board is flat, so it sits lower, on the palms
 
 // the you that sits on the bicycle, the motorbike and the boat: the same body as on foot, in the same clothes, bent into a riding pose
-const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},moto:{x:-.37,y:.99,sx:.3,a:-1.2,e:-.15,h:-1.3,k:1.25,nx:-.22},boat:{x:-.5,y:.64,sx:.02,a:-.35,e:-.6,h:-1.5,k:1.45,nx:0},
+const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},moto:{x:-.37,y:.99,sx:.3,a:-1.2,e:-.15,h:-1.3,k:1.25,nx:-.22},boat:{x:-.5,y:.64,sx:.02,a:-.35,e:-.6,h:-1.5,k:1.45,nx:0},jet:{x:-.42,y:.76,sx:.32,a:-1.15,e:-.2,h:-1.35,k:1.3,nx:-.24},
   car:{x:.24,y:.56,z:-.36,sx:-.14,a:-1.11,az:-.07,e:-.75,h:-1.42,k:.85,nx:.1}};   // in the driver's seat: leaning back a little, both hands out to the wheel (x is measured from the seat back)
 const myWin=carWin.clone();
 // the rear-view mirror in your own car: a small picture of the road behind, drawn only while you sit in the driver's seat
@@ -6017,7 +6029,7 @@ function rearStep(){const r=rides[0];if(!(cabin&&ride===r)||frame%3)return;const
 const dashC=document.createElement('canvas');dashC.width=160;dashC.height=64;const dashG=dashC.getContext('2d'),dashT=new THREE.CanvasTexture(dashC),dashM=new THREE.MeshBasicMaterial({map:dashT});dashT.encoding=THREE.sRGBEncoding;
 function drawDash(r){const g=dashG;g.fillStyle='#0d1014';g.fillRect(0,0,160,64);g.fillStyle='#e9f3ff';g.font='bold 40px system-ui,sans-serif';g.textAlign='right';g.textBaseline='middle';g.fillText(Math.round(Math.abs(r.v)*3.6),98,27);
   g.font='bold 14px system-ui,sans-serif';g.textAlign='left';g.fillText('km/h',104,35);g.fillStyle='#2a3038';g.fillRect(12,52,136,6);g.fillStyle=r.fuel<.15?'#ff5a4a':'#59d07a';g.fillRect(12,52,136*Math.max(0,Math.min(1,r.fuel)),6);dashT.needsUpdate=true;}
-function rigRide(r){const Q=RIDE_POSE[r.kind];if(!r.rider||!Q)return;while(r.rider.children.length)r.rider.remove(r.rider.children[0]);
+function rigRide(r){const Q=RIDE_POSE[r.pose||r.kind];if(!r.rider||!Q)return;while(r.rider.children.length)r.rider.remove(r.rider.children[0]);
   const p=makePerson({name:'你',h:1.72,skin:0xe8b996,hair:0x3a2a1c,top:0xf2c23d,bottom:0x2b3a67,shoe:0xffffff,long:false,sep:true,mats:me.mats});interact.pop();p.tag.remove();
   if(r.kind==='car')r.g.traverse(m=>{if(m.isMesh&&m.material===carWin)m.material=myWin;});
   if(r.kind==='car'){const sx=r.seatX||0,hood=new THREE.Mesh(new THREE.BoxGeometry(.16,.15,.36),carTrim),scr=new THREE.Mesh(new THREE.PlaneGeometry(.27,.108),dashM);hood.position.set(sx+.95,1.15,-.36);scr.position.set(sx+.868,1.158,-.36);scr.rotation.y=-Math.PI/2;r.g.add(hood,scr);drawDash(r);

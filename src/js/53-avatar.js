@@ -14,7 +14,7 @@ const carryG={};{const mk=(k,parts)=>{const g=new THREE.Group();for(const [w,h,d
   mk('board',[[.42,.04,.42,0x8a5a32,0,-.07,0],[.43,.006,.43,0xd9b98a,0,-.047,0]]);}   // the board is flat, so it sits lower, on the palms
 
 // the you that sits on the bicycle, the motorbike and the boat: the same body as on foot, in the same clothes, bent into a riding pose
-const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},moto:{x:-.37,y:.99,sx:.3,a:-1.2,e:-.15,h:-1.3,k:1.25,nx:-.22},boat:{x:-.5,y:.64,sx:.02,a:-.35,e:-.6,h:-1.5,k:1.45,nx:0},
+const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},moto:{x:-.37,y:.99,sx:.3,a:-1.2,e:-.15,h:-1.3,k:1.25,nx:-.22},boat:{x:-.5,y:.64,sx:.02,a:-.35,e:-.6,h:-1.5,k:1.45,nx:0},jet:{x:-.42,y:.76,sx:.32,a:-1.15,e:-.2,h:-1.35,k:1.3,nx:-.24},
   car:{x:.24,y:.56,z:-.36,sx:-.14,a:-1.11,az:-.07,e:-.75,h:-1.42,k:.85,nx:.1}};   // in the driver's seat: leaning back a little, both hands out to the wheel (x is measured from the seat back)
 const myWin=carWin.clone();
 // the rear-view mirror in your own car: a small picture of the road behind, drawn only while you sit in the driver's seat
@@ -28,7 +28,7 @@ function rearStep(){const r=rides[0];if(!(cabin&&ride===r)||frame%3)return;const
 const dashC=document.createElement('canvas');dashC.width=160;dashC.height=64;const dashG=dashC.getContext('2d'),dashT=new THREE.CanvasTexture(dashC),dashM=new THREE.MeshBasicMaterial({map:dashT});dashT.encoding=THREE.sRGBEncoding;
 function drawDash(r){const g=dashG;g.fillStyle='#0d1014';g.fillRect(0,0,160,64);g.fillStyle='#e9f3ff';g.font='bold 40px system-ui,sans-serif';g.textAlign='right';g.textBaseline='middle';g.fillText(Math.round(Math.abs(r.v)*3.6),98,27);
   g.font='bold 14px system-ui,sans-serif';g.textAlign='left';g.fillText('km/h',104,35);g.fillStyle='#2a3038';g.fillRect(12,52,136,6);g.fillStyle=r.fuel<.15?'#ff5a4a':'#59d07a';g.fillRect(12,52,136*Math.max(0,Math.min(1,r.fuel)),6);dashT.needsUpdate=true;}
-function rigRide(r){const Q=RIDE_POSE[r.kind];if(!r.rider||!Q)return;while(r.rider.children.length)r.rider.remove(r.rider.children[0]);
+function rigRide(r){const Q=RIDE_POSE[r.pose||r.kind];if(!r.rider||!Q)return;while(r.rider.children.length)r.rider.remove(r.rider.children[0]);
   const p=makePerson({name:'你',h:1.72,skin:0xe8b996,hair:0x3a2a1c,top:0xf2c23d,bottom:0x2b3a67,shoe:0xffffff,long:false,sep:true,mats:me.mats});interact.pop();p.tag.remove();
   if(r.kind==='car')r.g.traverse(m=>{if(m.isMesh&&m.material===carWin)m.material=myWin;});
   if(r.kind==='car'){const sx=r.seatX||0,hood=new THREE.Mesh(new THREE.BoxGeometry(.16,.15,.36),carTrim),scr=new THREE.Mesh(new THREE.PlaneGeometry(.27,.108),dashM);hood.position.set(sx+.95,1.15,-.36);scr.position.set(sx+.868,1.158,-.36);scr.rotation.y=-Math.PI/2;r.g.add(hood,scr);drawDash(r);

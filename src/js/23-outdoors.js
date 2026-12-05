@@ -82,8 +82,8 @@ const seaFx=(function(){const N=128,c=cv(N,N),g=c.getContext('2d'),img=g.createI
   return{nm,foam,ft,rings,wake,wt:0,boat:null};})();
 function seaStep(dt,t){seaFx.nm.offset.x+=dt*.035;seaFx.nm.offset.y+=dt*.022;const w=Math.sin(t*.7);seaFx.foam.position.z=WORLD.shore+.55+w*.45;seaFx.foam.material.opacity=.55+.4*Math.sin(t*.7+1.2);seaFx.ft.offset.x=Math.sin(t*.23)*.02;
   seaFx.rings.forEach((m,k)=>{const q=1+Math.sin(t*.7+k*1.6)*.022;m.scale.set(q,q,1);m.material.opacity=.3+.28*Math.sin(t*.7+k*1.6+1.2);});
-  const b=seaFx.boat||(seaFx.boat=rides.find(r=>r.kind==='boat'));                              // the boat churns the water white behind it, more the faster it goes
-  if(b&&Math.abs(b.v)>1.2&&ride===b){seaFx.wt-=dt;if(seaFx.wt<=0){seaFx.wt=.11;const w=seaFx.wake.find(q=>q.t>1.7);if(w){const fx=Math.cos(b.h),fz=-Math.sin(b.h),sd=(Math.random()-.5)*.5;w.t=0;w.k=Math.min(1,Math.abs(b.v)/7);w.m.position.set(b.x-fx*1.9*Math.sign(b.v)-fz*sd,-.003,b.z-fz*1.9*Math.sign(b.v)+fx*sd);w.m.visible=true;}}}
+  const b=ride&&ride.S&&ride.S.water?ride:null;                              // the boat churns the water white behind it, more the faster it goes
+  if(b&&Math.abs(b.v)>1.2&&ride===b){seaFx.wt-=dt;if(seaFx.wt<=0){seaFx.wt=.11;const w=seaFx.wake.find(q=>q.t>1.7);if(w){const fx=Math.cos(b.h),fz=-Math.sin(b.h),sd=(Math.random()-.5)*.5;w.t=0;w.k=Math.min(1,Math.abs(b.v)/7);{const L=b.S.len+.2;w.m.position.set(b.x-fx*L*Math.sign(b.v)-fz*sd,-.003,b.z-fz*L*Math.sign(b.v)+fx*sd);}w.m.visible=true;}}}
   for(const w of seaFx.wake){if(w.t>1.7)continue;w.t+=dt;const k=w.t/1.7;w.m.scale.setScalar(.7+k*2.2);w.m.material.opacity=.75*w.k*(1-k);if(w.t>1.7)w.m.visible=false;}}
 
 /* ---------- the small things that make ground look like ground ---------- */
