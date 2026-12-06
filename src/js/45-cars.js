@@ -32,7 +32,7 @@ function spinWheels(c,v,dt,steer){for(const w of c.wheels){w.rotation.y-=v*dt/w.
 const carGlass=new THREE.MeshStandardMaterial({color:0x1a2230,roughness:.15,metalness:.6}),carWin=new THREE.MeshStandardMaterial({color:0x18222c,roughness:.06,metalness:.25,transparent:true,opacity:.6}),carSeat=new THREE.MeshStandardMaterial({color:0x34312f,roughness:.9}),
   drvSkin=[0xe8b996,0xc9966e,0xd2a27c].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.85})),drvTop=[0x2f6f8a,0xc4553b,0x4a6b3a,0x7a4fd0,0xd9a441,0x3a3f4a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.85})),drvHairs=[0x2a1c14,0x15110f,0x6a4a2c,0x8d8d90].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9})),drvEyeW=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.5}),drvHair=new THREE.MeshStandardMaterial({color:0x2a1c14,roughness:.9});let drvN=0,carTyre=new THREE.MeshStandardMaterial({color:0x111114,roughness:.9});
 // Four body styles share one recipe. Each is described by where its cabin starts and ends and how tall it is.
-const CAR_KIND={sedan:{f0:1.0,f1:.36,r1:-.98,r0:-1.56,roof:1.4},hatch:{f0:1.0,f1:.4,r1:-1.5,r0:-1.9,roof:1.42},pickup:{f0:1.0,f1:.4,r1:-.36,r0:-.5,roof:1.44,bed:true},van:{f0:1.72,f1:1.34,r1:-1.9,r0:-1.98,roof:1.86,van:true}};
+const CAR_KIND={sedan:{f0:1.0,f1:.36,r1:-.98,r0:-1.56,roof:1.4},hatch:{f0:1.0,f1:.4,r1:-1.5,r0:-1.9,roof:1.42},pickup:{f0:1.0,f1:.4,r1:-.36,r0:-.5,roof:1.44,bed:true},van:{f0:1.72,f1:1.34,r1:-1.9,r0:-1.98,roof:1.86,van:true},sport:{f0:.82,f1:.2,r1:-.82,r0:-1.66,roof:1.35,wing:true}};   // sport: low roof, cabin set back, a long sloping tail and a wing
 // a number plate pair (front and back) as one small mesh with its own little picture: two letters and four digits, different on every car
 const wipeGeo=new THREE.BoxGeometry(.014,.46,.022),wipeM=new THREE.Matrix4(),wipeV=new THREE.Vector3();let plateN=0;
 function plateMesh(xf,yf,xr,yr,w,h){const c=document.createElement('canvas');c.width=128;c.height=32;const q=c.getContext('2d'),n=plateN++,A='ABCDEFGHJKLMNPRSTUVWXYZ',r=k=>Math.abs(Math.sin(n*12.9898+k*78.233)*43758.5453)%1;
@@ -71,6 +71,7 @@ function carMesh(col,kind){                                              // a ca
     [K.f0-.07,sx+.04,Math.max(K.r0+.34,sx-.95)].forEach(x=>box(.014,.5,.012,carTrim,x,.66,z*1.181));    // the gaps round the doors
     [sx+.52,sx-.68].forEach(x=>{if(x>K.r0+.2)box(.15,.03,.02,carChrome,x,.84,z*1.183);});               // door handles
     if(K.bed){box(1.52,.13,.07,paint,-1.27,belt+.07,z*1.1,{r:.02});}}
+  if(K.wing){box(.34,.035,1.56,paint,-1.9,belt+.3,0,{r:.012});for(const z of[-.6,.6])box(.06,.26,.05,carTrim,-1.9,belt+.16,z);box(.5,.02,.3,carTrim,1.3,belt-.005,0);}   // a sports car: a wing on two posts, and a dark air scoop on the bonnet
   if(K.bed){box(1.46,.02,1.5,carTrim,-1.27,belt+.03,0);box(.07,.13,1.74,paint,-2.0,belt+.07,0,{r:.02});}    // a pickup's load bed: dark floor, low sides and a tailgate
   box(3.7,.22,1.5,carTrim,0,.3,0);                                                                    // the dark underside you glimpse through the arches
   box(.1,.15,1.72,carTrim,2.09,.42,0,{r:.04});box(.1,.15,1.72,carTrim,-2.09,.42,0,{r:.04});           // bumper strips

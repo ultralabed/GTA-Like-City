@@ -575,11 +575,11 @@ function refuel(){const r=ride||rides.find(q=>q.S.tank&&Math.hypot(q.x-PUMP.x,q.
 // --- tuning your car at the pump: a stronger engine (two steps) and a thriftier one ---
 const carUp={eng:0,eco:0};let carDmg=0;let carKind='sedan';
 // four body styles for your own car. Each one is good at something: the hatchback sips fuel, the pickup earns more on deliveries, the van earns more carrying people.
-const CAR_SHOP={sedan:['轎車',100,'什麼都還可以'],hatch:['掀背車',180,'省油：一箱油多跑 25%'],pickup:['貨卡',320,'送貨多賺四成'],van:['廂型車',320,'載客多賺三成']};
+const CAR_SHOP={sedan:['轎車',100,'什麼都還可以'],hatch:['掀背車',180,'省油：一箱油多跑 25%'],pickup:['貨卡',320,'送貨多賺四成'],van:['廂型車',320,'載客多賺三成'],sport:['跑車',900,'極速多 25%、加速多 35%，可是比較耗油（一箱少跑兩成）']};
 function setCarKind(k){if(!CAR_SHOP[k])k='sedan';const r=rides[0],old=r.g,m=carMesh(PAINTS[paintIdx][0],k);m.g.position.copy(old.position);m.g.rotation.copy(old.rotation);scene.remove(old);
   Object.assign(r,m);carKind=k;r.rider.visible=ride===r;rigRide(r);wear(outfit);setHair(hairIdx,hairCol);applyTune();showDirt();}
                                      // carDmg: 0 = as new, 1 = a wreck that barely moves
-function applyTune(){const r=rides[0],B=SPEC.car,k=1-.45*carDmg;r.S=Object.assign({},B,{max:B.max*(1+.16*carUp.eng)*k,acc:B.acc*(1+.2*carUp.eng)*k,tank:B.tank*(1+.6*carUp.eco)*(carKind==='hatch'?1.25:1)});
+function applyTune(){const r=rides[0],B=SPEC.car,k=1-.45*carDmg;const sp=carKind==='sport';r.S=Object.assign({},B,{max:B.max*(1+.16*carUp.eng)*k*(sp?1.25:1),acc:B.acc*(1+.2*carUp.eng)*k*(sp?1.35:1),tank:B.tank*(1+.6*carUp.eco)*(carKind==='hatch'?1.25:sp?.8:1)});
   r.paint.roughness=.35+.5*carDmg;r.paint.metalness=.4*(1-carDmg);}
 const smoke=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshBasicMaterial({color:0x2a2a30}));m.visible=false;scene.add(m);smoke.push({m,t:9});}
 let smokeT=0;
@@ -629,6 +629,11 @@ function raceStep(){const q=quest,on=!!q&&q.type==='race';gate.visible=on;if(!on
   quest=null;const M3=q.medal,best=q.jet?jetBest:q.sea?seaBest:raceBest,m=M3.find(M2=>secs<=M2[0]),old=best?M3.findIndex(M2=>best<=M2[0]):-1,now=m?M3.indexOf(m):-1,better=!best||secs<best;
   const pay=m&&(old<0||now<old)?m[2]:0;if(better){if(q.jet)jetBest=secs;else if(q.sea)seaBest=secs;else raceBest=secs;}cash+=pay;sfxCoin();
   say('到終點！'+secs.toFixed(1)+' 秒'+(m?'，拿到'+m[1]:'，這次沒有獎牌')+(pay?'，獎金 $'+pay:'')+(better?'。新紀錄！':'。最佳紀錄還是 '+(q.jet?jetBest:q.sea?seaBest:raceBest).toFixed(1)+' 秒。')+(q.sea?'':rivalBeat()));}
+// a sports car turns heads: roll slowly past a neighbour (or stop beside one) and they say so, once a day each
+let sportTick=0;
+function sportStep(dt){if(carKind!=='sport')return;sportTick-=dt;if(sportTick>0)return;sportTick=.6;const r=rides[0];if(ride!==r&&Math.hypot(pos.x-r.x,pos.z-r.z)>6)return;if(Math.abs(r.v)>5)return;
+  for(const n of people){if(n.hidden||n.lie||n.react||n.sportDay===day||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>6.5)continue;
+    n.sportDay=day;n.like=Math.min(5,n.like+.1);stats.sportWows=(stats.sportWows||0)+1;react(n,n.o.kid?'哇——跑車！可以載我一圈嗎？':['好帥的跑車！新買的嗎？','這台跑車真漂亮，開慢一點喔。','哇，你換跑車了！'][Math.floor(Math.random()*3)],2.8,'wave');break;}}
 // --- a rival on the street course: when you start the land time trial a red hatchback lines up beside you and runs the same gates.
 //     Beat it to the line for a bonus; each time you do, it comes back a little quicker. It is a pace car, not a bumper car: it passes through things. ---
 let rival=null,rivalWins=0,rivalLost=0;
