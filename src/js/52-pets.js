@@ -317,3 +317,41 @@ function kidSkateStep(dt){dt=Math.min(dt,.1);const K=kidSk,A=ACT.skate1,n=people
   let up=0;if(K.hop>=0){K.hop+=dt/.55;if(K.hop>=1)K.hop=-1;else up=.38*4*K.hop*(1-K.hop);}
   A.an[0]=K.x;A.an[1]=n.stand+.07+up;A.an[2]=KSK.z;A.yaw=K.dir>0?Math.PI/2:-Math.PI/2;
   kidDeck.visible=true;kidDeck.position.set(n.pos.x,.06+up,n.pos.z);kidDeck.rotation.z=up>0?K.dir*-.25*Math.cos(K.hop*Math.PI):0;}
+
+// --- the big wheel: eight cabins that always hang level, lamps round the rim that come on at dusk. It turns from 9 in the morning to 10 at night
+//     (not in a gale), and finishes the turn for anyone still aboard. Two neighbours at a time can ride; they get off after one turn. ---
+const ferrisW=new THREE.Group(),ferrisCabs=[],ferrisLampMat=new THREE.MeshBasicMaterial({color:0x6a5a40}),ferrisSlots=[{k:'ferris1',n:null,g:0,turn:0,off:-.42,top:false},{k:'ferris2',n:null,g:0,turn:0,off:.42,top:false}];
+{const W=FERRIS,steel=new THREE.MeshStandardMaterial({color:0xe8e4da,roughness:.5,metalness:.3}),red=new THREE.MeshStandardMaterial({color:0xc8463a,roughness:.6}),none=new THREE.MeshBasicMaterial({visible:false});
+  ferrisW.position.set(W.x,W.y,W.z);scene.add(ferrisW);
+  const spoke=new THREE.CylinderGeometry(.035,.035,W.R,5),bar=new THREE.CylinderGeometry(.04,.04,1.5,6),rim=new THREE.TorusGeometry(W.R,.07,6,48),rim2=new THREE.TorusGeometry(W.R*.52,.04,5,32);
+  for(const dz of[-.72,.72]){const r=new THREE.Mesh(rim,steel);r.position.z=dz;r.castShadow=true;ferrisW.add(r);const r2=new THREE.Mesh(rim2,steel);r2.position.z=dz;ferrisW.add(r2);
+    for(let k=0;k<W.N;k++){const a=k*2*Math.PI/W.N,s=new THREE.Mesh(spoke,steel);s.position.set(Math.sin(a)*W.R/2,-Math.cos(a)*W.R/2,dz);s.rotation.z=a;ferrisW.add(s);}}
+  for(let k=0;k<W.N;k++){const a=k*2*Math.PI/W.N,b=new THREE.Mesh(bar,steel);b.position.set(Math.sin(a)*W.R,-Math.cos(a)*W.R,0);b.rotation.x=Math.PI/2;ferrisW.add(b);}
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,2.3,14),red);hub.rotation.x=Math.PI/2;ferrisW.add(hub);
+  const lamps=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,8,6),ferrisLampMat,32),mx=new THREE.Matrix4();
+  for(let i=0;i<32;i++){const a=(i>>1)*Math.PI/8+Math.PI/16;mx.makeTranslation(Math.sin(a)*W.R,-Math.cos(a)*W.R,i&1?.8:-.8);lamps.setMatrixAt(i,mx);}ferrisW.add(lamps);
+  const COL=[0xd8402f,0xf5c518,0x2f9fb0,0x4fa35a,0xe07a2f,0x7a5ab5,0xe36a9a,0x3f6fc8],gRoof=new THREE.BoxGeometry(1.56,.07,1.2),gTub=new THREE.BoxGeometry(1.46,.5,1.1),gPost=new THREE.BoxGeometry(.05,.92,.05),gHang=new THREE.BoxGeometry(.05,.3,.05),gSeat=new THREE.BoxGeometry(1.3,.06,.36);
+  for(let k=0;k<W.N;k++){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:COL[k],roughness:.55,side:THREE.DoubleSide});
+    const P=(geo,mat,x,y,z)=>{const b=new THREE.Mesh(geo,mat);b.position.set(x,y,z);g.add(b);return b;};
+    P(gHang,steel,0,-.15,0);P(gRoof,m,0,-.3,0).castShadow=true;P(gTub,[m,m,none,m,m,m],0,-1.5,0).castShadow=true;P(gSeat,steel,0,-1.33,.3);   // the tub has no lid, so you can see in (and out)
+    [[-.7,-.52],[.7,-.52],[-.7,.52],[.7,.52]].forEach(q=>P(gPost,steel,q[0],-.79,q[1]));
+    scene.add(g);ferrisCabs.push(g);}
+  ferrisSlots.forEach((s,i)=>{ACT[s.k]={type:'ferrisSpot',ap:[W.bx+(i?.75:-.75),W.bz+.15],an:[W.x+s.off,.72,W.z+.25],yaw:Math.PI,pose:'sit',label:'在坐摩天輪',owner:-1116-i,pub:true};});}
+function ferrisStep(dt){dt=Math.min(dt,.1);const F=ferris,W=FERRIS;
+  const riders=ferrisSlots.map(s=>people.find(q=>!q.hidden&&q.act===s.k&&q.act===q.want&&q.phase==='at'&&q.goal&&q.goal.id==='ferris')||null);
+  const run=ferrisOpen()||F.on||riders.some(Boolean);                                         // nobody is ever left hanging at the top
+  F.w+=((run?2*Math.PI/W.T:0)-F.w)*(1-Math.exp(-dt*1.2));const da=F.w*dt;F.a=(F.a+da)%(2*Math.PI);ferrisW.rotation.z=F.a;
+  for(let k=0;k<W.N;k++){const p=ferrisPivot(k),g=ferrisCabs[k];g.position.set(p[0],p[1],W.z);g.rotation.z=Math.sin(F.a*7+k*1.9)*.025*Math.min(1,F.w*W.T/6);}
+  {const k=run&&dark>.35?1:0;ferrisLampMat.color.setRGB(.42+k*5.2,.35+k*3.2,.25+k*1.1);}
+  ferrisSlots.forEach((s,i)=>{const A=ACT[s.k],n=riders[i];
+    if(!n){s.n=null;s.g=ferrisLow();}
+    else{if(s.n!==n){s.n=n;s.turn=0;s.top=false;}s.turn+=da;
+      if(!s.top&&s.turn>Math.PI*.95){s.top=true;if(!n.react&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<30)react(n,n.o.kid?'好高喔——！我看到我家了！':['從上面看，夕陽街好漂亮。','哇，連燈塔都看得到。','風好涼，好舒服。'][i+day&1?0:(day%2)+1],2.6,null);}
+      if(s.turn>=2*Math.PI){s.n=null;endGoal(n,true);return;}}
+    const p=ferrisPivot(s.g);A.an[0]=p[0]+s.off;A.an[1]=p[1]-1.75+.52;A.an[2]=W.z+.25;});
+  if(!F.on)return;
+  F.turn+=da;const p=ferrisPivot(F.g);pos.x=W.bx;pos.z=W.bz;vel.x=vel.z=0;
+  camera.position.set(p[0],p[1]-1.75+1.16,W.z+.22);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
+  if(!F.top&&F.turn>Math.PI*.96){F.top=true;stats.ferrisTop=(stats.ferrisTop||0)+1;
+    say(dark>.4?'🎡 到最高的地方了！整條夕陽街的路燈和窗戶都亮著，海上還有燈塔的光在轉。':'🎡 到最高的地方了！往前看是整條夕陽街、沙灘、碼頭，還有海上的燈塔島。'+(stats.ferrisTop===1?'（第一次坐到最高，鄰居對你的印象 +1）':''),true);if(stats.ferrisTop===1)rep++;}
+  if(F.turn>=2*Math.PI&&!F.busy)ferrisOff(true);}

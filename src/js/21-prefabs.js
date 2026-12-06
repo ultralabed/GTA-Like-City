@@ -297,6 +297,14 @@ PREFAB.swing=()=>{const H=2.25,L=1.8;
   return{solid:[[-1.32,-1.18,-.5,.5],[1.18,1.32,-.5,.5]],spots:[seat(-.6),seat(.6)]};
 };
 // a pavilion on the seaside lawn: a round stone floor, six posts and a six-sided roof. The benches inside are separate.
+// the big wheel behind the skate park: only what stands still is here (legs, the boarding step, the ticket booth, the rail). The wheel and its cabins turn, so they live in 52-pets.js
+const FERRIS={x:-52,z:28.3,y:7.95,R:6,N:8,T:44,bx:-52,bz:26.35,cost:3};   // middle of the wheel, its radius, cabins, seconds per turn, where you board, the fare
+PREFAB.ferrisBase=()=>{const H=FERRIS.y,L=Math.hypot(3.2,H),a=Math.atan2(3.2,H),red=new THREE.MeshStandardMaterial({color:0xc8463a,roughness:.6}),cream=new THREE.MeshStandardMaterial({color:0xf0e6d2,roughness:.7});
+  for(const z of[-1.05,1.05])for(const s of[-1,1]){const leg=box(.2,L,.2,M.steel,s*1.6,H/2,z);leg.rotation.z=s*a;box(.5,.1,.5,M.concrete,s*3.2,.05,z);}
+  box(2.8,.14,1.25,M.concrete,0,.07,-1.55);                                                    // the step you board from
+  for(const s of[-1,1]){box(2.7,.05,.05,M.steel,s*2.95,.92,-1.15);box(2.7,.05,.05,M.steel,s*2.95,.5,-1.15);[1.6,4.3].forEach(x=>box(.06,.95,.06,M.steel,s*x,.475,-1.15));}
+  box(.95,2.0,.95,cream,-3.3,1.0,-2.0);box(1.15,.12,1.15,red,-3.3,2.06,-2.0);box(.6,.5,.03,M.black,-3.3,1.45,-1.52);box(.7,.06,.2,red,-3.3,1.12,-1.45);   // the ticket booth, with its little window and shelf
+  return{solid:[[-4.4,4.4,-1.15,1.15],[-3.8,-2.8,-2.5,-1.5]]};};
 PREFAB.gazebo=()=>{const R=2.3,solid=[];
   cyl(R+.25,R+.3,.12,M.concrete,0,.06,0,24);
   for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.PI/6,x=Math.cos(a)*R,z=Math.sin(a)*R;cyl(.08,.09,2.5,M.walnut,x,1.37,z,8);solid.push([x-.12,x+.12,z-.12,z+.12]);
