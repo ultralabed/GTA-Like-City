@@ -129,7 +129,7 @@ function drawMap(radar){
   for(const d of pets)dot(d.x,d.z,k*.4,'#d9a441');dot(cat.x,cat.z,k*.3,'#e08a3c');
   for(const n of people)if(!n.hidden)dot(n.pos.x,n.pos.z,k*.55,'#'+n.o.top.toString(16).padStart(6,'0'));
   g.fillStyle='#35c9a0';g.fillRect(X(PUMP.x)-k*.7,Y(PUMP.z)-k*.7,k*1.4,k*1.4);
-  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();g.fillRect(X(RAMP.x-RAMP.L/2),Y(RAMP.z-RAMP.W),k*RAMP.L,k*RAMP.W*2);g.fillStyle='#b5423a';g.beginPath();g.arc(X(-52),Y(-1.2),k*2.6,0,7);g.fill();g.fillStyle='#f2761d';g.strokeStyle='#d8402f';g.lineWidth=Math.max(1,k*.5);g.beginPath();g.arc(X(GL_TARGET[0]),Y(GL_TARGET[1]),k*2.4,0,7);g.stroke();if(airJob){g.fillStyle='#f5c518';for(const i of airJob.left){g.beginPath();g.arc(X(AIR_SPOTS[i][1]),Y(AIR_SPOTS[i][2]),k*1.6,0,7);g.fill();}g.fillStyle='#f2761d';}if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the sea-courier buoy, and where the parcels still have to go
+  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();g.fillRect(X(RAMP.x-RAMP.L/2),Y(RAMP.z-RAMP.W),k*RAMP.L,k*RAMP.W*2);g.fillStyle='#b5423a';g.beginPath();g.arc(X(-52),Y(-1.2),k*2.6,0,7);g.fill();g.fillStyle='#9a9da3';g.fillRect(X(SKATE.x0),Y(SKATE.z0),k*(SKATE.x1-SKATE.x0),k*(SKATE.z1-SKATE.z0));g.fillStyle='#f2761d';g.strokeStyle='#d8402f';g.lineWidth=Math.max(1,k*.5);g.beginPath();g.arc(X(GL_TARGET[0]),Y(GL_TARGET[1]),k*2.4,0,7);g.stroke();if(airJob){g.fillStyle='#f5c518';for(const i of airJob.left){g.beginPath();g.arc(X(AIR_SPOTS[i][1]),Y(AIR_SPOTS[i][2]),k*1.6,0,7);g.fill();}g.fillStyle='#f2761d';}if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the sea-courier buoy, and where the parcels still have to go
   g.fillStyle='#1f7f8c';g.fillRect(X(BANK_AT[0])-k*.7,Y(BANK_AT[1])-k*.7,k*1.4,k*1.4);if(!radar){g.fillStyle='#20242c';g.fillText('🏧',X(BANK_AT[0]),Y(BANK_AT[1])-k*1.9);}   // the cash machine
   for(const D of BIKE_DOCKS){g.fillStyle='#ff8a1f';g.fillRect(X(D.x)-k*.8,Y(D.z)-k*.8,k*1.6,k*1.6);if(!radar){g.fillStyle='#20242c';g.fillText('🚲'+D.n,X(D.x),Y(D.z)-k*1.9);}}   // hire-bike docks: orange squares, with how many bikes are there
   if(wallet.on){g.fillStyle='#ffd77a';g.strokeStyle='#5a3a1c';g.lineWidth=2;g.beginPath();g.arc(X(wallet.m.position.x),Y(wallet.m.position.z),Math.max(4,k*.8),0,7);g.fill();g.stroke();}   // a dropped wallet shows as a gold dot                        // the petrol pump
@@ -669,8 +669,13 @@ function repaint(){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5){say
 // --- one step of you. Returns true when it has already placed the camera (riding or sitting) ---
 function playerStep(dt,f,s){
   const g=Math.max(1.4,GMODES[gIdx][0]);                                    // jumping uses the same gravity as the balls (never quite zero, or you would float away)
-  if(jumpY>0||jumpV>0){jumpV-=g*dt;jumpY+=jumpV*dt;const top=myRoom()?RH-1.78:7;
-    if(jumpY>top){jumpY=top;jumpV=Math.min(0,jumpV);}if(jumpY<=0){jumpY=0;jumpV=0;}}
+  const fl=ride?0:skateFloor(pos.x,pos.z);                                       // the ground is flat everywhere except the ramps in the skate park
+  if(skFloor-fl>.3&&jumpY<=skFloor+.02&&skClimb>.8){jumpV=skClimb*(boarding()?1.6:.5);skLaunch=boarding();}   // rolled off the top of a kicker: what was carrying you up throws you into the air
+  skClimb=dt>0&&fl>skFloor?(fl-skFloor)/dt:fl<skFloor?0:skClimb*Math.exp(-dt*6);skFloor=fl;
+  if(fl>0&&jumpV<=0&&jumpY>fl&&jumpY-fl<.2){jumpY=fl;jumpV=0;}                // rolling down a slope: your wheels stay on it
+  if(jumpY>fl||jumpV>0){jumpV-=g*dt;jumpY+=jumpV*dt;const top=myRoom()?RH-1.78:7;
+    if(jumpY>top){jumpY=top;jumpV=Math.min(0,jumpV);}if(jumpY<=fl){jumpY=fl;jumpV=0;}}
+  else if(jumpY<fl)jumpY=fl;
   for(const r of rides)if(r.kind==='car'){carLights(r,ride===r&&f<-.1);
     if(ride===r){const now=performance.now(),tn=Math.abs(r.st||0)>.5&&Math.abs(r.v)>.8&&Math.abs(r.v)<10;if(tn){r.blDir=r.st>0?-1:1;r.blAt=now;}       // your own indicators come on by themselves in a slow turn, and stay on a moment after
       carBlink(r,crash?2:now-(r.blAt||-1e9)<900?r.blDir:0);}else carBlink(r,0);}
@@ -714,6 +719,40 @@ function droneStep(dt,f,s){const D=drone;if(!D.on){D.batt=Math.min(DRONE_BATT,D.
   camera.position.set(D.x,D.y+(reduce?0:Math.sin(performance.now()/260)*.03),D.z);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
   if(D.y<10)for(const n of people){if(n.hidden||n.lie||n.react||n.droneDay===day||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-D.x,n.pos.z-D.z)>9)continue;
     n.droneDay=day;stats.droneWaves=(stats.droneWaves||0)+1;if(n.o.kid)n.like=Math.min(5,n.like+.1);react(n,n.o.kid?'哇！是空拍機！嗨——':'咦，有空拍機在拍我？',2.6,'wave');break;}}
+// --- the skate park on the lawn at the west end: a concrete pad with two kickers facing each other and a low box.
+//     The ramps are real slopes: roll up one on the skateboard and it throws you into the air. Turn round in the air for a 180 or a 360.
+//     Land tricks one after another to build a run. ---
+const SKATE={x0:-60,x1:-44,z0:16.8,z1:24.4},SK_RAMPS=[{x0:-58,x1:-56,z0:17.3,z1:19.5,dir:1,H:.9},{x0:-48,x1:-46,z0:17.3,z1:19.5,dir:-1,H:.9},
+  {x0:-56.5,x1:-54.5,z0:21.4,z1:23.9,dir:1,H:.55},{x0:-54.5,x1:-50.5,z0:21.4,z1:23.9,dir:0,H:.55},{x0:-50.5,x1:-48.5,z0:21.4,z1:23.9,dir:-1,H:.55}];
+let skFloor=0,skClimb=0,skLaunch=false;const sk={air:false,spin:0,py:0,kind:'',combo:0,run:0,lastAt:-1e9,box:false,told:false};
+function skateFloor(x,z){if(x<SKATE.x0||x>SKATE.x1||z<SKATE.z0||z>SKATE.z1)return 0;
+  for(const r of SK_RAMPS)if(x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1)return r.dir?r.H*(r.dir>0?(x-r.x0):(r.x1-x))/(r.x1-r.x0):r.H;return 0;}
+const inSkate=()=>pos.x>SKATE.x0&&pos.x<SKATE.x1&&pos.z>SKATE.z0&&pos.z<SKATE.z1;
+{const S=SKATE,pad=new THREE.Mesh(new THREE.PlaneGeometry(S.x1-S.x0,S.z1-S.z0),new THREE.MeshStandardMaterial({color:0x9a9da3,roughness:.95}));pad.rotation.x=-Math.PI/2;pad.position.set((S.x0+S.x1)/2,.015,(S.z0+S.z1)/2);pad.receiveShadow=true;scene.add(pad);
+  const ply=new THREE.MeshStandardMaterial({color:0xc49a6c,roughness:.8,side:THREE.DoubleSide}),steel=new THREE.MeshStandardMaterial({color:0xb9bec4,roughness:.4,metalness:.5});
+  for(const r of SK_RAMPS){if(!r.dir){const b=new THREE.Mesh(new THREE.BoxGeometry(r.x1-r.x0,r.H,r.z1-r.z0),ply);b.position.set((r.x0+r.x1)/2,r.H/2,(r.z0+r.z1)/2);b.castShadow=b.receiveShadow=true;scene.add(b);continue;}
+    const lo=r.dir>0?r.x0:r.x1,hi=r.dir>0?r.x1:r.x0,H=r.H,a=[lo,0,r.z0],b=[lo,0,r.z1],c=[hi,H,r.z0],d=[hi,H,r.z1],e=[hi,0,r.z0],f=[hi,0,r.z1],geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute([a,b,d, a,d,c, a,c,e, b,f,d, c,d,f, c,f,e].flat(2),3));geo.computeVertexNormals();const m=new THREE.Mesh(geo,ply);m.castShadow=m.receiveShadow=true;scene.add(m);
+    const cp=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,r.z1-r.z0,8),steel);cp.rotation.x=Math.PI/2;cp.position.set(hi,H,(r.z0+r.z1)/2);scene.add(cp);}}                 // a steel coping along the top edge
+function skateEnd(why){if(!sk.run){sk.combo=0;return;}const run=sk.run,best=stats.skateBest||0;sk.run=0;sk.combo=0;let msg='🛹 這一趟一共 '+run+' 分。';
+  if(run>best){stats.skateBest=run;msg+=best?'新紀錄（原本 '+best+' 分）！':'這是你的第一個紀錄。';}
+  if(run>=100&&stats.skateDay!==day){stats.skateDay=day;cash+=20;sfxCoin();msg+='超過 100 分，路過的人丟給你 $20 打賞。';}
+  if(run>=250&&!stats.skatePro){stats.skatePro=1;addRep(1);msg+='250 分以上，大家都說你是滑板高手（名聲 +1）。';}
+  say(msg+(why||''));}
+function skateStep(dt){const now=performance.now()/1000,on=boarding()&&inSkate(),fl=skFloor;
+  if(inSkate()&&!sk.told&&!ride){sk.told=true;say(bag.board?'🛹 這裡是滑板場。按 4 踩上滑板，對準木頭斜坡滑上去就會飛起來。在空中轉身（半圈或一整圈）有加分，連續做招式分數會加倍。':'🛹 這裡是滑板場，可是你還沒有滑板。夕陽商店有賣（$120），買了以後按 4 踩上去，再來這裡玩。');}
+  if(sk.air){let d=yaw-sk.py;d=Math.atan2(Math.sin(d),Math.cos(d));sk.spin+=Math.abs(d);sk.py=yaw;
+    if(jumpY<=fl+.001){sk.air=false;if(!boarding()){skateEnd();return;}
+      let pts=sk.kind==='ramp'?20:5,name=sk.kind==='ramp'?'斜坡飛躍':'豚跳';if(sk.spin>=5.5){pts+=80;name+='＋轉一整圈';}else if(sk.spin>=2.6){pts+=30;name+='＋轉半圈';}
+      sk.combo=now-sk.lastAt<3.5?Math.min(4,sk.combo+1):1;pts*=sk.combo;sk.run+=pts;sk.lastAt=now;stats.skateTricks=(stats.skateTricks||0)+1;noise(.1,300,.8,.12);
+      say('🛹 '+name+' +'+pts+(sk.combo>1?'（連續 ×'+sk.combo+'）':'')+'｜這一趟 '+sk.run+' 分',true);
+      if(sk.spin>=5.5||sk.combo>=3){const w=people.find(q=>!q.hidden&&!q.lie&&!q.react&&q.skateAt!==Math.floor(now/20)&&Math.hypot(q.pos.x-pos.x,q.pos.z-pos.z)<10);if(w){w.skateAt=Math.floor(now/20);react(w,w.o.kid?'哇——好帥！再一次！':'滑得真好！',2.4,'wave');}}}
+    return;}
+  if(on&&jumpY>fl+.06){sk.air=true;sk.spin=0;sk.py=yaw;sk.kind=skLaunch?'ramp':'ollie';skLaunch=false;return;}
+  if(on){const tb=SK_RAMPS[3],onBox=pos.x>tb.x0&&pos.x<tb.x1&&pos.z>tb.z0&&pos.z<tb.z1&&Math.hypot(vel.x,vel.z)>3;                       // rolling across the top of the box counts too
+    if(onBox&&!sk.box){sk.box=true;sk.combo=now-sk.lastAt<3.5?Math.min(4,sk.combo+1):1;const pts=10*sk.combo;sk.run+=pts;sk.lastAt=now;stats.skateTricks=(stats.skateTricks||0)+1;say('🛹 滑過木箱 +'+pts+(sk.combo>1?'（連續 ×'+sk.combo+'）':'')+'｜這一趟 '+sk.run+' 分',true);}
+    if(!onBox)sk.box=false;}
+  if(sk.run&&(now-sk.lastAt>3.5||!on))skateEnd();}
 // --- the jump ramp out in the east of the bay: run the jet ski (or the boat) up it from the west, as fast as you can, and fly.
 //     The further you land the better the prize; the coloured buoys mark 8, 14 and 17 metres. On the jet ski, hold Space in the air for a barrel roll. ---
 const RAMP={x:75,z:-28,L:6,W:1.7,H:1.6},RAMP_TIER=[[17,35,'金色'],[14,20,'銀色'],[8,10,'銅色']];let rampHintAt=-1e9;

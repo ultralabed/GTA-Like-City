@@ -187,9 +187,9 @@ const WORLD={
     {type:'bench',x:19.5,z:16.4},{type:'bench',x:22.6,z:19.6,rot:3},
     // the west end, past house 1: a seaside lawn with a pavilion, benches looking out to sea, a few trees, lamps and a drinks machine
     {type:'gazebo',x:-52,z:-1.2},{type:'bench',x:-52,z:-.7,rot:2},{type:'bench',x:-45.5,z:-4.6,rot:2},{type:'bench',x:-58.5,z:-4.6,rot:2},
-    {type:'tree',x:-44,z:1.5,s:1.1},{type:'tree',x:-60.5,z:2,s:1.2},{type:'tree',x:-57.5,z:-2.2,s:.9},{type:'tree',x:-47,z:17.5},{type:'tree',x:-56,z:19,s:1.15},{type:'tree',x:-61,z:16.5,s:.9},{type:'tree',x:-51,z:22.5,s:1.05},
+    {type:'tree',x:-44,z:1.5,s:1.1},{type:'tree',x:-60.5,z:2,s:1.2},{type:'tree',x:-57.5,z:-2.2,s:.9},{type:'tree',x:-42.3,z:17.2},{type:'tree',x:-62.4,z:21,s:1.15},{type:'tree',x:-62,z:15.9,s:.9},{type:'tree',x:-52,z:26.3,s:1.05},
     {type:'streetLamp',x:-42,z:5.8},{type:'streetLamp',x:-54,z:5.8},{type:'streetLamp',x:-48,z:13.2,rot:2},{type:'streetLamp',x:-60,z:13.2,rot:2},
-    {type:'vending',x:-41.6,z:3.45},{type:'blanket',x:-47.5,z:-3.6},{type:'bench',x:-53,z:16.2},
+    {type:'vending',x:-41.6,z:3.45},{type:'blanket',x:-47.5,z:-3.6},{type:'bench',x:-52,z:15.4},
     {type:'spot',kind:'stroll',x:-55,z:-5.4,yaw:Math.PI,pose:'window',shared:true,label:'在海濱草地看海'},{type:'spot',kind:'stroll',x:-49,z:-5.4,yaw:Math.PI,pose:'window',shared:true,label:'在海濱草地看海'},
     // bus stops: where people leave for work and come back
     {type:'busStop',x:-21.8,z:4.7,dir:-1},                           // dir = which way that stop's bus is heading (-1 = toward -x)
