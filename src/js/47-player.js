@@ -614,7 +614,7 @@ function startRace(){if(quest){say('你現在有別的任務，先做完再來�
     say('海上計時賽，開始！開船照順序穿過海面上發亮的圈圈，繞一大圈回到碼頭外面。金牌 30 秒、銀牌 42 秒、銅牌 60 秒內。'+(seaBest?'你的最佳紀錄 '+seaBest.toFixed(1)+' 秒。':''));return;}
   if(!ride||ride.S.water){say(ride?'海上計時賽的起點在碼頭盡頭外面的紅色浮標旁邊。':'計時賽要坐在車子、機車或腳踏車上才能開始。');return;}
   if(Math.hypot(ride.x-FLAG.x,ride.z-FLAG.z)>=9){say('把'+ride.S.name+'開到黑白格子旗旁邊再開始。');return;}
-  quest={type:'race',gates:RACE,medal:MEDAL,i:0,t0:performance.now(),reward:0,text:''};actKey='';sfxBell();say('預備——開始！照順序穿過發亮的圈圈。金牌 38 秒、銀牌 50 秒、銅牌 70 秒內。'+(raceBest?'你的最佳紀錄 '+raceBest.toFixed(1)+' 秒。':''));}
+  quest={type:'race',gates:RACE,medal:MEDAL,i:0,t0:performance.now(),reward:0,text:''};actKey='';sfxBell();rivalStart();say('預備——開始！照順序穿過發亮的圈圈。金牌 38 秒、銀牌 50 秒、銅牌 70 秒內。旁邊的紅色對手車這次要跑 '+rivalTime().toFixed(0)+' 秒，比它先到再加 $30。'+(raceBest?'你的最佳紀錄 '+raceBest.toFixed(1)+' 秒。':''));}
 // the jet ski throws up spray: anyone within a few metres as you tear past gets wet (and says so)
 function jetStep(){const r=ride;if(!r||!r.jet||Math.abs(r.v)<8)return;const now=performance.now();for(const n of people){if(n.hidden||n.lie||now-(n.jetWetAt||-1e9)<20000||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>4.5)continue;n.jetWetAt=now;stats.jetSplash=(stats.jetSplash||0)+1;notify(n,'splash',true);}}
 function raceStep(){const q=quest,on=!!q&&q.type==='race';gate.visible=on;if(!on)return;
@@ -628,7 +628,24 @@ function raceStep(){const q=quest,on=!!q&&q.type==='race';gate.visible=on;if(!on
   q.i++;tone(880+q.i*60,.12,.2,'triangle');if(q.i<G2.length)return;
   quest=null;const M3=q.medal,best=q.jet?jetBest:q.sea?seaBest:raceBest,m=M3.find(M2=>secs<=M2[0]),old=best?M3.findIndex(M2=>best<=M2[0]):-1,now=m?M3.indexOf(m):-1,better=!best||secs<best;
   const pay=m&&(old<0||now<old)?m[2]:0;if(better){if(q.jet)jetBest=secs;else if(q.sea)seaBest=secs;else raceBest=secs;}cash+=pay;sfxCoin();
-  say('到終點！'+secs.toFixed(1)+' 秒'+(m?'，拿到'+m[1]:'，這次沒有獎牌')+(pay?'，獎金 $'+pay:'')+(better?'。新紀錄！':'。最佳紀錄還是 '+(q.jet?jetBest:q.sea?seaBest:raceBest).toFixed(1)+' 秒。'));}
+  say('到終點！'+secs.toFixed(1)+' 秒'+(m?'，拿到'+m[1]:'，這次沒有獎牌')+(pay?'，獎金 $'+pay:'')+(better?'。新紀錄！':'。最佳紀錄還是 '+(q.jet?jetBest:q.sea?seaBest:raceBest).toFixed(1)+' 秒。')+(q.sea?'':rivalBeat()));}
+// --- a rival on the street course: when you start the land time trial a red hatchback lines up beside you and runs the same gates.
+//     Beat it to the line for a bonus; each time you do, it comes back a little quicker. It is a pace car, not a bumper car: it passes through things. ---
+let rival=null,rivalWins=0,rivalLost=0;
+const rivalTime=()=>Math.max(37,47-rivalWins*2.5);
+function rivalStart(){if(!rival){const m=carMesh(0xc8322d,'hatch');m.rider.visible=true;m.g.visible=false;rival={m,on:false};}
+  const R=rival,x0=ride.x,pts=[[x0,9.5],...RACE],seg=[];let L=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);L+=d;}
+  Object.assign(R,{on:true,done:false,pts,seg,L,d:0,t:0,T:rivalTime(),h:0,x:x0,z:9.5,hideAt:0,said:false});R.m.g.visible=true;R.m.g.position.set(x0,0,9.5);R.m.g.rotation.y=0;}
+function rivalStop(){if(rival&&rival.on){rival.on=false;rival.m.g.visible=false;}}
+function rivalStep(dt){const R=rival;if(!R||!R.on)return;const racing=!!quest&&quest.type==='race'&&!quest.sea;
+  if(R.done){if(performance.now()>R.hideAt)rivalStop();return;}if(!racing){rivalStop();return;}
+  R.t+=dt;const v=R.L/(R.T-1.2)*Math.min(1,R.t/2.4+.15);R.d=Math.min(R.L,R.d+v*dt);            // it takes a couple of seconds to get going
+  let k=0,a=R.d;while(k<R.seg.length-1&&a>R.seg[k]){a-=R.seg[k];k++;}const A=R.pts[k],B=R.pts[k+1],f=Math.min(1,a/R.seg[k]),x=A[0]+(B[0]-A[0])*f,z=A[1]+(B[1]-A[1])*f;
+  const want=Math.atan2(-(B[1]-A[1]),B[0]-A[0]);let dh=want-R.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));R.h+=dh*(1-Math.exp(-dt*5));R.x=x;R.z=z;R.m.g.position.set(x,0,z);R.m.g.rotation.y=R.h;
+  spinWheels(R.m,v,dt,0);
+  if(R.d>=R.L){R.done=true;R.hideAt=performance.now()+9000;rivalLost++;stats.rivalLost=(stats.rivalLost||0)+1;sfxBell();say('🚗 紅色對手車先衝過終點了（'+R.T.toFixed(0)+' 秒）！你還是可以跑完拿獎牌，下次再贏它。');}}
+function rivalBeat(){const R=rival;if(!R||!R.on||R.done)return'';const T=R.T;rivalWins++;stats.rivalWins=(stats.rivalWins||0)+1;cash+=30;R.done=true;R.hideAt=performance.now()+6000;addRep(1);
+  return' 🏁 你贏了紅色對手車（它要跑 '+T.toFixed(0)+' 秒），再拿 $30！'+(rivalTime()<T?'下次它會跑得更快（'+rivalTime().toFixed(0)+' 秒）。':'它已經是最快的狀態了，你真厲害。');}
 // --- a new coat of paint for your car, at the pump ---
 const PAINTS=[[0xf2c23d,'黃色'],[0xd9463b,'紅色'],[0x2f6fd0,'藍色'],[0x2a2c32,'黑色'],[0xf4f0e8,'白色'],[0xff7ac0,'粉紅色'],[0x7a4fd0,'紫色'],[0xf08a2e,'橘色']];let paintIdx=0;
 // --- dirt: the car gets grubby as you drive (faster on wet roads); rain rinses it a little; a wash at the pump makes it shine ---
