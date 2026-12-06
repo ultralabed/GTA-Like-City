@@ -321,7 +321,7 @@ function kidSkateStep(dt){dt=Math.min(dt,.1);const K=kidSk,A=ACT.skate1,n=people
 // --- the big wheel: eight cabins that always hang level, lamps round the rim that come on at dusk. It turns from 9 in the morning to 10 at night
 //     (not in a gale), and finishes the turn for anyone still aboard. Two neighbours at a time can ride; they get off after one turn. ---
 const ferrisW=new THREE.Group(),ferrisCabs=[],ferrisLampMat=new THREE.MeshBasicMaterial({color:0x6a5a40}),ferrisSlots=[{k:'ferris1',n:null,g:0,turn:0,off:-.42,top:false},{k:'ferris2',n:null,g:0,turn:0,off:.42,top:false}];
-{const W=FERRIS,steel=new THREE.MeshStandardMaterial({color:0xe8e4da,roughness:.5,metalness:.3}),red=new THREE.MeshStandardMaterial({color:0xc8463a,roughness:.6}),none=new THREE.MeshBasicMaterial({visible:false});
+{const W=FERRIS,steel=funGlow(new THREE.MeshStandardMaterial({color:0xe8e4da,roughness:.5,metalness:.3}),.55),red=funGlow(new THREE.MeshStandardMaterial({color:0xc8463a,roughness:.6})),none=new THREE.MeshBasicMaterial({visible:false});
   ferrisW.position.set(W.x,W.y,W.z);scene.add(ferrisW);
   const spoke=new THREE.CylinderGeometry(.035,.035,W.R,5),bar=new THREE.CylinderGeometry(.04,.04,1.5,6),rim=new THREE.TorusGeometry(W.R,.07,6,48),rim2=new THREE.TorusGeometry(W.R*.52,.04,5,32);
   for(const dz of[-.72,.72]){const r=new THREE.Mesh(rim,steel);r.position.z=dz;r.castShadow=true;ferrisW.add(r);const r2=new THREE.Mesh(rim2,steel);r2.position.z=dz;ferrisW.add(r2);
@@ -331,7 +331,7 @@ const ferrisW=new THREE.Group(),ferrisCabs=[],ferrisLampMat=new THREE.MeshBasicM
   const lamps=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,8,6),ferrisLampMat,32),mx=new THREE.Matrix4();
   for(let i=0;i<32;i++){const a=(i>>1)*Math.PI/8+Math.PI/16;mx.makeTranslation(Math.sin(a)*W.R,-Math.cos(a)*W.R,i&1?.8:-.8);lamps.setMatrixAt(i,mx);}ferrisW.add(lamps);
   const COL=[0xd8402f,0xf5c518,0x2f9fb0,0x4fa35a,0xe07a2f,0x7a5ab5,0xe36a9a,0x3f6fc8],gRoof=new THREE.BoxGeometry(1.56,.07,1.2),gTub=new THREE.BoxGeometry(1.46,.5,1.1),gPost=new THREE.BoxGeometry(.05,.92,.05),gHang=new THREE.BoxGeometry(.05,.3,.05),gSeat=new THREE.BoxGeometry(1.3,.06,.36);
-  for(let k=0;k<W.N;k++){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:COL[k],roughness:.55,side:THREE.DoubleSide});
+  for(let k=0;k<W.N;k++){const g=new THREE.Group(),m=funGlow(new THREE.MeshStandardMaterial({color:COL[k],roughness:.55,side:THREE.DoubleSide}));
     const P=(geo,mat,x,y,z)=>{const b=new THREE.Mesh(geo,mat);b.position.set(x,y,z);g.add(b);return b;};
     P(gHang,steel,0,-.15,0);P(gRoof,m,0,-.3,0).castShadow=true;P(gTub,[m,m,none,m,m,m],0,-1.5,0).castShadow=true;P(gSeat,steel,0,-1.33,.3);   // the tub has no lid, so you can see in (and out)
     [[-.7,-.52],[.7,-.52],[-.7,.52],[.7,.52]].forEach(q=>P(gPost,steel,q[0],-.79,q[1]));
@@ -352,7 +352,8 @@ function ferrisStep(dt){dt=Math.min(dt,.1);const F=ferris,W=FERRIS;
   const run=ferrisOpen()||F.on||riders.some(Boolean);                                         // nobody is ever left hanging at the top
   F.w+=((run?2*Math.PI/W.T:0)-F.w)*(1-Math.exp(-dt*1.2));const da=F.w*dt;F.a=(F.a+da)%(2*Math.PI);ferrisW.rotation.z=F.a;
   for(let k=0;k<W.N;k++){const p=ferrisPivot(k),g=ferrisCabs[k];g.position.set(p[0],p[1],W.z);g.rotation.z=Math.sin(F.a*7+k*1.9)*.025*Math.min(1,F.w*W.T/6);}
-  {const k=run&&dark>.35?1:0;ferrisLampMat.color.setRGB(.42+k*5.2,.35+k*3.2,.25+k*1.1);}
+  {const k=run&&dark>.35?1:0;ferrisLampMat.color.setRGB(.42+k*5.2,.35+k*3.2,.25+k*1.1);
+    F.glow+=((run||bumpOpen()?Math.max(0,Math.min(1,(dark-.3)*2.5)):0)-F.glow)*(1-Math.exp(-dt*1.5));for(const m of FUN_GLOW)m.emissiveIntensity=F.glow*.42*m.userData.glow;}   // the paint of the wheel, its cabins, the bumper cars and their floor glows softly after dark while they are open
   ferrisSlots.forEach((s,i)=>{const A=ACT[s.k],n=riders[i];
     if(!n){s.n=null;s.g=ferrisLow();}
     else{if(s.n!==n){s.n=n;s.turn=0;s.top=false;}s.turn+=da;
@@ -371,7 +372,7 @@ function ferrisStep(dt){dt=Math.min(dt,.1);const F=ferris,W=FERRIS;
 const bumpCars=[];
 {const B=BUMP,COL=[0xf5c518,0xd8402f,0x2f9fb0,0x4fa35a],rub=new THREE.MeshStandardMaterial({color:0x17181c,roughness:.8}),steel=new THREE.MeshStandardMaterial({color:0xcfd2d6,roughness:.4,metalness:.6});
   const gBody=new THREE.CylinderGeometry(B.r-.08,B.r-.02,.3,18),gRing=new THREE.TorusGeometry(B.r-.04,.075,8,22),gBack=new THREE.BoxGeometry(.72,.42,.1),gPole=new THREE.CylinderGeometry(.018,.018,1.9,5),gWheel=new THREE.TorusGeometry(.13,.025,6,12),gNose=new THREE.BoxGeometry(.5,.16,.3);
-  for(let i=0;i<4;i++){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:COL[i],roughness:.35,metalness:.2});
+  for(let i=0;i<4;i++){const g=new THREE.Group(),m=funGlow(new THREE.MeshStandardMaterial({color:COL[i],roughness:.35,metalness:.2}));
     const P=(geo,mat,x,y,z)=>{const b=new THREE.Mesh(geo,mat);b.position.set(x,y,z);g.add(b);return b;};
     P(gBody,m,0,.22,0).castShadow=true;P(gRing,rub,0,.14,0).rotation.x=Math.PI/2;P(gBack,m,0,.56,.42);P(gNose,m,0,.42,-.36);P(gPole,steel,0,1.3,.5);
     const w=P(gWheel,rub,0,.62,-.2);w.rotation.x=-.9;

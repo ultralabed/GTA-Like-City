@@ -479,6 +479,8 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(hire&&hire.job){const D=BIKE_DOCKS[hire.job.to];add('🚲 打工：把橘色的街角單車騎到'+D.name+'停好（$'+hire.job.pay+'，已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘）',[D.x,D.z,'街角單車'+D.name]);}
   else if(hire){const r=hireBike(),D=BIKE_DOCKS.filter(d=>d.n<DOCK_CAP).sort((a,b)=>Math.hypot(a.x-r.x,a.z-r.z)-Math.hypot(b.x-r.x,b.z-r.z))[0];add('🚲 你租的街角單車：已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘（$'+hireFee()+'）。'+(D?'最近有空位的是'+D.name+'，騎過去停好、下車就還了':'每一站都滿了，等一下再還'),D?[D.x,D.z,'街角單車'+D.name]:null);}
   else if(!ride){const D=BIKE_DOCKS.filter(d=>d.n>0).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(D)add('🚲 街角單車：最近有車的是'+D.name+'（'+D.n+' 台，$'+HIRE_BASE+' 起）',[D.x,D.z,'街角單車'+D.name]);}
+  if(!stats.ferris&&ferrisOpen())add('🎡 街的最西邊有一座摩天輪：走到台階按 F，$3 坐一圈，可以從最高的地方看整條街'+(buddy?'（帶著朋友一起坐，對方會更喜歡你）':''),[FERRIS.bx,FERRIS.bz,'摩天輪']);
+  if(!stats.bumpRides&&bumpOpen())add('🚗 海濱草地最西邊有碰碰車場：走到入口按 F，$5 開一分鐘，撞滿 15 下有獎券',[BUMP.gx,BUMP.gz,'碰碰車場']);
   if(!stats.jetRides&&!ride){const J=rides.find(r=>r.jet);if(J)add('🌊 碼頭西邊停著一台水上摩托車：走到碼頭上靠近它按 F 騎上去，比小船快很多',[19.4,J.z,'水上摩托車']);}
   if(derbyOn())add('🎣 釣魚比賽進行中（到中午 12 點）：'+(derbyMine()?'你目前最大的是'+derbyName+'（$'+derbyMine()+'）':'你還沒釣到魚')+'。碼頭外面和船上比較容易釣到大的',[WORLD.pier.x0+1.2,WORLD.pier.z1-2,'碼頭']);
   else if(day%7===5)add('🎣 明天（星期六）早上 9 點到 12 點有釣魚比賽，第一名 $'+DERBY_PRIZE[0]);
@@ -682,7 +684,7 @@ function showStats(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
   for(const B of BADGES){const p=document.createElement('p');p.textContent=(stats.done[B[0]]?'🏅 ':'⬜ ')+B[2];p.style.opacity=stats.done[B[0]]?1:.6;p.style.margin='2px 0';box.appendChild(p);}
   {const L=CITIZEN(),ok=L.filter(c=>c[1]>=c[2]).length;const p=document.createElement('p');p.textContent='— 榮譽市民之路（'+ok+' / '+L.length+(stats.done.citizen?'，已達成 🎉':'，全部完成有大獎')+'）—';p.style.margin='6px 0 2px';box.appendChild(p);
     for(const c of L){const q=document.createElement('p');q.textContent=(c[1]>=c[2]?'✅ ':'⬜ ')+c[0]+(c[2]>1?'（'+Math.min(c[1],c[2])+' / '+c[2]+'）':'');q.style.margin='2px 0';q.style.opacity=c[1]>=c[2]?1:.7;box.appendChild(q);}}
-  {const p=document.createElement('p');p.textContent='— 相簿（'+Object.keys(album).length+' / '+SHOTS.length+'，按 P 進拍照模式，每張 $25，全部 $250）—';p.style.margin='6px 0 2px';box.appendChild(p);
+  {const p=document.createElement('p');p.textContent='— 相簿（'+Object.keys(album).length+' / '+SHOTS.length+'，按 P 進拍照模式，每張 $25，全部拍齊再加 $250）—';p.style.margin='6px 0 2px';box.appendChild(p);
     const q=document.createElement('p');q.textContent=SHOTS.map(S=>(album[S[0]]?'📸':'⬜')+S[0]).join('　');q.style.margin='2px 0';box.appendChild(q);}
   {const PT=stats.portraits||{},ks=Object.keys(PT),N=people.filter(m=>!m.guard).length,g=ks.filter(k=>PT[k]===2).length;   // portraits of the neighbours who smiled for your camera
     const p=document.createElement('p');p.textContent='— 鄰居照片（'+ks.length+' / '+N+'，送出 '+g+' 張；對著鏡頭笑的人才拍得到）—';p.style.margin='6px 0 2px';box.appendChild(p);
@@ -738,7 +740,7 @@ function showGuide(){const el=$('talk');el.hidden=false;el.textContent='';talkN=
   if(!L.length){const p=document.createElement('p');p.textContent='你幾乎什麼都做過了！可以挑戰計時賽的金牌，或是到處逛逛，看看居民今天在忙什麼。';box.appendChild(p);}
   L.forEach((g,i)=>{const p=document.createElement('p');p.textContent=(i+1)+'. '+g[1];p.style.margin='5px 0';box.appendChild(p);});
   {const d=day%7,now=h=>clock>=h[0]&&clock<h[1],T=[['夕陽商店（小芳顧店）','每天 9:00–20:00',true,[9,20]],['上班的人出門','平日大約 7:00–10:00',d>=1&&d<=5,[7,10]],['冰淇淋車','白天沒下雨時，每幾分鐘來一次',true,[6,18]],
-      ['街頭藝人（公園）','週六、週日 14:00–17:30',d===6||d===0,[14,17.5]],['夜市（碼頭東邊）','週五、六、日 18:00–22:00',d===5||d===6||d===0,[18,22]],['煙火（海上）','週六、週日 20:00–21:00',d===6||d===0,[20,21]],['大家睡覺','大約 22:00–7:00',true,[22,31]]];
+      ['街頭藝人（公園）','週六、週日 14:00–17:30',d===6||d===0,[14,17.5]],['夜市（碼頭東邊）','週五、六、日 18:00–22:00',d===5||d===6||d===0,[18,22]],['煙火（海上）','週六、週日 20:00–21:00',d===6||d===0,[20,21]],['摩天輪（最西邊）','每天 9:00–22:00，風太大會停',windS<=7&&!typhoonNow(),[9,22]],['碰碰車（最西邊）','每天 10:00–21:00，下雨休息',rain<.3&&!typhoonNow(),[10,21]],['大家睡覺','大約 22:00–7:00',true,[22,31]]];
     {const w=document.createElement('p');w.textContent='— 天氣預報 — '+forecast();w.style.margin='10px 0 2px';box.appendChild(w);}
     const hd=document.createElement('p');hd.textContent='— 街上的時間表（現在是週'+DOW[d]+' '+$('clk').textContent.replace(/^週. /,'')+'）—';hd.style.margin='10px 0 2px';box.appendChild(hd);
     for(const t of T){const on=t[2]&&(now(t[3])||(t[3][1]>24&&clock<t[3][1]-24));const p=document.createElement('p');p.textContent=(on?'🟢 ':t[2]?'⚪ ':'✖️ ')+t[0]+'：'+t[1]+(on?'（現在）':t[2]?'':'（今天沒有）');p.style.margin='2px 0';p.style.opacity=on?1:.7;box.appendChild(p);}}
