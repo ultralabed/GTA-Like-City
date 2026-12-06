@@ -40,6 +40,7 @@ const GOALS={                                                           // type 
   flea:{label:'去逛二手市集',type:'fleaSpot',need:'fun',gain:1.1,dur:.35,outside:true,also:'calm'},
   walkdog:{label:'帶小黃去散步',type:'stroll',need:'care',gain:1.6,dur:.45,outside:true,also:'fit'},
   skate:{label:'去滑板場溜滑板',type:'skateSpot',need:'fun',gain:1.5,dur:.45,outside:true,also:'fit'},
+  bump:{label:'去開碰碰車',type:'bumpSpot',need:'fun',gain:1.5,dur:1.7,outside:true},
   ferrisPal:{label:'跟你一起坐摩天輪',type:'ferrisPalSpot',dur:9,outside:true},
   ferris:{label:'去坐摩天輪',type:'ferrisSpot',need:'fun',gain:1.6,dur:3,outside:true},
   hoop:{label:'去夜市套圈圈',type:'hoopSpot',need:'fun',gain:1.2,dur:.3,outside:true},
@@ -105,6 +106,7 @@ function utility(n,id){
   if(id==='walkdog'){const dg=pets[0];if(!dg||dg.owner!==n||dg.lost||dg.lead||dg.carry||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;   // morning and evening: out with the dog
     const win=(clock>=7&&clock<8.6)||(clock>=17.5&&clock<20);if(!win||n.walkedDog===day+(clock<12?.1:.2))return -1;return 2.2;}
   if(id==='skate'){if(!n.o.kid||rainOn||snowCover>.2||dark>.4||clock<(isWeekend()?9.5:15.5)||clock>=18.5||n.cool[id]>0||!freeAct(n,id))return -1;return 1.65;}   // a dry afternoon: one of the children takes a skateboard to the park at the west end
+  if(id==='bump'){if(!bumpOpen()||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;return (.35+n.o.playful*.75)*(1-n.need.fun*.45)+(n.o.kid?.55:0)+(bump.on?.25:0);}   // bumper cars: the children's favourite, and more fun when you are in there to be bumped
   if(id==='ferris'){if(!ferrisOpen()||rainOn||clock<10||clock>=21||n.cool[id]>0||!freeAct(n,id))return -1;return (.45+n.o.playful*.8)*(1-n.need.fun*.45)+(n.o.kid?.35:0)+(dark>.4?.12:0);}   // a turn on the big wheel; it is prettiest with its lights on
   if(id==='hoop'){if(!marketOn||n.cool[id]>0||!freeAct(n,id))return -1;return (.5+n.o.playful*.9)*(1-n.need.fun*.4)+(n.o.kid?.4:0);}   // the ring toss at the night market
   if(id==='volley'){if(clock<9||clock>18||rainOn||windS>7||seasonIdx===3||n.cool[id]>0||!freeAct(n,id))return -1;   // a game on the beach: better with company

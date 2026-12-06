@@ -297,6 +297,13 @@ PREFAB.swing=()=>{const H=2.25,L=1.8;
   return{solid:[[-1.32,-1.18,-.5,.5],[1.18,1.32,-.5,.5]],spots:[seat(-.6),seat(.6)]};
 };
 // a pavilion on the seaside lawn: a round stone floor, six posts and a six-sided roof. The benches inside are separate.
+// the bumper-car floor at the far west of the lawn: a smooth dark floor with a red-and-white kerb all round. You board from the gate on the east side.
+const BUMP={x0:-63.4,x1:-55.8,z0:-4.6,z1:4.2,r:.62,gx:-55.05,gz:-4.0,cost:5,T:60};
+PREFAB.bumpArena=()=>{const hw=(BUMP.x1-BUMP.x0)/2,hd=(BUMP.z1-BUMP.z0)/2,floor=new THREE.MeshStandardMaterial({color:0x2b2f38,roughness:.25,metalness:.5}),red=new THREE.MeshStandardMaterial({color:0xc8463a,roughness:.6}),cream=new THREE.MeshStandardMaterial({color:0xf0e6d2,roughness:.7});
+  box(hw*2,.06,hd*2,floor,0,.03,0,{shadow:false});
+  for(const s of[-1,1]){box(hw*2+.5,.34,.25,red,0,.17,s*(hd+.125));box(hw*2+.5,.08,.27,cream,0,.38,s*(hd+.125));box(.25,.34,hd*2,red,s*(hw+.125),.17,0);box(.27,.08,hd*2,cream,s*(hw+.125),.38,0);}
+  box(.9,.1,1.3,M.concrete,hw+.7,.05,-hd+.6);box(.08,1.5,.08,M.steel,hw+.3,.75,-hd+1.3);box(.5,.34,.04,red,hw+.3,1.4,-hd+1.3);                          // the step and the sign by the gate
+  return{solid:[[-hw-.25,hw+.25,-hd-.25,hd+.25]]};};
 // the big wheel behind the skate park: only what stands still is here (legs, the boarding step, the ticket booth, the rail). The wheel and its cabins turn, so they live in 52-pets.js
 const FERRIS={x:-52,z:28.3,y:7.95,R:6,N:8,T:44,bx:-52,bz:26.35,cost:3};   // middle of the wheel, its radius, cabins, seconds per turn, where you board, the fare
 PREFAB.ferrisBase=()=>{const H=FERRIS.y,L=Math.hypot(3.2,H),a=Math.atan2(3.2,H),red=new THREE.MeshStandardMaterial({color:0xc8463a,roughness:.6}),cream=new THREE.MeshStandardMaterial({color:0xf0e6d2,roughness:.7});

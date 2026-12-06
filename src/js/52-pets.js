@@ -365,3 +365,50 @@ function ferrisStep(dt){dt=Math.min(dt,.1);const F=ferris,W=FERRIS;
   if(!F.top&&F.turn>Math.PI*.96){F.top=true;stats.ferrisTop=(stats.ferrisTop||0)+1;
     say(dark>.4?'🎡 到最高的地方了！整條夕陽街的路燈和窗戶都亮著，海上還有燈塔的光在轉。':'🎡 到最高的地方了！往前看是整條夕陽街、沙灘、碼頭，還有海上的燈塔島。'+(stats.ferrisTop===1?'（第一次坐到最高，鄰居對你的印象 +1）':''),true);if(stats.ferrisTop===1)rep++;}
   if(F.turn>=2*Math.PI&&!F.busy)ferrisOff(true);}
+
+// --- bumper cars: four round cars on the floor at the west end. The yellow one is yours. The other three are driven by whichever neighbours
+//     have come to play; an empty car drives itself back to its place by the gate. Cars are discs that bounce off each other and off the kerb. ---
+const bumpCars=[];
+{const B=BUMP,COL=[0xf5c518,0xd8402f,0x2f9fb0,0x4fa35a],rub=new THREE.MeshStandardMaterial({color:0x17181c,roughness:.8}),steel=new THREE.MeshStandardMaterial({color:0xcfd2d6,roughness:.4,metalness:.6});
+  const gBody=new THREE.CylinderGeometry(B.r-.08,B.r-.02,.3,18),gRing=new THREE.TorusGeometry(B.r-.04,.075,8,22),gBack=new THREE.BoxGeometry(.72,.42,.1),gPole=new THREE.CylinderGeometry(.018,.018,1.9,5),gWheel=new THREE.TorusGeometry(.13,.025,6,12),gNose=new THREE.BoxGeometry(.5,.16,.3);
+  for(let i=0;i<4;i++){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:COL[i],roughness:.35,metalness:.2});
+    const P=(geo,mat,x,y,z)=>{const b=new THREE.Mesh(geo,mat);b.position.set(x,y,z);g.add(b);return b;};
+    P(gBody,m,0,.22,0).castShadow=true;P(gRing,rub,0,.14,0).rotation.x=Math.PI/2;P(gBack,m,0,.56,.42);P(gNose,m,0,.42,-.36);P(gPole,steel,0,1.3,.5);
+    const w=P(gWheel,rub,0,.62,-.2);w.rotation.x=-.9;
+    const pz=B.z0+1.5+i*1.95,px=B.x1-.85;g.position.set(px,.06,pz);g.rotation.y=Math.PI/2;scene.add(g);
+    bumpCars.push({g,x:px,z:pz,h:Math.PI/2,v:0,kx:0,kz:0,px,pz,tx:px,tz:pz,tt:0,n:null,hitAt:-9});
+    if(i)ACT['bump'+i]={type:'bumpSpot',ap:[B.x1+.8,pz],an:[px,.52,pz],yaw:-Math.PI/2,pose:'sit',label:'在開碰碰車',owner:-1119-i,pub:true};}
+  for(const q of[[B.x0-.1,B.z0-.1],[B.x1+.1,B.z0-.1],[B.x0-.1,B.z1+.1],[B.x1+.1,B.z1+.1]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,3,8),steel);p.position.set(q[0],1.5,q[1]);scene.add(p);
+    const l=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),ferrisLampMat);l.position.set(q[0],3.05,q[1]);scene.add(l);}}                                  // a lamp on each corner post: on after dark, with the big wheel's
+let bumpClock=0;
+function bumpStep(dt,f,s){dt=Math.min(dt,.1);const B=bump,W=BUMP,r=W.r,C=bumpCars,open=bumpOpen();bumpClock+=dt;
+  C.forEach((c,i)=>{const A=i?ACT['bump'+i]:null,n=i?people.find(q=>!q.hidden&&q.act==='bump'+i&&q.act===q.want&&q.phase==='at'&&q.goal&&q.goal.id==='bump')||null:null;c.n=n;
+    let want=0,turn=0;const mine=i===0&&B.on;
+    if(mine){want=f>0?4.6*Math.min(1,f):f<0?-2.2:0;turn=-s*2.6;}
+    else{const home=!n||n.goal.elapsed>=GOALS.bump.dur*.8||!open;                             // nobody in it, or their time is nearly up: back to its place by the gate
+      if(home){c.tx=c.px;c.tz=c.pz;}else{c.tt-=dt;if(c.tt<=0||Math.hypot(c.tx-c.x,c.tz-c.z)<.8){c.tt=rnd(1.5,3.5);const o=C.filter(q=>q!==c&&(q.n||(q===C[0]&&B.on)));
+          if(o.length&&Math.random()<.5){const q=o[Math.floor(Math.random()*o.length)];c.tx=q.x;c.tz=q.z;}else{c.tx=rnd(W.x0+1,W.x1-1);c.tz=rnd(W.z0+1,W.z1-1);}}}
+      const dx=c.tx-c.x,dz=c.tz-c.z,d=Math.hypot(dx,dz);
+      if(home&&d<.25){want=0;let e=Math.PI/2-c.h;e=Math.atan2(Math.sin(e),Math.cos(e));turn=Math.max(-1.5,Math.min(1.5,e*3));}
+      else{let e=Math.atan2(-dx,-dz)-c.h;e=Math.atan2(Math.sin(e),Math.cos(e));turn=Math.max(-2.3,Math.min(2.3,e*3.5));want=(Math.abs(e)<1.1?1:.3)*(home?Math.min(2.2,d*2+.3):3.3);}}
+    c.h+=turn*dt;if(c.h>Math.PI)c.h-=2*Math.PI;else if(c.h<-Math.PI)c.h+=2*Math.PI;c.v+=(want-c.v)*(1-Math.exp(-dt*3));const k=Math.exp(-dt*3.2);c.kx*=k;c.kz*=k;
+    let nx=c.x+(-Math.sin(c.h)*c.v+c.kx)*dt,nz=c.z+(-Math.cos(c.h)*c.v+c.kz)*dt,wall=false;
+    if(nx<W.x0+r){nx=W.x0+r;c.kx=Math.abs(c.kx)*.5+.6;wall=true;}else if(nx>W.x1-r){nx=W.x1-r;c.kx=-Math.abs(c.kx)*.5-.6;wall=true;}
+    if(nz<W.z0+r){nz=W.z0+r;c.kz=Math.abs(c.kz)*.5+.6;wall=true;}else if(nz>W.z1-r){nz=W.z1-r;c.kz=-Math.abs(c.kz)*.5-.6;wall=true;}
+    if(wall){if(Math.abs(c.v)>1.5&&mine)noise(.08,140,2,.2);c.v*=-.3;c.tt=Math.min(c.tt,.3);}
+    c.x=nx;c.z=nz;});
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=C[i],b=C[j];let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>=r*2)continue;if(d<1e-4){dx=1;dz=0;d=1;}
+    const ux=dx/d,uz=dz/d,push=(r*2-d)/2,clampX=v=>Math.max(W.x0+r,Math.min(W.x1-r,v)),clampZ=v=>Math.max(W.z0+r,Math.min(W.z1-r,v));
+    a.x=clampX(a.x-ux*push);a.z=clampZ(a.z-uz*push);b.x=clampX(b.x+ux*push);b.z=clampZ(b.z+uz*push);
+    const rel=(-Math.sin(a.h)*a.v+a.kx+Math.sin(b.h)*b.v-b.kx)*ux+(-Math.cos(a.h)*a.v+a.kz+Math.cos(b.h)*b.v-b.kz)*uz;
+    if(rel<.7)continue;const J=rel*.55+1.1;a.kx-=ux*J;a.kz-=uz*J;b.kx+=ux*J;b.kz+=uz*J;a.v*=.35;b.v*=.35;
+    if(rel<1.6||bumpClock-Math.max(a.hitAt,b.hitAt)<1)continue;a.hitAt=b.hitAt=bumpClock;                 // one bump, not one per frame while they are still touching
+    noise(.1,170,2,.4*hear((a.x+b.x)/2,(a.z+b.z)/2,20));const me=B.on&&i===0,o=me?b:null,who=b.n||a.n;
+    if(me){B.score+=o.n?2:1;if(o.n&&!o.n.react&&Math.random()<.6)react(o.n,o.n.o.kid?['哈哈哈，再來！','哇！被撞到了！','換我撞你！'][B.score%3]:['哎呀，你撞我！','哈哈，好玩。','看我的！'][B.score%3],1.5,null);}
+    else if(who&&!who.react&&Math.random()<.3&&Math.hypot(who.pos.x-pos.x,who.pos.z-pos.z)<16)react(who,['碰！','哈哈哈！','撞到了！'][Math.floor(Math.random()*3)],1.2,null);}
+  C.forEach((c,i)=>{c.g.position.set(c.x,.06,c.z);c.g.rotation.y=c.h;const n=c.n;if(!n)return;const A=ACT['bump'+i];
+    A.an[0]=c.x+Math.sin(c.h)*.08;A.an[1]=.52;A.an[2]=c.z+Math.cos(c.h)*.08;A.yaw=c.h+Math.PI;n.pos.x=A.an[0];n.pos.z=A.an[2];n.y=A.an[1];});   // the driver goes exactly where the car goes
+  C.forEach((c,i)=>{if(i&&!c.n){const A=ACT['bump'+i];A.an[0]=c.x;A.an[2]=c.z;A.yaw=c.h+Math.PI;}});
+  if(!B.on)return;const c=C[0];B.t-=dt;yaw=c.h;pos.x=W.gx;pos.z=W.gz;vel.x=vel.z=0;
+  camera.position.set(c.x+Math.sin(c.h)*.1,1.12,c.z+Math.cos(c.h)*.1);camera.rotation.set(-.12+pitch*.3,c.h,0);camera.updateMatrixWorld();
+  if(B.t<=0&&!B.busy)bumpEnd(true);}

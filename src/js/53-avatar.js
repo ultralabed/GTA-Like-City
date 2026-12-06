@@ -96,7 +96,7 @@ const deck=new THREE.Group();deck.visible=false;scene.add(deck);
 function thirdCam(dt,t){
   riderStep(dt,t);
   deck.visible=third&&boarding();if(deck.visible){deck.position.set(pos.x,jumpY,pos.z);deck.rotation.y=meYaw-Math.PI/2;}
-  const on=third&&!ride&&!onBus&&aloft!==true&&!ferris.on,fp=!third&&!ride&&!onBus&&aloft!==true&&!ferris.on&&!seat&&waterDepth()<=1&&qIdx<2;   // fp: in first person you still have a body — look down and there are your legs, and you cast a shadow
+  const on=third&&!ride&&!onBus&&aloft!==true&&!ferris.on&&!bump.on,fp=!third&&!ride&&!onBus&&aloft!==true&&!ferris.on&&!bump.on&&!seat&&waterDepth()<=1&&qIdx<2;   // fp: in first person you still have a body — look down and there are your legs, and you cast a shadow
   me.root.visible=on||fp;hand.visible=!on;
   if(!on&&!fp&&!(mirrorOn&&!ride&&!onBus&&!aloft))return;
   const RY=onRoofTop?ROOF.y:0;                                                  // up on the shop roof your feet are on the roof, not on the street                        // otherwise (sitting, swimming) the body is only worked out while a mirror can see it
