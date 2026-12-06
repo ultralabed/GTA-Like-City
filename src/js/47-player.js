@@ -6,7 +6,7 @@ const camDir=new THREE.Vector3(),camGoal=new THREE.Vector3();
 // --- jumping ---
 // --- up the lighthouse: at its door you can climb to the walkway round the lamp, 8 metres up, and look out over the whole street ---
 let aloft=false;const TOWER_Y=8.12;let scope=false;
-const glide={on:false,x:0,y:0,z:0,yaw:0,v:0,vy:0,bank:0,tilt:0,x0:0,z0:0,t:0,top:0,lifted:false,bumped:false};   // the hang glider (see glideStart)
+const glide={on:false,x:0,y:0,z:0,yaw:0,v:0,vy:0,bank:0,tilt:0,x0:0,z0:0,t:0,top:0,lifted:false,bumped:false,ri:0,rs:[0,0,0]};   // the hang glider (see glideStart)
 // --- up a ladder onto the flat roof of 夕陽商店: a steel ladder on the back wall. Up there you walk round the roof (a low wall at the edge stops you),
 //     look over the street to the sea, and on a weekend night it is the best seat in town for the fireworks. aloft is then the roof itself, not true ---
 const ROOF=(()=>{const H=houses.find(h=>h.lot.tpl==='shop');if(!H)return null;const y=RH+WALL_T+.14,lx=H.x0+1.2,pc=cur;cur=scene;
@@ -771,12 +771,20 @@ function glideMesh(){const g=new THREE.Group(),sail=(c,v)=>{const geo=new THREE.
   ring(1.7,2.4,red,.012);ring(.9,1.7,wh,.013);ring(0,.9,red,.014);                                                                         // the landing target on the sand
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,3.2,8),new THREE.MeshStandardMaterial({color:0xd9d9d9,roughness:.5}));pole.position.set(GL_TARGET[0]-2.6,1.6,GL_TARGET[1]+2.1);scene.add(pole);
   const sock=new THREE.Mesh(new THREE.ConeGeometry(.2,1.1,10,1,true),new THREE.MeshStandardMaterial({color:0xf2761d,side:THREE.DoubleSide,roughness:.9}));sock.rotation.z=Math.PI/2;sock.position.set(GL_TARGET[0]-2,3.05,GL_TARGET[1]+2.1);scene.add(sock);}
+// three hoops hang in the air between the lighthouse and the beach: fly through them in order on your way down
+const GL_RINGS=[[-45.1,7.8,-42.4],[-39,5.9,-33],[-40.5,4.2,-23.5]],ringG=new THREE.Group();
+{let px=WORLD.isle.x,pz=WORLD.isle.z;for(const q of GL_RINGS){const m=new THREE.Mesh(new THREE.TorusGeometry(2.4,.11,8,30),new THREE.MeshBasicMaterial({color:0xf5c518,transparent:true,opacity:.9}));
+    m.position.set(q[0],q[1],q[2]);m.rotation.y=Math.atan2(q[0]-px,q[2]-pz);ringG.add(m);px=q[0];pz=q[2];}ringG.visible=false;scene.add(ringG);}
+function ringShow(){const G=glide;ringG.children.forEach((m,i)=>{const s=G.rs[i],next=i===G.ri;m.material.color.setHex(s===1?0x4fd06a:s===2?0x9a9a9a:0xf5c518);m.material.opacity=s===1?.4:s===2?.25:next?.95:.45;m.scale.setScalar(next?1:.92);});}
+function ringStep(){const G=glide;if(G.ri>=GL_RINGS.length)return;const q=GL_RINGS[G.ri],dx=G.x-q[0],dy=G.y-.6-q[1],dz=G.z-q[2];
+  if(Math.hypot(dx,dy,dz)<2.4){G.rs[G.ri]=1;G.ri++;tone(660+G.ri*220,.2,.2,'sine');stats.ringsGot=(stats.ringsGot||0)+1;ringShow();say('⭕ 穿過第 '+G.ri+' 個圈圈！'+(G.ri<3?'下一個在前面，亮黃色的那個。':'三個都穿過了！現在對準沙灘上的紅白靶心降落。'),true);return;}
+  const p=G.ri?GL_RINGS[G.ri-1]:[G.x0,0,G.z0],ux=q[0]-p[0],uz=q[2]-p[2];if((dx*ux+dz*uz)/Math.hypot(ux,uz)>3){G.rs[G.ri]=2;G.ri++;ringShow();}}   // flew past it: it goes grey and the next one lights up
 function glideStart(){const G=glide;if(G.on||aloft!==true)return;
   if(rain>.5||windS>7||(typeof typhoonNow==='function'&&typhoonNow())){say(windS>7?'風太大了，滑翔翼會被吹翻，等風小一點再飛。':'雨太大，翅膀濕了飛不起來，等雨停再飛。');return;}
-  const I=WORLD.isle;G.on=true;scope=false;G.yaw=yaw;G.x=I.x-Math.sin(yaw)*1.9;G.z=I.z-Math.cos(yaw)*1.9;G.y=TOWER_Y+1.5;G.v=7;G.vy=0;G.bank=G.tilt=0;G.x0=G.x;G.z0=G.z;G.t=0;G.top=G.y;G.lifted=G.bumped=false;
+  const I=WORLD.isle;G.on=true;scope=false;G.yaw=yaw;G.x=I.x-Math.sin(yaw)*1.9;G.z=I.z-Math.cos(yaw)*1.9;G.y=TOWER_Y+1.5;G.v=7;G.vy=0;G.bank=G.tilt=0;G.x0=G.x;G.z0=G.z;G.t=0;G.top=G.y;G.lifted=G.bumped=false;G.ri=0;G.rs=[0,0,0];ringShow();
   crouch=false;emote='';actKey='';stats.glides=(stats.glides||0)+1;noise(.7,900,1,.14);if(!glideG){glideG=glideMesh();scene.add(glideG);}glideG.visible=true;
-  say('🪂 你背上滑翔翼，從燈塔頂跳出去了！往你看的方向飛（A / D 也可以轉彎）。W 俯衝變快、S 拉高變慢。晴天飛到沙灘上面會被熱空氣往上托。試試降落在沙灘西邊的紅白靶心！');}
-const glideText=()=>'🪂 滑翔翼：高度 '+Math.max(0,glide.y-1.2).toFixed(0)+' 公尺，速度 '+glide.v.toFixed(0)+(glide.vy>.2?'，↑ 上升氣流托著你':'，慢慢下降')+'｜W 俯衝 · S 拉高 · A/D 轉彎';
+  say('🪂 你背上滑翔翼，從燈塔頂跳出去了！往你看的方向飛（A / D 也可以轉彎）。W 俯衝變快、S 拉高變慢。晴天飛到沙灘上面會被熱空氣往上托。前面空中有三個黃色圈圈，照順序穿過去，再降落在沙灘西邊的紅白靶心！');}
+const glideText=()=>'🪂 滑翔翼：高度 '+Math.max(0,glide.y-1.2).toFixed(0)+' 公尺，速度 '+glide.v.toFixed(0)+(glide.vy>.2?'，↑ 上升氣流托著你':'，慢慢下降')+'｜圈圈 '+glide.rs.filter(v=>v===1).length+'/3｜W 俯衝 · S 拉高 · A/D 轉彎';
 function glideLand(land){const G=glide;G.on=false;aloft=false;if(glideG)glideG.visible=false;actKey='';jumpY=jumpV=0;
   let px=G.x,pz=G.z,blown=false;const ok=(x,z)=>!blocked(x,z)&&!roomAt(x,z);                        // find a free place to stand (or swim): beside you first, else back toward the street
   if(!ok(px,pz)){let found=false;out:for(let r=.5;r<=5;r+=.5)for(let a=0;a<8;a++){const x=G.x+Math.cos(a*.785)*r,z=G.z+Math.sin(a*.785)*r;if(ok(x,z)){px=x;pz=z;found=true;break out;}}
@@ -789,8 +797,13 @@ function glideLand(land){const G=glide;G.on=false;aloft=false;if(glideG)glideG.v
     if(stats.glideDay!==day){stats.glideDay=day;const pay=bull?40:20;cash+=pay;sfxCoin();if(stats.glideHits===1)addRep(1);msg+=(bull?'🎯 正中紅心！':'🎯 降落在靶上！')+'海邊救生隊給你獎金 $'+pay+(stats.glideHits===1?'（名聲 +1）':'')+'。';}
     else msg+=(bull?'🎯 又是正中紅心！':'🎯 又降落在靶上！')+'（今天的獎金領過了，明天再來。）';}
   else if(land&&far>=70&&!stats.glideLong){stats.glideLong=1;addRep(1);msg+='飛這麼遠，街上的人都看到了（名聲 +1）。';}
+  const got=G.rs.filter(v=>v===1).length;
+  if(got){msg+='⭕ 穿過 '+got+'/3 個圈圈。';
+    if(got===3){stats.ringAll=(stats.ringAll||0)+1;if(stats.ringDay!==day){stats.ringDay=day;cash+=30;sfxCoin();msg+='三個全中，飛行獎金 $30！';}
+      if(land&&td<2.6&&!stats.glidePerfect){stats.glidePerfect=1;addRep(1);msg+='三個圈圈加上靶心——完美飛行（名聲 +1）！';}}}
+  G.ri=0;G.rs=[0,0,0];ringShow();
   if(blown)msg+='（你飛出夕陽街的範圍了，風把你帶回邊邊。）';say(msg);sfxBump();}
-function glideStep(dt,f,s){const G=glide;if(!G.on)return;dt=Math.min(dt,.1);G.t+=dt;
+function glideStep(dt,f,s){const G=glide;ringG.visible=G.on||aloft===true;if(!G.on)return;dt=Math.min(dt,.1);G.t+=dt;
   if(s)yaw-=s*1.5*dt;                                                                   // A / D (or the stick) turn your head, and the wing follows
   let d=yaw-G.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));const turn=Math.max(-1.3*dt,Math.min(1.3*dt,d));G.yaw+=turn;G.bank+=(turn/dt*.4-G.bank)*(1-Math.exp(-dt*5));
   const dive=f>.3,flare=f<-.3,lift=glideLift(G.x,G.z)?2.4*Math.max(0,Math.min(1,(G.y-2.5)/3)):0;   // the rising air fades out near the ground, so you can still land on the sand
@@ -799,7 +812,7 @@ function glideStep(dt,f,s){const G=glide;if(!G.on)return;dt=Math.min(dt,.1);G.t+
   if(ny<7.5&&roomAt(nx,nz)){G.v=Math.min(G.v,.8);if(!G.bumped){G.bumped=true;say('砰！滑翔翼碰到房子了，你沿著牆慢慢滑下來。',true);}}else{G.x=nx;G.z=nz;}   // it will not fly into a house: you slide down outside the wall
   G.y=roomAt(G.x,G.z)?Math.max(7.5,ny):ny;if(G.y>G.top)G.top=G.y;
   if(lift>1&&!G.lifted){G.lifted=true;stats.glideLifts=(stats.glideLifts||0)+1;say('☀️ 熱熱的沙灘上有上升氣流，把你往上托！沿著沙灘飛，可以越飛越高。',true);}
-  pos.x=G.x;pos.z=G.z;vel.x=vel.z=0;
+  pos.x=G.x;pos.z=G.z;vel.x=vel.z=0;ringStep();
   const land=G.z>WORLD.shore-.4||onIsle(G.x,G.z)||onPier(G.x,G.z)||onRaft(G.x,G.z);
   if(G.y<=(land?1.25:.5)){glideLand(land);return;}
   if(G.y<12)for(const n of people){if(n.hidden||n.lie||n.react||n.glideDay===day||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-G.x,n.pos.z-G.z)>10)continue;
@@ -908,12 +921,12 @@ function kidCastleStep(dt){const n=kidBuilder();let K=kidCastle;
   if(K.s===0)K.by=n.o.name;K.t+=dt;if(K.t>=3.2)kidCastleUp(n,false);}
 const kidCastleSave=()=>kidCastle?{s:kidCastle.s,d:kidCastle.d,by:kidCastle.by,sh:kidCastle.sh||0}:null;
 function kidCastleLoad(o){kidCastle=null;if(o&&o.d===day&&o.s>0&&typeof o.by==='string')kidCastle={x:KID_SAND[0],z:KID_SAND[1]-.85,s:Math.min(4,o.s),d:o.d,sh:Math.min(3,o.sh||0),melt:0,t:0,by:o.by.slice(0,8)};kidCastleShow();}
-const KEY={serve:'F',call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J',sand:'6',courier:'7',dup:'空白',ddn:'C',glide:'9'};
+const KEY={serve:'F',call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J',sand:'6',courier:'7',dup:'空白',ddn:'C',glide:'9',trick:'空白'};
 const RADIO=['drive','dusk','day','shop','beach','news',''];let radioIdx=0;                // the car radio: pick your own tune, or silence
 function nextRadio(){radioIdx=(radioIdx+1)%RADIO.length;wantSince=-9;newsAt=0;say('收音機：'+(RADIO[radioIdx]==='news'?'夕陽街新聞台（會播報天氣、活動和街上發生的事）':RADIO[radioIdx]?TRACKS[RADIO[radioIdx]].name:'關掉'));}
 let runLock=false;                                                          // the Run button: stays on until you press it again
 function toggleRun(){runLock=!runLock;say(runLock?'跑步：開。體力用完會自動變回走路。':'跑步：關。');}
-const ACTS={glide:['滑翔翼',glideStart],serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],courier:['接海上快遞',startCourier],dup:['空拍機升高',()=>droneLift(1)],ddn:['空拍機降低',()=>droneLift(-1)],off:['',leaveBus]};
+const ACTS={trick:['翻滾',()=>{if(ride&&ride.air&&ride.jet&&!ride.air.spin&&ride.air.y>1)ride.air.spin=.001;}],glide:['滑翔翼',glideStart],serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],courier:['接海上快遞',startCourier],dup:['空拍機升高',()=>droneLift(1)],ddn:['空拍機降低',()=>droneLift(-1)],off:['',leaveBus]};
 let actKey='x';
 function mkBtn(text,key,fn,on){const b=document.createElement('button');b.type='button';b.textContent=text;if(on!=null)b.setAttribute('aria-pressed',on);
   if(!isTouch&&key){const k=document.createElement('kbd');k.textContent=key;b.appendChild(k);}
@@ -925,7 +938,7 @@ function updateActs(){
   else if(drone.on)list.push('dup','ddn');
   else if(onBus)list.push('off');
   else if(aloft){list.push('climb');if(aloft===true)list.push('scope','glide');else if(nearFolk(4).length)list.push('wave');}                                                   // up the lighthouse there is only the way down and the telescope
-  else if(ride){list.push('out','horn');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
+  else if(ride){if(ride.air&&ride.jet)list.push('trick');list.push('out','horn');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
   else{if(nearVan())list.push('ice');if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
     if(seat)list.push('stand');else{if(nearSeat())list.push('sit');if(nearBed())list.push('nap');}
     if(decorHeld)list.push('drop');else if(held)list.push('throw','drop');else if(it||nb)list.push('pick');
