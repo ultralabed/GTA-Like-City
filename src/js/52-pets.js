@@ -337,6 +337,16 @@ const ferrisW=new THREE.Group(),ferrisCabs=[],ferrisLampMat=new THREE.MeshBasicM
     [[-.7,-.52],[.7,-.52],[-.7,.52],[.7,.52]].forEach(q=>P(gPost,steel,q[0],-.79,q[1]));
     scene.add(g);ferrisCabs.push(g);}
   ferrisSlots.forEach((s,i)=>{ACT[s.k]={type:'ferrisSpot',ap:[W.bx+(i?.75:-.75),W.bz+.15],an:[W.x+s.off,.72,W.z+.25],yaw:Math.PI,pose:'sit',label:'在坐摩天輪',owner:-1116-i,pub:true};});}
+ACT.ferrisPal={type:'ferrisPalSpot',ap:[FERRIS.bx+.9,FERRIS.bz-.35],an:[FERRIS.x+.45,.72,FERRIS.z+.25],yaw:Math.PI,pose:'sit',label:'跟你一起坐摩天輪',owner:-1118,pub:true};
+function ferrisPalStep(da,dt,p){const F=ferris,n=F.pal,A=ACT.ferrisPal;if(!n)return;
+  if(n.hidden||!n.goal||n.goal.id!=='ferrisPal'||n.act!=='ferrisPal'){F.pal=null;return;}
+  A.an[0]=p[0]+.45;A.an[1]=p[1]-1.75+.52;A.an[2]=FERRIS.z+.25;n.pos.x=A.an[0];n.pos.z=A.an[2];n.y=A.an[1];   // rides with the cabin exactly
+  n.need.fun=Math.min(1,n.need.fun+dt*.03);F.palSay-=dt;
+  const u=F.turn/(2*Math.PI),k=F.palN;
+  if(F.palSay<=0&&!n.react&&k<5&&(k<2||(k===2?u>=.44:k===3?u>=.66:u>=.86))){F.palN++;F.palSay=k<1?7:5;                 // five things to say, in order: the top one waits for the top
+    const line=[['哇，要上去了！','我好久沒坐摩天輪了。'][day%2],['越來越高了耶……','下面的人變得好小。'][day%2],dark>.4?'晚上的夕陽街好漂亮……謝謝你帶我來。':houses[n.home]?'你看你看，那是我家 '+houses[n.home].no+' 號的屋頂！':'從這裡什麼都看得到耶！',['海上那個是燈塔島吧？','風吹起來好舒服。'][day%2],'快到了。下次再一起來坐！'][k];
+    n.react={say:line,t:3,pose:null};speak(n,line);
+    if(k===2){const first=n.ferrisDay!==day;n.ferrisDay=day;n.like=Math.min(5,n.like+(first?.5:.1));n.mood=Math.min(1,n.mood+.2);if(first){addRep(0);say('🎡 '+n.o.name+'很開心，更喜歡你了。',true);}}}}
 function ferrisStep(dt){dt=Math.min(dt,.1);const F=ferris,W=FERRIS;
   const riders=ferrisSlots.map(s=>people.find(q=>!q.hidden&&q.act===s.k&&q.act===q.want&&q.phase==='at'&&q.goal&&q.goal.id==='ferris')||null);
   const run=ferrisOpen()||F.on||riders.some(Boolean);                                         // nobody is ever left hanging at the top
@@ -349,9 +359,9 @@ function ferrisStep(dt){dt=Math.min(dt,.1);const F=ferris,W=FERRIS;
       if(!s.top&&s.turn>Math.PI*.95){s.top=true;if(!n.react&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<30)react(n,n.o.kid?'好高喔——！我看到我家了！':['從上面看，夕陽街好漂亮。','哇，連燈塔都看得到。','風好涼，好舒服。'][i+day&1?0:(day%2)+1],2.6,null);}
       if(s.turn>=2*Math.PI){s.n=null;endGoal(n,true);return;}}
     const p=ferrisPivot(s.g);A.an[0]=p[0]+s.off;A.an[1]=p[1]-1.75+.52;A.an[2]=W.z+.25;});
-  if(!F.on)return;
-  F.turn+=da;const p=ferrisPivot(F.g);pos.x=W.bx;pos.z=W.bz;vel.x=vel.z=0;
-  camera.position.set(p[0],p[1]-1.75+1.16,W.z+.22);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
+  if(!F.on){if(F.pal)ferrisPalOff();return;}
+  F.turn+=da;const p=ferrisPivot(F.g);pos.x=W.bx;pos.z=W.bz;vel.x=vel.z=0;ferrisPalStep(da,dt,p);
+  camera.position.set(p[0]-(F.pal?.28:0),p[1]-1.75+1.16,W.z+.22);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
   if(!F.top&&F.turn>Math.PI*.96){F.top=true;stats.ferrisTop=(stats.ferrisTop||0)+1;
     say(dark>.4?'🎡 到最高的地方了！整條夕陽街的路燈和窗戶都亮著，海上還有燈塔的光在轉。':'🎡 到最高的地方了！往前看是整條夕陽街、沙灘、碼頭，還有海上的燈塔島。'+(stats.ferrisTop===1?'（第一次坐到最高，鄰居對你的印象 +1）':''),true);if(stats.ferrisTop===1)rep++;}
   if(F.turn>=2*Math.PI&&!F.busy)ferrisOff(true);}

@@ -793,20 +793,26 @@ function rampStep(r,dt){const R=RAMP,x0=R.x-R.L/2;
   const far=Math.hypot(r.x-R.x,r.z-R.z);if(far<34&&performance.now()-rampHintAt>240000){rampHintAt=performance.now();
     say('🌊 前面橘色的是海上跳台。從西邊（兩排白色浮標中間）對準它，全速衝上去就會飛起來！飛過銅、銀、金色浮標有獎金。'+(r.jet?'在空中按住空白鍵可以翻一圈。':'水上摩托車比小船快，飛得更遠。'),true);}}
 // --- the big wheel (the turning parts and the neighbours who ride it are in 52-pets.js). Walk up to the step, press F: $3 for one slow turn, and you can look all round from the cabin ---
-const ferris={on:false,busy:false,a:0,w:0,g:0,turn:0,top:false};
+const ferris={on:false,busy:false,a:0,w:0,g:0,turn:0,top:false,pal:null,palSay:0,palN:0};
 const ferrisOpen=()=>clock>=9&&clock<22&&windS<=7&&!typhoonNow();
 const ferrisPivot=k=>{const a=ferris.a+k*2*Math.PI/FERRIS.N;return[FERRIS.x+FERRIS.R*Math.sin(a),FERRIS.y-FERRIS.R*Math.cos(a)];};
 function ferrisLow(){let b=0,by=1e9;for(let k=0;k<FERRIS.N;k++){const y=ferrisPivot(k)[1];if(y<by){by=y;b=k;}}return b;}
 function nearFerris(){return!ride&&!onBus&&!seat&&!aloft&&!ferris.on&&Math.hypot(pos.x-FERRIS.bx,pos.z-FERRIS.bz)<1.8;}
+function ferrisPalNow(){const n=buddy;return n&&!buddyCome&&!buddyUmb&&!n.hidden&&!n.lie&&n.goal&&n.goal.id==='hang'&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<9?n:null;}   // the friend who is out walking with you, if they are close enough to climb in too
 function ferrisFade(fn){const F=ferris;F.busy=true;canvas.style.transition='opacity .35s';canvas.style.opacity=0;setTimeout(()=>{F.busy=false;fn();actKey='';canvas.style.opacity=1;},380);}
 function ferrisBoard(){const F=ferris;if(F.busy)return;if(F.on){ferrisOff(false);return;}if(!nearFerris())return;
   if(!ferrisOpen()){say(clock<9||clock>=22?'摩天輪早上 9 點到晚上 10 點才開，現在關著。':'風太大了，摩天輪先停下來，等風小一點再開。');return;}
   if(cash<FERRIS.cost){say('坐一次摩天輪要 $'+FERRIS.cost+'，你的錢不夠。'+cashOnlyHint(FERRIS.cost));return;}
-  cash-=FERRIS.cost;sfxCoin();putDown();sfxDoor(pos.x,pos.z);
-  ferrisFade(()=>{F.on=true;F.g=ferrisLow();F.turn=0;F.top=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;emote='';pos.x=FERRIS.bx;pos.z=FERRIS.bz;yaw=0;pitch=-.1;stats.ferris=(stats.ferris||0)+1;
-    say('🎡 你買了票（$'+FERRIS.cost+'），坐進摩天輪的車廂。它會慢慢轉一圈，大約 '+FERRIS.T+' 秒。轉頭到處看看！想提早下來就按 F。');});}
+  let pal=ferrisPalNow();if(pal&&cash<FERRIS.cost*2){say('兩個人要 $'+FERRIS.cost*2+'，你的錢只夠買一張票。'+pal.o.name+'說：「沒關係，你去坐，我在下面等你。」');pal=null;}
+  const cost=FERRIS.cost*(pal?2:1);cash-=cost;sfxCoin();putDown();sfxDoor(pos.x,pos.z);
+  ferrisFade(()=>{if(pal&&ferrisPalNow()===pal){const A=ACT.ferrisPal;F.pal=pal;F.palSay=3;F.palN=0;pal.resume=null;pal.react=null;setGoal(pal,'ferrisPal');if(pal.want==='ferrisPal'){pal.act='ferrisPal';pal.phase='at';pal.settle=2;pal.path=[];stats.ferrisPals=(stats.ferrisPals||0)+1;}else{F.pal=null;setGoal(pal,'hang');cash+=FERRIS.cost;}}
+    else if(pal){cash+=FERRIS.cost;pal=null;}
+    F.on=true;F.g=ferrisLow();F.turn=0;F.top=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;emote='';pos.x=FERRIS.bx;pos.z=FERRIS.bz;yaw=0;pitch=-.1;stats.ferris=(stats.ferris||0)+1;
+    say('🎡 你買了'+(F.pal?'兩張票（$'+FERRIS.cost*2+'），跟'+F.pal.o.name+'一起':'票（$'+FERRIS.cost+'），')+'坐進摩天輪的車廂。'+(F.pal?'對方坐在你的右手邊。':'')+'它會慢慢轉一圈，大約 '+FERRIS.T+' 秒。轉頭到處看看！想提早下來就按 F。');});}
+function ferrisPalOff(){const F=ferris,n=F.pal;if(!n)return;F.pal=null;const A=ACT.ferrisPal;if(n.hidden||!n.goal||n.goal.id!=='ferrisPal')return;
+  n.pos.x=A.ap[0];n.pos.z=A.ap[1];n.y=n.stand;setGoal(n,'hang');n.act=n.want;begin(n);buddyT=Math.max(buddyT,40);buddySay=4;}   // back on the ground beside you (the screen is dark for a moment), and the walk goes on
 function ferrisOff(done){const F=ferris;if(!F.on||F.busy)return;sfxDoor(pos.x,pos.z);
-  ferrisFade(()=>{F.on=false;pos.x=FERRIS.bx;pos.z=FERRIS.bz-.4;vel.x=vel.z=0;yaw=0;pitch=-.05;say(done?'🎡 轉完一圈了。你打開小門，走下摩天輪。':'你跟管理員揮揮手，車廂轉到下面時你就先下來了。');});}
+  ferrisFade(()=>{ferrisPalOff();F.on=false;pos.x=FERRIS.bx;pos.z=FERRIS.bz-.4;vel.x=vel.z=0;yaw=0;pitch=-.05;say(done?'🎡 轉完一圈了。你打開小門，走下摩天輪。':'你跟管理員揮揮手，車廂轉到下面時你就先下來了。');});}
 const ferrisText=()=>'🎡 摩天輪：離地 '+Math.max(0,ferrisPivot(ferris.g)[1]-1.95).toFixed(0)+' 公尺｜轉了 '+Math.min(100,ferris.turn/(2*Math.PI)*100).toFixed(0)+'%｜F 提早下來';
 // --- the hang glider: it is kept at the top of the lighthouse. Step off and glide: you fly the way you look (A / D turn too), W dives, S flares.
 //     On a sunny day the hot sand makes rising air, so you can soar along the beach and climb. Land on the red-and-white target for a prize. ---
@@ -1008,10 +1014,10 @@ function updateActs(){
     if(fish||atShore())list.push('fish');
     if(!seat&&onSand(pos.x,pos.z))list.push('sand');}
   const what=it?ITEM[it.item].name:nb?nb.name:held?held.name:'';
-  const key=list.join(',')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+ferris.on+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on;
+  const key=list.join(',')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+ferris.on+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on;
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='wheel'?(ferris.on?'提早下摩天輪':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?'爬梯子上屋頂':'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):ACTS[id][0]+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?'爬梯子上屋頂':'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):ACTS[id][0]+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));
