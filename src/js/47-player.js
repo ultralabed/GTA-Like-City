@@ -129,7 +129,7 @@ function drawMap(radar){
   for(const d of pets)dot(d.x,d.z,k*.4,'#d9a441');dot(cat.x,cat.z,k*.3,'#e08a3c');
   for(const n of people)if(!n.hidden)dot(n.pos.x,n.pos.z,k*.55,'#'+n.o.top.toString(16).padStart(6,'0'));
   g.fillStyle='#35c9a0';g.fillRect(X(PUMP.x)-k*.7,Y(PUMP.z)-k*.7,k*1.4,k*1.4);
-  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();g.strokeStyle='#d8402f';g.lineWidth=Math.max(1,k*.5);g.beginPath();g.arc(X(GL_TARGET[0]),Y(GL_TARGET[1]),k*2.4,0,7);g.stroke();if(airJob){g.fillStyle='#f5c518';for(const i of airJob.left){g.beginPath();g.arc(X(AIR_SPOTS[i][1]),Y(AIR_SPOTS[i][2]),k*1.6,0,7);g.fill();}g.fillStyle='#f2761d';}if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the sea-courier buoy, and where the parcels still have to go
+  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();g.fillRect(X(RAMP.x-RAMP.L/2),Y(RAMP.z-RAMP.W),k*RAMP.L,k*RAMP.W*2);g.strokeStyle='#d8402f';g.lineWidth=Math.max(1,k*.5);g.beginPath();g.arc(X(GL_TARGET[0]),Y(GL_TARGET[1]),k*2.4,0,7);g.stroke();if(airJob){g.fillStyle='#f5c518';for(const i of airJob.left){g.beginPath();g.arc(X(AIR_SPOTS[i][1]),Y(AIR_SPOTS[i][2]),k*1.6,0,7);g.fill();}g.fillStyle='#f2761d';}if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the sea-courier buoy, and where the parcels still have to go
   g.fillStyle='#1f7f8c';g.fillRect(X(BANK_AT[0])-k*.7,Y(BANK_AT[1])-k*.7,k*1.4,k*1.4);if(!radar){g.fillStyle='#20242c';g.fillText('🏧',X(BANK_AT[0]),Y(BANK_AT[1])-k*1.9);}   // the cash machine
   for(const D of BIKE_DOCKS){g.fillStyle='#ff8a1f';g.fillRect(X(D.x)-k*.8,Y(D.z)-k*.8,k*1.6,k*1.6);if(!radar){g.fillStyle='#20242c';g.fillText('🚲'+D.n,X(D.x),Y(D.z)-k*1.9);}}   // hire-bike docks: orange squares, with how many bikes are there
   if(wallet.on){g.fillStyle='#ffd77a';g.strokeStyle='#5a3a1c';g.lineWidth=2;g.beginPath();g.arc(X(wallet.m.position.x),Y(wallet.m.position.z),Math.max(4,k*.8),0,7);g.fill();g.stroke();}   // a dropped wallet shows as a gold dot                        // the petrol pump
@@ -383,7 +383,7 @@ function rideStep(dt,f,s){
   r.v+=a*(a*r.v<0?14:a>0?S.acc:S.rev*.9)*dt;r.v*=Math.exp(-(S.water?.25:hb?1.5:.5)*dt);const bl=r.kind==='bike'&&onBikeLane(r.x,r.z);if(bl&&!toldLane){toldLane=true;say('你騎進綠色的腳踏車道了！在這裡騎可以快一點，也比較不會擋到汽車。');}r.v=Math.max(-S.rev,Math.min(S.max*(bl?1.15:1),r.v));
   if(Math.abs(a)<.05&&Math.abs(r.v)<.2)r.v=0;
   const nh=r.h+st*Math.max(-1,Math.min(1,r.v/4))*S.turn*(hb?1.9:1)*dt,nx=r.x+Math.cos(nh)*r.v*dt,nz=r.z-Math.sin(nh)*r.v*dt;
-  const hit=r.v?rideHit(r,nx,nz,nh):false;r.bumped-=dt;
+  let hit=r.v?rideHit(r,nx,nz,nh):false;if(!hit&&S.water&&rampSide(r,nx,nz,nh))hit=true;r.bumped-=dt;   // the jump ramp is solid from the sides and the back: you can only run up it from the west
   if(!hit){r.x=nx;r.z=nz;r.h=nh;}
   else{if(hit!==true){notify(hit,'car',r);r.v=0;}                                                // a person: stop dead, and they will tell you what they think
     else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
@@ -400,13 +400,14 @@ function rideStep(dt,f,s){
   if(S.water){const tt=performance.now()/1000;r.g.position.y=-.03+Math.sin(tt*1.7)*.04;r.g.rotation.z=Math.sin(tt*1.3)*.03+Math.min(.12,r.v*.012);}   // bobs on the waves, nose up when fast
   if(r.g.userData.lamp){const k=Math.max(0,Math.min(1,(dark-.2)/.4));r.g.userData.lamp.color.setRGB(.2+k*6,.2+k*5.4,.2+k*4);}
   if(r.kind!=='car')r.g.rotation.x+=(-st*Math.min(1,Math.abs(r.v)/S.max)*.38*Math.sign(r.v||1)-r.g.rotation.x)*(1-Math.exp(-dt*6));   // lean into the turn
+  if(S.water)rampStep(r,dt);
   // the camera follows behind and above
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);
   if(cabin&&r.rig){const car=r.kind==='car',Q=r.rigQ,ex=car?(r.seatX||0)+.2:Q.x+Math.sin(Q.sx)*.59+(r.kind==='boat'?.17:r.kind==='bike'?.13:.06),ey=car?r.rig.root.position.y+.74:Q.y+Math.cos(Q.sx)*.59+.1,ez=car?-.36:0;hand.visible=false;r.g.updateMatrixWorld(true);      // sitting in the driver's seat, looking down the bonnet (and a little into each bend)
     cabLook+=(-st*Math.min(1,Math.abs(r.v)/3)-cabLook)*(1-Math.exp(-dt*5));camera.position.copy(r.g.localToWorld(camGoal.set(ex,ey,ez)));if(performance.now()-cab.at>1600){const k=Math.exp(-dt*3.5);cab.yaw*=k;cab.pitch*=k;}const a=cab.yaw-cabLook*.36,pt=(car?-.19:r.kind==='boat'?-.14:r.kind==='bike'?-.8:-.5)+cab.pitch,cp=Math.cos(pt);
     camera.lookAt(r.g.localToWorld(camGoal.set(ex+cp*Math.cos(a)*6,ey+Math.sin(pt)*6,ez-cp*Math.sin(a)*6)));}
   else{camGoal.set(r.x-fx*S.back,S.up,r.z-fz*S.back);camera.position.lerp(camGoal,1-Math.exp(-dt*5));
-  camera.lookAt(r.x+fx*2.5,1.1,r.z+fz*2.5);}
+  camera.lookAt(r.x+fx*2.5,1.1+(r.air?r.air.y*.7:0),r.z+fz*2.5);}
   yaw=Math.atan2(-fx,-fz);
 }
 // --- fishing: stand at the water's edge, cast, wait for a bite, then pull in time ---
@@ -712,6 +713,45 @@ function droneStep(dt,f,s){const D=drone;if(!D.on){D.batt=Math.min(DRONE_BATT,D.
   camera.position.set(D.x,D.y+(reduce?0:Math.sin(performance.now()/260)*.03),D.z);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
   if(D.y<10)for(const n of people){if(n.hidden||n.lie||n.react||n.droneDay===day||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-D.x,n.pos.z-D.z)>9)continue;
     n.droneDay=day;stats.droneWaves=(stats.droneWaves||0)+1;if(n.o.kid)n.like=Math.min(5,n.like+.1);react(n,n.o.kid?'哇！是空拍機！嗨——':'咦，有空拍機在拍我？',2.6,'wave');break;}}
+// --- the jump ramp out in the east of the bay: run the jet ski (or the boat) up it from the west, as fast as you can, and fly.
+//     The further you land the better the prize; the coloured buoys mark 8, 14 and 17 metres. On the jet ski, hold Space in the air for a barrel roll. ---
+const RAMP={x:75,z:-28,L:6,W:1.7,H:1.6},RAMP_TIER=[[17,35,'金色'],[14,20,'銀色'],[8,10,'銅色']];let rampHintAt=-1e9;
+const rampIn=(x,z,m)=>x>RAMP.x-RAMP.L/2-m&&x<RAMP.x+RAMP.L/2+m&&Math.abs(z-RAMP.z)<RAMP.W+m;
+function rampSide(r,nx,nz,nh){if(r.air||r.onRamp||!rampIn(nx,nz,r.S.R*.6))return false;
+  return!(r.x<=RAMP.x-RAMP.L/2&&Math.abs(nz-RAMP.z)<RAMP.W-.15&&Math.cos(nh)>.6&&r.v>0);}
+{const R=RAMP,g=new THREE.Group(),mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}),SL=Math.hypot(R.L,R.H),ang=Math.atan2(R.H,R.L),add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
+  const deck=add(new THREE.BoxGeometry(SL,.12,R.W*2),mat(0xf2761d),0,R.H/2,0);deck.rotation.z=ang;deck.receiveShadow=true;
+  for(const lx of[-2,0,2]){const s=new THREE.Mesh(new THREE.BoxGeometry(.45,.02,R.W*2-.7),mat(0xf6f1e4));s.position.set(lx,.07,0);deck.add(s);}      // white stripes up the slope
+  for(const k of[-1,1]){const f=add(new THREE.CylinderGeometry(.34,.34,R.L+.6,10),mat(0x3d6f8f),0,.05,k*(R.W-.25));f.rotation.z=Math.PI/2;                // two floats
+    add(new THREE.BoxGeometry(.12,R.H,.12),mat(0xd9d9d9),R.L/2-.15,R.H/2,k*(R.W-.25));add(new THREE.BoxGeometry(.12,R.H/2,.12),mat(0xd9d9d9),0,R.H/4,k*(R.W-.25));}
+  g.position.set(R.x,0,R.z);scene.add(g);
+  const buoy=(x,z,c,r)=>{const b=new THREE.Mesh(new THREE.SphereGeometry(r||.34,12,10),mat(c));b.position.set(x,.12,z);scene.add(b);};
+  for(const k of[-1,1]){buoy(R.x-R.L/2-12,R.z+k*2.3,0xf6f1e4,.28);buoy(R.x-R.L/2-24,R.z+k*2.3,0xf6f1e4,.28);                                   // the lane in
+    buoy(R.x+R.L/2+8,R.z+k*3.6,0xb87333);buoy(R.x+R.L/2+14,R.z+k*3.6,0xc8ccd2);buoy(R.x+R.L/2+17,R.z+k*3.6,0xf5c518);}}                           // bronze, silver and gold distances
+function rampLand(r){const A=r.air;r.air=null;r.g.rotation.x=0;r.g.position.y=0;const d=Math.hypot(r.x-A.x0,r.z-A.z0),wipe=A.spin>0&&A.spin<1,trick=A.spin>=1;
+  noise(.5,700,.8,.3);stats.rampJumps=(stats.rampJumps||0)+1;
+  if(wipe){r.v*=.15;stats.rampWipes=(stats.rampWipes||0)+1;say('💦 還沒轉完一圈就落水了！'+r.S.name+'歪歪地砸進海裡，濺了你一身。翻滾要飛得夠高、早一點按住空白鍵。');return;}
+  r.v*=.8;const m=Math.round(d*10)/10,best=stats.rampBest||0;
+  if(d<4){say('🌊 太慢了，只是從跳台邊邊滑下來（'+m+' 公尺）。從遠一點開始加速，衝快一點再上去。',true);return;}
+  let msg='🌊 飛了 '+m+' 公尺'+(trick?'，還在空中翻了一整圈！':'！');
+  if(m>best){stats.rampBest=m;msg+=best?'新紀錄（原本 '+best+' 公尺）。':'這是你的第一個紀錄。';}
+  if(stats.rampDay!==day){stats.rampDay=day;stats.rampPaid=0;stats.rampTrick=0;}
+  const T=RAMP_TIER.find(t=>d>=t[0]);let pay=0;
+  if(T){if(T[1]>stats.rampPaid){pay=T[1]-stats.rampPaid;stats.rampPaid=T[1];msg+='飛過'+T[2]+'浮標，獎金 $'+pay+'。';}else msg+='飛過'+T[2]+'浮標（今天這個獎金領過了）。';
+    if(T===RAMP_TIER[0]&&!stats.rampGold){stats.rampGold=1;addRep(1);msg+='整個海灣都看到這一跳了（名聲 +1）。';}}
+  else msg+='還沒到銅色浮標（8 公尺）。再快一點！';
+  if(trick){stats.rampTricks=(stats.rampTricks||0)+1;if(!stats.rampTrick){stats.rampTrick=1;pay+=10;msg+='空中翻滾加 $10。';}}
+  if(pay){cash+=pay;sfxCoin();}say(msg);}
+function rampStep(r,dt){const R=RAMP,x0=R.x-R.L/2;
+  if(r.air){const A=r.air;A.vy-=9.8*dt;A.y+=A.vy*dt;
+    if(keys.Space&&!A.spin&&r.jet&&A.y>1)A.spin=.001;if(A.spin)A.spin=Math.min(1,A.spin+dt/.75);                  // a barrel roll takes three quarters of a second
+    if(A.y<=0){rampLand(r);return;}
+    r.g.position.y=A.y;r.g.rotation.z=Math.max(-.5,Math.min(.5,Math.atan2(A.vy,Math.max(4,r.v))*.8));r.g.rotation.x=A.spin&&A.spin<1?A.spin*Math.PI*2:0;return;}
+  const inside=rampIn(r.x,r.z,r.S.R*.6);
+  if(inside){r.onRamp=true;r.g.position.y=Math.max(0,Math.min(1,(r.x-x0)/R.L))*R.H;r.g.rotation.z=Math.atan2(R.H,R.L)*Math.max(0,Math.min(1,(r.x-x0+1)/1.5));return;}
+  if(r.onRamp){r.onRamp=false;if(r.x>=R.x+R.L/2&&r.v>1.5){r.air={vy:r.v*.34,y:R.H,x0:r.x,z0:r.z,spin:0};noise(.35,1400,1.2,.18);return;}}
+  const far=Math.hypot(r.x-R.x,r.z-R.z);if(far<34&&performance.now()-rampHintAt>240000){rampHintAt=performance.now();
+    say('🌊 前面橘色的是海上跳台。從西邊（兩排白色浮標中間）對準它，全速衝上去就會飛起來！飛過銅、銀、金色浮標有獎金。'+(r.jet?'在空中按住空白鍵可以翻一圈。':'水上摩托車比小船快，飛得更遠。'),true);}}
 // --- the hang glider: it is kept at the top of the lighthouse. Step off and glide: you fly the way you look (A / D turn too), W dives, S flares.
 //     On a sunny day the hot sand makes rising air, so you can soar along the beach and climb. Land on the red-and-white target for a prize. ---
 const GL_TARGET=[-35,-8.6],GL_TOP=32;let glideG=null;
