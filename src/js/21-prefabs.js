@@ -296,6 +296,14 @@ PREFAB.swing=()=>{const H=2.25,L=1.8;
     const sp={type:'swing',ap:[x,.85],an:[x,H-L+.1,0],yaw:0,pose:'sit',label:'盪鞦韆',pv,L,amp:0,ph:Math.random()*6};swings.push(sp);return sp;};
   return{solid:[[-1.32,-1.18,-.5,.5],[1.18,1.32,-.5,.5]],spots:[seat(-.6),seat(.6)]};
 };
+// a pavilion on the seaside lawn: a round stone floor, six posts and a six-sided roof. The benches inside are separate.
+PREFAB.gazebo=()=>{const R=2.3,solid=[];
+  cyl(R+.25,R+.3,.12,M.concrete,0,.06,0,24);
+  for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.PI/6,x=Math.cos(a)*R,z=Math.sin(a)*R;cyl(.08,.09,2.5,M.walnut,x,1.37,z,8);solid.push([x-.12,x+.12,z-.12,z+.12]);
+    const a2=a+Math.PI/3,rail=box(R,.06,.05,M.walnut,(x+Math.cos(a2)*R)/2,2.5,(z+Math.sin(a2)*R)/2);rail.rotation.y=-(a+a2)/2-Math.PI/2;}
+  const roof=add(new THREE.Mesh(new THREE.ConeGeometry(R+.75,1.25,6),M.terracotta));roof.position.set(0,3.2,0);roof.rotation.y=Math.PI/6;
+  const knob=add(new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),M.brass));knob.position.set(0,3.9,0);
+  return{solid};};
 PREFAB.bench=()=>{
   [-.165,-.055,.055,.165].forEach(z=>box(1.5,.035,.095,M.walnut,0,.455,z,{r:.012}));[.6,.75,.9].forEach((y,k)=>box(1.5,.11,.03,M.walnut,0,y,-.215-k*.022,{r:.012}));   // four seat slats and three back slats, leaning back a little
   [-.65,.65].forEach(x=>{box(.05,.44,.05,M.steel,x,.22,.18);box(.05,.98,.05,M.steel,x,.49,-.2);box(.05,.04,.46,M.steel,x,.42,-.01);box(.05,.04,.44,M.steel,x,.68,0);box(.05,.26,.04,M.steel,x,.55,.2);});   // iron ends with armrests

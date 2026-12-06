@@ -408,7 +408,7 @@ const WORLD={
   name:'夕陽街',
   h:2.8,                                                           // ceiling height, same in every room
   clock:17.4,
-  bounds:{x0:-38,x1:45,z0:-26,z1:31},                               // (z up to 31: the back alley behind the south row of houses)
+  bounds:{x0:-64,x1:45,z0:-26,z1:31},                               // (z up to 31: the back alley behind the south row of houses)
   alley:{x0:-38,x1:33,z0:27.2,z1:30.2,fence:26.3,gates:[-31.5,-18,-4,10,21]},                               // as far as anyone can walk
   east:{x0:40.3,x1:67,z0:-8,z1:74},                                 // the strip with the junction and the side street
   side:{x0:49,x1:56},                                              // the side street runs south from the main street between these x
@@ -505,6 +505,12 @@ const WORLD={
     {type:'flag',x:-25,z:13.5},                                         // the start line of the time trial                                    // the petrol pump: stop your car beside it
     {type:'stall',x:23.5,z:16.2,rot:2},{type:'stall',x:25.2,z:-7.6,market:1},{type:'stall',x:29.4,z:-7.6,market:2},{type:'stall',x:59.9,z:33.9,rot:3,cafe:true},   // the last two are the night market, down by the beach{type:'hoop',x:19.2,z:23.4,rot:2},
     {type:'bench',x:19.5,z:16.4},{type:'bench',x:22.6,z:19.6,rot:3},
+    // the west end, past house 1: a seaside lawn with a pavilion, benches looking out to sea, a few trees, lamps and a drinks machine
+    {type:'gazebo',x:-52,z:-1.2},{type:'bench',x:-52,z:-.7,rot:2},{type:'bench',x:-45.5,z:-4.6,rot:2},{type:'bench',x:-58.5,z:-4.6,rot:2},
+    {type:'tree',x:-44,z:1.5,s:1.1},{type:'tree',x:-60.5,z:2,s:1.2},{type:'tree',x:-57.5,z:-2.2,s:.9},{type:'tree',x:-47,z:17.5},{type:'tree',x:-56,z:19,s:1.15},{type:'tree',x:-61,z:16.5,s:.9},{type:'tree',x:-51,z:22.5,s:1.05},
+    {type:'streetLamp',x:-42,z:5.8},{type:'streetLamp',x:-54,z:5.8},{type:'streetLamp',x:-48,z:13.2,rot:2},{type:'streetLamp',x:-60,z:13.2,rot:2},
+    {type:'vending',x:-41.6,z:3.45},{type:'blanket',x:-47.5,z:-3.6},{type:'bench',x:-53,z:16.2},
+    {type:'spot',kind:'stroll',x:-55,z:-5.4,yaw:Math.PI,pose:'window',shared:true,label:'在海濱草地看海'},{type:'spot',kind:'stroll',x:-49,z:-5.4,yaw:Math.PI,pose:'window',shared:true,label:'在海濱草地看海'},
     // bus stops: where people leave for work and come back
     {type:'busStop',x:-21.8,z:4.7,dir:-1},                           // dir = which way that stop's bus is heading (-1 = toward -x)
     {type:'busStop',x:15,z:14.3,rot:2,dir:1},
@@ -953,6 +959,14 @@ PREFAB.swing=()=>{const H=2.25,L=1.8;
     const sp={type:'swing',ap:[x,.85],an:[x,H-L+.1,0],yaw:0,pose:'sit',label:'盪鞦韆',pv,L,amp:0,ph:Math.random()*6};swings.push(sp);return sp;};
   return{solid:[[-1.32,-1.18,-.5,.5],[1.18,1.32,-.5,.5]],spots:[seat(-.6),seat(.6)]};
 };
+// a pavilion on the seaside lawn: a round stone floor, six posts and a six-sided roof. The benches inside are separate.
+PREFAB.gazebo=()=>{const R=2.3,solid=[];
+  cyl(R+.25,R+.3,.12,M.concrete,0,.06,0,24);
+  for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.PI/6,x=Math.cos(a)*R,z=Math.sin(a)*R;cyl(.08,.09,2.5,M.walnut,x,1.37,z,8);solid.push([x-.12,x+.12,z-.12,z+.12]);
+    const a2=a+Math.PI/3,rail=box(R,.06,.05,M.walnut,(x+Math.cos(a2)*R)/2,2.5,(z+Math.sin(a2)*R)/2);rail.rotation.y=-(a+a2)/2-Math.PI/2;}
+  const roof=add(new THREE.Mesh(new THREE.ConeGeometry(R+.75,1.25,6),M.terracotta));roof.position.set(0,3.2,0);roof.rotation.y=Math.PI/6;
+  const knob=add(new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),M.brass));knob.position.set(0,3.9,0);
+  return{solid};};
 PREFAB.bench=()=>{
   [-.165,-.055,.055,.165].forEach(z=>box(1.5,.035,.095,M.walnut,0,.455,z,{r:.012}));[.6,.75,.9].forEach((y,k)=>box(1.5,.11,.03,M.walnut,0,y,-.215-k*.022,{r:.012}));   // four seat slats and three back slats, leaning back a little
   [-.65,.65].forEach(x=>{box(.05,.44,.05,M.steel,x,.22,.18);box(.05,.98,.05,M.steel,x,.49,-.2);box(.05,.04,.46,M.steel,x,.42,-.01);box(.05,.04,.44,M.steel,x,.68,0);box(.05,.26,.04,M.steel,x,.55,.2);});   // iron ends with armrests
@@ -2484,7 +2498,7 @@ function drawMap(radar){
   for(const d of pets)dot(d.x,d.z,k*.4,'#d9a441');dot(cat.x,cat.z,k*.3,'#e08a3c');
   for(const n of people)if(!n.hidden)dot(n.pos.x,n.pos.z,k*.55,'#'+n.o.top.toString(16).padStart(6,'0'));
   g.fillStyle='#35c9a0';g.fillRect(X(PUMP.x)-k*.7,Y(PUMP.z)-k*.7,k*1.4,k*1.4);
-  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();g.fillRect(X(RAMP.x-RAMP.L/2),Y(RAMP.z-RAMP.W),k*RAMP.L,k*RAMP.W*2);g.strokeStyle='#d8402f';g.lineWidth=Math.max(1,k*.5);g.beginPath();g.arc(X(GL_TARGET[0]),Y(GL_TARGET[1]),k*2.4,0,7);g.stroke();if(airJob){g.fillStyle='#f5c518';for(const i of airJob.left){g.beginPath();g.arc(X(AIR_SPOTS[i][1]),Y(AIR_SPOTS[i][2]),k*1.6,0,7);g.fill();}g.fillStyle='#f2761d';}if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the sea-courier buoy, and where the parcels still have to go
+  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();g.fillRect(X(RAMP.x-RAMP.L/2),Y(RAMP.z-RAMP.W),k*RAMP.L,k*RAMP.W*2);g.fillStyle='#b5423a';g.beginPath();g.arc(X(-52),Y(-1.2),k*2.6,0,7);g.fill();g.fillStyle='#f2761d';g.strokeStyle='#d8402f';g.lineWidth=Math.max(1,k*.5);g.beginPath();g.arc(X(GL_TARGET[0]),Y(GL_TARGET[1]),k*2.4,0,7);g.stroke();if(airJob){g.fillStyle='#f5c518';for(const i of airJob.left){g.beginPath();g.arc(X(AIR_SPOTS[i][1]),Y(AIR_SPOTS[i][2]),k*1.6,0,7);g.fill();}g.fillStyle='#f2761d';}if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the sea-courier buoy, and where the parcels still have to go
   g.fillStyle='#1f7f8c';g.fillRect(X(BANK_AT[0])-k*.7,Y(BANK_AT[1])-k*.7,k*1.4,k*1.4);if(!radar){g.fillStyle='#20242c';g.fillText('🏧',X(BANK_AT[0]),Y(BANK_AT[1])-k*1.9);}   // the cash machine
   for(const D of BIKE_DOCKS){g.fillStyle='#ff8a1f';g.fillRect(X(D.x)-k*.8,Y(D.z)-k*.8,k*1.6,k*1.6);if(!radar){g.fillStyle='#20242c';g.fillText('🚲'+D.n,X(D.x),Y(D.z)-k*1.9);}}   // hire-bike docks: orange squares, with how many bikes are there
   if(wallet.on){g.fillStyle='#ffd77a';g.strokeStyle='#5a3a1c';g.lineWidth=2;g.beginPath();g.arc(X(wallet.m.position.x),Y(wallet.m.position.z),Math.max(4,k*.8),0,7);g.fill();g.stroke();}   // a dropped wallet shows as a gold dot                        // the petrol pump
@@ -2988,6 +3002,7 @@ function raceStep(){const q=quest,on=!!q&&q.type==='race';gate.visible=on;if(!on
   say('到終點！'+secs.toFixed(1)+' 秒'+(m?'，拿到'+m[1]:'，這次沒有獎牌')+(pay?'，獎金 $'+pay:'')+(better?'。新紀錄！':'。最佳紀錄還是 '+(q.jet?jetBest:q.sea?seaBest:raceBest).toFixed(1)+' 秒。')+(q.sea?'':rivalBeat()));}
 // a sports car turns heads: roll slowly past a neighbour (or stop beside one) and they say so, once a day each
 let sportTick=0;
+function westStep(){if(stats.westSeen||pos.x>-41||pos.z<WORLD.shore||ride&&ride.S.water||glide.on)return;stats.westSeen=1;say('🌅 你走到夕陽街的最西邊了：這裡是海濱草地。有涼亭、看海的長椅、販賣機，草地一直到 1 號房子再往西 26 公尺。鄰居也會散步過來看海。');}
 function sportStep(dt){if(carKind!=='sport')return;sportTick-=dt;if(sportTick>0)return;sportTick=.6;const r=rides[0];if(ride!==r&&Math.hypot(pos.x-r.x,pos.z-r.z)>6)return;if(Math.abs(r.v)>5)return;
   for(const n of people){if(n.hidden||n.lie||n.react||n.sportDay===day||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>6.5)continue;
     n.sportDay=day;n.like=Math.min(5,n.like+.1);stats.sportWows=(stats.sportWows||0)+1;react(n,n.o.kid?'哇——跑車！可以載我一圈嗎？':['好帥的跑車！新買的嗎？','這台跑車真漂亮，開慢一點喔。','哇，你換跑車了！'][Math.floor(Math.random()*3)],2.8,'wave');break;}}
@@ -6856,7 +6871,7 @@ function tick(now){
   if(v>.6&&jumpY===0){const sn2=Math.floor(bob*2/Math.PI);if(sn2!==stepNo){stepNo=sn2;sfxStep();}}
   camera.position.set(pos.x,pos.y+(reduce?0:Math.sin(bob*2)*.018*Math.min(1,v)),pos.z);
   camera.rotation.set(pitch,yaw,0);camera.position.y+=(aloft===true?TOWER_Y:aloft?aloft.y:0)+jumpY-crouchK*.72-waterDepth()+(waterDepth()>1?Math.sin(t*2.2)*.05:0);}
-  camera.updateMatrixWorld();carryHeld();thirdCam(dt,t);droneStep(dt,f0,s0);glideStep(dt,f0,s0);fishStep(dt,t);emoteStep(dt);crouchStep(dt);kiteStep(dt,t);smokeStep(dt);valetStep();crashStep(dt);waypointStep();sickStep();dirtStep(dt);npcKiteStep(dt,t);findQuest();raceStep();rivalStep(dt);sportStep(dt);starStep();volleyStep(Math.min(dt,.1));leashStep();fleaStep(t);cloudShadeStep();ambStep(Math.min(dt,.1),t);courierStep(Math.min(dt,.1),t);promoSignStep();bankStep(dt);stkStep(dt);treStep();jetStep();derbyStep();castleStep(dt);kidCastleStep(dt);hoopStep(dt);seaJobStep(dt);airStep(dt);farStep(dt);hireStep(dt);speedCamStep(dt);mimiStep(Math.min(dt,.1),t);boothStep();kioskStep(t);if(frame%8===0)updateActs();if(use.phone&&frame%10===0)drawMap();$('radar').hidden=!radarOn||!!use.phone;if(radarOn&&!use.phone&&frame%3===0)drawMap(true);if(frame%15===0){hudStats();updateAudio();}
+  camera.updateMatrixWorld();carryHeld();thirdCam(dt,t);droneStep(dt,f0,s0);glideStep(dt,f0,s0);fishStep(dt,t);emoteStep(dt);crouchStep(dt);kiteStep(dt,t);smokeStep(dt);valetStep();crashStep(dt);waypointStep();sickStep();dirtStep(dt);npcKiteStep(dt,t);findQuest();raceStep();rivalStep(dt);sportStep(dt);westStep();starStep();volleyStep(Math.min(dt,.1));leashStep();fleaStep(t);cloudShadeStep();ambStep(Math.min(dt,.1),t);courierStep(Math.min(dt,.1),t);promoSignStep();bankStep(dt);stkStep(dt);treStep();jetStep();derbyStep();castleStep(dt);kidCastleStep(dt);hoopStep(dt);seaJobStep(dt);airStep(dt);farStep(dt);hireStep(dt);speedCamStep(dt);mimiStep(Math.min(dt,.1),t);boothStep();kioskStep(t);if(frame%8===0)updateActs();if(use.phone&&frame%10===0)drawMap();$('radar').hidden=!radarOn||!!use.phone;if(radarOn&&!use.phone&&frame%3===0)drawMap(true);if(frame%15===0){hudStats();updateAudio();}
   // the people, then the physics in small fixed steps
   const p0=performance.now();
   for(const n of people)updNPC(n,dt,t);
