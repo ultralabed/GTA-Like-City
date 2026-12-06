@@ -39,6 +39,7 @@ const GOALS={                                                           // type 
   comb:{label:'去沙灘撿瓶子',type:'combSpot',need:'fun',gain:1.2,dur:.08,outside:true},
   flea:{label:'去逛二手市集',type:'fleaSpot',need:'fun',gain:1.1,dur:.35,outside:true,also:'calm'},
   walkdog:{label:'帶小黃去散步',type:'stroll',need:'care',gain:1.6,dur:.45,outside:true,also:'fit'},
+  skate:{label:'去滑板場溜滑板',type:'skateSpot',need:'fun',gain:1.5,dur:.45,outside:true,also:'fit'},
   hoop:{label:'去夜市套圈圈',type:'hoopSpot',need:'fun',gain:1.2,dur:.3,outside:true},
   volley:{label:'去沙灘打排球',type:'volley',need:'fit',gain:1.3,dur:.6,outside:true,also:'fun'},
   listen:{label:'去聽街頭藝人彈吉他',type:'audience',need:'fun',gain:1.2,dur:.5,outside:true,also:'calm'},
@@ -101,6 +102,7 @@ function utility(n,id){
   if(id==='flea'){if(!fleaOn()||n.o.kid||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+n.o.playful*.5+(1-n.need.fun)*.4;}   // Sunday morning: a browse round the flea market
   if(id==='walkdog'){const dg=pets[0];if(!dg||dg.owner!==n||dg.lost||dg.lead||dg.carry||rainOn||n.cool[id]>0||!freeAct(n,id))return -1;   // morning and evening: out with the dog
     const win=(clock>=7&&clock<8.6)||(clock>=17.5&&clock<20);if(!win||n.walkedDog===day+(clock<12?.1:.2))return -1;return 2.2;}
+  if(id==='skate'){if(!n.o.kid||rainOn||snowCover>.2||dark>.4||clock<(isWeekend()?9.5:15.5)||clock>=18.5||n.cool[id]>0||!freeAct(n,id))return -1;return 1.65;}   // a dry afternoon: one of the children takes a skateboard to the park at the west end
   if(id==='hoop'){if(!marketOn||n.cool[id]>0||!freeAct(n,id))return -1;return (.5+n.o.playful*.9)*(1-n.need.fun*.4)+(n.o.kid?.4:0);}   // the ring toss at the night market
   if(id==='volley'){if(clock<9||clock>18||rainOn||windS>7||seasonIdx===3||n.cool[id]>0||!freeAct(n,id))return -1;   // a game on the beach: better with company
     const on=people.filter(m=>m!==n&&m.goal&&m.goal.id==='volley').length;return (.6+n.o.playful*.8)*(1-n.need.fit*.5)+(on?.5:0)+(isWeekend()?.2:0);}

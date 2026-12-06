@@ -303,3 +303,17 @@ function hoopStep(dt){dt=Math.min(dt,.1);if(marketOn)hoopTurn.rotation.y+=HOOP_S
   const n=people.find(q=>!q.hidden&&q.goal&&q.goal.id==='hoop'&&q.act===q.want&&q.phase==='at');if(!n){hoopNpcT=1.5;return;}             // a neighbour at the throwing mark has a go every few seconds
   hoopNpcT-=dt;if(hoopNpcT>0||n.react)return;hoopNpcT=rnd(2.8,4);
   if(Math.random()<.3){const q=hoopPegAt(Math.floor(Math.random()*4),HOOP_T);hoopThrow(q[0],q[1],n);}else{const a=rnd(0,6.28),r=rnd(.1,TOSS.R+.3);hoopThrow(TOSS.x+Math.cos(a)*r,TOSS.z+Math.sin(a)*r,n);}}
+
+// --- a child at the skate park: once they reach the pad they roll up and down the middle lane on a little board, with a hop half way along.
+//     Their place (ACT.skate1) is moved along every frame, and they follow it. ---
+const KSK={z:20.4,xa:-58.8,xb:-45.2,v:3.2},kidSk={x:-58.8,dir:1,hop:-1,n:null,passes:0};
+ACT.skate1={type:'skateSpot',ap:[KSK.xa,KSK.z],an:[KSK.xa,1,KSK.z],yaw:Math.PI/2,pose:'idle',label:'在溜滑板',owner:-1115,pub:true};
+const kidDeck=new THREE.Mesh(new THREE.BoxGeometry(.62,.03,.18),new THREE.MeshStandardMaterial({color:0x2f9fb0,roughness:.7}));kidDeck.visible=false;kidDeck.castShadow=true;scene.add(kidDeck);
+function kidSkateStep(dt){dt=Math.min(dt,.1);const K=kidSk,A=ACT.skate1,n=people.find(q=>!q.hidden&&q.goal&&q.goal.id==='skate'&&q.act==='skate1'&&q.act===q.want&&q.phase==='at');
+  if(!n){if(K.n){K.n=null;kidDeck.visible=false;K.x=KSK.xa;K.dir=1;K.hop=-1;A.an[0]=KSK.xa;A.yaw=Math.PI/2;}return;}
+  if(K.n!==n){K.n=n;K.x=n.pos.x;K.dir=1;K.hop=-1;K.passes=0;}
+  if(!n.react||K.hop>=0){const x0=K.x;K.x+=K.dir*KSK.v*dt;if((x0+52)*(K.x+52)<=0&&K.hop<0){K.hop=0;if(K.passes%3===1&&!n.react&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<16)react(n,['看我跳！','嘿——咻！','我會跳了！'][K.passes%3],1.5,null);}   // a hop in the middle of the lane
+    if(K.x>KSK.xb){K.x=KSK.xb;K.dir=-1;K.passes++;}else if(K.x<KSK.xa){K.x=KSK.xa;K.dir=1;K.passes++;}}
+  let up=0;if(K.hop>=0){K.hop+=dt/.55;if(K.hop>=1)K.hop=-1;else up=.38*4*K.hop*(1-K.hop);}
+  A.an[0]=K.x;A.an[1]=n.stand+.07+up;A.an[2]=KSK.z;A.yaw=K.dir>0?Math.PI/2:-Math.PI/2;
+  kidDeck.visible=true;kidDeck.position.set(n.pos.x,.06+up,n.pos.z);kidDeck.rotation.z=up>0?K.dir*-.25*Math.cos(K.hop*Math.PI):0;}
