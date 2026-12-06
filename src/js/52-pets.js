@@ -254,3 +254,52 @@ function fleaStep(t){const on=fleaOn(),near=Math.hypot(pos.x-27,pos.z-16)<70;fle
   fleaSeller.J.neck.rotation.y=Math.sin(t*.7)*.5;fleaSeller.J.ar.rotation.x=-.4+Math.sin(t*1.9)*.15;
   pv3.set(FLEA.sellerAt[0],2,FLEA.sellerAt[1]).project(camera);const show=Math.hypot(FLEA.sellerAt[0]-pos.x,FLEA.sellerAt[1]-pos.z)<9&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1;fleaSeller.tag.hidden=!show;
   if(show){fleaSeller.tag.style.left=((pv3.x+1)/2*canvas.clientWidth)+'px';fleaSeller.tag.style.top=((1-pv3.y)/2*canvas.clientHeight)+'px';const s2='二手攤的阿珠 · 便宜賣喔！';if(fleaSeller.tag.textContent!==s2)fleaSeller.tag.textContent=s2;}}
+
+// --- ring toss at the night market: a turntable with five pegs on the sand east of the food stalls. $10 buys three rings; click the table
+//     where you want a ring to land. The table turns, so aim a little ahead of the peg. White pegs pay $8, blue $20, the gold one on the rim $50.
+//     Neighbours come and play too. ---
+const TOSS={x:33.2,z:-7.3,y:.82,R:.85,sx:33.2,sz:-9.5},HOOP_PEGS=[[.3,0,8],[.3,Math.PI,8],[.58,Math.PI/2,20],[.58,-Math.PI/2,20],[.78,.6,50]],HOOP_COST=10,HOOP_SPIN=.9,HOOP_T=.65;
+let hoopLeft=0,hoopNpcT=2,hoopWonNow=0;const hoopFly=[],hoopRings=[],hoopTurn=new THREE.Group();
+{const mat=(c,e)=>new THREE.MeshStandardMaterial({color:c,roughness:.8,emissive:e||0x000000}),add=(par,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o;},H=TOSS;
+  add(scene,new THREE.CylinderGeometry(.1,.16,H.y,10),mat(0x6b4a33),H.x,H.y/2,H.z);add(scene,new THREE.CylinderGeometry(.45,.5,.06,16),mat(0x6b4a33),H.x,.03,H.z);   // the stand
+  hoopTurn.position.set(H.x,H.y,H.z);scene.add(hoopTurn);
+  add(hoopTurn,new THREE.CylinderGeometry(H.R,H.R,.05,36),mat(0xb5423a,0x220a08),0,0,0).receiveShadow=true;add(hoopTurn,new THREE.CylinderGeometry(H.R*.72,H.R*.72,.052,36),mat(0xf0e6cf,0x26221a),0,0,0);add(hoopTurn,new THREE.CylinderGeometry(H.R*.44,H.R*.44,.054,30),mat(0xb5423a,0x220a08),0,0,0);
+  for(const p of HOOP_PEGS)add(hoopTurn,new THREE.CylinderGeometry(.03,.035,.24,10),mat(p[2]===50?0xf5c518:p[2]===20?0x4aa3df:0xf6f1e4,p[2]===50?0x5a4608:p[2]===20?0x102a3c:0x3a3832),Math.cos(p[1])*p[0],.145,Math.sin(p[1])*p[0]);
+  add(scene,new THREE.CylinderGeometry(.035,.04,2.3,8),mat(0x6b4a33),H.x+1.25,1.15,H.z+.3);add(scene,new THREE.BoxGeometry(.26,.3,.26),lanternMat,H.x+1.25,2.1,H.z+.3);       // a lantern on a pole: it glows when the market is open
+  const mk=new THREE.Mesh(new THREE.RingGeometry(.3,.38,20),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));mk.rotation.x=-Math.PI/2;mk.position.set(H.sx,.012,H.sz);scene.add(mk);   // where to stand
+  const hit=new THREE.Mesh(new THREE.CylinderGeometry(H.R+.2,H.R+.2,.5,16),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(H.x,H.y+.1,H.z);scene.add(hit);
+  hit.userData={get tip(){return!marketOn?'套圈圈（夜市開的時候才能玩）':hoopLeft>0?'點轉盤：往那裡丟一個圈圈（還有 '+hoopLeft+' 個）':'套圈圈：三個圈圈 $'+HOOP_COST+'（點一下投錢）';},act:hoopClick};interact.push(hit);}
+ACT.hoop1={type:'hoopSpot',ap:[TOSS.sx+1.15,TOSS.sz+.25],yaw:0,pose:'window',label:'在套圈圈',owner:-1114,pub:true,market:true};
+function hoopClear(){for(const m of hoopRings){if(m.parent)m.parent.remove(m);}hoopRings.length=0;}
+function hoopPegAt(i,after){const p=HOOP_PEGS[i],a=hoopTurn.rotation.y+HOOP_SPIN*(after||0),lx=Math.cos(p[1])*p[0],lz=Math.sin(p[1])*p[0];return[TOSS.x+lx*Math.cos(a)+lz*Math.sin(a),TOSS.z-lx*Math.sin(a)+lz*Math.cos(a)];}   // where a peg is (or will be in a moment)
+function hoopThrow(tx,tz,n){const m=new THREE.Mesh(new THREE.TorusGeometry(.115,.016,6,18),new THREE.MeshStandardMaterial({color:n?0x4fd06a:0xf2761d,roughness:.6,emissive:n?0x0c2a12:0x3a1a06}));m.rotation.x=Math.PI/2;
+  const x0=n?n.pos.x:pos.x,z0=n?n.pos.z:pos.z;m.position.set(x0,1.25,z0);scene.add(m);hoopRings.push(m);while(hoopRings.length>9){const old=hoopRings.shift();if(old.parent)old.parent.remove(old);}
+  hoopFly.push({m,x0,z0,tx,tz,t:0,n});if(!n){hoopLeft--;stats.hoopThrows=(stats.hoopThrows||0)+1;}noise(.12,2400,2,.06*hear(TOSS.x,TOSS.z,14));}
+function hoopClick(){const H=TOSS,d=Math.hypot(pos.x-H.x,pos.z-H.z);
+  if(!marketOn){say('套圈圈是夜市的攤位，現在沒開。週五、六、日晚上 6 點到 10 點再來（下雨不開）。');return;}
+  if(ride||d>3.8){say('走近一點，站在沙灘上的白色圈圈那裡再丟。');return;}
+  if(hoopLeft<=0){if(hoopFly.some(f=>!f.n))return;if(cash<HOOP_COST){say('套圈圈三個 $'+HOOP_COST+'，你的錢不夠。'+cashOnlyHint(HOOP_COST));return;}
+    cash-=HOOP_COST;sfxCoin();hoopLeft=3;hoopWonNow=0;hoopClear();stats.hoopGames=(stats.hoopGames||0)+1;
+    say('你投了 $'+HOOP_COST+'，拿到三個圈圈。點轉盤上你想丟的地方。轉盤會轉，所以要瞄木樁「等一下會轉到」的位置。白色 $8、藍色 $20、最外面金色 $50。');return;}
+  if(d<1.7){say('太近了！退到白色圈圈那裡再丟，不然不算。',true);return;}
+  const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.02)return;const t=(H.y+.05-o.y)/dir.y;let tx=o.x+dir.x*t,tz=o.z+dir.z*t;
+  const far=Math.hypot(tx-H.x,tz-H.z);if(far>H.R+.6){tx=H.x+(tx-H.x)/far*(H.R+.6);tz=H.z+(tz-H.z)/far*(H.R+.6);}
+  hoopThrow(tx+rnd(-.04,.04),tz+rnd(-.04,.04),null);}
+function hoopLandOne(f){const H=TOSS,a=hoopTurn.rotation.y,dx=f.tx-H.x,dz=f.tz-H.z,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a),m=f.m;
+  let got=-1;HOOP_PEGS.forEach((p,i)=>{if(got<0&&Math.hypot(lx-Math.cos(p[1])*p[0],lz-Math.sin(p[1])*p[0])<.125)got=i;});
+  if(m.parent)m.parent.remove(m);m.rotation.set(Math.PI/2,0,0);
+  if(got>=0){const p=HOOP_PEGS[got];hoopTurn.add(m);m.position.set(Math.cos(p[1])*p[0],.05+.035*hoopRings.filter(q=>q.userData.peg===got).length,Math.sin(p[1])*p[0]);m.userData.peg=got;tone(1320,.25,.2*hear(H.x,H.z,16),'sine');}
+  else if(Math.hypot(lx,lz)<H.R-.05){hoopTurn.add(m);m.position.set(lx,.045,lz);}else{scene.add(m);m.position.set(f.tx,.03,f.tz);}
+  if(f.n){if(got>=0)react(f.n,'套中了！耶——',2.4,'wave');return;}
+  if(got>=0){const pay=HOOP_PEGS[got][2];cash+=pay;hoopWonNow+=pay;sfxCoin();stats.hoopWins=(stats.hoopWins||0)+1;stats.hoopWon=(stats.hoopWon||0)+pay;let msg='⭕ 套中了！'+(pay===50?'是最難的金色木樁，':pay===20?'藍色木樁，':'白色木樁，')+'獎金 $'+pay+'。';
+    if(pay===50&&!stats.hoopGold){stats.hoopGold=1;addRep(1);msg+='旁邊的人都在拍手（名聲 +1）。';}
+    const w=people.find(q=>!q.hidden&&!q.lie&&!q.react&&Math.hypot(q.pos.x-pos.x,q.pos.z-pos.z)<6);if(w)react(w,pay>=20?'哇！套中了！好厲害！':'套中了耶！',2.4,'wave');
+    say(msg+(hoopLeft?'還有 '+hoopLeft+' 個圈圈。':'三個丟完了，這一局贏了 $'+hoopWonNow+'。再點一下可以再玩（$'+HOOP_COST+'）。'));}
+  else say(hoopLeft?'沒套中。還有 '+hoopLeft+' 個圈圈——瞄木樁前面一點點。':'沒套中。三個丟完了'+(hoopWonNow?'，這一局贏了 $'+hoopWonNow:'，這一局沒有贏到錢')+'。再點一下可以再玩（$'+HOOP_COST+'）。',!!hoopLeft);}
+function hoopStep(dt){dt=Math.min(dt,.1);if(marketOn)hoopTurn.rotation.y+=HOOP_SPIN*dt;
+  for(let i=hoopFly.length-1;i>=0;i--){const f=hoopFly[i];f.t+=dt;const k=Math.min(1,f.t/HOOP_T);f.m.position.set(f.x0+(f.tx-f.x0)*k,1.25+(TOSS.y+.05-1.25)*k+.55*4*k*(1-k),f.z0+(f.tz-f.z0)*k);f.m.rotation.z+=dt*9;
+    if(k>=1){hoopFly.splice(i,1);hoopLandOne(f);}}
+  if(!marketOn){if(hoopLeft){hoopLeft=0;}return;}
+  const n=people.find(q=>!q.hidden&&q.goal&&q.goal.id==='hoop'&&q.act===q.want&&q.phase==='at');if(!n){hoopNpcT=1.5;return;}             // a neighbour at the throwing mark has a go every few seconds
+  hoopNpcT-=dt;if(hoopNpcT>0||n.react)return;hoopNpcT=rnd(2.8,4);
+  if(Math.random()<.3){const q=hoopPegAt(Math.floor(Math.random()*4),HOOP_T);hoopThrow(q[0],q[1],n);}else{const a=rnd(0,6.28),r=rnd(.1,TOSS.R+.3);hoopThrow(TOSS.x+Math.cos(a)*r,TOSS.z+Math.sin(a)*r,n);}}
