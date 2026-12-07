@@ -298,6 +298,13 @@ PREFAB.swing=()=>{const H=2.25,L=1.8;
 };
 // a pavilion on the seaside lawn: a round stone floor, six posts and a six-sided roof. The benches inside are separate.
 // the bumper-car floor at the far west of the lawn: a smooth dark floor with a red-and-white kerb all round. You board from the gate on the east side.
+// the street's power box: a green cabinet on the pavement. Its little light is green, and blinks red when the power is off (see powerStep)
+const POWER={x:-9.2,z:4.3},powerLedMat=new THREE.MeshBasicMaterial({color:0x30c050});
+PREFAB.powerBox=()=>{const g=new THREE.MeshStandardMaterial({color:0x3f6b4c,roughness:.55,metalness:.3}),y=new THREE.MeshStandardMaterial({color:0xf5c518,roughness:.6});
+  box(.74,1.15,.4,g,0,.62,0,{r:.02});box(.8,.06,.46,g,0,1.23,0);box(.7,.06,.36,M.concrete,0,.03,0);box(.02,.9,.01,M.black,0,.62,.206,{shadow:false});box(.04,.12,.03,M.steel,.12,.66,.215);   // body, lid, plinth, the door gap and its handle
+  const s=box(.2,.2,.01,y,-.18,.95,.206,{shadow:false});s.rotation.z=Math.PI/4;
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),powerLedMat);led.position.set(.22,1.05,.21);add(led);
+  return{solid:[[-.4,.4,-.23,.23]]};};
 const FUN_GLOW=[];const funGlow=(m,k)=>{m.emissive.copy(m.color);m.emissiveIntensity=0;m.userData.glow=k||1;FUN_GLOW.push(m);return m;};   // funfair paint that glows a little after dark, so the rides do not vanish at night (no extra lamps to pay for)
 const BUMP={x0:-63.4,x1:-55.8,z0:-4.6,z1:4.2,r:.62,gx:-55.05,gz:-4.0,cost:5,T:60};
 PREFAB.bumpArena=()=>{const hw=(BUMP.x1-BUMP.x0)/2,hd=(BUMP.z1-BUMP.z0)/2,floor=funGlow(new THREE.MeshStandardMaterial({color:0x2b2f38,roughness:.25,metalness:.5}),1.6),red=funGlow(new THREE.MeshStandardMaterial({color:0xc8463a,roughness:.6})),cream=funGlow(new THREE.MeshStandardMaterial({color:0xf0e6d2,roughness:.7}),.8);

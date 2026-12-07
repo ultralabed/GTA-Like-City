@@ -62,7 +62,7 @@
 // three real lights that jump to whichever street lamps are nearest to you, so the street can have any number of lamps
 const streetGlow=[0,1,2].map(()=>{const l=new THREE.PointLight(0xffc88a,0,15,2);scene.add(l);return l;});
 function updateStreetLamps(){
-  const k=Math.max(0,Math.min(1,(dark-.25)/.5));
+  const k=power.out?0:Math.max(0,Math.min(1,(dark-.25)/.5));                    // in a blackout every lamp on the street is dark
   const near=marks.streetLamp.map(m=>[Math.hypot(m.x-pos.x,m.z-pos.z),m]).sort((a,b)=>a[0]-b[0]);
   for(const m of marks.streetLamp)m.mat.color.setRGB(.07+k*5,.07+k*3.6,.07+k*2);
   streetGlow.forEach((l,i)=>{const m=near[i]&&near[i][1];if(m){l.position.set(m.x,m.y-.15,m.z);l.intensity=k*1.1;}else l.intensity=0;});

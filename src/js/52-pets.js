@@ -352,8 +352,8 @@ function ferrisStep(dt){dt=Math.min(dt,.1);const F=ferris,W=FERRIS;
   const run=ferrisOpen()||F.on||riders.some(Boolean);                                         // nobody is ever left hanging at the top
   F.w+=((run?2*Math.PI/W.T:0)-F.w)*(1-Math.exp(-dt*1.2));const da=F.w*dt;F.a=(F.a+da)%(2*Math.PI);ferrisW.rotation.z=F.a;
   for(let k=0;k<W.N;k++){const p=ferrisPivot(k),g=ferrisCabs[k];g.position.set(p[0],p[1],W.z);g.rotation.z=Math.sin(F.a*7+k*1.9)*.025*Math.min(1,F.w*W.T/6);}
-  {const k=run&&dark>.35?1:0;ferrisLampMat.color.setRGB(.42+k*5.2,.35+k*3.2,.25+k*1.1);
-    F.glow+=((run||bumpOpen()?Math.max(0,Math.min(1,(dark-.3)*2.5)):0)-F.glow)*(1-Math.exp(-dt*1.5));for(const m of FUN_GLOW)m.emissiveIntensity=F.glow*.42*m.userData.glow;}   // the paint of the wheel, its cabins, the bumper cars and their floor glows softly after dark while they are open
+  {const k=run&&dark>.35&&!power.out?1:0;ferrisLampMat.color.setRGB(.42+k*5.2,.35+k*3.2,.25+k*1.1);
+    F.glow+=((!power.out&&(run||bumpOpen())?Math.max(0,Math.min(1,(dark-.3)*2.5)):0)-F.glow)*(1-Math.exp(-dt*1.5));for(const m of FUN_GLOW)m.emissiveIntensity=F.glow*.42*m.userData.glow;}   // the paint of the wheel, its cabins, the bumper cars and their floor glows softly after dark while they are open
   ferrisSlots.forEach((s,i)=>{const A=ACT[s.k],n=riders[i];
     if(!n){s.n=null;s.g=ferrisLow();}
     else{if(s.n!==n){s.n=n;s.turn=0;s.top=false;}s.turn+=da;

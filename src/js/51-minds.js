@@ -461,7 +461,7 @@ function autoHome(){
   for(const H of houses){let awake=false,watching=false;                           // each house looks after its own lamp and TV
     H.inner.visible=houseDist(H,pos.x,pos.z)<6.5;                                  // furniture is only drawn for the house you are in or right next to (you cannot see it from further away anyway)
     for(const n of people){if(!inHouse(n,H))continue;if(!n.lie)awake=true;if(ACT[n.act].tv&&n.phase==='at')watching=true;}
-    const wl=dark>.5&&awake;
+    const wl=dark>.5&&awake&&!power.out;                                            // no lamps in a blackout
     if(wl!==H.wantLamp){H.wantLamp=wl;if(H.S.lamp!==wl){H.S.lamp=wl;applySwitches();}}
     if(watching!==H.wantTv){H.wantTv=watching;if(H.S.tv!==watching){H.S.tv=watching;applySwitches();}}}
   updateStreetLamps();neighbourChat();passingHello();for(const m of blockMats)m.emissiveIntensity=dark*1.6;
