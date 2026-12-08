@@ -2142,7 +2142,7 @@ function startCar(c){
   c.parkX=null;c.parkDone=false;c.dwellP=0;c.orderCar=false;c.courier=null;                                                     // now and then an ordinary car is only going as far as a house on the street: it pulls up, hazards on, and waits a while
   if(!c.bus&&!c.taxi&&!c.van&&!c.valet&&!c.truck&&!c.line&&(name==='east'||name==='west')&&Math.random()<.3){for(let k=0;k<6;k++){const x=rnd(-30,38);if(x>-4&&x<8)continue;c.parkX=x;break;}}
   if(!c.bus&&!c.taxi&&!c.van&&!c.valet&&!c.truck&&!c.line)orderCarPick(c,name);
-  c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.broke=false;c.hold=0;c.served=!!(c.taxi||c.valet)&&c.served;if(c.taxi&&!onBus&&!c.sidePick){c.sideZ=null;c.sideN=false;}c.served2=false;c.dwell=0;return true;
+  c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.broke=false;c.hold=0;c.served=!!(c.taxi||c.valet)&&c.served;if(c.taxi&&!onBus&&!c.sidePick){c.sideZ=null;c.sideN=false;}c.uturn=null;c.served2=false;c.dwell=0;return true;
 }
 // you are aboard: the bus goes round the block off the end of the street and comes back the other way
 function busTurn(c){const nd=-c.busDir,R2=ROUTES[nd>0?'east':'west'],sx=-nd*76,sz=R2[0][1];
@@ -2160,7 +2160,8 @@ function updateCars(dt){
   carClock+=dt;const now=carClock;updateSignal(now);updateJunction(now);          // the lights run on game time, so they pause when the game does
   for(const c of cars){
     if(!c.on){c.t-=dt;if(c.t<=0&&!startCar(c))c.t=2;continue;}
-    if(c.towing){c.v=0;continue;}                                                                   // on the tow truck's hook: the tow moves it, but other cars still see it
+    if(c.towing){c.v=0;continue;}
+    if(c.uturn){taxiTurnStep(c,dt);continue;}                                                          // the taxi turning round in the side street                                                                   // on the tow truck's hook: the tow moves it, but other cars still see it
     // steer toward the next point on the route
     if(c===onBus&&c.dir!==0&&c.x*c.busDir>76){busTurn(c);continue;}                    // with you aboard the bus turns back just outside town
     if(c.truck&&c.pass===0&&c.dir!==0&&c.x*c.busDir>76){truckTurn(c);continue;}               // the rubbish truck comes back down the other side
@@ -3114,8 +3115,17 @@ function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textConten
 let taxiTrips=0;
 const TAXI_SIDE=[['支線街的公車站',SIDE_STOP],['夕陽小學和夕陽公寓',SCHOOL.z-1.5]];   // where on the side street the taxi will stop (a z on its southbound lane)
 function taxiSideRoute(c){const R=ROUTES.eastSouth;let wi=1;while(wi<R.length-1&&R[wi][0]<c.x+2&&R[wi][1]<ST.z1)wi++;c.route=R;c.stops=STOPS.eastSouth;c.wi=wi;}   // switch onto the turning route from wherever it is now
-function taxiNorth(c,D){const nd=D[1]<JX0?-1:1,nm=nd<0?'northLeft':'northRight';c.route=ROUTES[nm];c.stops=STOPS[nm];c.wi=1;c.x=LN.n;c.h=Math.PI/2;c.v=0;c.busDir=nd;c.stopX=kerbX(D[1],nd)+nd*c.hl;c.served=false;c.sideZ=null;c.sideN=false;c.dir=0;
-  c.g.position.set(c.x,0,c.z);c.g.rotation.set(0,c.h,0);}   // turn round in the side street and head back up to the main street, then left or right
+function taxiNorth(c,D){const nd=D[1]<JX0?-1:1,nm=nd<0?'northLeft':'northRight';c.route=ROUTES[nm];c.stops=STOPS[nm];c.wi=1;c.v=0;c.busDir=nd;c.stopX=kerbX(D[1],nd)+nd*c.hl;c.served=false;c.sideZ=null;c.sideN=false;c.dir=0;
+  c.uturn={th:0,z0:c.z,wait:0};stats.taxiUturn=(stats.taxiUturn||0)+1;}   // turn round in the side street (see taxiTurnStep) and head back up to the main street, then left or right
+// the U-turn itself: once the northbound lane is clear, the taxi swings across in a half loop (about three seconds), indicating left
+function taxiTurnStep(c,dt){const U=c.uturn,R=(LN.n-LN.s)/2,cx=LN.s+R,E=1.5;
+  if(U.th===0){const busy=cars.some(o=>o!==c&&o.on&&Math.abs((o.X==null?o.x:o.X)-LN.n)<1.7&&o.z>U.z0-5&&o.z<U.z0+18)||!onBus&&Math.abs(pos.x-LN.n)<2&&Math.abs(pos.z-U.z0-R*E)<4;
+    if(busy){U.wait+=dt;c.v=0;if(U.wait>.5&&!U.told&&onBus===c){U.told=true;say('司機打方向燈，等對面車道的車過去再迴轉。');}carBlink(c,-1);return;}}
+  U.th=Math.min(Math.PI,U.th+dt*1.05);const t=U.th;
+  c.x=cx-R*Math.cos(t);c.z=U.z0+R*E*Math.sin(t);c.h=Math.atan2(-R*E*Math.cos(t),R*Math.sin(t));c.v=2.2;c.X=c.x;c.Z=c.z;c.off=0;c.dir=0;
+  carBlink(c,-1);c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;if(typeof spinWheels==='function')spinWheels(c,2.2,dt,1);
+  c.box[0]=c.x-2.2;c.box[1]=c.x+2.2;c.box[2]=c.z-2.2;c.box[3]=c.z+2.2;
+  if(t>=Math.PI){c.uturn=null;carBlink(c,0);c.x=LN.n;c.z=U.z0;c.h=Math.PI/2;c.v=1.5;}}
 function taxiSideStep(c,fz,pz0){if(c.sideZ==null||c.dwell>0)return 1e9;let d;   // pulling up on the side street (southbound lane, or northbound after turning round)
   if(c.sideN){if(fz>-.9||Math.abs(c.x-LN.n)>=1.5)return 1e9;d=pz0-(c.sideZ-c.hl);}else{if(fz<.9||Math.abs(c.x-LN.s)>=1.5)return 1e9;d=c.sideZ+c.hl-pz0;}
   if(c.v<.15&&Math.abs(d)<1.4){c.sideZ=null;c.sideN=false;const pick=c.sidePick&&onBus!==c;c.sidePick=false;c.dwell=onBus===c?3:pick?25:6;sfxDoor(c.x,c.z);taxiStopped(c);return 0;}
