@@ -86,6 +86,9 @@ function freeAct(n,id){                                                 // find 
     if(s>bs){bs=s;best=k;}}
   return best;
 }
+// a child still on the way to school when it is nearly eight runs for it, and says so once
+function lateKid(n){n.lateNow=false;if(!n.o.kid||!n.goal||n.goal.id!=='work'||n.hidden||isWeekend()||clock<7.75||clock>=9||roomAt(n.pos.x,n.pos.z))return false;n.lateNow=true;
+  if(n.lateDay!==day){n.lateDay=day;stats.kidRun=(stats.kidRun||0)+1;speak(n,clock<8?'糟糕，快遲到了！快跑！':'完了完了，已經打鐘了！');}return true;}
 function utility(n,id){
   const g=GOALS[id];
   if(n.guard)return id==='booth'?((clock>=22||clock<6)?2:-1):id==='patrol'?1:-1;   // the patrol officer walks his round; at night he keeps watch at the booth                                   // the patrol officer only patrols (and comes after you: see brain)
@@ -405,11 +408,11 @@ function updNPC(n,dt,t){
       else if(dP<.65&&n.wait<1+n.o.patience*3){n.wait+=dt;tyaw=Math.atan2(dpx,dpz);  // you are in the way: patient people wait longer
         if(n.wait>.5&&!n.said){n.said=true;notify(n,'blocked');}}
       else{if(dP>.9){n.wait=0;n.said=false;}
-        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry=(n.goal.id==='hang'&&dP>3.2?1.9:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1),stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
+        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry=(n.goal.id==='hang'&&dP>3.2?1.9:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1),stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
         n.atCurb=carDanger(n,q);
         if(n.atCurb){label=n.waitWhy;tyaw=Math.atan2(dx,dz);}                  // a car is coming: wait at the kerb
         else{if(d<=stp){n.pos.x=q[0];n.pos.z=q[1];n.path.shift();}else{n.pos.x+=dx/d*stp;n.pos.z+=dz/d*stp;tyaw=Math.atan2(dx,dz);}
-          name='walk';n.ph+=dt*7.2*hurry;}}
+          name='walk';n.ph+=dt*7.2*hurry;if(n.lateNow)label=clock<8?'快遲到了，用跑的！🏃':'已經打鐘了，拼命跑！🏃';}}
     }else if(!A.chase){n.phase='in';n.settle=0;}
   }else{                                                  // settle in, then stay
     const q=A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
