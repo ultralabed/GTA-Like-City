@@ -90,6 +90,7 @@ function utility(n,id){
   const g=GOALS[id];
   if(n.guard)return id==='booth'?((clock>=22||clock<6)?2:-1):id==='patrol'?1:-1;   // the patrol officer walks his round; at night he keeps watch at the booth                                   // the patrol officer only patrols (and comes after you: see brain)
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
+  if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
   if(id==='latesnack'){if(!(clock>=21.5||clock<1)||n.o.kid||n.need.food>.6||rainOn&&!n.brolly||n.cool[id]>0||!freeAct(n,id))return -1;return 1.5+(1-n.need.food);}   // late at night, a bit peckish: down to the kiosk
@@ -239,6 +240,7 @@ function brain(n,dt){
   if(g.id==='lift'){endGoal(n,false);return;}
   if(g.id==='hang'){if(buddy!==n)endGoal(n,false);return;}
   if(g.id==='ferrisPal'){if(ferris.pal!==n)endGoal(n,false);return;}
+  if((g.id==='atm'||g.id==='atmQ')&&power.out){n.resume=null;endGoal(n,false);if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20)react(n,'咦，提款機沒電了……算了，明天再領。',2,null);return;}
   if(g.id==='powerCheck'){if(!power.out||power.checker!==n){if(power.checker===n)power.checker=null;endGoal(n,!power.out);return;}   // the lights came back (perhaps you fixed it) before they were done
     if(doing&&!g.told){g.told=true;react(n,'嗯……裡面有一排開關跳掉了。'+(n.o.patience<.5?'我不敢亂碰。':'我不太會修這個。'),2.4,null);return;}
     if(doing&&g.elapsed>=G.dur){power.checker=null;power.called=n.o.name;power.left=Math.min(power.left,1);stats.powerCalled=(stats.powerCalled||0)+1;endGoal(n,true);

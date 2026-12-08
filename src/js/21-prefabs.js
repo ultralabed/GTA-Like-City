@@ -299,6 +299,7 @@ PREFAB.swing=()=>{const H=2.25,L=1.8;
 // a pavilion on the seaside lawn: a round stone floor, six posts and a six-sided roof. The benches inside are separate.
 // the bumper-car floor at the far west of the lawn: a smooth dark floor with a red-and-white kerb all round. You board from the gate on the east side.
 // the street's power box: a green cabinet on the pavement. Its little light is green, and blinks red when the power is off (see powerStep)
+const POWERED=[];   // lit screens that need the mains (vending machines, the cash machine): they go dark in a blackout (47-player powerLamps)
 const POWER={x:-9.2,z:4.3},powerLedMat=new THREE.MeshBasicMaterial({color:0x30c050});
 PREFAB.powerBox=()=>{const g=new THREE.MeshStandardMaterial({color:0x3f6b4c,roughness:.55,metalness:.3}),y=new THREE.MeshStandardMaterial({color:0xf5c518,roughness:.6});
   box(.74,1.15,.4,g,0,.62,0,{r:.02});box(.8,.06,.46,g,0,1.23,0);box(.7,.06,.36,M.concrete,0,.03,0);box(.02,.9,.01,M.black,0,.62,.206,{shadow:false});box(.04,.12,.03,M.steel,.12,.66,.215);   // body, lid, plinth, the door gap and its handle
@@ -393,7 +394,7 @@ PREFAB.atm=()=>{                                                        // a cas
     g.fillStyle='#10141a';g.fillRect(W*.12,H*.15,W*.76,H*.3);g.fillStyle='#bfe9ff';g.fillRect(W*.15,H*.17,W*.7,H*.26);g.fillStyle='#14506a';g.font='bold '+(W*.1)+'px '+FONT;g.fillText('存錢・領錢',W*.5,H*.27);g.font=(W*.075)+'px '+FONT;g.fillText('每天利息 1%',W*.5,H*.37);
     g.fillStyle='#2a2c32';g.fillRect(W*.2,H*.5,W*.6,H*.22);for(let r=0;r<3;r++)for(let k=0;k<4;k++){g.fillStyle=k===3?(r===0?'#e94f37':r===1?'#f2c23d':'#59b85a'):'#d9dde2';g.fillRect(W*(.24+k*.135),H*(.52+r*.065),W*.1,H*.045);}
     g.fillStyle='#10141a';g.fillRect(W*.2,H*.78,W*.6,H*.035);g.fillStyle='#fff';g.font=(W*.07)+'px '+FONT;g.fillText('取鈔口',W*.5,H*.88);},{basic:true,px:320}),0,.9,.282);
-  front.userData={get tip(){return bankTip();},act:()=>bankMenu()};interact.push(front);
+  front.userData={get tip(){return bankTip();},act:()=>bankMenu()};interact.push(front);POWERED.push(front.material);
   return{solid:[[-.46,.46,-.3,.3]],boxes:[[-.43,.43,0,1.7,-.28,.28]]};
 };
 PREFAB.vending=()=>{
@@ -407,7 +408,7 @@ PREFAB.vending=()=>{
     for(let k=0;k<4;k++){g.fillStyle=k?'#888':'#59d07a';g.beginPath();g.arc(W*.855,H*(.32+k*.07),W*.035,0,7);g.fill();}
     g.fillStyle='#16181c';g.fillRect(W*.12,H*.76,W*.6,H*.12);g.fillStyle='#3a3d44';g.fillRect(W*.14,H*.775,W*.56,H*.09);g.fillStyle='#fff';g.font=(W*.07)+'px '+FONT;g.fillText('取物口',W*.42,H*.94);},{basic:true,px:384}),0,.98,.352);
   box(.94,.04,.06,M.black,0,1.86,.34);                                                                                        // a little hood over the window
-  front.userData={tip:'點一下：買飲料（$20）',act:buyDrink};interact.push(front);
+  front.userData={tip:'點一下：買飲料（$20）',act:buyDrink};interact.push(front);POWERED.push(front.material);
   return{solid:[[-.52,.52,-.37,.37]],boxes:[[-.5,.5,0,1.9,-.35,.35]]};
 };
 // street-food stall with two stools. You eat facing -z (toward the stall). Click the counter to buy a snack.

@@ -811,7 +811,7 @@ function moveSpeed(dt,want){const wd=waterDepth();
   const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||Math.hypot(joy.x,joy.y)>.93)&&want>.1&&stam>0&&!ride&&!seat;
   if(run&&crouch){crouch=false;actKey='';}
   stam=Math.max(0,Math.min(1,stam+(run?(performance.now()<buzzUntil?-.035:-.09):seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}
-function buyDrink(){if(cardShort(20)){say('飲料一罐 $20，你的錢不夠。幫鄰居做事可以賺錢。');return;}
+function buyDrink(){if(power.out){say('⚡ 停電了，販賣機黑黑的，按鈕按了沒反應。');stats.vendDark=(stats.vendDark||0)+1;return;}if(cardShort(20)){say('飲料一罐 $20，你的錢不夠。幫鄰居做事可以賺錢。');return;}
   cash-=20;drinks++;sfxCoin();actKey='';say('你買了一罐飲料（剩 $'+cash+'）。按右下角「喝飲料」補體力，或在聊天時請別人喝。');}
 function drinkUp(){if(!drinks)return;drinks--;stam=1;actKey='';cans++;say('咕嚕咕嚕。體力補滿了，可以繼續跑。'+(cans===1&&!canTold?'手上留下一個空罐：經過垃圾桶就會丟進去。':''));canTold=true;}
 function describe(n){const g=n.goal,G=GOALS[g.id],pr=progress(n);
@@ -1500,6 +1500,7 @@ function bankTake(k){k=Math.min(Math.floor(k),bank);if(k<=0)return'戶頭裡沒�
 function bankDue(){return Math.min(BANK_CAP,Math.floor(bank*BANK_RATE));}
 function bankDayEnd(){const k=bankDue();bankYest=k;if(!k)return'';bank+=k;bankGot+=k;stats.bankTop=Math.max(stats.bankTop||0,bank);return' 🏦 戶頭利息 +$'+k+'（戶頭有 $'+bank+'）。';}
 function bankMenu(){const u=bankUser();if(ride){say('先下車，再走過去用提款機。');return;}if(!bankNear()){say('走近一點才能用提款機。');return;}
+  if(power.out){say('⚡ 停電了，提款機的螢幕是黑的，不能存錢也不能領錢。電來了再來吧。');return;}
   if(u){say(u.o.name+'正在用提款機，排在後面等一下。');return;}
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;bankOpenT=performance.now();const h=document.createElement('strong');h.textContent='🏧 夕陽儲蓄機';const p=document.createElement('p');
   p.textContent='身上 $'+cash+'，戶頭 $'+bank+'。戶頭裡的錢每天早上多 1%（存滿 $100 才有 $1，一天最多 $'+BANK_CAP+'）。'+(bankGot?'到現在一共拿到 $'+bankGot+' 利息。':'');el.append(h,p);
@@ -1571,7 +1572,9 @@ function stkLoad(o){stk={p:STK.map(S=>S.base),ch:[0,0,0],own:[0,0,0],paid:[0,0,0
   STK.forEach((S,i)=>{stk.p[i]=num(o.p,i,1,S.base*3,S.base);stk.ch[i]=num(o.c,i,-99,99,0);stk.own[i]=num(o.o,i,0,STK_MAX,0);stk.paid[i]=stk.own[i]?num(o.d,i,0,1e5,0):0;});stk.wet=+o.w||0;stk.all=+o.a||0;stk.note=typeof o.n==='string'?o.n.slice(0,12):'';}
 // --- your bank card: where the till takes cards (shops, the kiosk, vending machines, the bus, taxis, the pump, the town hall), whatever your pocket
 //     is short of comes straight out of your account. Street stalls, the ice-cream van and the busker's hat are cash only. ---
-function cardShort(c){if(cash>=c)return false;const need=c-cash;if(bank<need)return true;bank-=need;cash+=need;stCash=cash;stats.cardPays=(stats.cardPays||0)+1;stats.cardSum=(stats.cardSum||0)+need;sfxCoin();
+function cardShort(c){if(cash>=c)return false;const need=c-cash;
+  if(power.out){stats.cardDown=(stats.cardDown||0)+1;setTimeout(()=>say('⚡ 停電了，刷卡機沒有電，只能付現金（身上有 $'+cash+'）。'),1200);return true;}   // a blackout: the card reader is dead too
+  if(bank<need)return true;bank-=need;cash+=need;stCash=cash;stats.cardPays=(stats.cardPays||0)+1;stats.cardSum=(stats.cardSum||0)+need;sfxCoin();
   setTimeout(()=>say('💳 身上的錢不夠，差的 $'+need+' 刷提款卡從戶頭付了（戶頭剩 $'+bank+'）。'),1200);return false;}
 const cashOnlyHint=c=>cash<c&&cash+bank>=c?'（這裡只收現金。你戶頭裡有 $'+bank+'，可以先去商店旁的提款機領。）':'';
 const SHARE_COST=400,SHARE_CUT=5,SHARE_MAX=150,PROMO_COST=20;let shopPartner=false,shopSales=0,shopYest=-1,shopYestPay=0,shopPromoDay=-1,shopSaidT=0;
