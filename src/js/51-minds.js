@@ -421,7 +421,8 @@ function updNPC(n,dt,t){
     if(n.phase==='in'&&n.settle>1){n.phase='at';if(n.goal.id==='guest'){sfxBell();say('叮咚！'+n.o.name+'來你家作客了。可以跟對方聊天、請對方喝飲料。');}
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
         if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14)say('🤒 '+n.o.name+'來探望感冒的'+sickWho.o.name+'了。');}}
-    if(A.bus)label='等公車';
+    if(A.bus)label=taxi.fare===n?'等計程車':'等公車';
+    if(A.bus&&A.bus!==2&&n.phase==='at'&&n.settle>40&&!n.o.kid&&n.goal&&n.goal.id==='work'&&n.taxiDay!==day&&!busAt(A.bus))npcHail(n,A);   // the bus is very late and work is waiting: wave down the taxi instead
     if(n.phase==='at'&&A.hide&&(!A.bus||busAt(A.bus)||n.o.kid&&n.settle>25)){n.hidden=true;n.root.visible=false;n.tag.hidden=true;return;}   // gets on when the bus has stopped
   }
   n.lie=lie;n.sit=name==='sit'||name==='eat'||name==='ground';
