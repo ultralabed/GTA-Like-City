@@ -2846,6 +2846,8 @@ function rideStep(dt,f,s){
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
   pos.x=r.x;pos.z=r.z;
   if(S.tank)schoolZoneStep(r,dt);
+  if(r===rides[0]&&S.tank&&safeM>0&&!(quest&&quest.type==='race')&&onAnyRoad(r.x,r.z)){spdT=Math.abs(r.v)>11.9?spdT+dt:0;   // speeding on the town's roads (over about 43 km/h for 2 seconds) ends a safe-driving run
+    if(spdT>2){spdT=0;safeBreak('開太快，超過限速 40 km/h');}}else spdT=0;
   if(S.tank&&Math.abs(r.v)>11.4&&performance.now()/1000-fastAt>25&&!(quest&&quest.type==='race')){const g=people.find(n=>n.guard);   // over 40 km/h right past the patrolman
     if(g&&!g.hidden&&Math.hypot(g.pos.x-r.x,g.pos.z-r.z)<13){fastAt=performance.now()/1000;stats.fast=(stats.fast||0)+1;addRep(-1);say('你在巡邏員旁邊開到 '+Math.round(Math.abs(r.v)*3.6)+' km/h！街上限速 40。'+'★'.repeat(heat));}}
   if(S.tank&&onRoad(r.z)&&Math.abs(r.v)>3&&!(quest&&quest.type==='race')&&Math.abs(r.x)<46){const mid=(WORLD.street.z0+WORLD.street.z1)/2,fwd=Math.cos(r.h)*Math.sign(r.v),bad=(r.z>mid+.6&&fwd<-.6)||(r.z<mid-.6&&fwd>.6);   // on the wrong side of the main street, against the traffic
@@ -3096,7 +3098,7 @@ function refuel(){const r=ride||rides.find(q=>q.S.tank&&Math.hypot(q.x-PUMP.x,q.
 const carUp={eng:0,eco:0};let carDmg=0;let carKind='sedan';
 let insUntil=-1,insTold=-1;const insured=()=>day<insUntil;
 // safe driving: every metre you drive your own car without a crash, a red light or making someone slam on the brakes counts; 2 km of it halves the next insurance
-const SAFE_M=2000;let safeM=0;const insPrice=()=>safeM>=SAFE_M?20:40;
+const SAFE_M=2000;let safeM=0,spdT=0;const insPrice=()=>safeM>=SAFE_M?20:40;
 function safeAdd(m){const was=safeM;safeM+=m;if(was<SAFE_M&&safeM>=SAFE_M){stats.safeRuns=(stats.safeRuns||0)+1;sfxCoin();say('🚗 安全駕駛 2 公里！沒撞車、沒闖紅燈、沒害別人急煞。保險公司說：下次買汽車保險只要 $20（打 5 折）。');}}
 function safeBreak(why){if(safeM<=0)return;const had=safeM;safeM=0;stats.safeBroken=(stats.safeBroken||0)+1;if(had>=300)setTimeout(()=>say('安全駕駛的紀錄歸零了（'+why+'）。本來已經開了 '+(had>=SAFE_M?'超過 2 公里':Math.round(had)+' 公尺')+'。'),1800);}   // a moment later, so the patrolman's or the driver's words are not covered   // car insurance from the pump: 7 days; it pays the tow fee and half of what you owe for denting a neighbour's car
 
