@@ -311,6 +311,9 @@ let hitCar=null,crash=null,hitParked=null;
 // bumping a neighbour's car parked at home: if the owner or anyone outside sees, you pay for the dent there and then; if nobody does, the owner finds it later
 // --- car alarms: about 8 seconds of flashing indicators and a rising wail; the neighbours close by turn round to look ---
 function carAlarm(P){P.alarmT=8;P.alarmBeep=0;stats.alarms2=(stats.alarms2||0)+1;let k=0;
+  for(const m of people){if(!m.lie||!m.goal||m.goal.id!=='sleep'||m.hidden||m.sick>0||Math.hypot(m.pos.x-P.m.x,m.pos.z-P.m.z)>(m===P.owner?45:28))continue;   // it wakes up whoever is asleep close by (the owner knows the sound of their own car from further away)
+    m.resume=null;setGoal(m,'window');m.lie=false;m.mood=Math.max(0,m.mood-.12);m.need.energy=Math.max(0,m.need.energy-.05);stats.alarmWoke=(stats.alarmWoke||0)+1;
+    react(m,m===P.owner?'那是我的車在叫！':m.o.kid?'嗚……好吵，我睡不著了……':(clock<5||clock>22?'吵死了……三更半夜誰的車在叫啦！':'吵死了……我在睡午覺耶，誰的車在叫啦！'),2.6,'glare');}
   for(const m of people){if(m===P.owner||m.hidden||m.lie||m.react||m.riding||Math.hypot(m.pos.x-P.m.x,m.pos.z-P.m.z)>30)continue;
     react(m,m.o.kid?'哇！車子在叫！':'誰的車警報在響啊？',2,'startle');if(++k>=2)break;}}
 function alarmStep(dt){for(const P of parked){if(!(P.alarmT>0))continue;P.alarmT-=dt;carBlink(P.c,P.alarmT>0?2:0);   // both indicators flashing together, like hazard lights
