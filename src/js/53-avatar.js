@@ -99,7 +99,7 @@ function thirdCam(dt,t){
   const on=third&&!ride&&!onBus&&aloft!==true&&!ferris.on&&!bump.on,fp=!third&&!ride&&!onBus&&aloft!==true&&!ferris.on&&!bump.on&&!seat&&waterDepth()<=1&&qIdx<2;   // fp: in first person you still have a body — look down and there are your legs, and you cast a shadow
   me.root.visible=on||fp;hand.visible=!on;
   if(!on&&!fp&&!(mirrorOn&&!ride&&!onBus&&!aloft))return;
-  const RY=onRoofTop?ROOF.y:0;                                                  // up on the shop roof your feet are on the roof, not on the street                        // otherwise (sitting, swimming) the body is only worked out while a mirror can see it
+  const RY=onRoofTop?aloft.y:0;                                                  // up on the shop roof your feet are on the roof, not on the street                        // otherwise (sitting, swimming) the body is only worked out while a mirror can see it
   if(!third)meYaw=yaw+Math.PI;
   const sp=Math.hypot(vel.x,vel.z),moving=sp>.3&&!seat;
   if(moving&&third)meYaw+=angDiff(Math.atan2(vel.x,vel.z),meYaw)*(1-Math.exp(-dt*10));      // turn to face the way you walk

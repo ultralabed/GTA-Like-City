@@ -10,7 +10,7 @@ const glide={on:false,x:0,y:0,z:0,yaw:0,v:0,vy:0,bank:0,tilt:0,x0:0,z0:0,t:0,top
 // --- up a ladder onto the flat roof of 夕陽商店: a steel ladder on the back wall. Up there you walk round the roof (a low wall at the edge stops you),
 //     look over the street to the sea, and on a weekend night it is the best seat in town for the fireworks. aloft is then the roof itself, not true ---
 const ROOF=(()=>{const H=houses.find(h=>h.lot.tpl==='shop');if(!H)return null;const y=RH+WALL_T+.14,lx=H.x0+1.2,pc=cur;cur=scene;
-  const R={H,y,x0:H.x0+.12,x1:H.x1-.12,z0:H.z0+.12,z1:H.z1-.12,lx,fx:lx,fz:H.z1+.75,blocks:[]};
+  const R={H,y,x0:H.x0+.12,x1:H.x1-.12,z0:H.z0+.12,z1:H.z1-.12,lx,fx:lx,fz:H.z1+.75,blocks:[],ls:1,name:'夕陽商店的屋頂'};
   [-.22,.22].forEach(k=>box(.05,y+1.0,.05,M.steel,lx+k,(y+1.0)/2,H.z1+.12));                                 // the two rails, reaching a metre above the roof to hold on to
   for(let h=.3;h<y+.9;h+=.3)box(.44,.03,.03,M.steel,lx,h,H.z1+.12,{shadow:false});                              // the rungs
   const wm=new THREE.MeshStandardMaterial({color:0x8a6a58,roughness:.9}),cx=(H.x0+H.x1)/2,cz=(H.z0+H.z1)/2,w=H.x1-H.x0+.5,d=H.z1-H.z0+.5;
@@ -22,21 +22,41 @@ const ROOF=(()=>{const H=houses.find(h=>h.lot.tpl==='shop');if(!H)return null;co
   const cm=new THREE.MeshStandardMaterial({color:0x9b7650,roughness:.85}),kx=H.x0+1.0,kz=H.z0+1.0;                 // a couple of old crates, a good place to sit and look at the sea
   box(.6,.45,.6,cm,kx,y+.225,kz);box(.5,.4,.5,cm,kx+.7,y+.2,kz+.1,{ry:.3});R.blocks.push([kx-.3,kx+1.0,kz-.3,kz+.4]);
   cur=pc;return R;})();
-function nearLadder(){return!!ROOF&&!ride&&!onBus&&!seat&&!aloft&&Math.hypot(pos.x-ROOF.fx,pos.z-ROOF.fz)<1.3;}
+// --- the roof of 夕陽公寓: an iron ladder up its north wall to the flat top, ten metres up — the highest place in town you can stand,
+//     with a big water tank on legs, a row of pot plants and a bench. The same rules as the shop roof (a low wall all round, a gap at the ladder) ---
+const APT_ROOF=(()=>{const o=WORLD.outdoor.find(q=>q.type==='apartment');if(!o)return null;const pc=cur;cur=scene;
+  const x0=o.x-o.w/2,x1=o.x+o.w/2,z0=o.z-o.d/2,z1=o.z+o.d/2,y=o.h+.25,lx=x0+1.2;
+  const R={y,x0:x0+.05,x1:x1-.05,z0:z0+.05,z1:z1-.05,lx,fx:lx,fz:z0-.8,blocks:[],ls:-1,name:'夕陽公寓的頂樓'};
+  [-.22,.22].forEach(k=>box(.05,y+1.0,.05,M.steel,lx+k,(y+1.0)/2,z0-.12));                                     // the rails, a metre above the top
+  for(let h=.3;h<y+.9;h+=.3)box(.44,.03,.03,M.steel,lx,h,z0-.12,{shadow:false});                                 // the rungs, all the way up three floors
+  [3.3,6.8].forEach(h=>box(.7,.04,.5,M.steel,lx,h,z0-.3,{shadow:false}));                                          // two little landings on the way up
+  const wm=new THREE.MeshStandardMaterial({color:0xcbbca6,roughness:.9}),cx=o.x,cz=o.z,w=o.w+.5,d=o.d+.5;
+  box(w,.32,.12,wm,cx,y+.16,z1+.19);box(.12,.32,d,wm,x0-.19,y+.16,cz);box(.12,.32,d,wm,x1+.19,y+.16,cz);            // the low wall round the top...
+  box(lx-.4-(x0-.25),.32,.12,wm,(x0-.25+lx-.4)/2,y+.16,z0-.19);box(x1+.25-(lx+.4),.32,.12,wm,(lx+.4+x1+.25)/2,y+.16,z0-.19);   // ...with a gap where the ladder comes up
+  const tm=new THREE.MeshStandardMaterial({color:0xd8dde0,roughness:.35,metalness:.55}),tx=x1-1.3,tz=z1-1.5;          // a water tank on four legs, the kind every old block has
+  [[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].forEach(q=>box(.08,1.1,.08,M.steel,tx+q[0],y+.55,tz+q[1]));
+  cyl(.72,.72,1.3,tm,tx,y+1.75,tz,18);cyl(.74,.74,.06,tm,tx,y+2.42,tz,18);R.blocks.push([tx-.8,tx+.8,tz-.8,tz+.8]);
+  const pm=M.terracotta;for(let i=0;i<3;i++){const px=x0+.6,pz=z0+2.2+i*1.3;cyl(.2,.15,.34,pm,px,y+.17,pz,10);const b=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),M.leaf);b.position.set(px,y+.55,pz);scene.add(b);}
+  R.blocks.push([x0,x0+.9,z0+1.8,z0+5.2]);
+  const bm=new THREE.MeshStandardMaterial({color:0x8a6a4a,roughness:.8}),bx=o.x+.2,bz=z1-.7;box(1.6,.06,.4,bm,bx,y+.45,bz);[-.65,.65].forEach(k=>box(.08,.45,.36,M.steel,bx+k,y+.22,bz));R.blocks.push([bx-.8,bx+.8,bz-.25,bz+.25]);   // a bench facing north, along the street
+  cur=pc;return R;})();
+const ROOFS=[ROOF,APT_ROOF].filter(Boolean);
+function nearLadder(){if(ride||onBus||seat||aloft)return null;return ROOFS.find(R=>Math.hypot(pos.x-R.fx,pos.z-R.fz)<1.3)||null;}
 function roofBlocked(x,z){const R=aloft;if(x<R.x0+PR||x>R.x1-PR||z<R.z0+PR||z>R.z1-PR){
-    return!(Math.abs(x-R.lx)<.3&&z>R.z1-PR-.01&&z<R.z1+.3);}                                         // only the gap at the ladder lets you a little nearer the edge
+    return!(Math.abs(x-R.lx)<.3&&(R.ls>0?z>R.z1-PR-.01&&z<R.z1+.3:z<R.z0+PR+.01&&z>R.z0-.3));}          // only the gap at the ladder lets you a little nearer the edge
   for(const c of R.blocks)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR)return true;return false;}
-let roofBusy=false;function climbRoof(){const R=ROOF;if(!R||roofBusy)return;const up=!aloft;if(up&&!nearLadder())return;if(!up&&Math.hypot(pos.x-R.lx,pos.z-R.z1)>1.6){say('梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。');return;}
+let roofBusy=false;function climbRoof(){if(roofBusy)return;const up=!aloft,R=up?nearLadder():aloft;if(!R||R===true)return;const edge=R.ls>0?R.z1:R.z0;if(!up&&Math.hypot(pos.x-R.lx,pos.z-edge)>1.6){say(R===ROOF?'梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。':'梯子在頂樓北邊那一面（矮牆有缺口的地方）。走過去再按 L。');return;}
   roofBusy=true;canvas.style.transition='opacity .4s';canvas.style.opacity=0;tone(330,.06,.08,'square');
-  setTimeout(()=>{roofBusy=false;aloft=up?R:false;onRoofTop=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=R.lx;pos.z=up?R.z1-.75:R.fz;yaw=up?0:Math.PI;pitch=up?-.05:-.1;actKey='';canvas.style.opacity=1;
-    if(up){const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。');}
+  setTimeout(()=>{roofBusy=false;aloft=up?R:false;onRoofTop=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=R.lx;pos.z=up?edge-R.ls*.75:R.fz;yaw=(up?0:Math.PI)+(R.ls<0?Math.PI:0);pitch=up?-.05:-.1;actKey='';canvas.style.opacity=1;
+    if(up&&R===APT_ROOF){const first=!stats.aptRoof;stats.aptRoof=(stats.aptRoof||0)+1;say(first?'你爬了三層樓的鐵梯，上到夕陽公寓的頂樓了！這裡是鎮上最高的地方：看得到支線街、學校的操場、大馬路和遠遠的海。後面有一個大水塔，前面有一張長椅。按 L 從梯子下去。':'你又爬上公寓頂樓了。風好大！按 L 下去。');}
+    else if(up){const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。');}
     else say('你從梯子爬下來了。');},450);}
 let roofSaidAt=0;
-function roofStep(){if(!onRoofTop)return;if(fwOn&&!stats.roofFw){stats.roofFw=1;say('從屋頂看煙火，整片天空都是你的！');}
+function roofStep(){if(!onRoofTop)return;const apt=aloft===APT_ROOF;if(fwOn&&!stats.roofFw){stats.roofFw=1;say('從屋頂看煙火，整片天空都是你的！');}
   const now=performance.now()/1000;if(now<roofSaidAt)return;                 // people down in the street notice you up there: they stop, look up and say something
   const n=people.find(n=>!n.hidden&&!n.lie&&!n.react&&!n.riding&&!(n.roofAt>now)&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<13);if(!n)return;
   n.roofAt=now+90;roofSaidAt=now+9;const k=Math.floor(Math.random()*2);
-  const line=n.o.kid?['哇！你在屋頂上耶！我也想上去！','好高喔！你看得到我家嗎？'][k]:n.o.name==='小芳'?['欸，小心一點，不要踩破我的屋頂喔！','屋頂上風很大，看完夕陽就下來喔。'][k]:n.guard?['喂，上面很危險，玩完就從梯子下來喔。','不要靠近屋頂邊邊，掉下來會受傷的。'][k]:['你怎麼跑到屋頂上去了？小心不要掉下來！','上面的風景好嗎？改天我也想上去看看。'][k];
+  const line=apt?(n.o.kid?['哇！你在公寓最上面耶！好高喔！','你看得到學校的操場嗎？'][k]:n.guard?['喂，那裡有十公尺高，不要靠近邊邊！','頂樓風很大，看完就下來喔。'][k]:['你怎麼爬到公寓頂樓去了？好高啊！','上面看得到海吧？小心一點喔。'][k]):n.o.kid?['哇！你在屋頂上耶！我也想上去！','好高喔！你看得到我家嗎？'][k]:n.o.name==='小芳'?['欸，小心一點，不要踩破我的屋頂喔！','屋頂上風很大，看完夕陽就下來喔。'][k]:n.guard?['喂，上面很危險，玩完就從梯子下來喔。','不要靠近屋頂邊邊，掉下來會受傷的。'][k]:['你怎麼跑到屋頂上去了？小心不要掉下來！','上面的風景好嗎？改天我也想上去看看。'][k];
   react(n,line,2.6,n.o.kid?'wave':'startle');}
 function toggleScope(){if(aloft!==true)return;scope=!scope;actKey='';say(scope?'你把眼睛湊到望遠鏡上。遠的東西變得好近！轉頭找找看你家。再按 O 放開。':'你放開望遠鏡。');}
 function nearTower(){const I=WORLD.isle;return!ride&&!onBus&&!seat&&!aloft&&Math.hypot(pos.x-I.x,pos.z-(I.z+2.1))<1.5;}
@@ -1282,7 +1302,7 @@ function updateActs(){
   const key=list.join(',')+(hazard?'H':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on;
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?'爬梯子上屋頂':'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));
