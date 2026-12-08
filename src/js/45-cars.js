@@ -341,12 +341,12 @@ const rushK=()=>!isWeekend()&&((clock>=7&&clock<9)||(clock>=17&&clock<19))?.38:1
 function startCar(c){
   if(c.van&&(dark>.45||rainOn))return false;                                          // no ice cream at night or in the rain
   if(typeof typhoonNow==='function'&&typhoonNow()&&(c.bus||c.line||c.taxi||c.van||(!c.truck&&!c.valet&&Math.random()<.75)))return false;   // a typhoon day: buses and taxis are off the road, and only a few cars go out
-  const name=c.van?'east':c.line==='south'?'eastSouth':c.bus||c.taxi||c.valet||c.truck?(c.busDir>0?'east':'west'):['east','west','east','west','northLeft','northRight','eastSouth','westSouth'][Math.floor(Math.random()*8)];
+  const name=c.taxi&&c.sidePick?'eastSouth':c.van?'east':c.line==='south'?'eastSouth':c.bus||c.taxi||c.valet||c.truck?(c.busDir>0?'east':'west'):['east','west','east','west','northLeft','northRight','eastSouth','westSouth'][Math.floor(Math.random()*8)];
   const R=ROUTES[name];if(cars.some(o=>o!==c&&o.on&&Math.hypot(o.x-R[0][0],o.z-R[0][1])<24))return false;
   c.parkX=null;c.parkDone=false;c.dwellP=0;c.orderCar=false;c.courier=null;                                                     // now and then an ordinary car is only going as far as a house on the street: it pulls up, hazards on, and waits a while
   if(!c.bus&&!c.taxi&&!c.van&&!c.valet&&!c.truck&&!c.line&&(name==='east'||name==='west')&&Math.random()<.3){for(let k=0;k<6;k++){const x=rnd(-30,38);if(x>-4&&x<8)continue;c.parkX=x;break;}}
   if(!c.bus&&!c.taxi&&!c.van&&!c.valet&&!c.truck&&!c.line)orderCarPick(c,name);
-  c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.broke=false;c.hold=0;c.served=!!(c.taxi||c.valet)&&c.served;if(c.taxi&&!onBus)c.sideZ=null;c.served2=false;c.dwell=0;return true;
+  c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.broke=false;c.hold=0;c.served=!!(c.taxi||c.valet)&&c.served;if(c.taxi&&!onBus&&!c.sidePick)c.sideZ=null;c.served2=false;c.dwell=0;return true;
 }
 // you are aboard: the bus goes round the block off the end of the street and comes back the other way
 function busTurn(c){const nd=-c.busDir,R2=ROUTES[nd>0?'east':'west'],sx=-nd*76,sz=R2[0][1];
