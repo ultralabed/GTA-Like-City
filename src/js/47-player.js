@@ -848,7 +848,7 @@ function lateAtGate(){if(isWeekend()||clock<8.05||clock>=10)return;   // a child
     n.lateGate=day;stats.kidLate=(stats.kidLate||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)react(n,['遲到了……老師會不會罵我？','下次我要早一點出門……','呼、呼……還是遲到了。'][stats.kidLate%3],2,null);}}
 function outOfSchool(){if(isWeekend()||clock<15.5||clock>=17)return;   // the end of the day: each child steps out of the gate happy, once a day
   for(const n of people){if(!n.o.kid||n.hidden||n.react||n.outDay===day||(n.goal&&n.goal.id==='work')||Math.hypot(n.pos.x-SCHOOL.gx,n.pos.z-SCHOOL.gz)>3)continue;
-    n.outDay=day;stats.kidOut=(stats.kidOut||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25){if(n.like>=2)n.like=Math.min(5,n.like+.05);react(n,n.like>=2?['放學囉！你是來接我的嗎？','放學囉～我們等一下去玩好不好？'][n.outDay%2]:['放學囉！','終於放學了，好餓喔！'][n.outDay%2],2,'wave');}}}
+    n.outDay=day;stats.kidOut=(stats.kidOut||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25){if(n.like>=2)n.like=Math.min(5,n.like+.05);react(n,n.like>=2?['放學囉！你是來接我的嗎？','放學囉～我們等一下去玩好不好？'][n.outDay%2]:['放學囉！','終於放學了，好餓喔！'][n.outDay%2],2,'wave');if(n.like>=2&&!buddy&&!quest)say('🎒 '+n.o.name+'放學了。點一下對方，可以陪小朋友走回家。',true);}}}
 function schoolBell(){lateAtGate();outOfSchool();const k=Math.floor(clock*2);if(k===bellAt)return;const was=bellAt;bellAt=k;if(was<0||isWeekend()||typhoonNow())return;   // rings as the clock passes 8:00 and 15:30 (only on school days)
   if(k!==16&&k!==31)return;const v=hear(SCHOOL.x,SCHOOL.z,60);stats.bells=(stats.bells||0)+1;if(v<.05)return;
   [659,523,587,392,0,392,587,659,523].forEach((f,i)=>{if(f)setTimeout(()=>tone(f,.42,.11*v,'sine'),i*430);});
@@ -879,7 +879,7 @@ function bumpEnd(done){const B=bump;if(!B.on||B.busy)return;
     if(B.score>=15&&stats.bumpDay!==day){stats.bumpDay=day;cash+=10;sfxCoin();msg+='撞滿 15 下，管理員送你一張 $10 的獎券！（一天一次）';}else if(B.score>=15)msg+='今天的獎券已經拿過了。';
     say(msg);});}
 const bumpText=()=>'🚗 碰碰車：剩 '+Math.max(0,Math.ceil(bump.t))+' 秒｜撞到 '+bump.score+' 下'+(bump.score>=15?' ✔':'（15 下有獎）')+'｜F 提早下車';
-function ferrisPalNow(){const n=buddy;return n&&!buddyCome&&!buddyUmb&&!n.hidden&&!n.lie&&n.goal&&n.goal.id==='hang'&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<9?n:null;}   // the friend who is out walking with you, if they are close enough to climb in too
+function ferrisPalNow(){const n=buddy;return n&&!buddyCome&&!buddyUmb&&!buddyKid&&!n.hidden&&!n.lie&&n.goal&&n.goal.id==='hang'&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<9?n:null;}   // the friend who is out walking with you, if they are close enough to climb in too
 function ferrisFade(fn){const F=ferris;F.busy=true;canvas.style.transition='opacity .35s';canvas.style.opacity=0;setTimeout(()=>{F.busy=false;fn();actKey='';canvas.style.opacity=1;},380);}
 function ferrisBoard(){const F=ferris;if(F.busy)return;if(F.on){ferrisOff(false);return;}if(!nearFerris())return;
   if(power.out){say('停電了，摩天輪不能開。先去把電箱修好吧。');return;}
