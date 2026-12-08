@@ -560,13 +560,13 @@ function towMesh(){const m=carMesh(0xff6a10,'pickup'),g=m.g;const bar=new THREE.
   const boom=add(2.1,.2,.24,steel,-1.75,1.15,0);boom.rotation.z=-.38;add(.16,.75,.16,steel,-2.75,.62,0);add(.2,.08,1.5,steel,-2.8,.28,0);   // the boom, the hanging arm and the cross bar the car's front wheels sit on
   return Object.assign(m,{bar});}
 const towYaw=(dx,dz)=>Math.atan2(-dz,dx);   // a car mesh faces +x
-function towGo(r){const S=WORLD.street,side=r.x>JX0-2.2&&r.x<JX1+2.2&&r.z>S.z1+.2;   // on the side street it goes off along it; on the main street, off to the west
-  towA.dx=side?0:-1;towA.dz=side?1:0;towA.x0=r.x;towA.z0=r.z;towA.t=0;towA.beep=0;towA.on=true;
-  if(Math.hypot(r.x-pos.x,r.z-pos.z)>70){towEnd(r);return;}                 // nobody to see it: it is simply gone
+function towGo(r,dir,end){const S=WORLD.street,side=r.x>JX0-2.2&&r.x<JX1+2.2&&r.z>S.z1+.2;   // on the side street it goes off along it; on the main street, off to the west (or the way a given dir points)
+  towA.dx=dir?dir[0]:side?0:-1;towA.dz=dir?dir[1]:side?1:0;towA.x0=r.x;towA.z0=r.z;towA.t=0;towA.beep=0;towA.on=true;towA.obj=r;towA.end=end||towEnd;
+  if(Math.hypot(r.x-pos.x,r.z-pos.z)>70){towA.end(r);return;}                 // nobody to see it: it is simply gone
   if(!towTruck)towTruck=towMesh();towTruck.g.visible=true;towTruck.g.rotation.set(0,towYaw(towA.dx,towA.dz),0);
   r.h=Math.atan2(-towA.dz,towA.dx);r.g.rotation.set(0,r.h,0);}
-function towEnd(r){towA.on=false;if(towTruck)towTruck.g.visible=false;r.g.visible=false;r.g.rotation.set(0,r.h,0);r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);}
-function towStep(dt){if(!towA.on)return;const r=rides[0],T=towTruck;if(!T){towEnd(r);return;}towA.t+=dt;const t=towA.t,dx=towA.dx,dz=towA.dz;
+function towEnd(r){towA.on=false;towA.obj=null;if(towTruck)towTruck.g.visible=false;r.g.visible=false;r.g.rotation.set(0,r.h,0);r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);}
+function towStep(dt){if(!towA.on)return;const r=towA.obj||rides[0],T=towTruck;if(!T){towA.end(r);return;}towA.t+=dt;const t=towA.t,dx=towA.dx,dz=towA.dz;
   // where the truck's middle is, measured along the road from the car: backs in from 26 m (0-3 s), waits while the car is hooked (3-5 s), then pulls away faster and faster
   const gap=5.4,s=t<3?gap+21*Math.pow(1-t/3,2):t<5?gap:gap+Math.pow(t-5,2)*1.6;
   T.g.position.set(towA.x0+dx*s,0,towA.z0+dz*s);T.bar.color.setHex(Math.floor(t*4)%2?0xffaa22:0x553300);
@@ -574,7 +574,7 @@ function towStep(dt){if(!towA.on)return;const r=rides[0],T=towTruck;if(!T){towEn
   const lift=Math.min(1,Math.max(0,(t-3.4)/1.2)),moved=Math.max(0,s-gap);
   r.x=towA.x0+dx*moved;r.z=towA.z0+dz*moved;r.g.position.set(r.x,lift*.42,r.z);r.g.rotation.set(0,r.h,lift*.16);
   if(t>=3&&t-dt<3)sfxHonk(T.g.position.x,T.g.position.z);
-  if(t>12||moved>90)towEnd(r);}
+  if(t>12||moved>90)towA.end(r);}
 // the second time: the tow truck takes it away to the pound; the garage brings it back for the tow fee plus the drive
 function towCar(walk){const r=rides[0];parkTix=0;tow.on=true;tow.n++;stats.towed=(stats.towed||0)+1;sfxHonk();
   r.away=true;r.v=0;towGo(r);
@@ -873,7 +873,7 @@ function tireFlat(){if(tire.flat)return;tire.flat=true;tire.fix=0;stats.flats=(s
 function tireStart(){if(!tire.flat){say('四個輪胎都好好的。');return;}if(tire.fix>0||!nearFlat())return;tire.fix=.001;actKey='';noise(.12,800,2,.2);
   say('你從後車廂拿出備胎和千斤頂，把車子頂起來，一顆一顆轉下螺絲……站在車旁邊別走開（大約 5 秒）。');}
 function tireStep(dt){const r=rides[0];if(r.kind!=='car')return;
-  if(!towA.on)r.g.rotation.x=tire.flat?.045:0;                                   // the burst corner sits low
+  if(!(towA.on&&towA.obj===r))r.g.rotation.x=tire.flat?.045:0;                                   // the burst corner sits low
   if(tire.flat&&ride===r&&Math.abs(r.v)>1){tire.thud-=dt*Math.abs(r.v);if(tire.thud<=0){tire.thud=3;noise(.06,180,1,.12);}}   // flap-flap-flap of the flat
   if(tire.fix>0){if(!nearFlat()){tire.fix=0;actKey='';say('你走開了，輪胎還沒換好。',true);}else{tire.fix+=dt;if(tire.fix>=5){tire.flat=false;tire.fix=0;actKey='';stats.tireChanges=(stats.tireChanges||0)+1;sfxCoin();
     say('🔧 換好了！備胎裝上去，螺絲都鎖緊了，車子又可以正常開了。');}}}}

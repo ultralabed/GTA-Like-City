@@ -351,6 +351,7 @@ function updateCars(dt){
   carClock+=dt;const now=carClock;updateSignal(now);updateJunction(now);          // the lights run on game time, so they pause when the game does
   for(const c of cars){
     if(!c.on){c.t-=dt;if(c.t<=0&&!startCar(c))c.t=2;continue;}
+    if(c.towing){c.v=0;continue;}                                                                   // on the tow truck's hook: the tow moves it, but other cars still see it
     // steer toward the next point on the route
     if(c===onBus&&c.dir!==0&&c.x*c.busDir>76){busTurn(c);continue;}                    // with you aboard the bus turns back just outside town
     if(c.truck&&c.pass===0&&c.dir!==0&&c.x*c.busDir>76){truckTurn(c);continue;}               // the rubbish truck comes back down the other side
