@@ -2058,6 +2058,13 @@ let sigCars='g',sigWalk=false;const SIG={r:new THREE.MeshBasicMaterial(),y:new T
     [['stop',2.42],['walk',2.18]].forEach(q=>[-1,1].forEach(k=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.14,.18),SIG[q[0]]);m.position.set(p[0],q[1],p[1]+k*.082);m.rotation.y=k>0?0:Math.PI;scene.add(m);}));   // red and green figure for walkers
     colliders.push([p[0]-.1,p[0]+.1,p[1]-.1,p[1]+.1]);});
 })();
+// after a sudden stop the driver leans on the horn and says what made them stop: you on foot, you cutting in, the dog, or something else
+let missSaid=-1e9;
+function nearMiss(c,fx,fz){const ah=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz;return d>0&&d<11&&Math.abs(-dx*fz+dz*fx)<2.2;};
+  const P=[['嚇死我了！走路要看車啦！','哇！小心！這裡是馬路耶！','差一點就撞到了，過馬路要走斑馬線喔！'],['你怎麼突然切到我前面啦！','開車不要突然停在我前面！'],['小狗！快回人行道上去！'],['哇！好險！']];
+  const who=!ride&&ah(pos.x,pos.z)?0:ride&&ah(ride.x,ride.z)?1:pets.some(d=>ah(d.x,d.z))?2:3;
+  c.honk=2.4;c.yellT=2.4;c.yellTxt=P[who][Math.floor(Math.random()*P[who].length)];sfxHonk(c.x,c.z);
+  if(who<2){stats.nearMiss=(stats.nearMiss||0)+1;const t=performance.now()/1000;if(t-missSaid>30){missSaid=t;say(who?'那台車為了不撞到你急煞車了！變換車道前要先看後面、打方向燈。':'差一點被車撞到！過馬路要走斑馬線，綠燈的時候再走。');}}}
 let sigHold=null;   // tests can pin the light to one colour
 function updateSignal(t){const u=t%36;
   sigCars=sigHold||(u<19?'g':u<22?'y':'r');sigWalk=u>22.6&&u<32.5;
@@ -2203,10 +2210,11 @@ function updateCars(dt){
     if(c.yieldT>0){c.yieldT-=dt;if(!c.passing&&Math.abs(fx)>.97){c.yo=-Math.min(.85,Math.max(.1,1.7-c.hw));want=Math.min(want,(c.off||0)<c.yo*.8?0:1.8);}else want=Math.min(want,2.2);}   // an ambulance is coming: indicate, pull over to the kerb and stop until it has gone by
     const hardC=!(c.yieldT>0)&&!(c.hold>0)&&(c.v>4.5&&wantGap<c.v-2||(c.skidCur&&c.skidCur.length&&c.v>2&&wantGap<c.v-.5));   // something jumped out in front: a sudden stop, the tyres squeal and leave rubber on the road
     if(hardC&&!(c.skidCur&&c.skidCur.length)){stats.carSkids=(stats.carSkids||0)+1;const k=hear(c.x,c.z,45);if(k>.02)noise(.4,1500+Math.random()*400,3,.12*k);}
+    if(hardC&&!(c.skidCur&&c.skidCur.length))nearMiss(c,fx,fz);
     c.v=Math.max(0,c.v+Math.max(-16*dt,Math.min(3*dt,want-c.v)));c.x+=fx*c.v*dt;c.z+=fz*c.v*dt;
     skidMark(c,hardC,c.x,c.z,Math.atan2(-fz,fx),-c.hl*.6,[c.hw*.78,-c.hw*.78],.24);
     if(c.v<.2&&gap<4&&!(c.dwell>0)&&!(c.dwellP>0)&&!(holdGap<8&&holdGap<=gap+.01)&&!c.stops.some(sp=>sp.st()!=='g')){c.wait+=dt;if(c.wait>3.5&&c.honk<=0){c.honk=1.4;sfxHonk(c.x,c.z);c.wait=1.2;if(Math.hypot(c.x-pos.x,c.z-pos.z)<32)say('叭叭！車子在等前面的人讓路。',true);}}else c.wait=0;
-    c.honk-=dt;
+    c.honk-=dt;if(c.yellT>0)c.yellT-=dt;
     {const str8=c.dir!==0||(Math.abs(fz)>.97&&c.z>20&&c.x>JX0&&c.x<JX1),byRide=(rideGap<8&&rideGap<=gap+.01)||(holdGap<8&&holdGap<=gap+.01),stuck=byRide&&c.v<.3;   // str8: on a straight stretch of either street, where there is another lane to pull out into
      c.rideWait=nearRd>14?0:stuck&&!c.passing?(c.rideWait||0)+dt:(c.rideWait||0);      // overtaking a vehicle standing in my lane
       if(!c.passing){c.blockT=stuck?(c.blockT||0)+dt:0;
@@ -2229,7 +2237,7 @@ function updateCars(dt){
     if(c.broke&&!(c.hold>0))c.broke=false;
     const stopd=(((c.bus||c.van)&&c.dwell>0||c.truck)||c.broke)&&Math.hypot(c.x-pos.x,c.z-pos.z)<28;                     // a bus at its stop shows which line it is
     c.tag.hidden=c.honk<=0&&!stopd;
-    {const txt=c.broke?'車子發不動了… 可以幫我推一下嗎？':c.honk>0?'叭叭！':c.truck?'♪ 垃圾車 · 請把垃圾拿出來':c.van?'🍦 冰淇淋車 · 一支 $10':c.line?(c.served2?'南線 · 第二條馬路站':'南線 · 往第二條馬路 →'):c.busDir>0?'公車 · 往東 →':'公車 · ← 往西';if(!c.tag.hidden&&c.tag.textContent!==txt)c.tag.textContent=txt;}
+    {const txt=c.broke?'車子發不動了… 可以幫我推一下嗎？':c.honk>0?(c.yellT>0?c.yellTxt:'叭叭！'):c.truck?'♪ 垃圾車 · 請把垃圾拿出來':c.van?'🍦 冰淇淋車 · 一支 $10':c.line?(c.served2?'南線 · 第二條馬路站':'南線 · 往第二條馬路 →'):c.busDir>0?'公車 · 往東 →':'公車 · ← 往西';if(!c.tag.hidden&&c.tag.textContent!==txt)c.tag.textContent=txt;}
     if(c.honk>0||stopd){cv3.set(c.x,2,c.z).project(camera);if(cv3.z<1){c.tag.style.left=((cv3.x+1)/2*canvas.clientWidth)+'px';c.tag.style.top=((1-cv3.y)/2*canvas.clientHeight)+'px';}else c.tag.hidden=true;}
   }
 }
