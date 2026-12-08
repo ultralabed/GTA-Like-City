@@ -39,7 +39,7 @@ const APT_ROOF=(()=>{const o=WORLD.outdoor.find(q=>q.type==='apartment');if(!o)r
   const pm=M.terracotta;for(let i=0;i<3;i++){const px=x0+.6,pz=z0+2.2+i*1.3;cyl(.2,.15,.34,pm,px,y+.17,pz,10);const b=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),M.leaf);b.position.set(px,y+.55,pz);scene.add(b);}
   R.blocks.push([x0,x0+.9,z0+1.8,z0+5.2]);
   const bm=new THREE.MeshStandardMaterial({color:0x8a6a4a,roughness:.8}),bx=o.x-.9,bz=z1-.7;box(1.6,.06,.4,bm,bx,y+.45,bz);box(1.6,.36,.05,bm,bx,y+.72,bz+.2);[-.65,.65].forEach(k=>box(.08,.45,.36,M.steel,bx+k,y+.22,bz));R.blocks.push([bx-.8,bx+.8,bz-.25,bz+.25]);   // a bench with a back, facing north up the side street
-  [-.4,.4].forEach((k,i)=>{ACT['aptRoofSeat'+i]={type:'roofseat',ap:[bx+k,bz-.75],an:[bx+k,y+.47,bz-.02],yaw:Math.PI,pose:'sit',label:'坐在公寓頂樓的長椅上',shared:true,owner:-1,room:null,roof:R};});   // you can sit on it (nobody else climbs up here)
+  [-.4,.4].forEach((k,i)=>{ACT['aptRoofSeat'+i]={type:'roofseat',ap:[bx+k,bz-.75],an:[bx+k,y+.47,bz-.02],yaw:Math.PI,pose:'sit',label:'坐在公寓頂樓的長椅上',owner:-1201-i,room:null,roof:R,climb:[R.fx,R.fz]};});   // you can sit on it, and so can a neighbour who climbs up for the view (they walk to the foot of the ladder: climb)
   cur=pc;return R;})();
 const ROOFS=[ROOF,APT_ROOF].filter(Boolean);
 function nearLadder(){if(ride||onBus||seat||aloft)return null;return ROOFS.find(R=>Math.hypot(pos.x-R.fx,pos.z-R.fz)<1.3)||null;}
@@ -55,7 +55,9 @@ let roofBusy=false;function climbRoof(){if(roofBusy)return;const up=!aloft,R=up?
 let roofSaidAt=0;
 function roofStep(){if(!onRoofTop)return;const apt=aloft===APT_ROOF;if(fwOn&&!stats.roofFw){stats.roofFw=1;say('從屋頂看煙火，整片天空都是你的！');}
   const now=performance.now()/1000;if(now<roofSaidAt)return;                 // people down in the street notice you up there: they stop, look up and say something
-  const n=people.find(n=>!n.hidden&&!n.lie&&!n.react&&!n.riding&&!(n.roofAt>now)&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<13);if(!n)return;
+  {const m=people.find(m=>m.onRoof===aloft&&!m.hidden&&!m.react&&!(m.roofAt>now)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<5);   // a neighbour up here with you on the bench says hello instead of shouting up
+    if(m){m.roofAt=now+120;roofSaidAt=now+9;const L=m.like>=2?['一起坐吧，長椅還有一個位子。','你也喜歡上來這裡啊？我們是頂樓同好！']:['你也上來啦？這裡風好舒服。','從這裡看下去，整條街都好小喔。'];react(m,L[day%2],2.6,'wave');stats.roofMeet=(stats.roofMeet||0)+1;return;}}
+  const n=people.find(n=>!n.hidden&&!n.lie&&!n.react&&!n.riding&&!n.onRoof&&!(n.roofAt>now)&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<13);if(!n)return;
   n.roofAt=now+90;roofSaidAt=now+9;const k=Math.floor(Math.random()*2);
   const line=apt?(n.o.kid?['哇！你在公寓最上面耶！好高喔！','你看得到學校的操場嗎？'][k]:n.guard?['喂，那裡有十公尺高，不要靠近邊邊！','頂樓風很大，看完就下來喔。'][k]:['你怎麼爬到公寓頂樓去了？好高啊！','上面看得到海吧？小心一點喔。'][k]):n.o.kid?['哇！你在屋頂上耶！我也想上去！','好高喔！你看得到我家嗎？'][k]:n.o.name==='小芳'?['欸，小心一點，不要踩破我的屋頂喔！','屋頂上風很大，看完夕陽就下來喔。'][k]:n.guard?['喂，上面很危險，玩完就從梯子下來喔。','不要靠近屋頂邊邊，掉下來會受傷的。'][k]:['你怎麼跑到屋頂上去了？小心不要掉下來！','上面的風景好嗎？改天我也想上去看看。'][k];
   react(n,line,2.6,n.o.kid?'wave':'startle');}
@@ -196,7 +198,7 @@ function carryHeld(){if(!held)return;camera.getWorldDirection(camDir);
 
 // --- sitting ---
 function nearSpot(pose){let best=null,bd=1.6;
-  for(const k in ACT){const A=ACT[k];if(A.pose!==pose&&!(pose==='sit'&&A.pose==='eat')||!A.an||A.decorOff)continue;if((A.roof||false)!==(onRoofTop?aloft:false))continue;   // a seat on a roof only from up there, and nothing down below from a roofif(people.some(n=>n.want===k&&(n.phase==='at'||Math.hypot(n.pos.x-A.ap[0],n.pos.z-A.ap[1])<1.3)))continue;   // taken, or they are just sitting down; on their way there, you can still get in first
+  for(const k in ACT){const A=ACT[k];if(A.pose!==pose&&!(pose==='sit'&&A.pose==='eat')||!A.an||A.decorOff)continue;if((A.roof||false)!==(onRoofTop?aloft:false))continue;if(people.some(n=>n.want===k&&(n.phase==='at'||Math.hypot(n.pos.x-A.ap[0],n.pos.z-A.ap[1])<1.3)))continue;   // a seat on a roof only from up there, and nothing down below from a roof; taken, or they are just sitting down; on their way there, you can still get in first
     const d=Math.min(Math.hypot(A.ap[0]-pos.x,A.ap[1]-pos.z),Math.hypot(A.an[0]-pos.x,A.an[2]-pos.z));if(d<bd){bd=d;best=k;}}
   return best;}
 const nearSeat=()=>nearSpot('sit'),nearBed=()=>nearSpot('lie');

@@ -25,6 +25,7 @@ const GOALS={                                                           // type 
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   washline:{label:'去收衣服',type:'washline',need:'care',gain:.4,dur:.12,outside:true},
   parcel:{label:'去門口拿包裹',type:'parcel',need:'care',gain:.2,dur:.07,outside:true},
+  roofview:{label:'去公寓頂樓看風景',type:'roofseat',need:'calm',gain:.8,dur:.35,outside:true,also:'fun'},   // climb the ladder of 夕陽公寓 and sit on the bench up top
   mural:{label:'去後巷看壁畫',type:'mural',need:'fun',gain:.5,dur:.2,outside:true,also:'calm'},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
   guest:{label:'去你家作客',type:'guest',need:'fun',gain:1.1,dur:.35,also:'calm'},
@@ -146,6 +147,7 @@ function utility(n,id){
   if(id==='trash'){if(!trashCall||n.hidden||n.visitor||n.guard||n.cool[id]>0||!freeAct(n,id))return -1;return n.goal&&n.goal.id==='sleep'?-1:2.7;}   // the rubbish truck is coming: whoever is home takes a bag out
   if(id==='watch'&&(!fwOn||rainOn))return -1;
   if(id==='flowers'&&(!stats.done.garden||dark>.6))return -1;
+  if(id==='roofview'&&(n.o.kid||n.guard||n.roofDay===day||clock<7||clock>=21.5||windS>8||n.need.energy<.3))return -1;   // grown-ups only, once a day, not in the small hours, not in a gale, not when worn out
   if(id==='mural'&&dark>.55)return -1;   // the painting on the alley wall: nothing to see once it is dark
   if(n.cool[id]>0||!freeAct(n,id))return -1;
   const nd=n.need[g.need];let u=(1-nd)*(n.o.w[g.need]||1);
@@ -335,13 +337,13 @@ const moodFace=n=>n.mood>.62?'😊':n.mood>.38?'😐':'😠';
 function sched(n){return n.want;}
 function begin(n){let A=ACT[n.act];if(!A){setGoal(n,n.visitor?'work':'window');n.act=n.want;A=ACT[n.act];if(!A)return;}   // never head for a spot that does not exist
   n.phase='go';n.repath=0;n.wait=0;
-  n.path=A.chase?[]:(findPath(n.pos.x,n.pos.z,A.ap[0],A.ap[1])||[[A.ap[0],A.ap[1]]]);}
+  const T=A.climb||A.ap;n.path=A.chase?[]:(findPath(n.pos.x,n.pos.z,T[0],T[1])||[[T[0],T[1]]]);}
 people.forEach((n,i)=>{const H=houses[n.home];if(n.guard){setGoal(n,'patrol');const A=ACT[n.want];n.act=n.want;n.pos.set(A.ap[0],0,A.ap[1]);n.phase='at';n.root.position.set(A.ap[0],n.stand,A.ap[1]);return;}
   if(H)n.pos.set((H.x0+H.x1)/2,0,(H.z0+H.z1)/2);else n.pos.set(i%2?WB.x1:WB.x0,0,i%3?5:14);       // start from home so 'nearest spot' means something
   setGoal(n,onShift(n)?'work':'tv');
   n.act=sched(n);const A=ACT[n.act];                       // start the day already in place
   if(A.chase){n.pos.set(1.5,0,-1.2);n.phase='go';}
-  else{const q=A.an||[A.ap[0],n.stand,A.ap[1]];n.pos.set(q[0],0,q[2]);n.y=q[1];n.yaw=A.yaw||0;n.phase='at';
+  else{const q=A.an||[A.ap[0],n.stand,A.ap[1]];n.pos.set(q[0],0,q[2]);n.y=q[1];n.yaw=A.yaw||0;n.phase='at';if(A.climb)n.onRoof=A.roof;
     if(A.hide){n.hidden=true;n.root.visible=false;}}
   n.root.position.set(n.pos.x,n.y,n.pos.z);n.root.quaternion.copy(A.lie?A.q:qSpin.setFromAxisAngle(up3,n.yaw));});
 function pose(P,name,n,t){
@@ -385,7 +387,8 @@ function updNPC(n,dt,t){
   n.kickCd-=dt;
   const R=n.react;if(R){R.t-=dt;if(R.t<=0){n.react=null;if(R.after)R.after();}}
   if(n.phase==='exit'){                                   // get up and step clear of the furniture
-    const F=n.from,ap=F.ap||[n.pos.x,n.pos.z];
+    const F=n.from,ap=F.climb||F.ap||[n.pos.x,n.pos.z];
+    if(F.climb&&n.onRoof){n.onRoof=null;n.pos.x=ap[0];n.pos.z=ap[1];n.y=n.stand;n.yaw=Math.PI;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20&&!onRoofTop)say(n.o.name+'從公寓頂樓爬下來了。');}   // back down the ladder (a blink, the way you do it)
     n.pos.x+=(ap[0]-n.pos.x)*k4;n.pos.z+=(ap[1]-n.pos.z)*k4;label='';
     if(Math.hypot(ap[0]-n.pos.x,ap[1]-n.pos.z)<.06&&Math.abs(n.y-n.stand)<.05){n.act=want;begin(n);}
   }else if(n.phase==='go'){
@@ -415,8 +418,12 @@ function updNPC(n,dt,t){
           name='walk';n.ph+=dt*7.2*hurry;if(n.lateNow)label=clock<8?'快遲到了，用跑的！🏃':'已經打鐘了，拼命跑！🏃';}}
     }else if(!A.chase){n.phase='in';n.settle=0;}
   }else{                                                  // settle in, then stay
-    const q=A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
+    const cl=A.climb&&!n.onRoof;                                   // at the foot of the ladder, facing the wall: a moment's climb, then up top (a blink, the way you do it)
+    if(cl&&n.settle>2.2){n.onRoof=A.roof;n.pos.x=A.an[0];n.pos.z=A.an[2];n.y=A.an[1];n.yaw=A.yaw;n.roofDay=day;stats.npcRoof=(stats.npcRoof||0)+1;
+      if(onRoofTop&&aloft===A.roof||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)say('🏢 '+n.o.name+'爬上夕陽公寓的頂樓，坐在長椅上看風景。');}
+    const q=cl&&!n.onRoof?[A.climb[0],n.stand,A.climb[1]]:A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
     n.pos.x+=(q[0]-n.pos.x)*k4;n.pos.z+=(q[2]-n.pos.z)*k4;ty=q[1];tyaw=A.yaw||0;name=A.pose;lie=!!A.lie;n.settle+=dt;
+    if(cl&&!n.onRoof){tyaw=0;name='idle';label='正在爬梯子上頂樓';}
     if(A.pv&&n.phase==='at'){n.pos.x=q[0];n.pos.z=q[2];n.y=q[1];}                              // on a swing: ride with the seat exactly, no lagging behind it
     if(n.phase==='in'&&n.settle>1){n.phase='at';if(n.goal.id==='guest'){sfxBell();say('叮咚！'+n.o.name+'來你家作客了。可以跟對方聊天、請對方喝飲料。');}
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
