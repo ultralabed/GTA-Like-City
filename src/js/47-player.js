@@ -519,24 +519,33 @@ function hail(){if(typhoonNow()){say('颱風天計程車停駛，招不到車。
   say('你舉手招計程車。綠色、車頂有亮燈的車會開過來，停在你旁邊。');}
 // phone the garage: for $30 someone drives your car to where you are standing on the main street
 function callCar(){const r=rides[0],S=WORLD.street;
-  if(valet.on||valet.t<1e8||r.away)return'你的車已經在路上了，在路邊等一下。';
+  if(valet.on||valet.t<1e8||r.away&&!tow.on)return'你的車已經在路上了，在路邊等一下。';const fee=tow.on?90:30;
   if(myRoom()||!(pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44))return'要站在大馬路旁邊的人行道上，車子才開得過來。';
-  if(Math.hypot(r.x-pos.x,r.z-pos.z)<25)return'你的車就在附近而已，自己走過去吧。';
-  if(cardShort(30))return'把車開過來要 $30，你的錢不夠。';
-  cash-=30;sfxCoin();const m=carMesh(PAINTS[paintIdx][0],carKind);m.g.visible=false;m.rider.visible=true;scene.remove(valet.g);Object.assign(valet,m);   // the car that comes looks like yours
+  if(!tow.on&&Math.hypot(r.x-pos.x,r.z-pos.z)<25)return'你的車就在附近而已，自己走過去吧。';
+  if(cardShort(fee))return(tow.on?'從拖吊場領車再開過來要 $90，':'把車開過來要 $30，')+'你的錢不夠。';
+  cash-=fee;sfxCoin();if(tow.on){tow.on=false;stats.towFees=(stats.towFees||0)+60;}const m=carMesh(PAINTS[paintIdx][0],carKind);m.g.visible=false;m.rider.visible=true;scene.remove(valet.g);Object.assign(valet,m);   // the car that comes looks like yours
   const dir=pos.z>(S.z0+S.z1)/2?1:-1;valet.busDir=dir;valet.stopX=kerbX(pos.x,dir)+dir*valet.hl;valet.served=false;valet.swap=false;valet.t=0;
   r.away=true;r.g.visible=false;r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);stats.valet=(stats.valet||0)+1;return null;}
 // leaving your car standing in the road: after a while the patrol officer writes it a parking ticket
-let parkT=0,parkAt=-1e9;
+let parkT=0,parkAt=-1e9,parkTix=0;const tow={on:false,n:0};   // parkTix: tickets on this same bad spot; a second one means the tow truck
+
 // on the pavement: the strip either side of the main street, and either side of the side street
 const onSidewalk=(x,z)=>{const S=WORLD.street;if(x>JX0-2.2&&x<JX1+2.2&&z>S.z1+.2)return(x>JX0-2&&x<JX0-.2)||(x>JX1+.2&&x<JX1+2);return(z>S.z0-1.8&&z<S.z0-.2)||(z>S.z1+.2&&z<S.z1+1.8);};
 let walkGrumble=-1e9;
 function parkStep(dt){const r=rides[0],walk=!onAnyRoad(r.x,r.z)&&onSidewalk(r.x,r.z);
   if(walk&&ride!==r&&!r.away&&performance.now()-walkGrumble>60000){const n=people.find(m=>!m.hidden&&!m.riding&&!m.react&&!m.lie&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<2.6);   // people squeezing past it grumble
     if(n){walkGrumble=performance.now();react(n,n.o.kid?'這台車擋住路了，我要從旁邊鑽過去……':'誰把車停在人行道上啊！這樣大家怎麼走？',2.4,'glare');}}
-  if(ride===r||r.away||!(onAnyRoad(r.x,r.z)||walk)||Math.hypot(r.x-pos.x,r.z-pos.z)<12||valet.on||crash){parkT=0;return;}
-  parkT+=dt;if(parkT<45||performance.now()-parkAt<150000)return;parkT=0;parkAt=performance.now();const fee=Math.min(cash,20);cash-=fee;stats.parkTickets=(stats.parkTickets||0)+1;sfxBump();
-  say('📝 你的車'+(walk?'停在人行道上擋住大家走路':'停在馬路中間擋到別人')+'，巡邏員開了一張違規停車的罰單'+(fee?'（$'+fee+'）':'（你沒錢，這次先記著）')+'。把車停在自己家門口、加油機旁邊或路邊的空地，就不會被開單。');}
+  if(ride===r||r.away||!(onAnyRoad(r.x,r.z)||walk)){parkT=0;parkTix=0;return;}   // moved somewhere fine: the slate is clean
+  if(Math.hypot(r.x-pos.x,r.z-pos.z)<12||valet.on||crash){parkT=0;return;}
+  parkT+=dt;if(parkT<45||performance.now()-parkAt<150000)return;parkT=0;parkAt=performance.now();
+  if(parkTix>=1){towCar(walk);return;}parkTix++;const fee=Math.min(cash,20);cash-=fee;stats.parkTickets=(stats.parkTickets||0)+1;sfxBump();
+  say('📝 你的車'+(walk?'停在人行道上擋住大家走路':'停在馬路中間擋到別人')+'，巡邏員開了一張違規停車的罰單'+(fee?'（$'+fee+'）':'（你沒錢，這次先記著）')+'。把車停在自己家門口、加油機旁邊或路邊的空地，就不會被開單。再不移走，就會被拖吊喔！');}
+// the second time: the tow truck takes it away to the pound; the garage brings it back for the tow fee plus the drive
+function towCar(walk){const r=rides[0];parkTix=0;tow.on=true;tow.n++;stats.towed=(stats.towed||0)+1;sfxHonk();
+  r.away=true;r.g.visible=false;r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);
+  for(const n of people){if(n.hidden||n.lie||n.react||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>20)continue;react(n,'剛剛拖吊車把一台黃色的車拖走了耶。',2.2,null);break;}
+  say('🚛 你的車'+(walk?'一直停在人行道上':'一直停在馬路中間')+'，被拖吊車拖走了！拿出手機打給修車廠，付 $90（拖吊費 $60 + 開過來 $30），他們會把車開到你旁邊。');}
+
 // --- jumping off the swing: let go on the way forward and you fly; how far you land from the swing is measured ---
 let toldSwing=false,swingFly=null;
 function swingJump(){const A=seat.A,th=A.pv.rotation.x,w=A.amp*Math.cos(A.ph)*2.25,vf=-Math.cos(th)*A.L*w;
