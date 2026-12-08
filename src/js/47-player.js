@@ -870,17 +870,20 @@ function powerBack(byYou){const P=power;if(!P.out)return;P.out=false;P.fix=0;act
   let k=0;for(const n of people){if(k>=5||n.hidden||n.lie||n.react||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>(byYou?30:20))continue;k++;
     if(byYou)n.like=Math.min(5,n.like+.1);react(n,byYou?['電來了！謝謝你！','好厲害，你會修電箱！','亮了亮了！'][k%3]:['終於來電了。','啊，亮了。'][k%2],2,byYou?'wave':null);}}
 // --- a flat tyre: a hard crash in your car can burst one. The car limps (slow, pulling to the left, thumping) until you get out, stand beside it and press F to put the spare on (about 5 seconds) ---
-const tire={flat:false,fix:0,thud:0};
+const tire={flat:false,fix:0,thud:0,helper:null};
 const nearFlat=()=>tire.flat&&!ride&&!onBus&&!aloft&&!rides[0].away&&Math.hypot(rides[0].x-pos.x,rides[0].z-pos.z)<3.2;
 function tireFlat(){if(tire.flat)return;tire.flat=true;tire.fix=0;stats.flats=(stats.flats||0)+1;noise(.35,300,1.5,.35);
   say('砰！撞得太大力，一個輪胎爆了！車子只能慢慢開，而且會一直往左偏。找個安全的地方停好，下車站在車旁邊按 F 換備胎。');}
-function tireStart(){if(!tire.flat){say('四個輪胎都好好的。');return;}if(tire.fix>0||!nearFlat())return;tire.fix=.001;actKey='';noise(.12,800,2,.2);
+function tireStart(){if(!tire.flat){say('四個輪胎都好好的。');return;}if(tire.fix>0||!nearFlat())return;tire.fix=.001;tire.helper=null;actKey='';noise(.12,800,2,.2);
+  {const r=rides[0];const n=people.find(m=>!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.o.kid&&!m.guard&&!m.visitor&&m.like>=1&&m!==buddy&&!(m.goal&&['work','sleep'].includes(m.goal.id))&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<7);   // a neighbour who likes you and is right there stops to lend a hand
+    if(n){tire.helper=n;n.react={say:'我來幫你！我扶著輪胎，你鎖螺絲。',t:5,pose:'wave'};}}
   say('你從後車廂拿出備胎和千斤頂，把車子頂起來，一顆一顆轉下螺絲……站在車旁邊別走開（大約 5 秒）。');}
 function tireStep(dt){const r=rides[0];if(r.kind!=='car')return;
   if(!(towA.on&&towA.obj===r))r.g.rotation.x=tire.flat?.045:0;                                   // the burst corner sits low
   if(tire.flat&&ride===r&&Math.abs(r.v)>1){tire.thud-=dt*Math.abs(r.v);if(tire.thud<=0){tire.thud=3;noise(.06,180,1,.12);}}   // flap-flap-flap of the flat
-  if(tire.fix>0){if(!nearFlat()){tire.fix=0;actKey='';say('你走開了，輪胎還沒換好。',true);}else{tire.fix+=dt;if(tire.fix>=5){tire.flat=false;tire.fix=0;actKey='';stats.tireChanges=(stats.tireChanges||0)+1;sfxCoin();
-    say('🔧 換好了！備胎裝上去，螺絲都鎖緊了，車子又可以正常開了。');}}}}
+  if(tire.fix>0){if(!nearFlat()){tire.fix=0;tire.helper=null;actKey='';say('你走開了，輪胎還沒換好。',true);}else{tire.fix+=dt*(tire.helper?2:1);if(tire.fix>=5){tire.flat=false;tire.fix=0;actKey='';stats.tireChanges=(stats.tireChanges||0)+1;sfxCoin();
+    const h=tire.helper;tire.helper=null;if(h){h.like=Math.min(5,h.like+.3);h.mood=Math.min(1,h.mood+.08);stats.tireHelps=(stats.tireHelps||0)+1;h.react={say:'換好啦！開車小心喔。',t:2.4,pose:'wave'};}
+    say('🔧 換好了！備胎裝上去，螺絲都鎖緊了，車子又可以正常開了。'+(h?h.o.name+'幫你扶著輪胎，所以快了一倍。':''));}}}}
 function powerFixStart(){const P=power;if(!P.out){say('電箱的綠燈亮著，電很正常。');return;}if(P.fix>0||!nearPower())return;P.fix=.001;actKey='';noise(.1,600,2,.2);
   say('你打開電箱的小門，把跳掉的開關一個一個推回去……站著別走開（大約 3 秒）。');}
 // --- volunteer at the school gate: on a school-day morning (7:20 to 8:00) stand at the gate of 夕陽小學 and press F. Stay close until the 8 o'clock bell:
