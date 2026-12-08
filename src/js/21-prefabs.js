@@ -454,6 +454,22 @@ PREFAB.block=o=>{
   box(o.w,o.h,o.d,mat,0,o.h/2,0);box(o.w+.3,.25,o.d+.3,M.steel,0,o.h+.12,0);
   return{solid:[[-o.w/2,o.w/2,-o.d/2,o.d/2]],boxes:[[-o.w/2,o.w/2,0,o.h,-o.d/2,o.d/2]]};
 };
+// --- 夕陽小學, the primary school at the top of the side street (east side, door facing the road). On school days the street's children walk here
+//     instead of taking the bus, go in at the gate (the 'exit' spot below, children only: 51-minds freeAct) and come out again in the afternoon ---
+const SCHOOL={x:62.3,z:69,gx:62.3-3.5-1.1,gz:69};
+PREFAB.school=o=>{const wall=new THREE.MeshStandardMaterial({color:o.col,roughness:.85}),trim=new THREE.MeshStandardMaterial({color:0x8a3b2e,roughness:.7}),fx=-o.w/2-.012,R=-Math.PI/2;
+  box(o.w,o.h,o.d,wall,0,o.h/2,0);box(o.w+.3,.25,o.d+.3,trim,0,o.h+.12,0);box(o.w+.06,.16,o.d+.06,trim,0,3.2,0);      // walls, roof edge, a band between the two floors
+  const win=cardMat(1,1,(g,W,H)=>{g.fillStyle='#e8e2d2';g.fillRect(0,0,W,H);g.fillStyle='#6f93ab';g.fillRect(W*.08,H*.08,W*.84,H*.84);g.fillStyle='#e8e2d2';g.fillRect(W*.47,0,W*.06,H);g.fillRect(0,H*.5,W,H*.05);
+    g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.moveTo(W*.12,H*.4);g.lineTo(W*.4,H*.12);g.lineTo(W*.44,H*.12);g.lineTo(W*.16,H*.44);g.fill();},{px:64});
+  for(const y of[1.75,4.75])for(const z of[-3.4,-2,2,3.4])cardAt(1.05,1.15,win,fx,y,z,R);
+  cardAt(1.9,2.15,cardMat(1.9,2.15,(g,W,H)=>{g.fillStyle='#3a3f46';g.fillRect(0,0,W,H);g.fillStyle='#9cc3d6';g.fillRect(W*.07,H*.06,W*.4,H*.9);g.fillRect(W*.53,H*.06,W*.4,H*.9);
+    g.fillStyle='#d8d8d8';g.fillRect(W*.4,H*.5,W*.05,H*.08);g.fillRect(W*.55,H*.5,W*.05,H*.08);}),fx,1.08,0,R);                                   // a pair of glass doors
+  cardAt(2.8,.62,cardMat(2.8,.62,(g,W,H)=>{g.fillStyle='#1f4f3a';g.fillRect(0,0,W,H);g.fillStyle='#fff7e0';g.font='bold '+(H*.62)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('夕陽小學',W/2,H*.54);},{px:384}),fx-.005,2.68,0,R);
+  cardAt(.8,.8,cardMat(.8,.8,(g,W,H)=>{g.fillStyle='#fff';g.beginPath();g.arc(W/2,H/2,W*.46,0,7);g.fill();g.strokeStyle='#2a2a2a';g.lineWidth=W*.05;g.stroke();
+    g.lineWidth=W*.04;g.beginPath();g.moveTo(W/2,H/2);g.lineTo(W/2,H*.2);g.moveTo(W/2,H/2);g.lineTo(W*.7,H*.56);g.stroke();},{px:128}),fx,5.75,0,R);   // a clock over the door
+  box(1,.08,2.6,trim,-o.w/2-.5,2.34,0);box(.9,.12,2.8,M.concrete,-o.w/2-.45,.06,0);                                                               // a canopy and a step
+  return{solid:[[-o.w/2-.2,o.w/2,-o.d/2,o.d/2]],boxes:[[-o.w/2,o.w/2,0,o.h,-o.d/2,o.d/2]],
+    spots:[{type:'exit',ap:[-o.w/2-1.1,0],yaw:Math.PI/2,pose:'idle',hide:true,shared:true,kidOnly:true,pref:1,label:'走進學校上課'}]};};
 // an apartment building (you cannot go in yet): the same lit-window walls as a block, with balconies, a front door under a canopy and a sign on the +x face
 const APT_WASH=[];   // the apartment washing line: taken in while it rains
 PREFAB.apartment=o=>{const c=cv(128,256),g=c.getContext('2d'),e=cv(128,256),ge=e.getContext('2d'),px=256/7;   // its own wall picture: 4 m wide by 7 m (two 3.5 m floors) tall, three tall windows per floor

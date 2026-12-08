@@ -118,8 +118,8 @@ function drawMap(radar){
   g.fillStyle='#e8e4d8';for(let i=0;i<7;i++)g.fillRect(X(-1.1+i)-k*.25,Y(S.z0)+2,k*.5,k*(S.z1-S.z0)-4);
   for(let x=JX0+.55;x<JX1-.2;x+=1)g.fillRect(X(x)-k*.25,Y(WORLD.zebra2-1.5),k*.5,k*3);
   g.font='bold '+Math.round(k*2.2)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
-  for(const o of WORLD.outdoor)if(o.type==='block'||o.type==='apartment'){g.fillStyle='#'+o.col.toString(16).padStart(6,'0');g.fillRect(X(o.x-o.w/2),Y(o.z-o.d/2),k*o.w,k*o.d);   // big buildings: the apartment block gets a label
-    if(!radar&&o.sign){g.fillStyle='#20242c';g.fillText('公寓',X(o.x),Y(o.z));}}
+  for(const o of WORLD.outdoor)if(o.type==='block'||o.type==='apartment'||o.type==='school'){g.fillStyle='#'+o.col.toString(16).padStart(6,'0');g.fillRect(X(o.x-o.w/2),Y(o.z-o.d/2),k*o.w,k*o.d);   // big buildings: the apartment block gets a label
+    if(!radar&&(o.sign||o.type==='school')){g.fillStyle='#20242c';g.fillText(o.type==='school'?'🏫小學':'公寓',X(o.x),Y(o.z));}}
   for(const H of houses){for(const r of H.rooms){g.fillStyle='#'+H.mats.ext.color.getHexString();g.fillRect(X(r.x0),Y(r.z0),k*r.w,k*r.d);}
     if(!radar){g.fillStyle='#20242c';g.fillText(H.no,X((H.x0+H.x1)/2),Y((H.z0+H.z1)/2));}}
   const dot=(x,z,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(X(x),Y(z),r,0,7);g.fill();};
@@ -822,7 +822,12 @@ function powerBack(byYou){const P=power;if(!P.out)return;P.out=false;P.fix=0;act
     if(byYou)n.like=Math.min(5,n.like+.1);react(n,byYou?['電來了！謝謝你！','好厲害，你會修電箱！','亮了亮了！'][k%3]:['終於來電了。','啊，亮了。'][k%2],2,byYou?'wave':null);}}
 function powerFixStart(){const P=power;if(!P.out){say('電箱的綠燈亮著，電很正常。');return;}if(P.fix>0||!nearPower())return;P.fix=.001;actKey='';noise(.1,600,2,.2);
   say('你打開電箱的小門，把跳掉的開關一個一個推回去……站著別走開（大約 3 秒）。');}
-function powerStep(dt){const P=power;
+let bellAt=-1;
+function schoolBell(){const k=Math.floor(clock*2);if(k===bellAt)return;const was=bellAt;bellAt=k;if(was<0||isWeekend()||typhoonNow())return;   // rings as the clock passes 8:00 and 15:30 (only on school days)
+  if(k!==16&&k!==31)return;const v=hear(SCHOOL.x,SCHOOL.z,60);stats.bells=(stats.bells||0)+1;if(v<.05)return;
+  [659,523,587,392,0,392,587,659,523].forEach((f,i)=>{if(f)setTimeout(()=>tone(f,.42,.11*v,'sine'),i*430);});
+  say(k===16?'🔔 夕陽小學的鐘聲響了：上課囉！小朋友走進校門。':'🔔 夕陽小學的鐘聲響了：放學囉！小朋友要走路回家了。',true);}
+function powerStep(dt){const P=power;schoolBell();
   if(P.day!==day&&clock>=17&&clock<19){P.day=day;const gale=windS>9||(typeof typhoonNow==='function'&&typhoonNow());P.at=Math.random()<(gale?.7:.22)?19.5+Math.random()*3:-1;}   // each evening: will the power trip tonight, and when?
   if(!P.out&&P.at>0&&clock>=P.at&&clock<23.5){P.at=-1;powerOut();}
   if(!P.out){powerLedMat.color.setHex(0x30c050);return;}
