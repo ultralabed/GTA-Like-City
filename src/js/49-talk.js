@@ -1268,7 +1268,7 @@ let liftDay=-1;
 function liftMenu(n,P){
   if(n.like<2){showTalk(n,'呃…我們還不太熟耶，下次吧。（多跟'+n.o.name+'聊天、幫忙、請喝飲料，變成朋友就會載你）',[['好吧',closeTalk]]);return;}
   if(liftDay===day){showTalk(n,'今天載過你一次了啦，明天再說。',[['好',closeTalk]]);return;}
-  const ds=TAXI_TO.concat([['支線街（公車站旁邊）',47.6,43.5]]).filter(D=>D[2]!=null?Math.hypot(D[1]-pos.x,D[2]-pos.z)>12:Math.abs(D[1]-pos.x)>9||pos.z>16);   // a friend's car can also take you down the side street, which the taxi does not go to
+  const ds=TAXI_TO.concat([['支線街（公車站旁邊）',47.6,43.5]]).filter(D=>D[2]!=null?Math.hypot(D[1]-pos.x,D[2]-pos.z)>12:Math.abs(D[1]-pos.x)>9||pos.z>16);   // a friend's car can also take you down the side street (free, once a day)
   showTalk(n,'好啊，朋友嘛！上車，要去哪裡？',ds.map(D=>[D[0],()=>doLift(n,P,D)]).concat([['不用了，謝謝',closeTalk]]));}
 function hoseWash(H){if(!homeOwned){say('這是 14 號的水管，要先買下或租下這間房子才能用。');return;}if(ride){say('先下車，再拉水管洗車。');return;}
   const c=rides[0],hx=H.hose[0],hz=H.hose[1];if(Math.hypot(c.x-hx,c.z-hz)>9){say('水管拉不到那麼遠：先把你的車開到家門口（9 公尺內）再洗。');return;}

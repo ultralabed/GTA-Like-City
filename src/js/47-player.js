@@ -549,7 +549,7 @@ function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買
 const TAXI_TO=[['公園',19.5],['夕陽商店',36.5],['街的西邊',-30],['1 號門口',0],['西邊的公車站',-21.8],['第二條馬路口',42.5]];
 function canHail(){const S=WORLD.street;return!ride&&!onBus&&!taxi.on&&taxi.t>1e8&&!myRoom()&&pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44;}
 function hail(){if(typhoonNow()){say('颱風天計程車停駛，招不到車。風雨太大了，還是走回家吧。');return;}if(!canHail()){if(taxi.on||taxi.t<1e8)say('計程車已經在路上了，在路邊等一下。');else say('要站在大馬路旁邊的人行道上，才招得到計程車。');return;}
-  const S=WORLD.street,dir=pos.z>(S.z0+S.z1)/2?1:-1;taxi.busDir=dir;taxi.stopX=kerbX(pos.x,dir)+dir*taxi.hl;taxi.served=false;taxi.dest=null;taxi.t=0;actKey='';
+  const S=WORLD.street,dir=pos.z>(S.z0+S.z1)/2?1:-1;taxi.busDir=dir;taxi.stopX=kerbX(pos.x,dir)+dir*taxi.hl;taxi.served=false;taxi.dest=null;taxi.sideZ=null;taxi.t=0;actKey='';
   say('你舉手招計程車。綠色、車頂有亮燈的車會開過來，停在你旁邊。');}
 // phone the garage: for $30 someone drives your car to where you are standing on the main street
 function callCar(){const r=rides[0],S=WORLD.street;
@@ -640,12 +640,22 @@ function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textConten
   const h=document.createElement('strong');h.textContent='計程車司機';const p=document.createElement('p');p.textContent=line||'你好！要去哪裡？你有 $'+cash+'。';el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const H14=houses.find(h=>h.lot.forSale),dests=homeOwned&&H14?[['回家（'+H14.no+' 號）',H14.front.x]].concat(TAXI_TO):TAXI_TO;
+  for(const D of TAXI_SIDE){const fare=10+Math.round((Math.abs(JX0-c.x)+D[1]-ST.z1)*.4);         // down the side street: the taxi turns right at the junction (it goes round the end of the street first if it is heading west)
+    add(D[0]+' $'+fare,()=>{if(cardShort(fare)){taxiMenu('錢不夠喔，去'+D[0]+'要 $'+fare+'，你只有 $'+cash+'。');return;}
+      cash-=fare;sfxCoin();c.dest=D[0];c.sideZ=D[1];c.served=true;c.dwell=.6;el.hidden=true;taxiTrips++;stats.taxiSide=(stats.taxiSide||0)+1;
+      if(c.busDir>0)taxiSideRoute(c);
+      say('司機：「好，去'+D[0]+'，到路口右轉。」車錢 $'+fare+(c.busDir>0?'':'。計程車現在往西開，會先開到街尾掉頭')+'。');});}
   for(const D of dests){const far=Math.abs(D[1]-c.x);if(far<9)continue;const fare=10+Math.round(far*.4);
     add(D[0]+' $'+fare,()=>{if(cardShort(fare)){taxiMenu('錢不夠喔，去'+D[0]+'要 $'+fare+'，你只有 $'+cash+'。');return;}
       cash-=fare;sfxCoin();const ahead=(D[1]-c.x)*c.busDir>6,fd=ahead?c.busDir:-c.busDir;c.dest=D[0];c.stopX=kerbX(D[1],fd)+fd*c.hl;c.served=false;c.dwell=.6;el.hidden=true;taxiTrips++;
       say('司機：「好，去'+D[0]+'。」車錢 $'+fare+(ahead?'':'。那個地方在後面，計程車會先開到街尾掉頭')+'。');});}
   add('不坐了',()=>{el.hidden=true;leaveBus();});}
 let taxiTrips=0;
+const TAXI_SIDE=[['支線街的公車站',SIDE_STOP],['夕陽小學門口',SCHOOL.z-1.5]];   // where on the side street the taxi will stop (a z on its southbound lane)
+function taxiSideRoute(c){const R=ROUTES.eastSouth;let wi=1;while(wi<R.length-1&&R[wi][0]<c.x+2&&R[wi][1]<ST.z1)wi++;c.route=R;c.stops=STOPS.eastSouth;c.wi=wi;}   // switch onto the turning route from wherever it is now
+function taxiSideStep(c,fz,pz0){if(c.sideZ==null||c.dwell>0||fz<.9||Math.abs(c.x-LN.s)>=1.5)return 1e9;const d=c.sideZ+c.hl-pz0;   // pulling up on the side street
+  if(c.v<.15&&Math.abs(d)<1.4){c.sideZ=null;c.dwell=onBus===c?3:6;sfxDoor(c.x,c.z);taxiStopped(c);return 0;}
+  return d>-1?d+1.3:1e9;}
 // --- petrol: stop beside the pump and fill up; you pay for what goes in ---
 const PUMP=WORLD.outdoor.find(o=>o.type==='pump');
 function atPump(){const r=ride;return!!r&&!!r.S.tank&&Math.abs(r.v)<.6&&Math.hypot(r.x-PUMP.x,r.z-PUMP.z)<5;}
