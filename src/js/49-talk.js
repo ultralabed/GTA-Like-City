@@ -605,6 +605,7 @@ function phoneMenu(line){if(ride||onBus||aloft||ferris.on||bump.on)return;const 
   if(treCount>0)add('🎁 尋寶收藏（'+Object.keys(treKeep).length+'/'+TRE_ITEMS.length+'）',()=>{treShow();});
   if(waypoint)add('📍 取消導航（'+waypoint.name+'）',()=>{el.hidden=true;setWaypoint(null);});
   if(faintWho&&!faintWho.ambOn)add('🚑 叫救護車：'+faintWho.o.name+'中暑了',()=>{el.hidden=true;callAmbFor(faintWho);});
+  add(insured()?'🛡️ 汽車保險：還有 '+(insUntil-day)+' 天':'🛡️ 汽車保險：沒有保（到加油機旁邊的「車子改裝」買，$40 / 7 天）',()=>phoneMenu(insured()?'修車廠：「你的保險還有 '+(insUntil-day)+' 天，車被拖走去領只要 $30（沒保要 $90），撞到別人的車保險付一半。」':'修車廠：「你現在沒有保險喔。車子開到加油機旁邊，打開改裝選單就可以買。」'));
   add(tow.on?'修車廠：去拖吊場領車，開過來給我（$'+(insured()?30:90)+'）':'修車廠：把我的車開過來（$30）',()=>{sfxBell();const tw=tow.on,no=callCar();if(no){phoneMenu('修車廠：「'+no+'」');return;}el.hidden=true;say('📱 修車廠：「'+(tw?'好，我去拖吊場幫你領車，馬上開過去！」（$'+(insured()?'30，拖吊費保險付':'90')+'）':'好，馬上開過去！」（$30）')+'你的車會沿著大馬路開過來，停在你旁邊。');});
   add('掛斷',()=>{el.hidden=true;});}
 function buddyLine(n){const z=pos.z,x=pos.x;
