@@ -183,7 +183,8 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
       if(P.t<2.1){const d=Math.min(Math.abs(lane-mB),P.t*P.t*1.6);setP(mA,mB+sd*d);spinWheels(P.c,3,dt,0);}
       else{const u=P.t-2.1,k=Math.min(1,u/.8);if(!P.tooted&&u>.8){P.tooted=true;const dd=Math.hypot(G.position.x-pos.x,G.position.z-pos.z);   // a friend waves you goodbye from the wheel
           if(dd<16&&!ride&&n.like>=2){sfxHonk(G.position.x,G.position.z);setTimeout(()=>sfxHonk(G.position.x,G.position.z),220);say(n.o.name+'從車窗跟你揮揮手，按了兩下喇叭：「叭叭！我出門囉～」',true);stats.carWaves=(stats.carWaves||0)+1;}}P.col[0]=P.col[1]=1e9;setY(base+sg*k*Math.PI/2);
-        const g=gapAt(mA+dir*P.ls,P.lv),vt=Math.min(9,Math.sqrt(7*Math.max(0,g-.3)));P.lv=Math.max(0,Math.min(vt,P.lv+3.2*dt));P.ls+=P.lv*dt;P.braking=vt<8&&P.lv<8.5;   // speeds up along the lane, and brakes for a red light or a car ahead
+        const g=gapAt(mA+dir*P.ls,P.lv),vt=Math.min(S&&szHours()&&inSchoolZone(lane,mA+dir*P.ls)?SZ_V:9,Math.sqrt(7*Math.max(0,g-.3)));   // the school zone: 20 km/h at drop-off and pick-up
+        P.lv=Math.max(0,Math.min(vt,P.lv+3.2*dt));P.ls+=P.lv*dt;P.braking=vt<8&&P.lv<8.5;   // speeds up along the lane, and brakes for a red light or a car ahead
         if(P.atLine&&P.lv<.2&&!P.atRed){P.atRed=true;stats.carRedStop=(stats.carRedStop||0)+1;}if(P.lv>2)P.atRed=false;
         if(P.blockYou&&P.lv<.2){P.youGo=(P.youGo||0)+dt;if(P.youGo>2.5&&!P.honkGo){P.honkGo=true;sfxHonk(G.position.x,G.position.z);stats.carWaitYou=(stats.carWaitYou||0)+1;say(n.o.name+'按了一下喇叭，從車窗探出頭：「'+(n.like>=2?'嘿，擋到我囉～讓我過一下好嗎？':'不好意思，可以讓我過嗎？')+'」',true);}}else if(P.lv>2)P.youGo=0;
         if(P.lv<.2&&P.blockPpl.length&&!P.blockYou)shooAside(P,G,P.blockPpl,axB,()=>Math.sign(mB-lane)||1,dt);else if(P.lv>2){P.shooT=0;P.shooed=false;}   // a neighbour standing in the lane: a light toot, a sorry, and they step back onto the pavement
@@ -419,7 +420,8 @@ function updateCars(dt){
       if(c.v<.15){c.dwell=4;busBell=false;sfxDoor(c.x,c.z);leaveBus();}}
     let want=gap<1.3?0:Math.min(CAR_SPEED,Math.sqrt(2*5*(gap-1.3)));const wantGap=want;                             // the fastest speed that can still stop in time
     if(c.truck)want=Math.min(want,2.8);
-    if(Math.abs(turn)>.2)want=Math.min(want,3.6);                                      // slow down for corners
+    if(Math.abs(turn)>.2)want=Math.min(want,3.6);
+    if(szHours()&&(inSchoolZone(c.x,c.z)||inSchoolZone(c.x+fx*5,c.z+fz*5)))want=Math.min(want,SZ_V);   // the school zone: everyone keeps to 20 km/h while children are about (slowing just before the sign)                                      // slow down for corners
     c.yo=c.parkX!=null&&!c.parkDone&&c.dir&&(c.dwellP>0||(c.parkX-px0)*c.dir<14)?-Math.min(.85,Math.max(.1,1.7-c.hw)):0;   // stopping at a house: draw in to the kerb first, so the lane is not blocked
     if(c.yieldT>0){c.yieldT-=dt;if(!c.passing&&Math.abs(fx)>.97){c.yo=-Math.min(.85,Math.max(.1,1.7-c.hw));want=Math.min(want,(c.off||0)<c.yo*.8?0:1.8);}else want=Math.min(want,2.2);}   // an ambulance is coming: indicate, pull over to the kerb and stop until it has gone by
     const hardC=!(c.yieldT>0)&&!(c.hold>0)&&(c.v>4.5&&wantGap<c.v-2||(c.skidCur&&c.skidCur.length&&c.v>2&&wantGap<c.v-.5));   // something jumped out in front: a sudden stop, the tyres squeal and leave rubber on the road
