@@ -371,6 +371,8 @@ function updateCars(dt){
       for(const rd of rides){if(rd.away||rd.S.water)continue;const mine=rd===ride;if(!mine&&!onAnyRoad(rd.x,rd.z))continue;nearRd=Math.min(nearRd,Math.hypot(rd.x-c.x,rd.z-c.z));if(!mine&&ghost)continue;
         const rx=Math.cos(rd.h),rz=-Math.sin(rd.h);for(const k of[-1,0,1])see(rd.x+rx*k*rd.S.len,rd.z+rz*k*rd.S.len,1.6);}
       rideGap=gap;gap=Math.min(g0,gap);}
+    if(towA.on&&towTruck&&towTruck.g.visible){const T=towTruck.g.position,o=towA.obj;for(const k of[-2.4,0,2.4])see(T.x+towA.dx*k,T.z+towA.dz*k,1.7);   // the tow truck and the car on its hook are in the road too
+      if(o&&o!==c&&o.g)for(const k of[-2,0,2])see(o.g.position.x+towA.dx*k,o.g.position.z+towA.dz*k,1.7);}
     if(!ride&&onAnyRoad(pos.x,pos.z))see(pos.x,pos.z,3.3);                              // you, on foot on the road
     for(const d of pets)if(onAnyRoad(d.x,d.z))see(d.x,d.z,3.3);                        // drivers stop for the dog too
     for(const P of parked){const G=P.c.g;if(!G.visible||!((P.away&&P.t<9)||(!P.away&&P.back!=null)))continue;const gx=G.position.x,gz=G.position.z;for(const q of[[0,0],[1.8,0],[-1.8,0],[0,1.8],[0,-1.8]])see(gx+q[0],gz+q[1],1.7);}   // a neighbour's car pulling out of (or into) its space is in the way too

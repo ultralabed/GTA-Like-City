@@ -574,7 +574,10 @@ function towStep(dt){if(!towA.on)return;const r=towA.obj||rides[0],T=towTruck;if
   // where the truck's middle is, measured along the road from the car: backs in from 26 m (0-3 s), waits while the car is hooked (3-5 s), then pulls away faster and faster
   // after the hook it drives like a car: speeds up gently, and on the main street stops at a red (or a late yellow) light the way the neighbours do
   const gap=5.4;
-  if(t<5){towA.s=0;towA.v=0;}else{let want=13;const L=towLines(),fa=(towA.x0*dx+towA.z0*dz)+gap+towA.s+3.1;towA.red=false;
+  if(t<5){towA.s=0;towA.v=0;}else{let want=13;const L=towLines(),fa=(towA.x0*dx+towA.z0*dz)+gap+towA.s+3.1;towA.red=false;towA.behind=false;
+    for(const o of cars){if(!o.on||o===r)continue;const d=(o.x*dx+o.z*dz)-fa,side=Math.abs((o.x-towA.x0)*dz-(o.z-towA.z0)*dx);   // a car in front in the same lane: stay a little way behind it
+      if(d>-1&&d<30&&side<1.5){const w=Math.sqrt(2*4*Math.max(0,d-3.7));if(w<want){want=w;towA.behind=true;}}}
+
     for(const q of L){const d=q[0]*(dx+dz)-fa,st=q[1]();if(d<-.3){if(towA.yel===q[0])towA.yel=null;if(towA.oPass===q[0])towA.oPass=null;if(towA.ystop===q[0])towA.ystop=null;continue;}
       if(st==='g')continue;
       if(st==='o'){if(towA.oPass===q[0])continue;if(d<1.2&&towA.v<.3&&(towA.oW=(towA.oW||0)+dt)>1.4){towA.oPass=q[0];towA.oW=0;continue;}}
