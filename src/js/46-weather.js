@@ -59,7 +59,8 @@ function windPushStep(moving){windPush.x=windPush.z=0;if(windS<7||myRoom()||seat
   if(!windTold&&windS>9){windTold=true;say('風好大，一直把你往旁邊推！逆著風走會很慢。蹲下（按 C）比較站得穩。');}}
 let marketOn=false,marketForce=false,marketTold=false;
 function marketStep(){const d=day%7;marketOn=marketForce||((d===5||d===6||d===0)&&clock>=18&&clock<22&&!rainOn);
-  const k=marketOn?1:0;lanternMat.color.setRGB(.35+k*5.5,.23+k*2.6,.19+k*.7);
+  const k=marketOn?(power.out?.12:1):0;lanternMat.color.setRGB(   // in a blackout the lanterns go out; the stalls carry on by candlelight
+.35+k*5.5,.23+k*2.6,.19+k*.7);
   if(marketOn&&!marketTold){marketTold=true;say('夜市開張了！海邊（碼頭東邊）的兩個攤位亮起燈籠，賣烤玉米和珍珠奶茶；再往東一點還有套圈圈（三個 $10，點轉盤丟）。週五、六、日晚上 6 點到 10 點。');}if(!marketOn)marketTold=false;}
 function marketBuy(mk){if(!marketOn){say('這個攤位是夜市的，現在沒開。週五、六、日晚上 6 點到 10 點再來（下雨不開）。');return;}
   const price=mk===1?12:18;if(cash<price){say((mk===1?'烤玉米':'珍珠奶茶')+'要 $'+price+'，你的錢不夠。'+cashOnlyHint(price));return;}cash-=price;sfxCoin();

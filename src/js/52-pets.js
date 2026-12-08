@@ -296,7 +296,8 @@ function hoopLandOne(f){const H=TOSS,a=hoopTurn.rotation.y,dx=f.tx-H.x,dz=f.tz-H
     const w=people.find(q=>!q.hidden&&!q.lie&&!q.react&&Math.hypot(q.pos.x-pos.x,q.pos.z-pos.z)<6);if(w)react(w,pay>=20?'哇！套中了！好厲害！':'套中了耶！',2.4,'wave');
     say(msg+(hoopLeft?'還有 '+hoopLeft+' 個圈圈。':'三個丟完了，這一局贏了 $'+hoopWonNow+'。再點一下可以再玩（$'+HOOP_COST+'）。'));}
   else say(hoopLeft?'沒套中。還有 '+hoopLeft+' 個圈圈——瞄木樁前面一點點。':'沒套中。三個丟完了'+(hoopWonNow?'，這一局贏了 $'+hoopWonNow:'，這一局沒有贏到錢')+'。再點一下可以再玩（$'+HOOP_COST+'）。',!!hoopLeft);}
-function hoopStep(dt){dt=Math.min(dt,.1);if(marketOn)hoopTurn.rotation.y+=HOOP_SPIN*dt;
+function hoopStep(dt){dt=Math.min(dt,.1);if(marketOn&&!power.out)hoopTurn.rotation.y+=HOOP_SPIN*dt;   // the turntable has a motor: no power, it stands still
+
   for(let i=hoopFly.length-1;i>=0;i--){const f=hoopFly[i];f.t+=dt;const k=Math.min(1,f.t/HOOP_T);f.m.position.set(f.x0+(f.tx-f.x0)*k,1.25+(TOSS.y+.05-1.25)*k+.55*4*k*(1-k),f.z0+(f.tz-f.z0)*k);f.m.rotation.z+=dt*9;
     if(k>=1){hoopFly.splice(i,1);hoopLandOne(f);}}
   if(!marketOn){if(hoopLeft){hoopLeft=0;}return;}

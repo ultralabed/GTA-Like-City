@@ -849,7 +849,8 @@ const power={out:false,at:-1,day:-1,left:0,fix:0,n:0,checker:null,called:null};
 const nearPower=()=>!ride&&!onBus&&!seat&&!aloft&&!ferris.on&&!bump.on&&Math.hypot(pos.x-POWER.x,pos.z-(POWER.z+.75))<1.4;
 const powerText=()=>'⚡ 停電中：綠色電箱在人行道上（地圖上的黃色閃電），走過去按 F 修好'+(power.fix>0?'｜修理中 '+Math.min(100,power.fix/3*100).toFixed(0)+'%':'')+(use.flashlight?'':'｜按 1 打開手電筒');
 const powerLamps=()=>{for(const m of POWERED)m.color.setScalar(power.out?.16:1);};   // the machines' screens: dim in a blackout, lit again after
-function powerOut(){const P=power;if(P.out)return;P.out=true;powerLamps();P.left=3;P.fix=0;P.n++;stats.blackouts=(stats.blackouts||0)+1;updateStreetLamps();noise(.35,80,1,.55);setTimeout(()=>noise(.12,1400,3,.12),60);actKey='';
+function powerOut(){const P=power;if(P.out)return;if(marketOn&&Math.hypot(pos.x-27,pos.z+8)<60)setTimeout(()=>say('🏮 夜市的燈籠也暗了！攤販點起小蠟燭繼續賣（只收現金），套圈圈的轉盤也停住不轉了。',true),3500);
+P.out=true;powerLamps();P.left=3;P.fix=0;P.n++;stats.blackouts=(stats.blackouts||0)+1;updateStreetLamps();noise(.35,80,1,.55);setTimeout(()=>noise(.12,1400,3,.12),60);actKey='';
   P.checker=null;P.called=null;{let best=null,bd=45;for(const n of people){const g=n.goal&&n.goal.id;   // one grown-up nearby goes out with a torch to look at the box
     if(n.o.kid||n.hidden||n.lie||n.visitor||n.guard||n.sick>0||!g||['work','sleep','ferris','ferrisPal','hang','lift','bump','party','visit','guest'].includes(g)||quest&&quest.from===n)continue;
     const d=Math.hypot(n.pos.x-POWER.x,n.pos.z-POWER.z);if(d<bd){bd=d;best=n;}}
