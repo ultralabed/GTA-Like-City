@@ -843,7 +843,10 @@ function schoolInfo(){const kids=people.filter(n=>n.o.kid),inC=kids.filter(n=>n.
   say('🏫 夕陽小學公告：上課時間週一到週五 8:00–15:30。'+(typhoonNow()?'今天颱風停課。':isWeekend()?'今天放假，學校沒有人。':clock<8?'還沒上課。':clock<15.5?'現在正在上課'+(inC.length?'（'+inC.map(n=>n.o.name).join('、')+'在教室裡）':'')+'。':'今天已經放學了。')
     +'招募導護志工：上學日早上 7:20–8:00 在門口按 F，跟小朋友說早安（$15 起）'+(gateDuty.day===day?'——你今天已經做過了，謝謝！':'。'));}
 let bellAt=-1;
-function schoolBell(){const k=Math.floor(clock*2);if(k===bellAt)return;const was=bellAt;bellAt=k;if(was<0||isWeekend()||typhoonNow())return;   // rings as the clock passes 8:00 and 15:30 (only on school days)
+function lateAtGate(){if(isWeekend()||clock<8.05||clock>=10)return;   // a child who gets to the gate after the bell: a worried word, and it is counted
+  for(const n of people){if(!n.o.kid||n.hidden||n.react||n.lateGate===day||!n.goal||n.goal.id!=='work'||Math.hypot(n.pos.x-SCHOOL.gx,n.pos.z-SCHOOL.gz)>2.6)continue;
+    n.lateGate=day;stats.kidLate=(stats.kidLate||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)react(n,['遲到了……老師會不會罵我？','下次我要早一點出門……','呼、呼……還是遲到了。'][stats.kidLate%3],2,null);}}
+function schoolBell(){lateAtGate();const k=Math.floor(clock*2);if(k===bellAt)return;const was=bellAt;bellAt=k;if(was<0||isWeekend()||typhoonNow())return;   // rings as the clock passes 8:00 and 15:30 (only on school days)
   if(k!==16&&k!==31)return;const v=hear(SCHOOL.x,SCHOOL.z,60);stats.bells=(stats.bells||0)+1;if(v<.05)return;
   [659,523,587,392,0,392,587,659,523].forEach((f,i)=>{if(f)setTimeout(()=>tone(f,.42,.11*v,'sine'),i*430);});
   say(k===16?'🔔 夕陽小學的鐘聲響了：上課囉！小朋友走進校門。':'🔔 夕陽小學的鐘聲響了：放學囉！小朋友要走路回家了。',true);}
