@@ -277,6 +277,7 @@ function nearMiss(c,fx,fz){const ah=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*f
   const P=[['嚇死我了！走路要看車啦！','哇！小心！這裡是馬路耶！','差一點就撞到了，過馬路要走斑馬線喔！'],['你怎麼突然切到我前面啦！','開車不要突然停在我前面！'],['小狗！快回人行道上去！'],['哇！好險！']];
   const who=!ride&&ah(pos.x,pos.z)?0:ride&&ah(ride.x,ride.z)?1:pets.some(d=>ah(d.x,d.z))?2:3;
   c.honk=2.4;c.yellT=2.4;c.yellTxt=P[who][Math.floor(Math.random()*P[who].length)];sfxHonk(c.x,c.z);
+  if(who===1&&ride===rides[0])safeBreak('害別的車急煞');
   if(who<2){stats.nearMiss=(stats.nearMiss||0)+1;const t=performance.now()/1000;if(t-missSaid>30){missSaid=t;say(who?'那台車為了不撞到你急煞車了！變換車道前要先看後面、打方向燈。':'差一點被車撞到！過馬路要走斑馬線，綠燈的時候再走。');}}}
 let sigHold=null;   // tests can pin the light to one colour
 function updateSignal(t){const u=t%36;

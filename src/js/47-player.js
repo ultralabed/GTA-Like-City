@@ -401,9 +401,10 @@ function rideStep(dt,f,s){
   let hit=r.v?rideHit(r,nx,nz,nh):false;if(!hit&&S.water&&rampSide(r,nx,nz,nh))hit=true;r.bumped-=dt;   // the jump ramp is solid from the sides and the back: you can only run up it from the west
   if(!hit){r.x=nx;r.z=nz;r.h=nh;}
   const hardStop=!hb&&!S.water&&a*r.v<0&&Math.abs(r.v)>6;if(hardStop){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1600+Math.random()*400,3,.09);}}   // the tyres squeal
+  if(r===rides[0]&&!hit)safeAdd(Math.abs(r.v)*dt);
   if(!S.water){const car=r.kind==='car';skidMark(r,!hit&&(hb||hardStop)&&r.g.position.y<.05,r.x,r.z,r.h,-S.len*.55,car?[.72,-.72]:[0],car?.24:.14);}   // a hard stop or the handbrake leaves black rubber on the road
   else{if(hit!==true){notify(hit,'car',r);r.v=0;}                                                // a person: stop dead, and they will tell you what they think
-    else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
+    else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();if(r===rides[0])safeBreak('撞到東西了');const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
   pos.x=r.x;pos.z=r.z;
   if(S.tank&&Math.abs(r.v)>11.4&&performance.now()/1000-fastAt>25&&!(quest&&quest.type==='race')){const g=people.find(n=>n.guard);   // over 40 km/h right past the patrolman
@@ -411,7 +412,7 @@ function rideStep(dt,f,s){
   if(S.tank&&onRoad(r.z)&&Math.abs(r.v)>3&&!(quest&&quest.type==='race')&&Math.abs(r.x)<46){const mid=(WORLD.street.z0+WORLD.street.z1)/2,fwd=Math.cos(r.h)*Math.sign(r.v),bad=(r.z>mid+.6&&fwd<-.6)||(r.z<mid-.6&&fwd>.6);   // on the wrong side of the main street, against the traffic
     wrongT=bad?wrongT+dt:0;if(wrongT>2.5&&performance.now()/1000-wrongAt>25){wrongAt=performance.now()/1000;wrongT=0;const g=people.find(n=>n.guard);
       if(g&&!g.hidden&&Math.hypot(g.pos.x-r.x,g.pos.z-r.z)<28){stats.wrong=(stats.wrong||0)+1;addRep(-1);say('你逆向行駛，被巡邏員看到了！在夕陽街要靠右邊開。'+'★'.repeat(heat));}else say('你開到對向車道了！在夕陽街要靠右邊開（往東走南邊那一線，往西走北邊那一線）。',true);}}
-  if(sigCars==='r'&&onRoad(r.z)&&r.x>ZEBRA[0]&&r.x<ZEBRA[1]&&Math.abs(r.v)>2&&performance.now()/1000-redAt>20){redAt=performance.now()/1000;   // driving through on red
+  if(sigCars==='r'&&onRoad(r.z)&&r.x>ZEBRA[0]&&r.x<ZEBRA[1]&&Math.abs(r.v)>2&&performance.now()/1000-redAt>20){redAt=performance.now()/1000;if(r===rides[0])safeBreak('闖紅燈');   // driving through on red
     const g=people.find(n=>n.guard);if(g&&!g.hidden&&Math.hypot(g.pos.x-r.x,g.pos.z-r.z)<32){addRep(-1);say('你闖紅燈，被巡邏員看到了！'+'★'.repeat(heat));}else say('你闖紅燈了。這次巡邏員沒看到。');}
   r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;spinWheels(r,r.v,dt,st);
   if(S.water){const tt=performance.now()/1000;r.g.position.y=-.03+Math.sin(tt*1.7)*.04;r.g.rotation.z=Math.sin(tt*1.3)*.03+Math.min(.12,r.v*.012);}   // bobs on the waves, nose up when fast
@@ -654,7 +655,11 @@ function refuel(){const r=ride||rides.find(q=>q.S.tank&&Math.hypot(q.x-PUMP.x,q.
   say(pay<cost?'你的錢只夠加一部分：花了 $'+pay+'，'+r.S.name+'的油現在 '+Math.round(r.fuel*100)+'%。':'加滿了！花了 $'+pay+'。');}
 // --- tuning your car at the pump: a stronger engine (two steps) and a thriftier one ---
 const carUp={eng:0,eco:0};let carDmg=0;let carKind='sedan';
-let insUntil=-1,insTold=-1;const insured=()=>day<insUntil;   // car insurance from the pump: 7 days; it pays the tow fee and half of what you owe for denting a neighbour's car
+let insUntil=-1,insTold=-1;const insured=()=>day<insUntil;
+// safe driving: every metre you drive your own car without a crash, a red light or making someone slam on the brakes counts; 2 km of it halves the next insurance
+const SAFE_M=2000;let safeM=0;const insPrice=()=>safeM>=SAFE_M?20:40;
+function safeAdd(m){const was=safeM;safeM+=m;if(was<SAFE_M&&safeM>=SAFE_M){stats.safeRuns=(stats.safeRuns||0)+1;sfxCoin();say('🚗 安全駕駛 2 公里！沒撞車、沒闖紅燈、沒害別人急煞。保險公司說：下次買汽車保險只要 $20（打 5 折）。');}}
+function safeBreak(why){if(safeM<=0)return;const had=safeM;safeM=0;stats.safeBroken=(stats.safeBroken||0)+1;if(had>=300)say('安全駕駛的紀錄歸零了（'+why+'）。本來已經開了 '+(had>=SAFE_M?'超過 2 公里':Math.round(had)+' 公尺')+'。');}   // car insurance from the pump: 7 days; it pays the tow fee and half of what you owe for denting a neighbour's car
 
 // four body styles for your own car. Each one is good at something: the hatchback sips fuel, the pickup earns more on deliveries, the van earns more carrying people.
 const CAR_SHOP={sedan:['轎車',100,'什麼都還可以'],hatch:['掀背車',180,'省油：一箱油多跑 25%'],pickup:['貨卡',320,'送貨多賺四成'],van:['廂型車',320,'載客多賺三成'],sport:['跑車',900,'極速多 25%、加速多 35%，可是比較耗油（一箱少跑兩成）']};
@@ -673,7 +678,8 @@ function tuneMenu(line){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const buy=(cost,fn,msg)=>{if(cardShort(cost)){tuneMenu('錢不夠，這個要 $'+cost+'，你只有 $'+cash+'。');return;}cash-=cost;fn();applyTune();sfxCoin();noise(.5,300,.8,.2);tuneMenu(msg+' 你還有 $'+cash+'。');};
   if(insured())add('🛡️ 汽車保險：還有 '+(insUntil-day)+' 天（拖吊費全免、撞到鄰居的車只賠一半）',()=>tuneMenu('保險還有 '+(insUntil-day)+' 天。到期前再來續保就好。'));
-  else add('🛡️ 買汽車保險 7 天 $40（拖吊費全免、撞到鄰居的車只賠一半）',()=>buy(40,()=>{insUntil=day+7;stats.insBought=(stats.insBought||0)+1;},'保好了！接下來 7 天，車子被拖吊不用付拖吊費，撞凹鄰居的車也只要賠一半。'));
+  else{const pr=insPrice();add('🛡️ 買汽車保險 7 天 $'+pr+(pr<40?'（安全駕駛打 5 折！）':'')+'（拖吊費全免、撞到鄰居的車只賠一半）',()=>buy(pr,()=>{insUntil=day+7;stats.insBought=(stats.insBought||0)+1;if(pr<40){safeM=0;stats.insDiscount=(stats.insDiscount||0)+1;}},'保好了！接下來 7 天，車子被拖吊不用付拖吊費，撞凹鄰居的車也只要賠一半。'));}
+  if(!insured()&&safeM<SAFE_M)add('🚗 安全駕駛：已經開了 '+Math.round(safeM)+' / '+SAFE_M+' 公尺（開滿 2 公里，保險打 5 折）',()=>tuneMenu('不要撞車、不要闖紅燈、不要切到別人前面害他急煞，開滿 2 公里，買保險就只要 $20。'));
   if(carDirt>.1)add('洗車 $8',()=>buy(8,()=>{carDirt=0;showDirt();sparkle(rides[0].x,rides[0].z,rides[0].h);noise(1.2,1800,.5,.1);},'嘩啦啦——洗好了！車子亮晶晶，載客人的時候他們會多給小費。'));
   if(carDmg>.02){const c=Math.max(5,Math.ceil(carDmg*90));add('修車（恢復到 100%）$'+c,()=>buy(c,()=>{carDmg=0;},'修好了！鈑金敲平、引擎也檢查過，跟新的一樣。'));}
   if(carUp.eng<2){const c=carUp.eng?260:160;add('升級引擎（第 '+(carUp.eng+1)+' 級）$'+c,()=>buy(c,()=>{carUp.eng++;},'引擎換好了！車子加速更快、最高速度更高（大約 '+Math.round(SPEC.car.max*(1+.16*(carUp.eng+1))*3.6)+' km/h）。'));}
@@ -913,7 +919,7 @@ function tireStart(){if(!tire.flat){say('四個輪胎都好好的。');return;}i
     if(n){tire.helper=n;n.react={say:'我來幫你！我扶著輪胎，你鎖螺絲。',t:5,pose:'wave'};}}
   say('你從後車廂拿出備胎和千斤頂，把車子頂起來，一顆一顆轉下螺絲……站在車旁邊別走開（大約 5 秒）。');}
 function insStep(){if(insUntil<0||insTold===day||clock<8)return;const left=insUntil-day;   // a morning reminder the day before the insurance runs out, and on the day it has
-  if(left===1){insTold=day;say('🛡️ 你的汽車保險明天就到期了。要續保的話，把車停在加油機旁邊打開「車子改裝」（$40 再保 7 天）。');}
+  if(left===1){insTold=day;say('🛡️ 你的汽車保險明天就到期了。要續保的話，把車停在加油機旁邊打開「車子改裝」（$'+insPrice()+' 再保 7 天）。');}
   else if(left===0){insTold=day;say('🛡️ 你的汽車保險今天到期了。被拖吊又要付拖吊費、撞到別人的車也要全額賠囉。');}}
 function tireStep(dt){insStep();const r=rides[0];if(r.kind!=='car')return;
   if(!(towA.on&&towA.obj===r))r.g.rotation.x=tire.flat?.045:0;                                   // the burst corner sits low
