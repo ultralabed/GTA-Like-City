@@ -519,6 +519,7 @@ function hail(){if(typhoonNow()){say('颱風天計程車停駛，招不到車。
   say('你舉手招計程車。綠色、車頂有亮燈的車會開過來，停在你旁邊。');}
 // phone the garage: for $30 someone drives your car to where you are standing on the main street
 function callCar(){const r=rides[0],S=WORLD.street;
+  if(towA.on)return'拖吊車還在拖你的車，等它開走再打來。';
   if(valet.on||valet.t<1e8||r.away&&!tow.on)return'你的車已經在路上了，在路邊等一下。';const fee=tow.on?90:30;
   if(myRoom()||!(pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44))return'要站在大馬路旁邊的人行道上，車子才開得過來。';
   if(!tow.on&&Math.hypot(r.x-pos.x,r.z-pos.z)<25)return'你的車就在附近而已，自己走過去吧。';
@@ -540,9 +541,32 @@ function parkStep(dt){const r=rides[0],walk=!onAnyRoad(r.x,r.z)&&onSidewalk(r.x,
   parkT+=dt;if(parkT<45||performance.now()-parkAt<150000)return;parkT=0;parkAt=performance.now();
   if(parkTix>=1){towCar(walk);return;}parkTix++;const fee=Math.min(cash,20);cash-=fee;stats.parkTickets=(stats.parkTickets||0)+1;sfxBump();
   say('📝 你的車'+(walk?'停在人行道上擋住大家走路':'停在馬路中間擋到別人')+'，巡邏員開了一張違規停車的罰單'+(fee?'（$'+fee+'）':'（你沒錢，這次先記著）')+'。把車停在自己家門口、加油機旁邊或路邊的空地，就不會被開單。再不移走，就會被拖吊喔！');}
+// the tow truck: an orange pickup with a flashing amber bar and a boom at the back. It backs up to the car along the road, lifts its nose and drives off with it.
+let towTruck=null;const towA={on:false,t:0,dx:1,dz:0,x0:0,z0:0,beep:0};
+function towMesh(){const m=carMesh(0xff6a10,'pickup'),g=m.g;const bar=new THREE.MeshBasicMaterial({color:0x553300});
+  const add=(w,h,d,mt,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);b.position.set(x,y,z);g.add(b);return b;};
+  add(.3,.14,1.25,bar,.05,1.55,0);const steel=new THREE.MeshStandardMaterial({color:0xd8d8dc,roughness:.4,metalness:.5});
+  const boom=add(2.1,.2,.24,steel,-1.75,1.15,0);boom.rotation.z=-.38;add(.16,.75,.16,steel,-2.75,.62,0);add(.2,.08,1.5,steel,-2.8,.28,0);   // the boom, the hanging arm and the cross bar the car's front wheels sit on
+  return Object.assign(m,{bar});}
+const towYaw=(dx,dz)=>Math.atan2(-dz,dx);   // a car mesh faces +x
+function towGo(r){const S=WORLD.street,side=r.x>JX0-2.2&&r.x<JX1+2.2&&r.z>S.z1+.2;   // on the side street it goes off along it; on the main street, off to the west
+  towA.dx=side?0:-1;towA.dz=side?1:0;towA.x0=r.x;towA.z0=r.z;towA.t=0;towA.beep=0;towA.on=true;
+  if(Math.hypot(r.x-pos.x,r.z-pos.z)>70){towEnd(r);return;}                 // nobody to see it: it is simply gone
+  if(!towTruck)towTruck=towMesh();towTruck.g.visible=true;towTruck.g.rotation.set(0,towYaw(towA.dx,towA.dz),0);
+  r.h=Math.atan2(-towA.dz,towA.dx);r.g.rotation.set(0,r.h,0);}
+function towEnd(r){towA.on=false;if(towTruck)towTruck.g.visible=false;r.g.visible=false;r.g.rotation.set(0,r.h,0);r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);}
+function towStep(dt){if(!towA.on)return;const r=rides[0],T=towTruck;if(!T){towEnd(r);return;}towA.t+=dt;const t=towA.t,dx=towA.dx,dz=towA.dz;
+  // where the truck's middle is, measured along the road from the car: backs in from 26 m (0-3 s), waits while the car is hooked (3-5 s), then pulls away faster and faster
+  const gap=5.4,s=t<3?gap+21*Math.pow(1-t/3,2):t<5?gap:gap+Math.pow(t-5,2)*1.6;
+  T.g.position.set(towA.x0+dx*s,0,towA.z0+dz*s);T.bar.color.setHex(Math.floor(t*4)%2?0xffaa22:0x553300);
+  if(t<3){towA.beep-=dt;if(towA.beep<=0){towA.beep=.5;tone(1050,.18,.1*hear(T.g.position.x,T.g.position.z,40),'square');}}   // the reversing beep
+  const lift=Math.min(1,Math.max(0,(t-3.4)/1.2)),moved=Math.max(0,s-gap);
+  r.x=towA.x0+dx*moved;r.z=towA.z0+dz*moved;r.g.position.set(r.x,lift*.42,r.z);r.g.rotation.set(0,r.h,lift*.16);
+  if(t>=3&&t-dt<3)sfxHonk(T.g.position.x,T.g.position.z);
+  if(t>12||moved>90)towEnd(r);}
 // the second time: the tow truck takes it away to the pound; the garage brings it back for the tow fee plus the drive
 function towCar(walk){const r=rides[0];parkTix=0;tow.on=true;tow.n++;stats.towed=(stats.towed||0)+1;sfxHonk();
-  r.away=true;r.g.visible=false;r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);
+  r.away=true;r.v=0;towGo(r);
   for(const n of people){if(n.hidden||n.lie||n.react||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>20)continue;react(n,'剛剛拖吊車把一台黃色的車拖走了耶。',2.2,null);break;}
   say('🚛 你的車'+(walk?'一直停在人行道上':'一直停在馬路中間')+'，被拖吊車拖走了！拿出手機打給修車廠，付 $90（拖吊費 $60 + 開過來 $30），他們會把車開到你旁邊。');}
 
