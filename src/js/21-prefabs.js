@@ -462,8 +462,9 @@ PREFAB.school=o=>{const wall=new THREE.MeshStandardMaterial({color:o.col,roughne
   const win=cardMat(1,1,(g,W,H)=>{g.fillStyle='#e8e2d2';g.fillRect(0,0,W,H);g.fillStyle='#6f93ab';g.fillRect(W*.08,H*.08,W*.84,H*.84);g.fillStyle='#e8e2d2';g.fillRect(W*.47,0,W*.06,H);g.fillRect(0,H*.5,W,H*.05);
     g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.moveTo(W*.12,H*.4);g.lineTo(W*.4,H*.12);g.lineTo(W*.44,H*.12);g.lineTo(W*.16,H*.44);g.fill();},{px:64});
   for(const y of[1.75,4.75])for(const z of[-3.4,-2,2,3.4])cardAt(1.05,1.15,win,fx,y,z,R);
-  cardAt(1.9,2.15,cardMat(1.9,2.15,(g,W,H)=>{g.fillStyle='#3a3f46';g.fillRect(0,0,W,H);g.fillStyle='#9cc3d6';g.fillRect(W*.07,H*.06,W*.4,H*.9);g.fillRect(W*.53,H*.06,W*.4,H*.9);
+  const door=cardAt(1.9,2.15,cardMat(1.9,2.15,(g,W,H)=>{g.fillStyle='#3a3f46';g.fillRect(0,0,W,H);g.fillStyle='#9cc3d6';g.fillRect(W*.07,H*.06,W*.4,H*.9);g.fillRect(W*.53,H*.06,W*.4,H*.9);
     g.fillStyle='#d8d8d8';g.fillRect(W*.4,H*.5,W*.05,H*.08);g.fillRect(W*.55,H*.5,W*.05,H*.08);}),fx,1.08,0,R);                                   // a pair of glass doors
+  door.userData={tip:'點一下：看夕陽小學門口的公告',act:()=>schoolInfo()};interact.push(door);
   cardAt(2.8,.62,cardMat(2.8,.62,(g,W,H)=>{g.fillStyle='#1f4f3a';g.fillRect(0,0,W,H);g.fillStyle='#fff7e0';g.font='bold '+(H*.62)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('夕陽小學',W/2,H*.54);},{px:384}),fx-.005,2.68,0,R);
   cardAt(.8,.8,cardMat(.8,.8,(g,W,H)=>{g.fillStyle='#fff';g.beginPath();g.arc(W/2,H/2,W*.46,0,7);g.fill();g.strokeStyle='#2a2a2a';g.lineWidth=W*.05;g.stroke();
     g.lineWidth=W*.04;g.beginPath();g.moveTo(W/2,H/2);g.lineTo(W/2,H*.2);g.moveTo(W/2,H/2);g.lineTo(W*.7,H*.56);g.stroke();},{px:128}),fx,5.75,0,R);   // a clock over the door

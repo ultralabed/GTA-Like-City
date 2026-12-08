@@ -838,6 +838,10 @@ function gateStep(){const G=gateDuty;if(!G.on)return;
     G.kids.push(n);n.like=Math.min(5,n.like+.25);if(!n.react)react(n,['志工早安！','早安～今天是你在顧門口耶！','早安！我今天沒有遲到喔！'][G.kids.length%3],2,'wave');}
   if(clock>=8||isWeekend()){G.on=false;actKey='';const pay=15+5*G.kids.length;cash+=pay;stCash=cash;addRep(1);stats.gateKids=(stats.gateKids||0)+G.kids.length;sfxCoin();
     say('🔔 上課鐘響了，導護志工做完了！'+(G.kids.length?'你跟 '+G.kids.length+' 個小朋友說了早安。':'今天沒有小朋友經過你這裡。')+'學校給你 $'+pay+'，名聲 +1。');}}
+// the notice by the school door: the hours, who is in class right now, and the volunteer job
+function schoolInfo(){const kids=people.filter(n=>n.o.kid),inC=kids.filter(n=>n.hidden&&n.goal&&n.goal.id==='work'),sch=!isWeekend()&&!typhoonNow();stats.schoolNotice=(stats.schoolNotice||0)+1;
+  say('🏫 夕陽小學公告：上課時間週一到週五 8:00–15:30。'+(typhoonNow()?'今天颱風停課。':isWeekend()?'今天放假，學校沒有人。':clock<8?'還沒上課。':clock<15.5?'現在正在上課'+(inC.length?'（'+inC.map(n=>n.o.name).join('、')+'在教室裡）':'')+'。':'今天已經放學了。')
+    +'招募導護志工：上學日早上 7:20–8:00 在門口按 F，跟小朋友說早安（$15 起）'+(gateDuty.day===day?'——你今天已經做過了，謝謝！':'。'));}
 let bellAt=-1;
 function schoolBell(){const k=Math.floor(clock*2);if(k===bellAt)return;const was=bellAt;bellAt=k;if(was<0||isWeekend()||typhoonNow())return;   // rings as the clock passes 8:00 and 15:30 (only on school days)
   if(k!==16&&k!==31)return;const v=hear(SCHOOL.x,SCHOOL.z,60);stats.bells=(stats.bells||0)+1;if(v<.05)return;
