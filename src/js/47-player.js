@@ -309,14 +309,21 @@ const BIKE_DOCKS=[{id:0,name:'公園站',x:26.4,z:15.9,h:Math.PI/2,n:2},{id:1,na
 // --- bumping into someone else's car: they stop, and you either stop too and pay for the dent, or drive off and get reported ---
 let hitCar=null,crash=null,hitParked=null;
 // bumping a neighbour's car parked at home: if the owner or anyone outside sees, you pay for the dent there and then; if nobody does, the owner finds it later
+// --- car alarms: about 8 seconds of flashing indicators and a rising wail; the neighbours close by turn round to look ---
+function carAlarm(P){P.alarmT=8;P.alarmBeep=0;stats.alarms2=(stats.alarms2||0)+1;let k=0;
+  for(const m of people){if(m===P.owner||m.hidden||m.lie||m.react||m.riding||Math.hypot(m.pos.x-P.m.x,m.pos.z-P.m.z)>30)continue;
+    react(m,m.o.kid?'哇！車子在叫！':'誰的車警報在響啊？',2,'startle');if(++k>=2)break;}}
+function alarmStep(dt){for(const P of parked){if(!(P.alarmT>0))continue;P.alarmT-=dt;carBlink(P.c,P.alarmT>0?2:0);   // both indicators flashing together, like hazard lights
+  if(P.alarmT>0){P.alarmBeep-=dt;if(P.alarmBeep<=0){P.alarmBeep=.5;const v=.12*hear(P.m.x,P.m.z,70);tone(620,.45,v,'sawtooth',2.1);}}}}
 function dentParked(P,sp){const n=P.owner;if(!n||!P.c.g.visible)return false;const now=performance.now()/1000;if((P.dentAt||0)>now-4)return true;P.dentAt=now;
   if(P.away||P.back!=null){const fee=Math.min(60,Math.round(10+sp*4)),pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();P.lv=P.rv=0;n.like=Math.max(-5,n.like-.4);stats.dentMoving=(stats.dentMoving||0)+1;crashSeen(P.c.g.position.x,P.c.g.position.z,'bang');   // you ran into them while they were driving: they saw it all
     sfxHonk(P.c.g.position.x,P.c.g.position.z);say('碰！你撞到'+n.o.name+'正在開的車！'+n.o.name+'從車窗探出頭：「'+(n.like>=2?'哎唷！小心一點啦，還好我開得慢。':'欸！你怎麼開車的？撞到我了啦！')+'」你道歉，賠了 $'+pay+' 修車費。');return true;}
-  const fee=Math.min(60,Math.round(10+sp*4)),seen=crashSeen(P.m.x,P.m.z,'bang'),owner=!n.hidden&&!n.lie&&Math.hypot(n.pos.x-P.m.x,n.pos.z-P.m.z)<25;
+  carAlarm(P);   // a parked car that is hit starts wailing, so its owner hears it from much further away
+  const fee=Math.min(60,Math.round(10+sp*4)),seen=crashSeen(P.m.x,P.m.z,'bang'),owner=!n.hidden&&!n.lie&&Math.hypot(n.pos.x-P.m.x,n.pos.z-P.m.z)<60;
   if(owner||seen){const pay=payOwed(fee);if(pay)sfxCoin();stats.dentPaid=(stats.dentPaid||0)+1;n.like=Math.max(-5,n.like-.3);P.dent=false;
     if(owner)react(n,n.like>=2?'我的車！……好啦，你有停下來就好。':'喂！我的車被你撞凹了！',2.2,'startle');
     say('碰！你撞到'+n.o.name+'停在家門口的車了。'+(owner?n.o.name+'聽到聲音跑出來看。':'旁邊的人都看到了。')+'你道歉，賠了 $'+pay+' 修車費（'+n.o.name+'有點不高興）。',true);}
-  else{P.dent=true;dentShow(P,true);P.dentFee=fee;stats.dentHidden=(stats.dentHidden||0)+1;say('碰！你撞到'+n.o.name+'停在家門口的車，車門凹了一塊。旁邊沒有人看到……（老實的話，可以去跟'+n.o.name+'說對不起）',true);}
+  else{P.dent=true;dentShow(P,true);P.dentFee=fee;stats.dentHidden=(stats.dentHidden||0)+1;say('碰！你撞到'+n.o.name+'停在家門口的車，車門凹了一塊，警報嗚嗚響了一陣。旁邊沒有人看到……（老實的話，可以去跟'+n.o.name+'說對不起）',true);}
   return true;}
 // a dent you can see: a dark dimple in the door on both sides of the car, until it is fixed
 const dentMat=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.9,transparent:true,opacity:.45,depthWrite:false});
