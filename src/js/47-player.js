@@ -620,7 +620,7 @@ function refuel(){const r=ride||rides.find(q=>q.S.tank&&Math.hypot(q.x-PUMP.x,q.
   say(pay<cost?'你的錢只夠加一部分：花了 $'+pay+'，'+r.S.name+'的油現在 '+Math.round(r.fuel*100)+'%。':'加滿了！花了 $'+pay+'。');}
 // --- tuning your car at the pump: a stronger engine (two steps) and a thriftier one ---
 const carUp={eng:0,eco:0};let carDmg=0;let carKind='sedan';
-let insUntil=-1;const insured=()=>day<insUntil;   // car insurance from the pump: 7 days; it pays the tow fee and half of what you owe for denting a neighbour's car
+let insUntil=-1,insTold=-1;const insured=()=>day<insUntil;   // car insurance from the pump: 7 days; it pays the tow fee and half of what you owe for denting a neighbour's car
 
 // four body styles for your own car. Each one is good at something: the hatchback sips fuel, the pickup earns more on deliveries, the van earns more carrying people.
 const CAR_SHOP={sedan:['轎車',100,'什麼都還可以'],hatch:['掀背車',180,'省油：一箱油多跑 25%'],pickup:['貨卡',320,'送貨多賺四成'],van:['廂型車',320,'載客多賺三成'],sport:['跑車',900,'極速多 25%、加速多 35%，可是比較耗油（一箱少跑兩成）']};
@@ -878,7 +878,10 @@ function tireStart(){if(!tire.flat){say('四個輪胎都好好的。');return;}i
   {const r=rides[0];const n=people.find(m=>!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.o.kid&&!m.guard&&!m.visitor&&m.like>=1&&m!==buddy&&!(m.goal&&['work','sleep'].includes(m.goal.id))&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<7);   // a neighbour who likes you and is right there stops to lend a hand
     if(n){tire.helper=n;n.react={say:'我來幫你！我扶著輪胎，你鎖螺絲。',t:5,pose:'wave'};}}
   say('你從後車廂拿出備胎和千斤頂，把車子頂起來，一顆一顆轉下螺絲……站在車旁邊別走開（大約 5 秒）。');}
-function tireStep(dt){const r=rides[0];if(r.kind!=='car')return;
+function insStep(){if(insUntil<0||insTold===day||clock<8)return;const left=insUntil-day;   // a morning reminder the day before the insurance runs out, and on the day it has
+  if(left===1){insTold=day;say('🛡️ 你的汽車保險明天就到期了。要續保的話，把車停在加油機旁邊打開「車子改裝」（$40 再保 7 天）。');}
+  else if(left===0){insTold=day;say('🛡️ 你的汽車保險今天到期了。被拖吊又要付拖吊費、撞到別人的車也要全額賠囉。');}}
+function tireStep(dt){insStep();const r=rides[0];if(r.kind!=='car')return;
   if(!(towA.on&&towA.obj===r))r.g.rotation.x=tire.flat?.045:0;                                   // the burst corner sits low
   if(tire.flat&&ride===r&&Math.abs(r.v)>1){tire.thud-=dt*Math.abs(r.v);if(tire.thud<=0){tire.thud=3;noise(.06,180,1,.12);}}   // flap-flap-flap of the flat
   if(tire.fix>0){if(!nearFlat()){tire.fix=0;tire.helper=null;actKey='';say('你走開了，輪胎還沒換好。',true);}else{tire.fix+=dt*(tire.helper?2:1);if(tire.fix>=5){tire.flat=false;tire.fix=0;actKey='';stats.tireChanges=(stats.tireChanges||0)+1;sfxCoin();

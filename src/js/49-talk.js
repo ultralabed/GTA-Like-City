@@ -498,6 +498,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   else if(hire){const r=hireBike(),D=BIKE_DOCKS.filter(d=>d.n<DOCK_CAP).sort((a,b)=>Math.hypot(a.x-r.x,a.z-r.z)-Math.hypot(b.x-r.x,b.z-r.z))[0];add('🚲 你租的街角單車：已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘（$'+hireFee()+'）。'+(D?'最近有空位的是'+D.name+'，騎過去停好、下車就還了':'每一站都滿了，等一下再還'),D?[D.x,D.z,'街角單車'+D.name]:null);}
   else if(!ride){const D=BIKE_DOCKS.filter(d=>d.n>0).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(D)add('🚲 街角單車：最近有車的是'+D.name+'（'+D.n+' 台，$'+HIRE_BASE+' 起）',[D.x,D.z,'街角單車'+D.name]);}
   if(gateOpen()&&!gateDuty.on)add('🦺 上學日早上 7:20–8:00：到夕陽小學門口按 F 當導護志工，跟小朋友說早安（$15 + 每個小朋友 $5）',[SCHOOL.gx,SCHOOL.gz,'夕陽小學門口']);
+  if(insUntil-day===1)L.push({t:'🛡️ 汽車保險明天到期：到加油機旁邊的「車子改裝」續保（$40 / 7 天）',at:[PUMP.x,PUMP.z,'加油機']});
   if(tire.flat)L.unshift({t:'🛞 你的車爆胎了：下車站在車旁邊按 F 換備胎（大約 5 秒）',at:[rides[0].x,rides[0].z,'爆胎的車']});
   if(tow.on)L.unshift({t:'🚛 你的車被拖吊了：拿手機打給修車廠，付 $'+(insured()?30:90)+' 把車領回來（要站在大馬路旁邊）'});
   if(power.out)L.unshift({t:'⚡ 停電了！綠色電箱在 3 號前面的人行道上：走過去按 F，站 3 秒就修好（$30、名聲 +1）',at:[POWER.x,POWER.z+.9,'電箱']});
