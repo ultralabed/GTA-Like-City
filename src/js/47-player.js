@@ -809,7 +809,7 @@ function powerOut(){const P=power;if(P.out)return;P.out=true;P.left=3;P.fix=0;P.
     if(n.o.kid||n.hidden||n.lie||n.visitor||n.guard||n.sick>0||!g||['work','sleep','ferris','ferrisPal','hang','lift','bump','party','visit','guest'].includes(g)||quest&&quest.from===n)continue;
     const d=Math.hypot(n.pos.x-POWER.x,n.pos.z-POWER.z);if(d<bd){bd=d;best=n;}}
     if(best){P.checker=best;torchFor(best);best.resume=best.goal;setGoal(best,'powerCheck');react(best,best.o.patience<.5?'怎麼又停電了！我去看看電箱。':'停電了？我拿手電筒去看看電箱。',2,'startle');}}
-  say('⚡ 啪！停電了！整條街的路燈一下子全部熄掉。綠色的電箱在 3 號前面的人行道上（地圖上的黃色閃電）：走過去按 F 修好它'+(bag.flashlight?'，按 1 可以打開手電筒':'')+'。');
+  say('⚡ 啪！停電了！整條街的路燈一下子全部熄掉。綠色的電箱在 3 號前面的人行道上（地圖上的黃色閃電）：走過去按 F 修好它'+(bag.flashlight?'，按 1 可以打開手電筒':'')+'。紅綠燈也熄了：車子到路口會先停一下再走，過馬路要看車！');
   let k=0;for(const n of people){if(k>=6||n.hidden||n.lie||n.react||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>35)continue;k++;const inside=roomAt(n.pos.x,n.pos.z);   // people at home notice too: their lamps went out
     react(n,n.o.kid?['好黑喔！','哇！停電了！','我看不到了！'][k%3]:inside?['咦？家裡的燈怎麼熄了？','停電了？','誰去看一下電箱？'][k%3]:['咦？停電了？','路燈怎麼全熄了……','誰去看一下電箱？'][k%3],2,'startle');}}
 function powerBack(byYou){const P=power;if(!P.out)return;P.out=false;P.fix=0;actKey='';updateStreetLamps();tone(660,.12,.15,'triangle');setTimeout(()=>tone(990,.2,.15,'triangle'),120);

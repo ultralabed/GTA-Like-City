@@ -163,7 +163,8 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
     const gl=L(G.position.x,G.position.z),gA=gl[0],gB=gl[1];
     // the same red lights as everyone else: the stop lines this car meets on its way out and home (the side street's lane south has none)
     const LINES=S?[]:dir>0?[[ZEBRA[0]-.7,()=>sigCars],[JX0-2.6,()=>jE]]:[[JX1+2.6,()=>jW],[ZEBRA[1]+.7,()=>sigCars]];
-    const gapAt=(a,v)=>{let g=1e9,red=false;for(const q of LINES){const d=(q[0]-a)*dir-2.1;if(d<-.3){if(P.yel===q[0])P.yel=null;if(P.ystop===q[0])P.ystop=null;continue;}const st=q[1]();if(st==='g'){if(P.ystop===q[0])P.ystop=null;continue;}
+    const gapAt=(a,v)=>{let g=1e9,red=false;for(const q of LINES){const d=(q[0]-a)*dir-2.1;if(d<-.3){if(P.yel===q[0])P.yel=null;if(P.oPass===q[0])P.oPass=null;if(P.ystop===q[0])P.ystop=null;continue;}const st=q[1]();if(st==='g'){if(P.ystop===q[0])P.ystop=null;continue;}
+        if(st==='o'){if(P.oPass===q[0])continue;if(d<g){g=d;red=true;}if(d<1.2&&P.lv<.2&&(P.oW=(P.oW||0)+dt)>1.4){P.oPass=q[0];P.oW=0;}continue;}   // dark lights: a short stop, then on
         if(st==='y'&&P.ystop!==q[0]){if(P.yel===q[0]||d<v*v/7+.4){P.yel=q[0];continue;}P.ystop=q[0];}   // yellow: decided once, when it first shows: stop if there is room to stop gently, otherwise carry on through
         if(P.yel===q[0])continue;if(d<g){g=d;red=true;}}
       for(const o of cars){if(!o.on)continue;const l=L(o.x,o.z),d=(l[0]-a)*dir;if(d>0&&Math.abs(l[1]-lane)<1.7&&d-6<g){g=d-6;red=false;}}   // and stays behind a car in front
@@ -272,6 +273,7 @@ let sigCars='g',sigWalk=false;const SIG={r:new THREE.MeshBasicMaterial(),y:new T
 })();
 function updateSignal(t){const u=t%36;
   sigCars=u<19?'g':u<22?'y':'r';sigWalk=u>22.6&&u<32.5;
+  if(power.out){sigCars='o';sigWalk=false;for(const k in SIG)SIG[k].color.setRGB(.06,.06,.06);return;}   // a blackout: every lamp dark ('o' = off). Drivers treat the crossing like a stop sign, walkers wait for a gap
   SIG.r.color.setRGB(sigCars==='r'?6:.12,.02,.02);SIG.y.color.setRGB(sigCars==='y'?5:.1,sigCars==='y'?3.6:.08,.02);SIG.g.color.setRGB(.02,sigCars==='g'?5:.1,sigCars==='g'?1.6:.04);
   const blink=u>30&&Math.floor(u*3)%2;SIG.walk.color.setRGB(.02,sigWalk&&!blink?4:.08,sigWalk&&!blink?1.4:.03);SIG.stop.color.setRGB(sigWalk?.1:5,.02,.02);}
 // should this walker hold back at the kerb? At the zebra they obey the light; anywhere else they wait for a gap in the cars.
@@ -279,8 +281,8 @@ function carDanger(n,q){
   if(onAnyRoad(n.pos.x,n.pos.z))return false;                                             // already crossing
   const dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,L=Math.hypot(dx,dz)||1,sx=n.pos.x+dx/L*.45,sz=n.pos.z+dz/L*.45;
   if(!onAnyRoad(sx,sz))return false;                                                      // the next half step is not onto a road
-  if(onRoad(sz)&&n.pos.x>ZEBRA[0]&&n.pos.x<ZEBRA[1]){n.waitWhy='等紅綠燈';return!sigWalk;}
-  n.waitWhy='等車子過';
+  if(sigCars!=='o'&&onRoad(sz)&&n.pos.x>ZEBRA[0]&&n.pos.x<ZEBRA[1]){n.waitWhy='等紅綠燈';return!sigWalk;}
+  n.waitWhy=sigCars==='o'&&onRoad(sz)&&n.pos.x>ZEBRA[0]&&n.pos.x<ZEBRA[1]?'紅綠燈沒電，等車子過':'等車子過';
   for(const c of cars){if(!c.on||c.v<1)continue;const fx=Math.cos(c.h),fz=-Math.sin(c.h),rx=n.pos.x-c.x,rz=n.pos.z-c.z,ahead=rx*fx+rz*fz;   // works for cars on either street
     if(ahead>-2.5&&ahead<c.v*4+4&&Math.abs(-rx*fz+rz*fx)<6)return true;}
   for(const P of parked){if(!P.c.g.visible)continue;const v=P.away?(P.t>2.1&&P.t<9?P.lv||0:0):(P.back!=null&&P.back<5?P.rv||0:0);if(v<1)continue;   // a neighbour driving out or home counts as traffic too
@@ -313,13 +315,14 @@ const JS={};for(const k of['e','w','s'])for(const c of['r','y','g'])JS[k+c]=new 
 })();
 function updateJunction(t){const u=(t+11)%52,ph=(a,g,y)=>u>=a&&u<g?'g':u>=g&&u<y?'y':'r';
   jE=ph(0,17,20);jW=ph(0,31,34);jWL=ph(22.5,31,34);jS=ph(36.5,47,50);                // gaps (20-22.5, 34-36.5, 50-52) are all-red
+  if(power.out){jE=jW=jWL=jS='o';for(const k in JS)JS[k].color.setRGB(.06,.06,.06);return;}
   const lamp=(m,on,r,g,b)=>m.color.setRGB(on?r:.1,on?g:.04,on?b:.03);
   for(const q of[['e',jE],['w',jW],['s',jS]]){lamp(JS[q[0]+'r'],q[1]==='r',6,.02,.02);lamp(JS[q[0]+'y'],q[1]==='y',5,3.6,.02);lamp(JS[q[0]+'g'],q[1]==='g',.02,5,1.6);}}
 // where each route has to stop, and which light it watches
 const zebraE={p:[ZEBRA[0]-.7,LN.e],st:()=>sigCars},zebraW={p:[ZEBRA[1]+.7,LN.w],st:()=>sigCars};
-const STOPS={east:[zebraE,{p:[JX0-2.6,LN.e],st:()=>jE}],eastSouth:[zebraE,{p:[JX0-2.6,LN.e],st:()=>jE}],
-  west:[{p:[JX1+2.6,LN.w],st:()=>jW},zebraW],westSouth:[{p:[JX1+2.6,LN.w],st:()=>jWL}],
-  northLeft:[{p:[LN.n,ST.z1+2.6],st:()=>jS},zebraW],northRight:[{p:[LN.n,ST.z1+2.6],st:()=>jS}]};
+const STOPS={east:[zebraE,{p:[JX0-2.6,LN.e],st:()=>jE,j:1}],eastSouth:[zebraE,{p:[JX0-2.6,LN.e],st:()=>jE,j:1}],
+  west:[{p:[JX1+2.6,LN.w],st:()=>jW,j:1},zebraW],westSouth:[{p:[JX1+2.6,LN.w],st:()=>jWL,j:1}],
+  northLeft:[{p:[LN.n,ST.z1+2.6],st:()=>jS,j:1},zebraW],northRight:[{p:[LN.n,ST.z1+2.6],st:()=>jS,j:1}]};
 const onAnyRoad=(x,z)=>onRoad(z)||(x>JX0&&x<JX1&&z>=ST.z1);
 // rush hour: on weekday mornings (7 to 9) and evenings (5 to 7) the cars come round far more often
 const rushK=()=>!isWeekend()&&((clock>=7&&clock<9)||(clock>=17&&clock<19))?.38:1;
@@ -376,7 +379,11 @@ function updateCars(dt){
       if(c.still>4&&o.v<.3&&me<k)continue;                                          // two cars each waiting for the other: the first one goes
       const ox=Math.cos(o.h),oz=-Math.sin(o.h),oX=o.X==null?o.x:o.X,oZ=o.Z==null?o.z:o.Z;const g1=gap;for(const q of[-1,0,1])see(oX+ox*o.hl*q,oZ+oz*o.hl*q,1.7);if(gap<g1&&(o.hold>1.5||o.dwellP>1))holdGap=gap;
       if(gap<g1&&(o.off||0)>1&&ox*fx+oz*fz<-.5)gap=Math.max(0,gap-14);}                 // someone overtaking is coming towards me in my lane: stop well short, so they have room to finish and pull back in
-    for(const sp of c.stops){const st=sp.st();if(st==='g')continue;                     // red or yellow light: stop at the line (on yellow only if there is room to stop gently)
+    for(const sp of c.stops){const st=sp.st();if(st==='g')continue;
+      if(st==='o'){const dx=sp.p[0]-px0,dz=sp.p[1]-pz0,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)>=2)continue;   // dark lights: stop at the line, wait a moment (and, at the junction, until nobody is driving across it), then go
+        c.oDone=c.oDone||new Set();if(d<-.6){c.oDone.delete(sp);continue;}if(c.oDone.has(sp))continue;if(d<gap)gap=d;
+        if(c.v<.2&&d<1.6){c.oWait=(c.oWait||0)+dt;const busy=sp.j&&cars.some(o=>o!==c&&o.on&&o.v>.8&&Math.hypot(o.x-(JX0+JX1)/2,o.z-ST.z1)<9);
+          if(c.oWait>1.4&&!busy){c.oDone.add(sp);c.oWait=0;stats.darkStops=(stats.darkStops||0)+1;}}continue;}                     // red or yellow light: stop at the line (on yellow only if there is room to stop gently)
       const dx=sp.p[0]-px0,dz=sp.p[1]-pz0,d=dx*fx+dz*fz;if(d>(st==='y'?5:-.6)&&d<gap&&Math.abs(-dx*fz+dz*fx)<2)gap=d;}
     if(c.hold>0){c.hold-=dt;gap=0;}                                                                   // someone ran into it: the driver has stopped to sort it out
     if(c.bus||c.taxi||c.van||c.valet){const d=(c.stopX-px0)*c.busDir;                                          // a bus pulls up at its stop, waits with the doors open, then goes on
