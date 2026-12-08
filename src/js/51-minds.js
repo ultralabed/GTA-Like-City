@@ -42,6 +42,7 @@ const GOALS={                                                           // type 
   skate:{label:'去滑板場溜滑板',type:'skateSpot',need:'fun',gain:1.5,dur:.45,outside:true,also:'fit'},
   bump:{label:'去開碰碰車',type:'bumpSpot',need:'fun',gain:1.5,dur:1.7,outside:true},
   ferrisPal:{label:'跟你一起坐摩天輪',type:'ferrisPalSpot',dur:9,outside:true},
+  powerCheck:{label:'拿手電筒去看電箱',type:'powerSpot',need:'care',gain:.3,dur:.3,outside:true},   // only ever handed out by a blackout (47-player powerOut), never chosen
   ferris:{label:'去坐摩天輪',type:'ferrisSpot',need:'fun',gain:1.6,dur:3,outside:true},
   hoop:{label:'去夜市套圈圈',type:'hoopSpot',need:'fun',gain:1.2,dur:.3,outside:true},
   volley:{label:'去沙灘打排球',type:'volley',need:'fit',gain:1.3,dur:.6,outside:true,also:'fun'},
@@ -88,7 +89,7 @@ function freeAct(n,id){                                                 // find 
 function utility(n,id){
   const g=GOALS[id];
   if(n.guard)return id==='booth'?((clock>=22||clock<6)?2:-1):id==='patrol'?1:-1;   // the patrol officer walks his round; at night he keeps watch at the booth                                   // the patrol officer only patrols (and comes after you: see brain)
-  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
+  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
   if(id==='latesnack'){if(!(clock>=21.5||clock<1)||n.o.kid||n.need.food>.6||rainOn&&!n.brolly||n.cool[id]>0||!freeAct(n,id))return -1;return 1.5+(1-n.need.food);}   // late at night, a bit peckish: down to the kiosk
@@ -237,7 +238,12 @@ function brain(n,dt){
   if(quest&&quest.type==='ride'&&quest.from===n&&!quest.in){if(g.id!=='lift'){n.resume=null;setGoal(n,'lift');}return;}   // asked you for a lift: walk to your car and wait
   if(g.id==='lift'){endGoal(n,false);return;}
   if(g.id==='hang'){if(buddy!==n)endGoal(n,false);return;}
-  if(g.id==='ferrisPal'){if(ferris.pal!==n)endGoal(n,false);return;}       // in the cabin beside you
+  if(g.id==='ferrisPal'){if(ferris.pal!==n)endGoal(n,false);return;}
+  if(g.id==='powerCheck'){if(!power.out||power.checker!==n){if(power.checker===n)power.checker=null;endGoal(n,!power.out);return;}   // the lights came back (perhaps you fixed it) before they were done
+    if(doing&&!g.told){g.told=true;react(n,'嗯……裡面有一排開關跳掉了。'+(n.o.patience<.5?'我不敢亂碰。':'我不太會修這個。'),2.4,null);return;}
+    if(doing&&g.elapsed>=G.dur){power.checker=null;power.called=n.o.name;power.left=Math.min(power.left,1);stats.powerCalled=(stats.powerCalled||0)+1;endGoal(n,true);
+      react(n,'我打電話給電力公司了，他們說大概一個小時會來修。',2.6,null);if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)say('💡 '+n.o.name+'打電話給電力公司了：大約一個遊戲小時後電會來。等不及的話，你也可以自己修電箱。');}
+    return;}       // in the cabin beside you
   if(g.id==='ferris'&&doing&&ferris.w>.05)return;                         // up on the big wheel: work, rain and the rubbish truck all wait until the turn is done (nobody steps out in mid-air)                // out for a walk with you: stays with it until the walk is over
   if(n.guard){for(const k in n.need)n.need[k]=.8;n.cool.patrol=0;           // never tired, never bored
     if(heat>0&&g.id!=='catch'){setGoal(n,'catch');return;}if(heat===0&&g.id==='catch'){endGoal(n,false);return;}if(g.id==='catch')return;}
@@ -352,6 +358,7 @@ function pose(P,name,n,t){
   else if(name==='unpeg'){const k=t*2.4+n.stand*3;P.alx=-2.75+Math.max(0,Math.sin(k))*1.1;P.arx=-2.75+Math.max(0,Math.sin(k+Math.PI))*1.1;P.alz=.12;P.arz=-.12;P.elx=P.erx=-.3;P.nx=-.32;}   // reaching up to the washing line, one hand then the other
   else if(name==='window'){P.alz=.45;P.arz=-.45;P.elx=P.erx=-1.1;P.ny=Math.sin(t*.3+n.stand*7)*.35;}
   else if(name==='scrub'){const k=t*4.2+n.stand*3;P.arx=-1.25+Math.sin(k)*.22;P.arz=-.15+Math.cos(k)*.25;P.erx=-.35;P.alx=-.3;P.elx=-.5;P.sx=.28;P.nx=.2;P.klx=P.krx=.12;}   // bent over the bonnet, one hand going round and round with the sponge
+  else if(name==='torch'){P.arx=-1.15+Math.sin(t*1.3+n.stand)*.07;P.arz=-.08+Math.sin(t*.7)*.12;P.erx=-.2;P.alz=.12;P.elx=-.35;P.nx=.3;P.ny=Math.sin(t*.5)*.25;}   // holding a torch out at the power box, peering in
   else if(name==='cook'){const k=t*5+n.stand*4;P.arx=-1.05+Math.sin(k)*.1;P.arz=Math.cos(k)*.12;P.erx=-.75;P.alx=-.45;P.elx=-1.0;P.nx=.28;P.sx=.07;}   // one hand stirring the pan, the other steadying it, eyes down
   else if(name==='wade'){const k=t*1.7+n.stand*7;P.alx=P.arx=-.35+Math.sin(k*1.3)*.2;P.alz=.85+Math.sin(k)*.3;P.arz=-.85-Math.sin(k+1.2)*.3;P.elx=P.erx=-.3;P.sz=Math.sin(k*.5)*.06;P.yo=Math.sin(k*.9)*.045;P.ny=Math.sin(t*.35+n.stand*5)*.5;}   // chest-deep in the sea, arms out on the water, bobbing with the waves
 }
@@ -440,7 +447,7 @@ function updNPC(n,dt,t){
     const R2=n.react,speak=(R2&&R2.say||talkN===n)&&Math.sin(t*13+n.stand*5)>0;
     const fc=speak?'o':R2&&(R2.pose==='glare'||R2.pose==='startle')?'u':R2&&R2.pose==='wave'?'h':n.mood<.3||n.like<=-2&&dP<5?'u':n.mood>.66||n.like>=3&&dP<5?'h':'n';
     liveBody(n,t,dt,name==='walk',lk,lie&&ACT[n.act]&&ACT[n.act].type==='sleep',fc);}
-  n.book.visible=name==='read';n.tbag.visible=!!n.goal&&n.goal.id==='trash'&&!lie;n.scarf.visible=seasonIdx===3&&!roomAt(n.pos.x,n.pos.z);n.um.visible=n.brolly&&rain>.25&&!lie&&!roomAt(n.pos.x,n.pos.z);
+  n.book.visible=name==='read';n.tbag.visible=!!n.goal&&n.goal.id==='trash'&&!lie;if(n.torch)n.torch.visible=!!n.goal&&n.goal.id==='powerCheck'&&!lie;n.scarf.visible=seasonIdx===3&&!roomAt(n.pos.x,n.pos.z);n.um.visible=n.brolly&&rain>.25&&!lie&&!roomAt(n.pos.x,n.pos.z);
   n.root.position.set(n.pos.x,n.y+c.yo,n.pos.z);
   n.root.quaternion.slerp(lie?A.q:qT.setFromAxisAngle(up3,n.yaw),1-Math.exp(-dt*5));
   // name tag above the head
@@ -514,7 +521,7 @@ function neighbourChat(){
         else{const L=[['哼，又是你。','彼此彼此。'],['你家的音樂昨天很吵。','你家的狗才吵！'],['借過。','路又不是你的。']][Math.floor(Math.random()*3)];REL[k]=Math.max(-3,r-.1);
           a.react={say:L[0],t:3,pose:'glare',at:b};b.react={say:L[1],t:3.2,pose:'glare',at:a};a.mood-=.06;b.mood-=.06;}
         break;}
-      {const busy=n=>!n.goal||['work','sleep','party','trash','washline','parcel','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2','atm','atmQ'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
+      {const busy=n=>!n.goal||['work','sleep','party','trash','washline','parcel','powerCheck','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2','atm','atmQ'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
         const plan=!plain&&r>=1.5&&!busy(a)&&!busy(b)&&clock>9&&clock<20&&!rainOn&&dark<.5&&Math.random()<.4&&OUTINGS.filter(o=>(!o[2]||o[2]())).sort(()=>Math.random()-.5)
           .find(o=>utility(a,o[0])>-1&&utility(b,o[0])>-1&&freeAct(a,o[0])&&freeAct(b,o[0]));
         if(plan){const id=plan[0];if(!plain)REL[k]=Math.min(3,r+.2);stats.outings=(stats.outings||0)+1;

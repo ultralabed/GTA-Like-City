@@ -367,6 +367,12 @@ function ferrisStep(dt){dt=Math.min(dt,.1);const F=ferris,W=FERRIS;
     say(dark>.4?'🎡 到最高的地方了！整條夕陽街的路燈和窗戶都亮著，海上還有燈塔的光在轉。':'🎡 到最高的地方了！往前看是整條夕陽街、沙灘、碼頭，還有海上的燈塔島。'+(stats.ferrisTop===1?'（第一次坐到最高，鄰居對你的印象 +1）':''),true);if(stats.ferrisTop===1)rep++;}
   if(F.turn>=2*Math.PI&&!F.busy)ferrisOff(true);}
 
+// --- the neighbour who goes out to look at the power box in a blackout carries a torch: a little black torch in the right hand with a faint beam.
+//     Made only for whoever actually goes (so 29 people do not each carry one around hidden) ---
+const torchBeamMat=new THREE.MeshBasicMaterial({color:0xfff0b8,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),torchBeamGeo=new THREE.ConeGeometry(.34,2,14,1,true),torchBodyGeo=new THREE.CylinderGeometry(.02,.024,.14,8);
+function torchFor(n){if(n.torch)return n.torch;const g=new THREE.Group(),b=new THREE.Mesh(torchBodyGeo,M.black),beam=new THREE.Mesh(torchBeamGeo,torchBeamMat);
+  b.position.set(0,-.37,.02);beam.position.set(0,-.44-1,.02);beam.renderOrder=3;g.add(b,beam);g.visible=false;n.J.er.add(g);n.torch=g;return g;}
+ACT.powerSpot={type:'powerSpot',ap:[POWER.x+.3,POWER.z+.9],yaw:Math.PI,pose:'torch',label:'拿手電筒看電箱',owner:-1123,room:null};
 // --- bumper cars: four round cars on the floor at the west end. The yellow one is yours. The other three are driven by whichever neighbours
 //     have come to play; an empty car drives itself back to its place by the gate. Cars are discs that bounce off each other and off the kerb. ---
 const bumpCars=[];

@@ -801,15 +801,20 @@ function nearFerris(){return!ride&&!onBus&&!seat&&!aloft&&!ferris.on&&Math.hypot
 // --- a blackout: some evenings (more often in a gale) the street's power trips. The lamps go out, the funfair goes dark and stops taking riders,
 //     people outside jump. Walk to the green power box on the pavement in front of house 3, press F and stay for three seconds: the power comes back,
 //     everyone cheers, and you get $30 and a better name. Left alone, the power company fixes it after about three game hours. ---
-const power={out:false,at:-1,day:-1,left:0,fix:0,n:0};
+const power={out:false,at:-1,day:-1,left:0,fix:0,n:0,checker:null,called:null};
 const nearPower=()=>!ride&&!onBus&&!seat&&!aloft&&!ferris.on&&!bump.on&&Math.hypot(pos.x-POWER.x,pos.z-(POWER.z+.75))<1.4;
 const powerText=()=>'⚡ 停電中：綠色電箱在人行道上（地圖上的黃色閃電），走過去按 F 修好'+(power.fix>0?'｜修理中 '+Math.min(100,power.fix/3*100).toFixed(0)+'%':'')+(use.flashlight?'':'｜按 1 打開手電筒');
 function powerOut(){const P=power;if(P.out)return;P.out=true;P.left=3;P.fix=0;P.n++;stats.blackouts=(stats.blackouts||0)+1;updateStreetLamps();noise(.35,80,1,.55);setTimeout(()=>noise(.12,1400,3,.12),60);actKey='';
+  P.checker=null;P.called=null;{let best=null,bd=45;for(const n of people){const g=n.goal&&n.goal.id;   // one grown-up nearby goes out with a torch to look at the box
+    if(n.o.kid||n.hidden||n.lie||n.visitor||n.guard||n.sick>0||!g||['work','sleep','ferris','ferrisPal','hang','lift','bump','party','visit','guest'].includes(g)||quest&&quest.from===n)continue;
+    const d=Math.hypot(n.pos.x-POWER.x,n.pos.z-POWER.z);if(d<bd){bd=d;best=n;}}
+    if(best){P.checker=best;torchFor(best);best.resume=best.goal;setGoal(best,'powerCheck');react(best,best.o.patience<.5?'怎麼又停電了！我去看看電箱。':'停電了？我拿手電筒去看看電箱。',2,'startle');}}
   say('⚡ 啪！停電了！整條街的路燈一下子全部熄掉。綠色的電箱在 3 號前面的人行道上（地圖上的黃色閃電）：走過去按 F 修好它'+(bag.flashlight?'，按 1 可以打開手電筒':'')+'。');
   let k=0;for(const n of people){if(k>=6||n.hidden||n.lie||n.react||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>35)continue;k++;const inside=roomAt(n.pos.x,n.pos.z);   // people at home notice too: their lamps went out
     react(n,n.o.kid?['好黑喔！','哇！停電了！','我看不到了！'][k%3]:inside?['咦？家裡的燈怎麼熄了？','停電了？','誰去看一下電箱？'][k%3]:['咦？停電了？','路燈怎麼全熄了……','誰去看一下電箱？'][k%3],2,'startle');}}
 function powerBack(byYou){const P=power;if(!P.out)return;P.out=false;P.fix=0;actKey='';updateStreetLamps();tone(660,.12,.15,'triangle');setTimeout(()=>tone(990,.2,.15,'triangle'),120);
   if(byYou){cash+=30;sfxCoin();addRep(1);stats.powerFixed=(stats.powerFixed||0)+1;}
+  {const c=P.checker;if(c&&byYou&&!c.hidden&&Math.hypot(c.pos.x-pos.x,c.pos.z-pos.z)<10){c.like=Math.min(5,c.like+.3);stats.powerHelped=(stats.powerHelped||0)+1;react(c,'哇，你一下就修好了！我在這裡看了半天都不會。謝謝你！',2.6,'wave');}P.checker=null;}   // the neighbour who came out to look is right there to see it
   for(const H of houses)H.wantLamp=null;                                          // let every house switch its lamp back on at the next check
   say(byYou?'💡 電來了！路燈一盞一盞亮起來。鄰居都在拍手：謝謝你修好電箱！（+$30，名聲 +1）':'💡 電來了。電力公司的人修好了，路燈又亮了。');
   let k=0;for(const n of people){if(k>=5||n.hidden||n.lie||n.react||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>(byYou?30:20))continue;k++;
