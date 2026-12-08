@@ -348,9 +348,9 @@ function pose(P,name,n,t){
   JK.forEach(k=>P[k]=0);P.alz=.07;P.arz=-.07;P.sx=Math.sin(t*1.4+n.stand*9)*.012;
   if(name==='walk'){const w=Math.sin(n.ph);P.hlx=-w*.55;P.hrx=w*.55;P.klx=Math.max(0,Math.sin(n.ph+.9))*.9;P.krx=Math.max(0,Math.sin(n.ph+.9+Math.PI))*.9;
     P.alx=w*.45;P.arx=-w*.45;P.elx=P.erx=-.3;P.sx=.05;P.yo=Math.abs(Math.cos(n.ph))*.02-.02;}
-  else if(name==='eat'){P.hlx=P.hrx=-1.5;P.klx=P.krx=1.45;P.sx=.06;P.alx=-.45;P.elx=-.7;P.arx=-1.2+Math.sin(t*3)*.25;P.erx=-1.9+Math.sin(t*3)*.3;P.nx=.12;}   // sitting, one hand going to the mouth
+  else if(name==='eat'){P.hlx=P.hrx=-1.5;P.klx=P.krx=1.45;P.sx=.06;P.alx=-.2;P.elx=-.75;P.arx=-1.2+Math.sin(t*3)*.25;P.erx=-1.9+Math.sin(t*3)*.3;P.nx=.12;}   // sitting, one hand going to the mouth
   else if(name==='ground'){P.hlx=P.hrx=-1.5;P.klx=.25;P.krx=.1;P.sx=-.2;P.alx=-.5;P.arx=-.9+Math.sin(t*1.1+n.stand*4)*.25;P.elx=-.5;P.erx=-1.3;P.ny=Math.sin(t*.4+n.stand*9)*.4;}   // sitting on the ground, legs out, nibbling
-  else if(name==='sit'){P.hlx=P.hrx=-1.5;P.klx=P.krx=1.45;P.sx=-.14;P.alx=P.arx=-.45;P.elx=P.erx=-.7;P.nx=.08;}
+  else if(name==='sit'){P.hlx=P.hrx=-1.5;P.klx=P.krx=1.45;P.sx=-.14;P.alx=P.arx=-.2;P.elx=P.erx=-.75;P.alz=.02;P.arz=-.02;P.nx=.08;}   // hands resting on the thighs (they used to hang in the air in front)
   else if(name==='lie'){P.alz=.14;P.arz=-.14;P.sx=0;P.yo=Math.sin(t*1.1)*.006;}
   else if(name==='dance'){const b=t*6+n.stand*5;P.yo=Math.abs(Math.sin(b))*.04-.03;P.sz=Math.sin(b*.5)*.13;P.alx=-2.4+Math.sin(b)*.4;P.arx=-2.4+Math.sin(b+1.5)*.4;
     P.alz=.4;P.arz=-.4;P.elx=P.erx=-.7;P.hlx=Math.sin(b)*.25;P.hrx=-Math.sin(b)*.25;P.klx=P.krx=.3;P.ny=Math.sin(b*.25)*.4;}

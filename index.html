@@ -5620,8 +5620,8 @@ function makePerson(o){
   let hsh=7;for(const ch of o.name)hsh=(hsh*31+ch.charCodeAt(0))>>>0;const rv=k=>{let h=(hsh^Math.imul(k+1,0x9e3779b1))>>>0;h=Math.imul(h^(h>>>15),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);return((h^(h>>>16))>>>0)/4294967296;};   // a different, well-mixed number for each k (the old way ran out of bits after k=5, so everybody got glasses)
   const skirt=!!o.long&&!o.sep&&rv(15)<.55;                                // about half the women wear a skirt, with bare legs under it
   const fem=!!o.long,wide=(fem?.9:1.03)*(.95+rv(1)*.12),hipW=fem?1.1:.97,longSl=rv(3)>.55,hc0=new THREE.Color(o.hair),old=hc0.r+hc0.g+hc0.b>1.5;
-  const eyeW=mat(0xf3efe8),iris=mat([0x3a2616,0x2a1c12,0x4a3524,0x35423a][Math.floor(rv(4)*3.99)]),sole=mat(0x1b1b1e),belt=mat(0x2a2320);
-  const lip=mat(new THREE.Color(o.skin).lerp(new THREE.Color(fem?0xb03a48:0x8a4a44),fem?.7:.5).getHex()),brow=mat(new THREE.Color(o.hair).multiplyScalar(old?.6:.55).getHex());
+  const eyeW=mat(0xf3efe8),glint=mat(0xffffff),blush=mat(skin.color.clone().lerp(new THREE.Color(0xe0707a),.15).getHex()),iris=mat([0x3a2616,0x2a1c12,0x4a3524,0x35423a][Math.floor(rv(4)*3.99)]),sole=mat(0x1b1b1e),belt=mat(0x2a2320);
+  const lip=mat(new THREE.Color(o.skin).lerp(new THREE.Color(fem?0xb03a48:0x8a4a44),fem?.72:.62).getHex()),brow=mat(new THREE.Color(o.hair).multiplyScalar(old?.6:.55).getHex());
   const mk=(geo,m,par,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=true;me.receiveShadow=true;
     if(o.sep)par.add(me);else(par.userData.parts=par.userData.parts||[]).push(me);return me;};   // sep: keep the shapes separate (your own character, so its clothes can change colour)
   const jt=(par,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);par.add(g);return g;};
@@ -5652,24 +5652,26 @@ function makePerson(o){
   const head=jt(J.neck,0,.07,0);if(o.kid)head.scale.setScalar(1.24);   // children: the same body made small, with a head that is big for it
   mk(headGeo(fem?.9:1),skin,head,0,0,0);   // one smooth skull-and-jaw shape (two overlapping balls left a wavy seam across the cheeks)
   [-1,1].forEach(k=>{mk(sph(.022,8,6),skin,head,k*.092,.098,-.008).scale.set(.45,1,.7);
-    mk(sph(.0115,10,8),eyeW,head,k*.035,.113,.0855).scale.set(1.3,.72,.7);
-    mk(sph(.0074,8,6),iris,head,k*.035,.113,.0922).scale.set(1,1,.5);
-    mk(sph(.0032,6,4),eye,head,k*.035,.113,.0957).scale.set(1,1,.5);
+    mk(sph(.0148,12,8),eyeW,head,k*.035,.113,.0858).scale.set(1.28,.8,.68);   // eyes about a third bigger than before: small eyes in a big plain face read as blank
+    mk(sph(.0094,10,8),iris,head,k*.035,.113,.0925).scale.set(1,1,.5);
+    mk(sph(.0042,8,6),eye,head,k*.035,.113,.0955).scale.set(1,1,.5);
+    mk(sph(.0019,6,4),glint,head,k*.035+.0035,.1165,.097).scale.set(1,1,.5);   // a tiny white glint, so the eyes look wet and alive
+    const ck=mk(sph(.017,10,6),blush,head,k*.0521,.077,.0703);ck.scale.set(1,.62,.3);ck.rotation.y=k*.68;   // a soft patch of colour on each cheek, lying along the face
 });
-  mk(sph(.013,8,6),skin,head,0,.094,.097).scale.set(.75,1.7,1);mk(sph(.0135,8,6),skin,head,0,.078,.106).scale.set(1.15,.9,1);
+  mk(sph(.011,8,6),skin,head,0,.095,.0975).scale.set(.62,1.7,.85);mk(sph(.0105,8,6),skin,head,0,.0795,.1025).scale.set(.98,.8,.9);   // a smaller nose: the old round tip stood out like a clown's
   // four faces, one shown at a time: neutral, happy (a smile), upset (a frown and lowered brows), and mouth open for talking
   const faces={};{const dark=mat(0x3a1a1c),arc=Math.PI*.62,bw=fem?.0028:.004;
-    const brows=(g,tilt,dy)=>[-1,1].forEach(k=>{const b=mk(sph(1,8,5),brow,g,k*.036,.131+dy,.092);b.scale.set(.016,bw,.005);b.rotation.z=k*tilt;});
-    const curve=(g,up)=>{const m=mk(new THREE.TorusGeometry(.021,.0042,5,10,arc),lip,g,0,up?.0605:.0275,.0855);m.rotation.z=(up?-Math.PI/2:Math.PI/2)-arc/2;m.scale.z=.6;};
-    let g=faces.n=jt(head,0,0,0);brows(g,0,0);mk(sph(.021,10,6),lip,g,0,.0445,.082).scale.set(1,.3,.5);
+    const brows=(g,tilt,dy)=>[-1,1].forEach(k=>{const b=mk(sph(1,8,5),brow,g,k*.036,.1335+dy,.091);b.scale.set(.0175,bw,.0052);b.rotation.set(0,k*.42,k*tilt);});
+    const curve=(g,up)=>{const m=mk(new THREE.TorusGeometry(.021,.0048,5,10,arc),lip,g,0,up?.0605:.0275,.0862);m.rotation.z=(up?-Math.PI/2:Math.PI/2)-arc/2;m.scale.z=.6;};
+    let g=faces.n=jt(head,0,0,0);brows(g,0,0);mk(sph(.021,10,6),lip,g,0,.0445,.0838).scale.set(1,.34,.5);
     g=faces.h=jt(head,0,0,0);brows(g,-.06,.002);curve(g,true);
     g=faces.u=jt(head,0,0,0);brows(g,.3,-.003);curve(g,false);
-    g=faces.o=jt(head,0,0,0);brows(g,-.05,.002);mk(sph(.021,10,6),lip,g,0,.044,.082).scale.set(.85,.5,.5);mk(sph(.015,8,6),dark,g,0,.044,.0875).scale.set(.85,.5,.3);
+    g=faces.o=jt(head,0,0,0);brows(g,-.05,.002);mk(sph(.021,10,6),lip,g,0,.044,.0835).scale.set(.85,.5,.5);mk(sph(.015,8,6),dark,g,0,.044,.0905).scale.set(.85,.5,.3);
     for(const k in faces){if(!o.sep)weld(faces[k]);faces[k].visible=k==='n';}}
-  if(!o.sep&&rv(6)<.26){const fr=mat(0x1c1c20);[-1,1].forEach(k=>{const r=mk(new THREE.TorusGeometry(.0165,.0028,4,12),fr,head,k*.035,.113,.0975);mk(bx(.003,.003,.085),fr,head,k*.058,.115,.055);});mk(bx(.02,.003,.003),fr,head,0,.115,.098);}   // glasses
+  if(!o.sep&&rv(6)<.26){const fr=mat(0x1c1c20);[-1,1].forEach(k=>{const r=mk(new THREE.TorusGeometry(.0205,.0028,4,14),fr,head,k*.035,.113,.0985);mk(bx(.003,.003,.085),fr,head,k*.059,.115,.056);});mk(bx(.03,.003,.003),fr,head,0,.115,.099);}   // glasses
   if(!o.sep&&!fem&&old&&rv(9)>.55){mk(sph(1,10,8),hair,head,0,.03,.058).scale.set(.062,.04,.04);mk(sph(1,8,6),hair,head,0,.062,.092).scale.set(.03,.008,.012);}   // a grey beard and moustache
   // eyelids: a separate piece so the eyes can blink (and stay shut while asleep)
-  const lids=jt(head,0,0,0);[-1,1].forEach(k=>mk(sph(.0128,10,8),skin,lids,k*.035,.1135,.086).scale.set(1.32,.78,.76));if(!o.sep)weld(lids);lids.visible=false;
+  const lids=jt(head,0,0,0);[-1,1].forEach(k=>{mk(sph(.016,10,8),skin,lids,k*.035,.1132,.0862).scale.set(1.3,.84,.8);mk(sph(1,8,4),eye,lids,k*.035,.1112,.0982).scale.set(.0175,.0015,.0035);});if(!o.sep)weld(lids);lids.visible=false;   // the lid, and a dark line of lashes along it so shut eyes read as shut
   // hair: a cap over the skull plus a style
   const hairDo=(k,par)=>{const cap=(th,x)=>{const hc=mk(new THREE.SphereGeometry(.108,16,10,0,Math.PI*2,0,th),hair,par,0,.112,-.012);hc.rotation.x=x;hc.scale.set(.96,1.1,1.04);},side=()=>[-1,1].forEach(q=>mk(sph(1,8,8),hair,par,q*.086,.06,-.012).scale.set(.028,.105,.06));
     if(k===0)cap(1.25,-.42);                                                                                         // cropped short
@@ -6080,9 +6082,9 @@ function pose(P,name,n,t){
   JK.forEach(k=>P[k]=0);P.alz=.07;P.arz=-.07;P.sx=Math.sin(t*1.4+n.stand*9)*.012;
   if(name==='walk'){const w=Math.sin(n.ph);P.hlx=-w*.55;P.hrx=w*.55;P.klx=Math.max(0,Math.sin(n.ph+.9))*.9;P.krx=Math.max(0,Math.sin(n.ph+.9+Math.PI))*.9;
     P.alx=w*.45;P.arx=-w*.45;P.elx=P.erx=-.3;P.sx=.05;P.yo=Math.abs(Math.cos(n.ph))*.02-.02;}
-  else if(name==='eat'){P.hlx=P.hrx=-1.5;P.klx=P.krx=1.45;P.sx=.06;P.alx=-.45;P.elx=-.7;P.arx=-1.2+Math.sin(t*3)*.25;P.erx=-1.9+Math.sin(t*3)*.3;P.nx=.12;}   // sitting, one hand going to the mouth
+  else if(name==='eat'){P.hlx=P.hrx=-1.5;P.klx=P.krx=1.45;P.sx=.06;P.alx=-.2;P.elx=-.75;P.arx=-1.2+Math.sin(t*3)*.25;P.erx=-1.9+Math.sin(t*3)*.3;P.nx=.12;}   // sitting, one hand going to the mouth
   else if(name==='ground'){P.hlx=P.hrx=-1.5;P.klx=.25;P.krx=.1;P.sx=-.2;P.alx=-.5;P.arx=-.9+Math.sin(t*1.1+n.stand*4)*.25;P.elx=-.5;P.erx=-1.3;P.ny=Math.sin(t*.4+n.stand*9)*.4;}   // sitting on the ground, legs out, nibbling
-  else if(name==='sit'){P.hlx=P.hrx=-1.5;P.klx=P.krx=1.45;P.sx=-.14;P.alx=P.arx=-.45;P.elx=P.erx=-.7;P.nx=.08;}
+  else if(name==='sit'){P.hlx=P.hrx=-1.5;P.klx=P.krx=1.45;P.sx=-.14;P.alx=P.arx=-.2;P.elx=P.erx=-.75;P.alz=.02;P.arz=-.02;P.nx=.08;}   // hands resting on the thighs (they used to hang in the air in front)
   else if(name==='lie'){P.alz=.14;P.arz=-.14;P.sx=0;P.yo=Math.sin(t*1.1)*.006;}
   else if(name==='dance'){const b=t*6+n.stand*5;P.yo=Math.abs(Math.sin(b))*.04-.03;P.sz=Math.sin(b*.5)*.13;P.alx=-2.4+Math.sin(b)*.4;P.arx=-2.4+Math.sin(b+1.5)*.4;
     P.alz=.4;P.arz=-.4;P.elx=P.erx=-.7;P.hlx=Math.sin(b)*.25;P.hrx=-Math.sin(b)*.25;P.klx=P.krx=.3;P.ny=Math.sin(b*.25)*.4;}
