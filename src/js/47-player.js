@@ -319,13 +319,13 @@ function carAlarm(P){P.alarmT=8;P.alarmBeep=0;stats.alarms2=(stats.alarms2||0)+1
 function alarmStep(dt){for(const P of parked){if(!(P.alarmT>0))continue;P.alarmT-=dt;carBlink(P.c,P.alarmT>0?2:0);   // both indicators flashing together, like hazard lights
   if(P.alarmT>0){P.alarmBeep-=dt;if(P.alarmBeep<=0){P.alarmBeep=.5;const v=.12*hear(P.m.x,P.m.z,70);tone(620,.45,v,'sawtooth',2.1);}}}}
 function dentParked(P,sp){const n=P.owner;if(!n||!P.c.g.visible)return false;const now=performance.now()/1000;if((P.dentAt||0)>now-4)return true;P.dentAt=now;
-  if(P.away||P.back!=null){const fee=Math.min(60,Math.round(10+sp*4)),pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();P.lv=P.rv=0;n.like=Math.max(-5,n.like-.4);stats.dentMoving=(stats.dentMoving||0)+1;crashSeen(P.c.g.position.x,P.c.g.position.z,'bang');   // you ran into them while they were driving: they saw it all
-    sfxHonk(P.c.g.position.x,P.c.g.position.z);say('碰！你撞到'+n.o.name+'正在開的車！'+n.o.name+'從車窗探出頭：「'+(n.like>=2?'哎唷！小心一點啦，還好我開得慢。':'欸！你怎麼開車的？撞到我了啦！')+'」你道歉，賠了 $'+pay+' 修車費。');return true;}
+  if(P.away||P.back!=null){const fee0=Math.min(60,Math.round(10+sp*4)),fee=insured()?Math.ceil(fee0/2):fee0;if(insured())stats.insPaid=(stats.insPaid||0)+fee0-fee;const pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();P.lv=P.rv=0;n.like=Math.max(-5,n.like-.4);stats.dentMoving=(stats.dentMoving||0)+1;crashSeen(P.c.g.position.x,P.c.g.position.z,'bang');   // you ran into them while they were driving: they saw it all
+    sfxHonk(P.c.g.position.x,P.c.g.position.z);say('碰！你撞到'+n.o.name+'正在開的車！'+n.o.name+'從車窗探出頭：「'+(n.like>=2?'哎唷！小心一點啦，還好我開得慢。':'欸！你怎麼開車的？撞到我了啦！')+'」你道歉，賠了 $'+pay+' 修車費'+(insured()?'（保險付了另一半）':'')+'。');return true;}
   carAlarm(P);   // a parked car that is hit starts wailing, so its owner hears it from much further away
   const fee=Math.min(60,Math.round(10+sp*4)),seen=crashSeen(P.m.x,P.m.z,'bang'),owner=!n.hidden&&!n.lie&&Math.hypot(n.pos.x-P.m.x,n.pos.z-P.m.z)<60;
-  if(owner||seen){const pay=payOwed(fee);if(pay)sfxCoin();stats.dentPaid=(stats.dentPaid||0)+1;n.like=Math.max(-5,n.like-.3);P.dent=false;
+  if(owner||seen){const fee2=insured()?Math.ceil(fee/2):fee;if(insured())stats.insPaid=(stats.insPaid||0)+fee-fee2;const pay=payOwed(fee2);if(pay)sfxCoin();stats.dentPaid=(stats.dentPaid||0)+1;n.like=Math.max(-5,n.like-.3);P.dent=false;
     if(owner)react(n,n.like>=2?'我的車！……好啦，你有停下來就好。':'喂！我的車被你撞凹了！',2.2,'startle');
-    say('碰！你撞到'+n.o.name+'停在家門口的車了。'+(owner?n.o.name+'聽到聲音跑出來看。':'旁邊的人都看到了。')+'你道歉，賠了 $'+pay+' 修車費（'+n.o.name+'有點不高興）。',true);}
+    say('碰！你撞到'+n.o.name+'停在家門口的車了。'+(owner?n.o.name+'聽到聲音跑出來看。':'旁邊的人都看到了。')+'你道歉，賠了 $'+pay+' 修車費'+(insured()?'（保險付了另一半）':'')+'（'+n.o.name+'有點不高興）。',true);}
   else{P.dent=true;dentShow(P,true);P.dentFee=fee;stats.dentHidden=(stats.dentHidden||0)+1;say('碰！你撞到'+n.o.name+'停在家門口的車，車門凹了一塊，警報嗚嗚響了一陣。旁邊沒有人看到……（老實的話，可以去跟'+n.o.name+'說對不起）',true);}
   return true;}
 // a dent you can see: a dark dimple in the door on both sides of the car, until it is fixed
@@ -531,11 +531,11 @@ function hail(){if(typhoonNow()){say('颱風天計程車停駛，招不到車。
 // phone the garage: for $30 someone drives your car to where you are standing on the main street
 function callCar(){const r=rides[0],S=WORLD.street;
   if(towA.on)return'拖吊車還在拖你的車，等它開走再打來。';
-  if(valet.on||valet.t<1e8||r.away&&!tow.on)return'你的車已經在路上了，在路邊等一下。';const fee=tow.on?90:30;
+  if(valet.on||valet.t<1e8||r.away&&!tow.on)return'你的車已經在路上了，在路邊等一下。';const fee=tow.on?(insured()?30:90):30;
   if(myRoom()||!(pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44))return'要站在大馬路旁邊的人行道上，車子才開得過來。';
   if(!tow.on&&Math.hypot(r.x-pos.x,r.z-pos.z)<25)return'你的車就在附近而已，自己走過去吧。';
-  if(cardShort(fee))return(tow.on?'從拖吊場領車再開過來要 $90，':'把車開過來要 $30，')+'你的錢不夠。';
-  cash-=fee;sfxCoin();if(tow.on){tow.on=false;stats.towFees=(stats.towFees||0)+60;}const m=carMesh(PAINTS[paintIdx][0],carKind);m.g.visible=false;m.rider.visible=true;scene.remove(valet.g);Object.assign(valet,m);   // the car that comes looks like yours
+  if(cardShort(fee))return(tow.on?'從拖吊場領車再開過來要 $'+fee+'，':'把車開過來要 $30，')+'你的錢不夠。';
+  cash-=fee;sfxCoin();if(tow.on){tow.on=false;if(insured())stats.insPaid=(stats.insPaid||0)+60;else stats.towFees=(stats.towFees||0)+60;}const m=carMesh(PAINTS[paintIdx][0],carKind);m.g.visible=false;m.rider.visible=true;scene.remove(valet.g);Object.assign(valet,m);   // the car that comes looks like yours
   const dir=pos.z>(S.z0+S.z1)/2?1:-1;valet.busDir=dir;valet.stopX=kerbX(pos.x,dir)+dir*valet.hl;valet.served=false;valet.swap=false;valet.t=0;
   r.away=true;r.g.visible=false;r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);stats.valet=(stats.valet||0)+1;return null;}
 // leaving your car standing in the road: after a while the patrol officer writes it a parking ticket
@@ -579,7 +579,7 @@ function towStep(dt){if(!towA.on)return;const r=towA.obj||rides[0],T=towTruck;if
 function towCar(walk){const r=rides[0];parkTix=0;tow.on=true;tow.n++;stats.towed=(stats.towed||0)+1;sfxHonk();
   r.away=true;r.v=0;towGo(r);
   for(const n of people){if(n.hidden||n.lie||n.react||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>20)continue;react(n,'剛剛拖吊車把一台黃色的車拖走了耶。',2.2,null);break;}
-  say('🚛 你的車'+(walk?'一直停在人行道上':'一直停在馬路中間')+'，被拖吊車拖走了！拿出手機打給修車廠，付 $90（拖吊費 $60 + 開過來 $30），他們會把車開到你旁邊。');}
+  say('🚛 你的車'+(walk?'一直停在人行道上':'一直停在馬路中間')+'，被拖吊車拖走了！拿出手機打給修車廠，'+(insured()?'你有保險，拖吊費保險付，只要付開過來的 $30':'付 $90（拖吊費 $60 + 開過來 $30）')+'，他們會把車開到你旁邊。');}
 
 // --- jumping off the swing: let go on the way forward and you fly; how far you land from the swing is measured ---
 let toldSwing=false,swingFly=null;
@@ -620,6 +620,8 @@ function refuel(){const r=ride||rides.find(q=>q.S.tank&&Math.hypot(q.x-PUMP.x,q.
   say(pay<cost?'你的錢只夠加一部分：花了 $'+pay+'，'+r.S.name+'的油現在 '+Math.round(r.fuel*100)+'%。':'加滿了！花了 $'+pay+'。');}
 // --- tuning your car at the pump: a stronger engine (two steps) and a thriftier one ---
 const carUp={eng:0,eco:0};let carDmg=0;let carKind='sedan';
+let insUntil=-1;const insured=()=>day<insUntil;   // car insurance from the pump: 7 days; it pays the tow fee and half of what you owe for denting a neighbour's car
+
 // four body styles for your own car. Each one is good at something: the hatchback sips fuel, the pickup earns more on deliveries, the van earns more carrying people.
 const CAR_SHOP={sedan:['轎車',100,'什麼都還可以'],hatch:['掀背車',180,'省油：一箱油多跑 25%'],pickup:['貨卡',320,'送貨多賺四成'],van:['廂型車',320,'載客多賺三成'],sport:['跑車',900,'極速多 25%、加速多 35%，可是比較耗油（一箱少跑兩成）']};
 function setCarKind(k){if(!CAR_SHOP[k])k='sedan';const r=rides[0],old=r.g,m=carMesh(PAINTS[paintIdx][0],k);m.g.position.copy(old.position);m.g.rotation.copy(old.rotation);scene.remove(old);
@@ -636,6 +638,8 @@ function tuneMenu(line){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5
   p.textContent=line||'車況 '+Math.round((1-carDmg)*100)+'%。'+(carDirt>.7?'車子很髒。':carDirt>.3?'車子有點髒。':'車子很乾淨。')+'引擎：第 '+carUp.eng+' 級（最多 2 級）。省油裝置：'+(carUp.eco?'已安裝':'還沒裝')+'。你有 $'+cash+'。';el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const buy=(cost,fn,msg)=>{if(cardShort(cost)){tuneMenu('錢不夠，這個要 $'+cost+'，你只有 $'+cash+'。');return;}cash-=cost;fn();applyTune();sfxCoin();noise(.5,300,.8,.2);tuneMenu(msg+' 你還有 $'+cash+'。');};
+  if(insured())add('🛡️ 汽車保險：還有 '+(insUntil-day)+' 天（拖吊費全免、撞到鄰居的車只賠一半）',()=>tuneMenu('保險還有 '+(insUntil-day)+' 天。到期前再來續保就好。'));
+  else add('🛡️ 買汽車保險 7 天 $40（拖吊費全免、撞到鄰居的車只賠一半）',()=>buy(40,()=>{insUntil=day+7;stats.insBought=(stats.insBought||0)+1;},'保好了！接下來 7 天，車子被拖吊不用付拖吊費，撞凹鄰居的車也只要賠一半。'));
   if(carDirt>.1)add('洗車 $8',()=>buy(8,()=>{carDirt=0;showDirt();sparkle(rides[0].x,rides[0].z,rides[0].h);noise(1.2,1800,.5,.1);},'嘩啦啦——洗好了！車子亮晶晶，載客人的時候他們會多給小費。'));
   if(carDmg>.02){const c=Math.max(5,Math.ceil(carDmg*90));add('修車（恢復到 100%）$'+c,()=>buy(c,()=>{carDmg=0;},'修好了！鈑金敲平、引擎也檢查過，跟新的一樣。'));}
   if(carUp.eng<2){const c=carUp.eng?260:160;add('升級引擎（第 '+(carUp.eng+1)+' 級）$'+c,()=>buy(c,()=>{carUp.eng++;},'引擎換好了！車子加速更快、最高速度更高（大約 '+Math.round(SPEC.car.max*(1+.16*(carUp.eng+1))*3.6)+' km/h）。'));}
