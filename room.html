@@ -48,6 +48,7 @@ h1 small{display:block;font-family:var(--body);font-weight:400;font-size:12px;co
 .acts{position:absolute;right:max(16px, env(safe-area-inset-right, 0px));bottom:calc(84px + env(safe-area-inset-bottom, 0px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 .acts button{pointer-events:auto;padding:12px 16px;font-size:14px}
 .speed{font:700 20px/1 var(--display);font-variant-numeric:tabular-nums;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.speed.over{background:rgba(196,48,40,.88);color:#fff;border-color:#ff8a80}
 .bag{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .bag button{padding:9px 12px;font-size:12px}
 .bag button::before{content:"";width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25)}
@@ -4686,6 +4687,8 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
   const q=$('quest');q.hidden=!quest&&!seaJob&&!drone.on&&!airJob&&!glide.on&&!ferris.on&&!bump.on&&!power.out&&!gateDuty.on;if(!quest&&seaJob)q.textContent=seaJobText();else if(!quest&&drone.on)q.textContent=droneText()+(airJob?'｜'+airText():'');else if(!quest&&airJob)q.textContent=airText()+'（放出空拍機去拍）';if(quest)q.textContent=quest.type==='race'?quest.text:'任務：'+quest.text+'（做完給 $'+quest.reward+'）';if(power.out&&!quest&&!seaJob&&!drone.on&&!airJob)q.textContent=powerText();if(gateDuty.on&&!quest)q.textContent=gateText();if(glide.on)q.textContent=glideText();if(ferris.on)q.textContent=ferrisText();if(bump.on)q.textContent=bumpText();
   rideQuest();parcelQuest();moveQuest();paperQuest();askFavor();storyQuest();dogQuest();waterQuest();trackStats();
   $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'')+(camAhead()?'　📸 測速 40'+(Math.abs(ride.v)*3.6>42?' 慢一點！':''):'');
+  if(ride){const sz=ride.S.tank&&szHours()&&inSchoolZone(ride.x,ride.z),lim=!ride.S.tank||ride.S.water||!onAnyRoad(ride.x,ride.z)||(quest&&quest.type==='race')?0:sz?20:40,kmh=Math.abs(ride.v)*3.6,over=lim>0&&kmh>lim+2;   // over the limit: the speedometer turns red and says what the limit is
+    if(over||sz)$('speed').textContent+='　限速 '+lim+(over?' ⬇':'');$('speed').classList.toggle('over',over);}
   if(talkN&&(talkN.hidden||talkN.lie||Math.hypot(talkN.pos.x-pos.x,talkN.pos.z-pos.z)>4.2))closeTalk();}
 // running uses up your breath; walking, and especially sitting, brings it back
 let swimNote=0,swamAt=-1e9,swimOut=0,raftAt=-1e9;
