@@ -565,20 +565,32 @@ function towMesh(){const m=carMesh(0xff6a10,'pickup'),g=m.g;const bar=new THREE.
   return Object.assign(m,{bar});}
 const towYaw=(dx,dz)=>Math.atan2(-dz,dx);   // a car mesh faces +x
 function towGo(r,dir,end){const S=WORLD.street,side=r.x>JX0-2.2&&r.x<JX1+2.2&&r.z>S.z1+.2;   // on the side street it goes off along it; on the main street, off to the west (or the way a given dir points)
-  towA.dx=dir?dir[0]:side?0:-1;towA.dz=dir?dir[1]:side?1:0;towA.x0=r.x;towA.z0=r.z;towA.t=0;towA.beep=0;towA.on=true;towA.obj=r;towA.end=end||towEnd;
+  towA.dx=dir?dir[0]:side?0:-1;towA.dz=dir?dir[1]:side?1:0;towA.x0=r.x;towA.z0=r.z;towA.t=0;towA.beep=0;towA.s=0;towA.v=0;towA.yel=towA.ystop=towA.oPass=null;towA.oW=0;towA.waited=0;towA.red=false;towA.on=true;towA.obj=r;towA.end=end||towEnd;
   if(Math.hypot(r.x-pos.x,r.z-pos.z)>70){towA.end(r);return;}                 // nobody to see it: it is simply gone
   if(!towTruck)towTruck=towMesh();towTruck.g.visible=true;towTruck.g.rotation.set(0,towYaw(towA.dx,towA.dz),0);
   r.h=Math.atan2(-towA.dz,towA.dx);r.g.rotation.set(0,r.h,0);}
 function towEnd(r){towA.on=false;towA.obj=null;if(towTruck)towTruck.g.visible=false;r.g.visible=false;r.g.rotation.set(0,r.h,0);r.x=0;r.z=400;r.v=0;r.g.position.set(0,0,400);}
 function towStep(dt){if(!towA.on)return;const r=towA.obj||rides[0],T=towTruck;if(!T){towA.end(r);return;}towA.t+=dt;const t=towA.t,dx=towA.dx,dz=towA.dz;
   // where the truck's middle is, measured along the road from the car: backs in from 26 m (0-3 s), waits while the car is hooked (3-5 s), then pulls away faster and faster
-  const gap=5.4,s=t<3?gap+21*Math.pow(1-t/3,2):t<5?gap:gap+Math.pow(t-5,2)*1.6;
+  // after the hook it drives like a car: speeds up gently, and on the main street stops at a red (or a late yellow) light the way the neighbours do
+  const gap=5.4;
+  if(t<5){towA.s=0;towA.v=0;}else{let want=13;const L=towLines(),fa=(towA.x0*dx+towA.z0*dz)+gap+towA.s+3.1;towA.red=false;
+    for(const q of L){const d=q[0]*(dx+dz)-fa,st=q[1]();if(d<-.3){if(towA.yel===q[0])towA.yel=null;if(towA.oPass===q[0])towA.oPass=null;if(towA.ystop===q[0])towA.ystop=null;continue;}
+      if(st==='g')continue;
+      if(st==='o'){if(towA.oPass===q[0])continue;if(d<1.2&&towA.v<.3&&(towA.oW=(towA.oW||0)+dt)>1.4){towA.oPass=q[0];towA.oW=0;continue;}}
+      else if(st==='y'&&towA.yel!==q[0]&&towA.ystop!==q[0]){if(d<towA.v*towA.v/7+.4){towA.yel=q[0];continue;}towA.ystop=q[0];}
+      if(towA.yel===q[0])continue;want=Math.min(want,Math.sqrt(2*4*Math.max(0,d-.2)));towA.red=true;break;}
+    towA.v=towA.v<want?Math.min(want,towA.v+3.2*dt):Math.max(want,towA.v-8*dt);towA.s+=towA.v*dt;
+    if(towA.red&&towA.v<.3)towA.waited=(towA.waited||0)+dt;}
+  const s=t<3?gap+21*Math.pow(1-t/3,2):gap+towA.s;
   T.g.position.set(towA.x0+dx*s,0,towA.z0+dz*s);T.bar.color.setHex(Math.floor(t*4)%2?0xffaa22:0x553300);
   if(t<3){towA.beep-=dt;if(towA.beep<=0){towA.beep=.5;tone(1050,.18,.1*hear(T.g.position.x,T.g.position.z,40),'square');}}   // the reversing beep
   const lift=Math.min(1,Math.max(0,(t-3.4)/1.2)),moved=Math.max(0,s-gap);
   r.x=towA.x0+dx*moved;r.z=towA.z0+dz*moved;r.g.position.set(r.x,lift*.42,r.z);r.g.rotation.set(0,r.h,lift*.16);
   if(t>=3&&t-dt<3)sfxHonk(T.g.position.x,T.g.position.z);
-  if(t>12||moved>90)towA.end(r);}
+  if(t>60||moved>90)towA.end(r);}
+// the stop lines in the truck's way: only on the main street (the side street's way out has no lights)
+function towLines(){const dx=towA.dx,dz=towA.dz;if(dz||!onRoad(towA.z0))return[];return dx>0?[[ZEBRA[0]-.7,()=>sigCars],[JX0-2.6,()=>jE]]:[[JX1+2.6,()=>jW],[ZEBRA[1]+.7,()=>sigCars]];}
 // the second time: the tow truck takes it away to the pound; the garage brings it back for the tow fee plus the drive
 function towCar(walk){const r=rides[0];parkTix=0;tow.on=true;tow.n++;stats.towed=(stats.towed||0)+1;sfxHonk();
   r.away=true;r.v=0;towGo(r);

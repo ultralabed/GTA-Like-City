@@ -271,8 +271,9 @@ let sigCars='g',sigWalk=false;const SIG={r:new THREE.MeshBasicMaterial(),y:new T
     [['stop',2.42],['walk',2.18]].forEach(q=>[-1,1].forEach(k=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.14,.18),SIG[q[0]]);m.position.set(p[0],q[1],p[1]+k*.082);m.rotation.y=k>0?0:Math.PI;scene.add(m);}));   // red and green figure for walkers
     colliders.push([p[0]-.1,p[0]+.1,p[1]-.1,p[1]+.1]);});
 })();
+let sigHold=null;   // tests can pin the light to one colour
 function updateSignal(t){const u=t%36;
-  sigCars=u<19?'g':u<22?'y':'r';sigWalk=u>22.6&&u<32.5;
+  sigCars=sigHold||(u<19?'g':u<22?'y':'r');sigWalk=u>22.6&&u<32.5;
   if(power.out){sigCars='o';sigWalk=false;for(const k in SIG)SIG[k].color.setRGB(.06,.06,.06);return;}   // a blackout: every lamp dark ('o' = off). Drivers treat the crossing like a stop sign, walkers wait for a gap
   SIG.r.color.setRGB(sigCars==='r'?6:.12,.02,.02);SIG.y.color.setRGB(sigCars==='y'?5:.1,sigCars==='y'?3.6:.08,.02);SIG.g.color.setRGB(.02,sigCars==='g'?5:.1,sigCars==='g'?1.6:.04);
   const blink=u>30&&Math.floor(u*3)%2;SIG.walk.color.setRGB(.02,sigWalk&&!blink?4:.08,sigWalk&&!blink?1.4:.03);SIG.stop.color.setRGB(sigWalk?.1:5,.02,.02);}
