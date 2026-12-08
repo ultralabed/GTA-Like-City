@@ -572,8 +572,8 @@ function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買
 const TAXI_TO=[['公園',19.5],['夕陽商店',36.5],['街的西邊',-30],['1 號門口',0],['西邊的公車站',-21.8],['第二條馬路口',42.5]];
 const sideHailSpot=()=>pos.x>JX0-3.6&&pos.x<JX1+3.6&&pos.z>ST.z1+8&&pos.z<WORLD.east.z1-3;   // the pavement of the side street, past the junction
 function canHail(){const S=WORLD.street;return!ride&&!onBus&&!taxi.on&&taxi.t>1e8&&!myRoom()&&(pos.z>S.z0-3.6&&pos.z<S.z1+3.6&&pos.x>-34&&pos.x<44||sideHailSpot());}
-function hail(){if(typhoonNow()){say('颱風天計程車停駛，招不到車。風雨太大了，還是走回家吧。');return;}if(!canHail()){if(taxi.fare||taxi.npcIn&&taxi.on)say('計程車正在載別的客人，等它開走再招。');else if(taxi.on||taxi.t<1e8)say('計程車已經在路上了，在路邊等一下。');else say('要站在大馬路旁邊的人行道上，才招得到計程車。');return;}
-  taxi.sidePick=false;taxi.sideN=false;taxi.fare=null;taxi.npcIn=false;
+function hail(){if(typhoonNow()){say('颱風天計程車停駛，招不到車。風雨太大了，還是走回家吧。');return;}if(!canHail()){if(taxi.fare||taxi.drop||taxi.npcIn&&taxi.on)say('計程車正在載別的客人，等它開走再招。');else if(taxi.on||taxi.t<1e8)say('計程車已經在路上了，在路邊等一下。');else say('要站在大馬路旁邊的人行道上，才招得到計程車。');return;}
+  taxi.sidePick=false;taxi.sideN=false;taxi.fare=null;taxi.drop=null;taxi.npcIn=false;
   if(sideHailSpot()){taxi.busDir=1;taxi.sidePick=true;taxi.sideZ=Math.max(ST.z1+9,pos.z);taxi.served=true;taxi.dest=null;taxi.t=0;actKey='';
     say('你在支線街舉手招計程車。它會從大馬路右轉進來，停在往南的車道'+(pos.x>JX1?'（在馬路對面，走過去就好）':'')+'。');return;}
   const S=WORLD.street,dir=pos.z>(S.z0+S.z1)/2?1:-1;taxi.busDir=dir;taxi.stopX=kerbX(pos.x,dir)+dir*taxi.hl;taxi.served=false;taxi.dest=null;taxi.sideZ=null;taxi.t=0;actKey='';
@@ -665,9 +665,14 @@ function npcHail(n,A){if(n.taxiDay===day)return;n.taxiDay=day;if(taxi.on||taxi.t
   taxi.busDir=A.bus;taxi.stopX=kerbX(n.pos.x,A.bus)+A.bus*taxi.hl;taxi.served=false;taxi.dest=null;taxi.sideZ=null;taxi.sidePick=false;taxi.sideN=false;taxi.fare=n;taxi.npcIn=false;taxi.t=0;
   react(n,['公車怎麼還不來…要遲到了，叫計程車好了！','等好久喔，我還是坐計程車吧。','來不及了！計程車～'][people.indexOf(n)%3],2.6,'wave');
   if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)say('🚕 '+n.o.name+'等不到公車，舉手招了一台計程車。');}
+// someone who went off by taxi comes home by taxi too (when it is free): it pulls up at the same bus stop and lets them out
+function taxiBack(n,A){if(taxi.drop===n)return true;if(!A||!A.bus||A.bus===2||taxi.on||taxi.t<1e8||onBus===taxi||typhoonNow())return false;
+  taxi.busDir=A.bus;taxi.stopX=kerbX(A.ap[0],A.bus)+A.bus*taxi.hl;taxi.served=false;taxi.dest=null;taxi.sideZ=null;taxi.sidePick=false;taxi.sideN=false;taxi.fare=null;taxi.drop=n;taxi.npcIn=true;taxi.t=0;return true;}
 function taxiStopped(c){
+  if(c.drop){const n=c.drop;c.drop=null;c.npcIn=false;c.dwell=2.5;n.byTaxi=false;n.hidden=false;n.root.visible=true;stats.npcTaxiBack=(stats.npcTaxiBack||0)+1;
+    if(Math.hypot(c.x-pos.x,c.z-pos.z)<20)say(n.o.name+'坐計程車回來了。');return;}
   if(c.fare){const n=c.fare;c.fare=null;   // picking up a neighbour: they get in and it drives off
-    if(!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].bus&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<7){n.hidden=true;n.root.visible=false;n.tag.hidden=true;c.npcIn=true;c.dwell=2.5;stats.npcTaxi=(stats.npcTaxi||0)+1;
+    if(!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].bus&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<7){n.hidden=true;n.root.visible=false;n.tag.hidden=true;c.npcIn=true;c.dwell=2.5;n.byTaxi=true;stats.npcTaxi=(stats.npcTaxi||0)+1;
       if(Math.hypot(c.x-pos.x,c.z-pos.z)<20)say(n.o.name+'坐上計程車走了。');}
     else c.dwell=.5;return;}
   if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus)say('到'+nm+'了。司機說：「謝謝，慢走！」');}

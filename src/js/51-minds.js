@@ -374,7 +374,7 @@ function updNPC(n,dt,t){
   brain(n,dt);
   const want=sched(n);
   if(want!==n.act){
-    if(n.hidden){if(!ACT[n.act].bus||n.o.kid||busAt(ACT[n.act].bus)){n.hidden=false;n.root.visible=true;n.act=want;begin(n);}}   // people who left by bus come back when a bus pulls in
+    if(n.hidden){if(n.byTaxi&&taxiBack(n,ACT[n.act])){}else if(!ACT[n.act].bus||n.o.kid||busAt(ACT[n.act].bus)){n.byTaxi=false;n.hidden=false;n.root.visible=true;n.act=want;begin(n);}}   // people who left by bus come back when a bus pulls in
     else if(n.phase==='go'){n.act=want;begin(n);}
     else if(n.phase!=='exit'){n.phase='exit';n.from=ACT[n.act];}
   }
