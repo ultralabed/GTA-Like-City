@@ -2488,7 +2488,8 @@ const APT_ROOF=(()=>{const o=WORLD.outdoor.find(q=>q.type==='apartment');if(!o)r
   cyl(.72,.72,1.3,tm,tx,y+1.75,tz,18);cyl(.74,.74,.06,tm,tx,y+2.42,tz,18);R.blocks.push([tx-.8,tx+.8,tz-.8,tz+.8]);
   const pm=M.terracotta;for(let i=0;i<3;i++){const px=x0+.6,pz=z0+2.2+i*1.3;cyl(.2,.15,.34,pm,px,y+.17,pz,10);const b=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),M.leaf);b.position.set(px,y+.55,pz);scene.add(b);}
   R.blocks.push([x0,x0+.9,z0+1.8,z0+5.2]);
-  const bm=new THREE.MeshStandardMaterial({color:0x8a6a4a,roughness:.8}),bx=o.x+.2,bz=z1-.7;box(1.6,.06,.4,bm,bx,y+.45,bz);[-.65,.65].forEach(k=>box(.08,.45,.36,M.steel,bx+k,y+.22,bz));R.blocks.push([bx-.8,bx+.8,bz-.25,bz+.25]);   // a bench facing north, along the street
+  const bm=new THREE.MeshStandardMaterial({color:0x8a6a4a,roughness:.8}),bx=o.x-.9,bz=z1-.7;box(1.6,.06,.4,bm,bx,y+.45,bz);box(1.6,.36,.05,bm,bx,y+.72,bz+.2);[-.65,.65].forEach(k=>box(.08,.45,.36,M.steel,bx+k,y+.22,bz));R.blocks.push([bx-.8,bx+.8,bz-.25,bz+.25]);   // a bench with a back, facing north up the side street
+  [-.4,.4].forEach((k,i)=>{ACT['aptRoofSeat'+i]={type:'roofseat',ap:[bx+k,bz-.75],an:[bx+k,y+.47,bz-.02],yaw:Math.PI,pose:'sit',label:'坐在公寓頂樓的長椅上',shared:true,owner:-1,room:null,roof:R};});   // you can sit on it (nobody else climbs up here)
   cur=pc;return R;})();
 const ROOFS=[ROOF,APT_ROOF].filter(Boolean);
 function nearLadder(){if(ride||onBus||seat||aloft)return null;return ROOFS.find(R=>Math.hypot(pos.x-R.fx,pos.z-R.fz)<1.3)||null;}
@@ -2645,11 +2646,13 @@ function carryHeld(){if(!held)return;camera.getWorldDirection(camDir);
 
 // --- sitting ---
 function nearSpot(pose){let best=null,bd=1.6;
-  for(const k in ACT){const A=ACT[k];if(A.pose!==pose&&!(pose==='sit'&&A.pose==='eat')||!A.an||A.decorOff)continue;if(people.some(n=>n.want===k&&(n.phase==='at'||Math.hypot(n.pos.x-A.ap[0],n.pos.z-A.ap[1])<1.3)))continue;   // taken, or they are just sitting down; on their way there, you can still get in first
+  for(const k in ACT){const A=ACT[k];if(A.pose!==pose&&!(pose==='sit'&&A.pose==='eat')||!A.an||A.decorOff)continue;if((A.roof||false)!==(onRoofTop?aloft:false))continue;   // a seat on a roof only from up there, and nothing down below from a roofif(people.some(n=>n.want===k&&(n.phase==='at'||Math.hypot(n.pos.x-A.ap[0],n.pos.z-A.ap[1])<1.3)))continue;   // taken, or they are just sitting down; on their way there, you can still get in first
     const d=Math.min(Math.hypot(A.ap[0]-pos.x,A.ap[1]-pos.z),Math.hypot(A.an[0]-pos.x,A.an[2]-pos.z));if(d<bd){bd=d;best=k;}}
   return best;}
 const nearSeat=()=>nearSpot('sit'),nearBed=()=>nearSpot('lie');
-function sitDown(){const k=nearSeat();if(!k)return;seat={k,A:ACT[k]};vel.x=vel.z=0;yaw=seat.A.yaw+Math.PI;pitch=-.05;seatTaken(k);sitHosts();}
+function sitDown(){const k=nearSeat();if(!k)return;seat={k,A:ACT[k]};vel.x=vel.z=0;yaw=seat.A.yaw+Math.PI;pitch=-.05;seatTaken(k);sitHosts();
+  if(seat.A.roof){const first=!stats.roofBench;stats.roofBench=(stats.roofBench||0)+1;if(first)stam=Math.min(1,stam+.3);
+    say(first?'你坐在公寓頂樓的長椅上。風吹過來，整條支線街、大馬路的車和遠遠的海都在你眼前。坐一下就覺得好放鬆。（體力 +30%）':dark>.5?'你坐在頂樓看夜景，街燈一盞一盞亮著。':'你坐在頂樓的長椅上，看著下面的街。');}}
 // stay sitting in somebody else's home long enough and they start to hint it is time to go: sooner at night, sooner still if they don't like you, never for a good friend in the daytime
 let sitStay=null;
 function hostStayStep(dt){const r=myRoom(),H=r&&r.house;if(!H||H.no===1||H.lot.tpl==='shop'||H.lot.forSale||(quest&&quest.from&&houses[quest.from.home]===H)){sitStay=null;return;}   // here to help them with something: stay as long as you like
