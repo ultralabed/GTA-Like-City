@@ -948,13 +948,20 @@ function gateStep(){const G=gateDuty;if(!G.on)return;
     say('🔔 上課鐘響了，導護志工做完了！'+(G.kids.length?'你跟 '+G.kids.length+' 個小朋友說了早安。':'今天沒有小朋友經過你這裡。')+'學校給你 $'+pay+'，名聲 +1。');}}
 // the notice by the school door: the hours, who is in class right now, and the volunteer job
 // the school zone: on the side street beside the school, cars and scooters keep to 20 km/h while children are going in (7:00-8:15) or coming out (15:15-16:30) on school days
-const SZ={x0:JX0-1.5,x1:JX1+1.5,z0:SCHOOL.z-16,z1:SCHOOL.z+16},SZ_V=20/3.6;let szIn=false,szT=0,szAt=-1e9;
+const SZ={x0:JX0-1.5,x1:JX1+1.5,z0:SCHOOL.z-16,z1:SCHOOL.z+16}   // (the side street you can drive ends at z 74, just past the school; town traffic carries on beyond it)
+,SZ_V=20/3.6;let szIn=false,szT=0,szAt=-1e9,szPass=null,szThanks=-1;
 const szHours=()=>!isWeekend()&&!typhoonNow()&&((clock>=7&&clock<8.25)||(clock>=15.25&&clock<16.5));
 const inSchoolZone=(x,z)=>x>SZ.x0&&x<SZ.x1&&z>SZ.z0&&z<SZ.z1;
 function schoolZoneStep(r,dt){const inZ=inSchoolZone(r.x,r.z)&&szHours();
-  if(inZ&&!szIn)say('🏫 進入學校區：現在是上下學時間，限速 20 km/h，小心小朋友。',true);szIn=inZ;
+  if(inZ&&!szIn){szPass={bad:false,moved:0};say('🏫 進入學校區：現在是上下學時間，限速 20 km/h，小心小朋友。',true);}
+  if(!inZ&&szIn&&szPass&&!szPass.bad&&szPass.moved>12&&szThanks!==day){   // drove the whole way through gently: the children at the gate wave
+    const kid=people.find(n=>n.o.kid&&!n.hidden&&!n.react&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<30);
+    if(kid){szThanks=day;addRep(1);stats.schoolThanks=(stats.schoolThanks||0)+1;react(kid,'謝謝你開慢慢的！',2.4,'wave');say('🏫 小朋友跟你揮手：「謝謝你開慢慢的！」（名聲 +1，一天一次）');}}
+  szIn=inZ;
   if(!inZ){szT=0;return;}
+  if(szPass)szPass.moved+=Math.abs(r.v)*dt;
   szT=Math.abs(r.v)>SZ_V+1?szT+dt:0;const now=performance.now()/1000;
+  if(szT>.3&&szPass)szPass.bad=true;
   if(szT>.8&&now-szAt>30){szAt=now;szT=0;stats.schoolFast=(stats.schoolFast||0)+1;
     const kid=people.find(n=>n.o.kid&&!n.hidden&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<25);
     if(kid){addRep(-1);react(kid,'哇，好快！學校旁邊要開慢一點啦！',2.4,'glare');}
@@ -963,7 +970,7 @@ function schoolZoneStep(r,dt){const inZ=inSchoolZone(r.x,r.z)&&szHours();
 // two yellow signs at the ends of the zone, on the east pavement
 {const pole=new THREE.MeshStandardMaterial({color:0x8a8f96,roughness:.5,metalness:.4}),face=cardMat(.62,.62,(g,W,H)=>{g.fillStyle='#f4c21f';g.fillRect(0,0,W,H);g.strokeStyle='#222';g.lineWidth=W*.05;g.strokeRect(W*.04,H*.04,W*.92,H*.92);
   g.fillStyle='#222';g.textAlign='center';g.font='bold '+Math.round(H*.2)+'px sans-serif';g.fillText('學校',W/2,H*.3);g.font='bold '+Math.round(H*.13)+'px sans-serif';g.fillText('上下學限速',W/2,H*.5);g.font='bold '+Math.round(H*.27)+'px sans-serif';g.fillText('20',W/2,H*.82);});
-  for(const [z,ry] of[[SZ.z0,Math.PI],[SZ.z1,0]]){const g=new THREE.Group();g.position.set(JX1+1.4,0,z);
+  for(const [z,ry] of[[SZ.z0,Math.PI],[Math.min(SZ.z1,WORLD.east.z1-1.2),0]]){const g=new THREE.Group();g.position.set(JX1+1.4,0,z);
     const p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.3,8),pole);p.position.y=1.15;g.add(p);
     const f=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),face);f.position.set(0,2.0,ry?-.05:.05);f.rotation.y=ry;g.add(f);scene.add(g);}}
 function schoolInfo(){const kids=people.filter(n=>n.o.kid),inC=kids.filter(n=>n.hidden&&n.goal&&n.goal.id==='work'),sch=!isWeekend()&&!typhoonNow();stats.schoolNotice=(stats.schoolNotice||0)+1;

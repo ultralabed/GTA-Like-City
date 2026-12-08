@@ -279,6 +279,8 @@ function nearMiss(c,fx,fz){const ah=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*f
   const who=!ride&&ah(pos.x,pos.z)?0:ride&&ah(ride.x,ride.z)?1:pets.some(d=>ah(d.x,d.z))?2:3;
   c.honk=2.4;c.yellT=2.4;c.yellTxt=P[who][Math.floor(Math.random()*P[who].length)];sfxHonk(c.x,c.z);
   if(who===1&&ride===rides[0])safeBreak('害別的車急煞');
+  {const W=[['好險！差一點就撞到了……','哇，嚇我一跳！'],['你沒事吧？走路要看車喔！','好險！你要小心一點啦！']];   // someone on the pavement nearby saw it
+    for(const n of people){if(n.hidden||n.lie||n.react||n.sit||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-c.x,n.pos.z-c.z)>16)continue;const L=W[who===0&&n.like>=1?1:0];react(n,L[Math.floor(Math.random()*L.length)],2.2,null);stats.missSeen=(stats.missSeen||0)+1;break;}}
   if(who<2){stats.nearMiss=(stats.nearMiss||0)+1;const t=performance.now()/1000;if(t-missSaid>30){missSaid=t;say(who?'那台車為了不撞到你急煞車了！變換車道前要先看後面、打方向燈。':'差一點被車撞到！過馬路要走斑馬線，綠燈的時候再走。');}}}
 let sigHold=null;   // tests can pin the light to one colour
 function updateSignal(t){const u=t%36;
