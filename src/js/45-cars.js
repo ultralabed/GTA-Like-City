@@ -409,12 +409,15 @@ function updateCars(dt){
       if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served2=true;sfxDoor(c.x,c.z);if(c===onBus)say('第二條馬路站到了。要下車請按「下車」。');}}
     if(c===onBus&&busBell&&!(c.dwell>0)&&c.dir!==0&&(c.x<JX0-8||c.x>JX1+8)&&(c.x<ZEBRA[0]-6||c.x>ZEBRA[1]+6)){gap=0;   // you rang the bell: pull up at the next safe bit of kerb
       if(c.v<.15){c.dwell=4;busBell=false;sfxDoor(c.x,c.z);leaveBus();}}
-    let want=gap<1.3?0:Math.min(CAR_SPEED,Math.sqrt(2*5*(gap-1.3)));                             // the fastest speed that can still stop in time
+    let want=gap<1.3?0:Math.min(CAR_SPEED,Math.sqrt(2*5*(gap-1.3)));const wantGap=want;                             // the fastest speed that can still stop in time
     if(c.truck)want=Math.min(want,2.8);
     if(Math.abs(turn)>.2)want=Math.min(want,3.6);                                      // slow down for corners
     c.yo=c.parkX!=null&&!c.parkDone&&c.dir&&(c.dwellP>0||(c.parkX-px0)*c.dir<14)?-Math.min(.85,Math.max(.1,1.7-c.hw)):0;   // stopping at a house: draw in to the kerb first, so the lane is not blocked
     if(c.yieldT>0){c.yieldT-=dt;if(!c.passing&&Math.abs(fx)>.97){c.yo=-Math.min(.85,Math.max(.1,1.7-c.hw));want=Math.min(want,(c.off||0)<c.yo*.8?0:1.8);}else want=Math.min(want,2.2);}   // an ambulance is coming: indicate, pull over to the kerb and stop until it has gone by
+    const hardC=!(c.yieldT>0)&&!(c.hold>0)&&(c.v>4.5&&wantGap<c.v-2||(c.skidCur&&c.skidCur.length&&c.v>2&&wantGap<c.v-.5));   // something jumped out in front: a sudden stop, the tyres squeal and leave rubber on the road
+    if(hardC&&!(c.skidCur&&c.skidCur.length)){stats.carSkids=(stats.carSkids||0)+1;const k=hear(c.x,c.z,45);if(k>.02)noise(.4,1500+Math.random()*400,3,.12*k);}
     c.v=Math.max(0,c.v+Math.max(-16*dt,Math.min(3*dt,want-c.v)));c.x+=fx*c.v*dt;c.z+=fz*c.v*dt;
+    skidMark(c,hardC,c.x,c.z,Math.atan2(-fz,fx),-c.hl*.6,[c.hw*.78,-c.hw*.78],.24);
     if(c.v<.2&&gap<4&&!(c.dwell>0)&&!(c.dwellP>0)&&!(holdGap<8&&holdGap<=gap+.01)&&!c.stops.some(sp=>sp.st()!=='g')){c.wait+=dt;if(c.wait>3.5&&c.honk<=0){c.honk=1.4;sfxHonk(c.x,c.z);c.wait=1.2;if(Math.hypot(c.x-pos.x,c.z-pos.z)<32)say('叭叭！車子在等前面的人讓路。',true);}}else c.wait=0;
     c.honk-=dt;
     {const str8=c.dir!==0||(Math.abs(fz)>.97&&c.z>20&&c.x>JX0&&c.x<JX1),byRide=(rideGap<8&&rideGap<=gap+.01)||(holdGap<8&&holdGap<=gap+.01),stuck=byRide&&c.v<.3;   // str8: on a straight stretch of either street, where there is another lane to pull out into

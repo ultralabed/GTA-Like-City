@@ -401,7 +401,7 @@ function rideStep(dt,f,s){
   let hit=r.v?rideHit(r,nx,nz,nh):false;if(!hit&&S.water&&rampSide(r,nx,nz,nh))hit=true;r.bumped-=dt;   // the jump ramp is solid from the sides and the back: you can only run up it from the west
   if(!hit){r.x=nx;r.z=nz;r.h=nh;}
   const hardStop=!hb&&!S.water&&a*r.v<0&&Math.abs(r.v)>6;if(hardStop){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1600+Math.random()*400,3,.09);}}   // the tyres squeal
-  if(!S.water)skidMark(r,!hit&&(hb||hardStop));   // a hard stop or the handbrake leaves black rubber on the road
+  if(!S.water){const car=r.kind==='car';skidMark(r,!hit&&(hb||hardStop)&&r.g.position.y<.05,r.x,r.z,r.h,-S.len*.55,car?[.72,-.72]:[0],car?.24:.14);}   // a hard stop or the handbrake leaves black rubber on the road
   else{if(hit!==true){notify(hit,'car',r);r.v=0;}                                                // a person: stop dead, and they will tell you what they think
     else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
@@ -504,13 +504,14 @@ let tipDay=-1,tipToday=0;
 // --- taking the bus: get on while it waits at a stop, ring the bell (or wait for the next stop) to get off ---
 // tyre marks: each rear wheel draws a dark strip while it skids; the strips fade over a minute and a half (quicker in the rain)
 const SKID_N=64,skids=[],skidMat0=new THREE.MeshBasicMaterial({color:0x0b0b0b,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
-let skidI=0,skidCur=[null,null],skidMade=0;const SKID_GEO=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
-function skidMark(r,on){if(!on||r.g.position.y>.05){skidCur[0]=skidCur[1]=null;return;}
-  const S=r.S,c=Math.cos(r.h),s=-Math.sin(r.h),bx=-S.len*.55,offs=r.kind==='car'?[.72,-.72]:[0];
-  offs.forEach((o,k)=>{const x=r.x+c*bx+s*o,z=r.z+s*bx-c*o;let m=skidCur[k];   // (s,-c) is the car's right side
+let skidI=0,skidMade=0;const SKID_GEO=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+// o: whatever is skidding (it keeps its own current strips); (x,z,h): where it is and which way it faces; back: how far behind the middle the skidding wheels are; offs: those wheels' offsets to the side; w: the strip width
+function skidMark(o,on,x0,z0,h,back,offs,w){if(!o.skidCur)o.skidCur=[];if(!on){o.skidCur.length=0;return;}
+  const c=Math.cos(h),s=-Math.sin(h);
+  offs.forEach((off,k)=>{const x=x0+c*back+s*off,z=z0+s*back-c*off;let m=o.skidCur[k];   // (s,-c) is the right-hand side
     if(m&&(Math.hypot(x-m.x0,z-m.z0)>3.5||Math.abs(Math.atan2(z-m.z0,x-m.x0)-m.a)>.35&&Math.hypot(x-m.x0,z-m.z0)>.6))m=null;   // long enough, or the wheel has turned away: start a new strip
     if(!m){if(skids.length<SKID_N){const mesh=new THREE.Mesh(SKID_GEO,skidMat0.clone());mesh.renderOrder=1;scene.add(mesh);skids.push({mesh,age:0});}
-      m=skids[skidI];skidI=(skidI+1)%SKID_N;m.x0=x;m.z0=z;m.age=0;m.a=0;m.mesh.visible=true;m.w=r.kind==='car'?.24:.14;skidCur[k]=m;skidMade++;stats.skids=(stats.skids||0)+1;}
+      m=skids[skidI];skidI=(skidI+1)%SKID_N;m.x0=x;m.z0=z;m.age=0;m.a=0;m.mesh.visible=true;m.w=w;o.skidCur[k]=m;skidMade++;if(o===ride)stats.skids=(stats.skids||0)+1;}
     const L=Math.hypot(x-m.x0,z-m.z0);if(L>.05)m.a=Math.atan2(z-m.z0,x-m.x0);
     m.mesh.position.set((x+m.x0)/2,.015,(z+m.z0)/2);m.mesh.rotation.set(0,-m.a,0);m.mesh.scale.set(Math.max(.12,L),1,m.w);m.age=0;});}
 function skidStep(dt){const k=rainOn?3:1;for(const m of skids){if(!m.mesh.visible)continue;m.age+=dt*k;const o=.65*Math.max(0,1-m.age/90);m.mesh.material.opacity=o;if(o<=0)m.mesh.visible=false;}}
