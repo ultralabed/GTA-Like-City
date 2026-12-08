@@ -407,6 +407,7 @@ function rideStep(dt,f,s){
     else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();if(r===rides[0])safeBreak('撞到東西了');const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
   pos.x=r.x;pos.z=r.z;
+  if(S.tank)schoolZoneStep(r,dt);
   if(S.tank&&Math.abs(r.v)>11.4&&performance.now()/1000-fastAt>25&&!(quest&&quest.type==='race')){const g=people.find(n=>n.guard);   // over 40 km/h right past the patrolman
     if(g&&!g.hidden&&Math.hypot(g.pos.x-r.x,g.pos.z-r.z)<13){fastAt=performance.now()/1000;stats.fast=(stats.fast||0)+1;addRep(-1);say('你在巡邏員旁邊開到 '+Math.round(Math.abs(r.v)*3.6)+' km/h！街上限速 40。'+'★'.repeat(heat));}}
   if(S.tank&&onRoad(r.z)&&Math.abs(r.v)>3&&!(quest&&quest.type==='race')&&Math.abs(r.x)<46){const mid=(WORLD.street.z0+WORLD.street.z1)/2,fwd=Math.cos(r.h)*Math.sign(r.v),bad=(r.z>mid+.6&&fwd<-.6)||(r.z<mid-.6&&fwd>.6);   // on the wrong side of the main street, against the traffic
@@ -659,7 +660,7 @@ let insUntil=-1,insTold=-1;const insured=()=>day<insUntil;
 // safe driving: every metre you drive your own car without a crash, a red light or making someone slam on the brakes counts; 2 km of it halves the next insurance
 const SAFE_M=2000;let safeM=0;const insPrice=()=>safeM>=SAFE_M?20:40;
 function safeAdd(m){const was=safeM;safeM+=m;if(was<SAFE_M&&safeM>=SAFE_M){stats.safeRuns=(stats.safeRuns||0)+1;sfxCoin();say('🚗 安全駕駛 2 公里！沒撞車、沒闖紅燈、沒害別人急煞。保險公司說：下次買汽車保險只要 $20（打 5 折）。');}}
-function safeBreak(why){if(safeM<=0)return;const had=safeM;safeM=0;stats.safeBroken=(stats.safeBroken||0)+1;if(had>=300)say('安全駕駛的紀錄歸零了（'+why+'）。本來已經開了 '+(had>=SAFE_M?'超過 2 公里':Math.round(had)+' 公尺')+'。');}   // car insurance from the pump: 7 days; it pays the tow fee and half of what you owe for denting a neighbour's car
+function safeBreak(why){if(safeM<=0)return;const had=safeM;safeM=0;stats.safeBroken=(stats.safeBroken||0)+1;if(had>=300)setTimeout(()=>say('安全駕駛的紀錄歸零了（'+why+'）。本來已經開了 '+(had>=SAFE_M?'超過 2 公里':Math.round(had)+' 公尺')+'。'),1800);}   // a moment later, so the patrolman's or the driver's words are not covered   // car insurance from the pump: 7 days; it pays the tow fee and half of what you owe for denting a neighbour's car
 
 // four body styles for your own car. Each one is good at something: the hatchback sips fuel, the pickup earns more on deliveries, the van earns more carrying people.
 const CAR_SHOP={sedan:['轎車',100,'什麼都還可以'],hatch:['掀背車',180,'省油：一箱油多跑 25%'],pickup:['貨卡',320,'送貨多賺四成'],van:['廂型車',320,'載客多賺三成'],sport:['跑車',900,'極速多 25%、加速多 35%，可是比較耗油（一箱少跑兩成）']};
@@ -946,6 +947,25 @@ function gateStep(){const G=gateDuty;if(!G.on)return;
   if(clock>=8||isWeekend()){G.on=false;actKey='';const pay=15+5*G.kids.length;cash+=pay;stCash=cash;addRep(1);stats.gateKids=(stats.gateKids||0)+G.kids.length;sfxCoin();
     say('🔔 上課鐘響了，導護志工做完了！'+(G.kids.length?'你跟 '+G.kids.length+' 個小朋友說了早安。':'今天沒有小朋友經過你這裡。')+'學校給你 $'+pay+'，名聲 +1。');}}
 // the notice by the school door: the hours, who is in class right now, and the volunteer job
+// the school zone: on the side street beside the school, cars and scooters keep to 20 km/h while children are going in (7:00-8:15) or coming out (15:15-16:30) on school days
+const SZ={x0:JX0-1.5,x1:JX1+1.5,z0:SCHOOL.z-16,z1:SCHOOL.z+16},SZ_V=20/3.6;let szIn=false,szT=0,szAt=-1e9;
+const szHours=()=>!isWeekend()&&!typhoonNow()&&((clock>=7&&clock<8.25)||(clock>=15.25&&clock<16.5));
+const inSchoolZone=(x,z)=>x>SZ.x0&&x<SZ.x1&&z>SZ.z0&&z<SZ.z1;
+function schoolZoneStep(r,dt){const inZ=inSchoolZone(r.x,r.z)&&szHours();
+  if(inZ&&!szIn)say('🏫 進入學校區：現在是上下學時間，限速 20 km/h，小心小朋友。',true);szIn=inZ;
+  if(!inZ){szT=0;return;}
+  szT=Math.abs(r.v)>SZ_V+1?szT+dt:0;const now=performance.now()/1000;
+  if(szT>.8&&now-szAt>30){szAt=now;szT=0;stats.schoolFast=(stats.schoolFast||0)+1;
+    const kid=people.find(n=>n.o.kid&&!n.hidden&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<25);
+    if(kid){addRep(-1);react(kid,'哇，好快！學校旁邊要開慢一點啦！',2.4,'glare');}
+    say('🏫 你在學校區開到 '+Math.round(Math.abs(r.v)*3.6)+' km/h！上下學時間限速 20。'+(kid?'小朋友被嚇到了（名聲 -1）。':''));
+    if(r===rides[0])safeBreak('在學校區開太快');}}
+// two yellow signs at the ends of the zone, on the east pavement
+{const pole=new THREE.MeshStandardMaterial({color:0x8a8f96,roughness:.5,metalness:.4}),face=cardMat(.62,.62,(g,W,H)=>{g.fillStyle='#f4c21f';g.fillRect(0,0,W,H);g.strokeStyle='#222';g.lineWidth=W*.05;g.strokeRect(W*.04,H*.04,W*.92,H*.92);
+  g.fillStyle='#222';g.textAlign='center';g.font='bold '+Math.round(H*.2)+'px sans-serif';g.fillText('學校',W/2,H*.3);g.font='bold '+Math.round(H*.13)+'px sans-serif';g.fillText('上下學限速',W/2,H*.5);g.font='bold '+Math.round(H*.27)+'px sans-serif';g.fillText('20',W/2,H*.82);});
+  for(const [z,ry] of[[SZ.z0,Math.PI],[SZ.z1,0]]){const g=new THREE.Group();g.position.set(JX1+1.4,0,z);
+    const p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.3,8),pole);p.position.y=1.15;g.add(p);
+    const f=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),face);f.position.set(0,2.0,ry?-.05:.05);f.rotation.y=ry;g.add(f);scene.add(g);}}
 function schoolInfo(){const kids=people.filter(n=>n.o.kid),inC=kids.filter(n=>n.hidden&&n.goal&&n.goal.id==='work'),sch=!isWeekend()&&!typhoonNow();stats.schoolNotice=(stats.schoolNotice||0)+1;
   say('🏫 夕陽小學公告：上課時間週一到週五 8:00–15:30。'+(typhoonNow()?'今天颱風停課。':isWeekend()?'今天放假，學校沒有人。':clock<8?'還沒上課。':clock<15.5?'現在正在上課'+(inC.length?'（'+inC.map(n=>n.o.name).join('、')+'在教室裡）':'')+'。':'今天已經放學了。')
     +'招募導護志工：上學日早上 7:20–8:00 在門口按 F，跟小朋友說早安（$15 起）'+(gateDuty.day===day?'——你今天已經做過了，謝謝！':'。'));}
