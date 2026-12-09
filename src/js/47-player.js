@@ -664,9 +664,10 @@ function valetStep(){if(!valet.swap)return;valet.swap=false;const r=rides[0],c=v
   say('修車廠的人把你的車開來了，停在路邊。對方把鑰匙交給你，自己走回去了。走過去按 F 上車。');}
 // a neighbour fed up with waiting for the bus takes the taxi to work (only when it is free and you are not about to use it)
 // the neighbour in the back of the taxi: you can see who it is through the windows (their clothes, skin and hair)
-function taxiPax(c){const n=c.npcIn&&(c.drop||c.paxN)||null,P=c.pax;if(!P)return;P.visible=!!n&&c.on;
-  if(n&&P.userData.n!==n){P.userData.n=n;const U=P.userData;U.top.color.setHex(n.o.top);U.skin.color.setHex(n.o.skin);U.hair.color.setHex(n.o.hair);U.long.visible=!!n.o.long;
-    if(!n.o.kid)P.position.y=0;else P.position.y=-.12;stats.paxSeen=(stats.paxSeen||0)+1;}
+function taxiPax(c){const P=c.pax;if(!P)return;const mine=onBus===c,n=mine?me:c.npcIn&&(c.drop||c.paxN)||null;P.visible=!!n&&c.on;   // you, riding: the camera follows from behind, so you see yourself in the back too
+  if(n&&P.userData.n!==n){P.userData.n=n;const U=P.userData;
+    if(mine){const Q=me.mats;U.top.color.copy(Q.top.color);U.skin.color.copy(Q.skin.color);U.hair.color.copy(Q.hair.color);U.long.visible=hairIdx===3;P.position.y=0;stats.taxiSeen=(stats.taxiSeen||0)+1;}
+    else{U.top.color.setHex(n.o.top);U.skin.color.setHex(n.o.skin);U.hair.color.setHex(n.o.hair);U.long.visible=!!n.o.long;P.position.y=n.o.kid?-.12:0;}}
   if(!n)P.userData.n=null;}
 function npcHail(n,A){if(n.taxiDay===day)return;n.taxiDay=day;if(taxi.on||taxi.t<1e8||onBus===taxi||typhoonNow()||power.out&&Math.random()<.5)return;
   taxi.busDir=A.bus;taxi.stopX=kerbX(n.pos.x,A.bus)+A.bus*taxi.hl;taxi.served=false;taxi.dest=null;taxi.sideZ=null;taxi.sidePick=false;taxi.sideN=false;taxi.fare=n;taxi.npcIn=false;taxi.t=0;
