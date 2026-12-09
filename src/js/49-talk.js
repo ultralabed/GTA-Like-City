@@ -483,11 +483,11 @@ function citizenStep(){if(citizenT>0){citizenT-=.25;if(citizenT<=0){fwForce=fals
   for(const n of people){if(n.hidden||n.lie)continue;n.like=Math.min(5,n.like+1);n.mood=1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<40)n.react={say:'恭喜你！你是我們的榮譽市民！',t:5,pose:'wave'};}
   say('🎉 你成為「夕陽街榮譽市民」了！九件大事全部完成。大家為你放煙火，還送你 $500。謝謝你讓這條街變得更好。');}
 // --- going for a walk with a friend: they keep you company for a while, talk about what they see, and like you more for it ---
-let buddy=null,buddyT=0,buddySay=0,walks=0;
+let buddy=null,buddyT=0,buddySay=0,walks=0,buddyRoof=false,buddyRoofSaid=false,buddyRoofNo=false;
 function askWalk(n){if(buddy){showTalk(n,'你不是已經跟'+buddy.o.name+'在散步了嗎？');return;}
   if(n.mood<.4||n.goal.id==='work'||n.goal.id==='sleep'){showTalk(n,'現在不太方便，下次吧。');return;}
   if(rainOn&&!n.brolly){showTalk(n,'下雨耶，我沒帶傘。等雨停再去好不好？');return;}
-  buddy=n;buddyCome=false;buddyT=100;buddySay=6;n.resume=null;setGoal(n,'hang');showTalk(n,'好啊！走吧，你帶路。',[['走吧',closeTalk]]);say(n.o.name+'要跟你一起散步。對方會跟著你走，大約一分半鐘。走到不同的地方，他會聊不同的事。');}
+  buddy=n;buddyRoof=false;buddyRoofNo=false;buddyCome=false;buddyT=100;buddySay=6;n.resume=null;setGoal(n,'hang');showTalk(n,'好啊！走吧，你帶路。',[['走吧',closeTalk]]);say(n.o.name+'要跟你一起散步。對方會跟著你走，大約一分半鐘。走到不同的地方，他會聊不同的事。');}
 // --- phone a friend: anyone who likes you well enough (2 or more) will come and find you for a walk, wherever they are — unless they are at work, asleep, or it is pouring and they have no umbrella ---
 let buddyCome=false,buddyUmb=false,buddyKid=false;   // buddyKid: you are walking a child home from school
    // buddyUmb: you are walking them home under your umbrella
@@ -596,7 +596,7 @@ function phoneMenu(line){if(ride||onBus||aloft||ferris.on||bump.on)return;const 
     if(n.lie||n.goal.id==='sleep'){n.like=Math.max(-5,n.like-.1);phoneMenu(n.o.name+'：「嗯…我在睡覺…明天再說好嗎…」（吵到對方了）');return;}
     if(n.mood<.4){phoneMenu(n.o.name+'：「我現在心情不太好，改天吧。」');return;}
     if(rainOn&&!n.brolly){phoneMenu(n.o.name+'：「外面在下'+(seasonIdx===3?'雪':'雨')+'，我沒有傘。等停了再約！」');return;}
-    buddy=n;buddyCome=true;buddyT=240;buddySay=999;n.resume=null;n.react=null;setGoal(n,'hang');stats.calls=(stats.calls||0)+1;el.hidden=true;say('📱 '+n.o.name+'：「好啊，你在哪？我過去找你！」對方會走過來，然後陪你散步。');});
+    buddy=n;buddyRoof=false;buddyRoofNo=false;buddyCome=true;buddyT=240;buddySay=999;n.resume=null;n.react=null;setGoal(n,'hang');stats.calls=(stats.calls||0)+1;el.hidden=true;say('📱 '+n.o.name+'：「好啊，你在哪？我過去找你！」對方會走過來，然後陪你散步。');});
   add('📋 現在可以做什麼？',()=>{todoMenu();});
   add('🎒 打開背包',()=>{bagMenu();});
   add('📦 網購（送到你家門口，運費 $'+ORDER_FEE+'）',()=>{orderMenu();});
@@ -619,11 +619,19 @@ function buddyLine(n){const z=pos.z,x=pos.x;
 // --- after school: a child who has just come out of the gate can be walked home (school days, 15:30 to 17:30) ---
 function kidWalkOk(n){return!!(n&&n.o.kid&&n.home>=0&&!n.hidden&&!n.lie&&!buddy&&!quest&&n.like>-2&&!isWeekend()&&!(typeof typhoonNow==='function'&&typhoonNow())&&clock>=15.5&&clock<17.5
   &&n.kidHomeDay!==day&&houses[n.home]&&houses[n.home].front&&Math.hypot(n.pos.x-SCHOOL.gx,n.pos.z-SCHOOL.gz)<14);}
-function kidWalkStart(n){if(!kidWalkOk(n))return false;const H=houses[n.home];buddy=n;buddyCome=false;buddyKid=true;buddyT=220;buddySay=6;n.resume=null;setGoal(n,'hang');if(typeof closeTalk==='function')closeTalk();
+function kidWalkStart(n){if(!kidWalkOk(n))return false;const H=houses[n.home];buddy=n;buddyRoof=false;buddyRoofNo=false;buddyCome=false;buddyKid=true;buddyT=220;buddySay=6;n.resume=null;setGoal(n,'hang');if(typeof closeTalk==='function')closeTalk();
   n.react={say:'好耶！我家是 '+H.no+' 號，我帶你……不對，你帶我！',t:2.6,pose:'wave'};setWaypoint(H.front.x,H.front.z,H.no+'號（'+n.o.name+'家）');
   say('🎒 你陪'+n.o.name+'放學回家。慢慢走，帶小朋友走到 '+H.no+' 號家門口（不要坐車、不要走太遠）。');return true;}
 function buddyStep(dt){const n=buddy;if(!n){buddyUmb=false;return;}if(ferris.pal===n||bump.on){buddyT=Math.max(buddyT,45);return;}const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);buddyT-=dt;buddySay-=dt;
-  const end=(line,ok)=>{buddy=null;if(buddyUmb||buddyKid){buddyUmb=false;buddyKid=false;setWaypoint(null);}n.react={say:line,t:3,pose:ok?'wave':null};n.cool={};if(ok){walks++;n.like=Math.min(5,n.like+.4);n.mood=Math.min(1,n.mood+.15);addRep(0);say('散步結束。'+n.o.name+'更喜歡你了。');}};
+  const end=(line,ok)=>{buddy=null;buddyRoof=false;if(buddyUmb||buddyKid){buddyUmb=false;buddyKid=false;setWaypoint(null);}n.react={say:line,t:3,pose:ok?'wave':null};n.cool={};if(ok){walks++;n.like=Math.min(5,n.like+.4);n.mood=Math.min(1,n.mood+.15);addRep(0);say('散步結束。'+n.o.name+'更喜歡你了。');}};
+  if(buddyRoof){                                                     // your walking friend climbed the apartment ladder after you: they sit on the bench as long as you stay up there
+    if(n.hidden||!n.goal||n.goal.id!=='roofview'){buddyRoof=false;buddy=null;return;}
+    n.goal.elapsed=0;
+    if(n.onRoof&&!buddyRoofSaid){buddyRoofSaid=true;buddyT+=30;n.roofAt=performance.now()/1000+300;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.1);stats.roofBuddy=(stats.roofBuddy||0)+1;
+      n.react={say:n.like>=3?'哇……從這裡看，整條街都是我們的！謝謝你帶我上來。':'呼，爬上來了！好高喔，風好舒服。',t:3.2,pose:'wave'};say('🏢 '+n.o.name+'跟著你爬上公寓頂樓，坐在長椅上看風景。');}
+    if(!onRoofTop){buddyRoof=false;buddyT=Math.max(buddyT,25);setGoal(n,'hang');n.react={say:'好，我們下去吧！',t:2,pose:null};return;}   // you went down: they climb down after you and keep walking with you
+    if(buddyT<=0){buddyRoof=false;end('今天謝謝你帶我上來看風景，我再坐一下就下去！',true);}
+    return;}
   if(n.hidden||n.lie||n.goal.id!=='hang'){buddy=null;return;}
   if(buddyCome){if(d<5){buddyCome=false;buddyT=100;buddySay=5;n.react={say:'嗨！我來了。走吧！',t:2.2,pose:'wave'};say(n.o.name+'到了！對方會跟著你散步，大約一分半鐘。');}else if(buddyT<=0){end('',false);say(n.o.name+'找不到你，先回去了。');return;}}   // phoned: still on the way over
   if(ride||onBus){end('你要坐車啊？那我先回去了，下次再走。',buddyT<60);return;}if(d>28&&!buddyCome){end('',false);say(n.o.name+'跟不上你，自己先回去了。');return;}
@@ -642,6 +650,11 @@ function buddyStep(dt){const n=buddy;if(!n){buddyUmb=false;return;}if(ferris.pal
     if(buddyT<=0){buddyUmb=false;end('走好久喔……我自己跑回去好了，還是謝謝你！',false);setWaypoint(null);return;}
     if(d<4.5&&!n.react&&buddySay<=0){buddySay=rnd(10,15);n.react={say:['雨好大喔，幸好有你的傘。','小心地上有水坑。','你的傘好大，兩個人都撐得下耶。','我家快到了，就在前面。'][Math.floor(Math.random()*4)],t:2.8,pose:null};}
     return;}
+  if(!onRoofTop)buddyRoofNo=false;
+  else if(aloft===APT_ROOF&&!buddyRoofNo&&!buddyCome){buddyRoofNo=true;                              // you climbed the apartment ladder: your friend follows you up (grown-ups only, and only if the bench has room)
+    if(n.o.kid)n.react={say:'那個梯子好高，我不敢爬……我在下面等你！',t:3,pose:null};
+    else if(!freeAct(n,'roofview'))n.react={say:'上面的長椅好像坐滿了，我在下面等你。',t:3,pose:null};
+    else{setGoal(n,'roofview');n.act=n.want;begin(n);buddyRoof=true;buddyRoofSaid=false;n.react={say:'等等我，我也要上去！',t:2.2,pose:'wave'};return;}}
   if(rainOn&&!n.brolly){end('下雨了！我先回家，改天再約。',buddyT<60);return;}
   if(buddyT<=0){end('今天謝謝你陪我，下次再約！',true);return;}
   if(d<4.5&&!n.react){n.need.fun=Math.min(1,n.need.fun+.012*dt*4);n.need.fit=Math.min(1,n.need.fit+.008*dt*4);if(buddySay<=0){buddySay=rnd(11,17);n.react={say:buddyLine(n),t:3.2,pose:null};n.like=Math.min(5,n.like+.05);}}}
@@ -1215,7 +1228,7 @@ function showTalk(n,line,opts){
   add('你在做什麼？',()=>showTalk(n,describe(n)));
   if(!n.guard&&!n.visitor&&!n.o.job&&n.home>=0&&n.like>=2&&buddy!==n)add('要不要一起去走走？',()=>askWalk(n));
   if(rainOn&&use.umbrella&&!n.brolly&&!buddy&&!quest&&!n.guard&&!n.visitor&&n.home>=0&&n.like>-2&&!roomAt(n.pos.x,n.pos.z)&&houses[n.home].front)add('☂️ 要不要一起撐傘？我送你回家',()=>{
-    const H=houses[n.home];buddy=n;buddyCome=false;buddyUmb=true;buddyT=200;buddySay=6;n.resume=null;setGoal(n,'hang');closeTalk();
+    const H=houses[n.home];buddy=n;buddyRoof=false;buddyRoofNo=false;buddyCome=false;buddyUmb=true;buddyT=200;buddySay=6;n.resume=null;setGoal(n,'hang');closeTalk();
     n.react={say:n.o.kid?'好啊！謝謝你！我家是 '+H.no+' 號。':'真的嗎？太好了，我正愁沒帶傘。我家是 '+H.no+' 號。',t:2.6,pose:'wave'};setWaypoint(H.front.x,H.front.z,H.no+'號（'+n.o.name+'家）');
     say('☂️ '+n.o.name+'躲到你的傘下了。慢慢走，帶對方走到 '+H.no+' 號家門口（傘要一直拿著）。');});
   if(kidWalkOk(n))add('🎒 放學了，我陪你走回家',()=>kidWalkStart(n));
