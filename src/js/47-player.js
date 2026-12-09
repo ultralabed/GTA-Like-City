@@ -683,7 +683,7 @@ function taxiStopped(c){
     if(!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].bus&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<7){n.hidden=true;n.root.visible=false;n.tag.hidden=true;c.npcIn=true;c.paxN=n;c.dwell=2.5;n.byTaxi=true;stats.npcTaxi=(stats.npcTaxi||0)+1;
       if(Math.hypot(c.x-pos.x,c.z-pos.z)<20)say(n.o.name+'坐上計程車走了。');}
     else c.dwell=.5;return;}
-  if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus){say('到'+nm+'了。司機說：「謝謝，慢走！」');taxiHello(c);}}
+  if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus){say('到'+nm+'了。司機說：「謝謝，慢走！」');taxiHello(c);taxiTipMenu(c);}}
   else if(onBus!==c)say('計程車停在你旁邊了。走過去按 F 上車（它會等你一下）。');}
 function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textContent='';talkN=null;
   const h=document.createElement('strong');h.textContent='計程車司機';const p=document.createElement('p');p.textContent=line||(taxiNight()?(clock<6?'早安！這麼早就出門啊。現在還是夜間時段，車資加兩成喔。':'晚安！這麼晚還在外面啊。現在是夜間時段，車資加兩成喔。')+(taxiReg()?'老客人打九折！':'')+'要去哪裡？你有 $'+cash+'。':(taxiReg()?'又是你！老客人車資打九折。':'你好！')+'要去哪裡？你有 $'+cash+'。');el.append(h,p);
@@ -708,6 +708,15 @@ function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textConten
       say('司機：「好，去'+D[0]+'。」車錢 $'+fare+taxiPaid(fare)+(ahead?'':'。那個地方在後面，計程車會先開到街尾掉頭')+'。');});}
   add('不坐了',()=>{el.hidden=true;leaveBus();});}
 let taxiTrips=0,taxiHelloAt=-1e9;
+// a tip for the driver, right after you get out (the offer goes away once the taxi has pulled off); the driver remembers it next ride
+let taxiTipC=null,taxiTipped=false;
+function taxiTipMenu(c){if(cash<3)return;const el=$('talk');el.hidden=false;el.textContent='';talkN=null;taxiTipC=c;
+  const h=document.createElement('strong');h.textContent='計程車司機';const p=document.createElement('p');p.textContent='車錢付過了。要給司機一點小費嗎？（不給也沒關係）你有 $'+cash+'。';el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{taxiTipC=null;el.hidden=true;fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  for(const t of[3,5])if(cash>=t)add('給小費 $'+t,()=>{cash-=t;sfxCoin();taxiTipped=true;stats.taxiTips=(stats.taxiTips||0)+1;stats.taxiTipSum=(stats.taxiTipSum||0)+t;
+    say(t>=5?'司機笑得好開心：「哇，謝謝你！祝你今天一切順利！」':'司機笑著說：「謝謝你！下次再坐喔。」');});
+  add('不用了，謝謝',()=>say('司機揮揮手：「好，慢走喔！」'));}
+function taxiTipStep(c){if(taxiTipC!==c)return;if(onBus===c||Math.hypot(c.x-pos.x,c.z-pos.z)>12||!c.on){taxiTipC=null;const el=$('talk');if(!el.hidden&&el.querySelector('strong')?.textContent==='計程車司機'){el.hidden=true;if(onBus!==c)say('計程車開走了。');}}}
 // getting out of a taxi where someone you know is standing about: they notice (once a minute at most)
 function taxiHello(c){const now=performance.now()/1000;if(now-taxiHelloAt<60)return;
   const n=people.filter(m=>!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.onRoof&&!roomAt(m.pos.x,m.pos.z)&&m.like>-1&&Math.hypot(m.pos.x-c.x,m.pos.z-c.z)<9).sort((a,b)=>Math.hypot(a.pos.x-c.x,a.pos.z-c.z)-Math.hypot(b.pos.x-c.x,b.pos.z-c.z))[0];if(!n)return;
@@ -717,13 +726,13 @@ function taxiHello(c){const now=performance.now()/1000;if(now-taxiHelloAt<60)ret
 // the driver makes a little small talk on the way: what about depends on the weather, the hour and how often you ride (at most three things a ride)
 function taxiChat(c,dt){if(onBus!==c||!c.dest){c.chatT=3.5;c.chatN=0;c.chatSaid=null;return;}
   if(c.chatN>=3||(c.chatT-=dt)>0)return;c.chatT=14;
-  const L=[];if(taxiTrips>=4&&!c.chatSaid)L.push('又是你！常客耶，謝謝捧場。');
+  const L=[];if(taxiTipped&&!c.chatN){taxiTipped=false;L.push('上次你給我小費，我還記得喔！謝謝你。');}else if(taxiTrips>=4&&!c.chatSaid)L.push('又是你！常客耶，謝謝捧場。');
   if(fwOn)L.push('你看，煙火！週末晚上就是熱鬧。');if(rainOn)L.push('這種雨天，大家都想坐計程車，我今天跑不停。');
   if(taxiNight())L.push(clock<6?'天快亮了，再跑幾趟我就要收工了。':'這麼晚了，路上都沒什麼車。','開夜車要特別小心，你也早點休息喔。');
   else if(clock>=7&&clock<9&&!isWeekend())L.push('早上這個時間，大家都在趕上班上學。');
   else if(dark<.3&&clock>=16.5)L.push('等一下太陽下山，海邊整片都是橘色的，很漂亮。');
   L.push('你住這條街嗎？我常常來這邊載客。','坐好喔，安全帶繫一下。','這條街的人都很好，常常有人跟我打招呼。');
-  const fresh=L.filter(t=>!(c.chatUsed||(c.chatUsed=[])).includes(t)),t=(fresh.length?fresh:L)[c.chatN===0?0:Math.floor(Math.random()*(fresh.length||L.length))];
+  const fresh=L.filter(t=>!(c.chatUsed||(c.chatUsed=[])).includes(t)||t.startsWith('上次你給我小費')),t=(fresh.length?fresh:L)[c.chatN===0?0:Math.floor(Math.random()*(fresh.length||L.length))];
   c.chatUsed.push(t);if(c.chatUsed.length>8)c.chatUsed.shift();c.chatSaid=t;c.chatN++;stats.taxiChat=(stats.taxiChat||0)+1;say('🚕 司機：「'+t+'」');}
 // the top-left line while you ride the taxi: where to, and roughly how far is left (along the roads, so it can go up while it turns round first)
 function taxiLeftText(){const c=taxi;if(onBus!==c||!c.dest)return null;
