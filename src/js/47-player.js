@@ -708,6 +708,12 @@ function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textConten
       say('司機：「好，去'+D[0]+'。」車錢 $'+fare+taxiPaid(fare)+(ahead?'':'。那個地方在後面，計程車會先開到街尾掉頭')+'。');});}
   add('不坐了',()=>{el.hidden=true;leaveBus();});}
 let taxiTrips=0;
+// the top-left line while you ride the taxi: where to, and roughly how far is left (along the roads, so it can go up while it turns round first)
+function taxiLeftText(){const c=taxi;if(onBus!==c||!c.dest)return null;
+  const side=c.sideZ!=null,tx=side?(c.sideN?LN.n:LN.s):c.stopX,tz=side?c.sideZ:c.z,back=!side&&(c.stopX-c.x)*c.busDir<0;
+  const ex=c.busDir*76,d=back?Math.abs(ex-c.x)+Math.abs(ex-tx):Math.abs(tx-c.x)+Math.abs(tz-c.z),m=   // going the wrong way first: out to the end of the street (where it turns round) and back
+Math.max(5,Math.round(d/5)*5);
+  return'🚕 坐計程車去'+c.dest+' · '+(c.uturn?'正在迴轉 · ':'')+(d<8&&!back?'快到了':'還有大約 '+m+' 公尺'+(back?'（先到街尾掉頭）':''));}
 const taxiNight=()=>clock>=22||clock<6;                                                         // late at night the meter runs at the night rate: two tenths more
 const taxiFare=f=>taxiNight()?Math.round(f*1.2):f;
 function taxiPaid(fare){if(!taxiNight())return'';stats.taxiNight=(stats.taxiNight||0)+1;stats.taxiNightExtra=(stats.taxiNightExtra||0)+fare-Math.round(fare/1.2);return'（含夜間加成）';}
