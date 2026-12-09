@@ -3141,7 +3141,7 @@ function taxiStopped(c){
     if(!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].bus&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<7){n.hidden=true;n.root.visible=false;n.tag.hidden=true;c.npcIn=true;c.paxN=n;c.dwell=2.5;n.byTaxi=true;stats.npcTaxi=(stats.npcTaxi||0)+1;
       if(Math.hypot(c.x-pos.x,c.z-pos.z)<20)say(n.o.name+'坐上計程車走了。');}
     else c.dwell=.5;return;}
-  if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus)say('到'+nm+'了。司機說：「謝謝，慢走！」');}
+  if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus){say('到'+nm+'了。司機說：「謝謝，慢走！」');taxiHello(c);}}
   else if(onBus!==c)say('計程車停在你旁邊了。走過去按 F 上車（它會等你一下）。');}
 function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textContent='';talkN=null;
   const h=document.createElement('strong');h.textContent='計程車司機';const p=document.createElement('p');p.textContent=line||(taxiNight()?(clock<6?'早安！這麼早就出門啊。現在還是夜間時段，車資加兩成喔。':'晚安！這麼晚還在外面啊。現在是夜間時段，車資加兩成喔。')+'要去哪裡？你有 $'+cash+'。':'你好！要去哪裡？你有 $'+cash+'。');el.append(h,p);
@@ -3165,7 +3165,13 @@ function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textConten
       cash-=fare;sfxCoin();const ahead=(D[1]-c.x)*c.busDir>6,fd=ahead?c.busDir:-c.busDir;c.dest=D[0];c.stopX=kerbX(D[1],fd)+fd*c.hl;c.served=false;c.dwell=.6;el.hidden=true;taxiTrips++;
       say('司機：「好，去'+D[0]+'。」車錢 $'+fare+taxiPaid(fare)+(ahead?'':'。那個地方在後面，計程車會先開到街尾掉頭')+'。');});}
   add('不坐了',()=>{el.hidden=true;leaveBus();});}
-let taxiTrips=0;
+let taxiTrips=0,taxiHelloAt=-1e9;
+// getting out of a taxi where someone you know is standing about: they notice (once a minute at most)
+function taxiHello(c){const now=performance.now()/1000;if(now-taxiHelloAt<60)return;
+  const n=people.filter(m=>!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.onRoof&&!roomAt(m.pos.x,m.pos.z)&&m.like>-1&&Math.hypot(m.pos.x-c.x,m.pos.z-c.z)<9).sort((a,b)=>Math.hypot(a.pos.x-c.x,a.pos.z-c.z)-Math.hypot(b.pos.x-c.x,b.pos.z-c.z))[0];if(!n)return;
+  taxiHelloAt=now;const late=clock>=22||clock<5;
+  const line=n.o.kid?'哇！你坐計程車耶！好酷！':n.guard?(late?'這麼晚才回來啊，路上小心。':'坐計程車啊？下車要看後面有沒有機車喔。'):late?'這麼晚才回來啊？早點休息喔。':n.like>=2?'坐計程車回來啊？好享受喔！':'喔，你回來啦。';
+  react(n,line,2.4,n.o.kid?'wave':null);n.react.at={pos};stats.taxiHello=(stats.taxiHello||0)+1;}
 // the driver makes a little small talk on the way: what about depends on the weather, the hour and how often you ride (at most three things a ride)
 function taxiChat(c,dt){if(onBus!==c||!c.dest){c.chatT=3.5;c.chatN=0;c.chatSaid=null;return;}
   if(c.chatN>=3||(c.chatT-=dt)>0)return;c.chatT=14;
