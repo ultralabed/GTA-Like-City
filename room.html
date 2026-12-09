@@ -4553,6 +4553,9 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(homeOwned&&mailBox.length){const H=houses.find(h=>h.lot.forSale),f=H&&H.front;add('📬 你家信箱有 '+mailBox.length+' 封信'+(mailBox.some(m=>m.k==='bill')?'（有帳單要繳）':'')+'：走到門口的信箱點一下。',f?[f.x,f.z,'你家的信箱']:null);}
   if(brokeCar)add('🚗 馬路上有車拋錨了：走到它旁邊站 2 秒，幫忙推一把（$20，名聲 +1）；或開你的車停到它旁邊按 J 接救車線（$35）。',[brokeCar.x,brokeCar.z,'拋錨的車']);
   if(wallet.held){const n=wallet.n;add('💼 你撿到'+n.o.name+'的錢包：'+(n.hidden?'對方現在不在街上（可能在上班），等對方回來再還。':n.lie?'對方在睡覺，等對方醒來再還。':'找到對方、點對方說話就能還給對方。'),n.hidden?null:[n.pos.x,n.pos.z,n.o.name+'現在的位置']);}
+  if(buddy&&buddyGuide)add('🧭 帶'+buddy.o.name+'走到'+buddyGuide.name+'（對方跟在你後面，走慢一點）。',[buddyGuide.x,buddyGuide.z,buddyGuide.name]);
+  for(const n of people){if(n.lostTo&&buddy!==n&&!n.hidden)add('🧭 '+n.o.name+'迷路了，在問'+n.lostTo.name+'怎麼走：點對方說話，可以帶對方去。',[n.pos.x,n.pos.z,n.o.name+'現在的位置']);
+    if(n.picAsk&&!n.hidden)add('📷 '+n.o.name+'想請你幫忙跟'+n.picAsk.spot.name+'拍照：按 P 打開相機，站近一點把對方（和'+n.picAsk.spot.name+'）放進畫面拍一張。',[n.pos.x,n.pos.z,n.o.name+'現在的位置']);}
   if(sickWho){const H=houses[sickWho.home],f=H.front;if(bag.soup)add('🤒 把熱湯送到 '+H.no+' 號，給感冒的'+sickWho.o.name+'（走進去，點床上的人）。',f?[f.x,f.z,H.no+' 號門口']:null);else add('🤒 '+sickWho.o.name+'感冒在家（'+H.no+' 號）：到公園的小吃攤買一碗熱湯（$15）去探望對方。',[23.5,14.6,'公園的小吃攤']);}
   if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)add('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。',shop);
     if(paperDay!==day)add('📰 送報紙（每家 $12，今天還沒送）：到商店櫃台接。',shop);
@@ -5328,6 +5331,8 @@ function picAskStep(){const now=performance.now()/1000;
 // called from snap(): did this picture catch someone who asked for one?
 function picFor(){const now=performance.now()/1000;for(const m of people){const A=m.picAsk;if(!A||m.hidden)continue;
     const d=Math.hypot(m.pos.x-camera.position.x,m.pos.z-camera.position.z);if(d>7)continue;PV.set(m.pos.x,1.2,m.pos.z).project(camera);if(PV.z>1||Math.abs(PV.x)>.8||Math.abs(PV.y)>.9)continue;
+    {PV.set(m.pos.x-camera.position.x,1.2-camera.position.y,m.pos.z-camera.position.z);const L=PV.length();shotRay.set(camera.position,PV.divideScalar(L));shotRay.far=Math.max(.3,L-.6);
+      if(shotRay.intersectObjects(shotBlock,true).some(h=>h.object.visible&&h.object.material&&!h.object.material.transparent))continue;}   // a wall in the way: they are not in the picture
     PV.set(A.spot.p[0],A.spot.p[1],A.spot.p[2]).project(camera);const both=PV.z<=1&&Math.abs(PV.x)<.95&&Math.abs(PV.y)<.95;
     m.picAsk=null;m.shotAt=now;m.react=null;const tip=both?10:5;cash+=tip;stCash=cash;sfxCoin();m.like=Math.min(5,m.like+(both?.4:.25));stats.picFor=(stats.picFor||0)+1;if(both)stats.picBoth=(stats.picBoth||0)+1;
     react(m,both?'哇，連'+A.spot.name+'都拍進去了！拍得好好看，謝謝你！':'謝謝你！嗯……'+A.spot.name+'好像沒拍到，不過我很喜歡這張！',3,'wave');
