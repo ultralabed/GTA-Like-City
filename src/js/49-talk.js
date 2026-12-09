@@ -1311,6 +1311,8 @@ function lostStep(){const now=performance.now()/1000;
 function guideStart(n){const P=n.lostTo;if(!P||buddy||quest)return;n.lostTo=null;buddy=n;buddyRoof=false;buddyRoofNo=false;buddyCome=false;buddyKid=false;buddyGuide=P;buddyT=240;buddySay=6;n.resume=null;setGoal(n,'hang');if(typeof closeTalk==='function')closeTalk();
   stats.guideStart=(stats.guideStart||0)+1;n.react={say:'真的嗎？太好了，謝謝你！我跟著你走。',t:2.6,pose:'wave'};setWaypoint(P.x,P.z,P.name+'（帶'+n.o.name+'去）');
   say('🧭 帶'+n.o.name+'走到'+P.name+'。用走的，對方會跟在你後面（不要坐車、不要走太快）。');}
+function guideLeftText(){const n=buddy,P=buddyGuide;if(!n||!P)return null;const d=Math.hypot(P.x-pos.x,P.z-pos.z),f=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);   // the top-left line while you lead a lost visitor
+  return'🧭 帶'+n.o.name+'去'+P.name+' · '+(d<8?'快到了':'還有大約 '+Math.max(5,Math.round(d/5)*5)+' 公尺')+(f>10?' · '+n.o.name+'跟不太上，走慢一點':'');}
 function guideTell(n){const P=n.lostTo;n.lostTo=null;n.like=Math.min(5,n.like+.1);stats.guideTell=(stats.guideTell||0)+1;showTalk(n,'喔，往那邊走就對了？好，謝謝你！我自己慢慢走過去。');}
 // the neighbour you are giving a lift chats on the way (two things at most), and one who promised you a drink brings it the next time you meet on foot
 function liftChat(q,n){const now=performance.now()/1000;if(q.chatAt==null){q.chatAt=now+3;q.chatN=0;return;}if(q.chatN>=2||now<q.chatAt)return;q.chatAt=now+9;
