@@ -1208,7 +1208,7 @@ function speedPassStep(){const r=ride;if(!r||r.kind!=='car'||Math.abs(r.v)<r.S.m
   for(const n of people){if(n.hidden||n.lie||n.riding||n.react||(n.passAt||0)>now||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>4)continue;
     n.passAt=now+20;stats.speedScare=(stats.speedScare||0)+1;
     if(n.o.kid)react(n,['哇！好快喔！','咻——！那台車好快！'][Math.floor(now)%2],2,'wave');
-    else{n.like=Math.max(-2,n.like-.2);speedLog=speedLog.filter(t=>t>now-60);speedLog.push(now);if(speedLog.length>=3){speedLog=[];rep=Math.max(-9,rep-1);heat=Math.min(3,heat+1);heatAt=performance.now();stats.speedHeat=(stats.speedHeat||0)+1;heatWhy='speed';setTimeout(()=>say('📞 好幾個路人被你的快車嚇到，有人打電話報警了！名聲 -1 '+'★'.repeat(heat)+(heat>=2?'（兩顆星以上，巡邏車會來追你）':'（再這樣開，巡邏車就會來）')),1200);}react(n,n.guard?'喂！這裡有人在走路，開慢一點！':['哇！開那麼快幹嘛！','嚇死我了！開慢一點啦！','小心一點！差點撞到人了！'][Math.floor(now)%3],2.4,null);}
+    else{n.like=Math.max(-2,n.like-.2);speedLog=speedLog.filter(t=>t>now-60);speedLog.push(now);if(speedLog.length>=3){speedLog=[];rep=Math.max(-9,rep-1);heat=Math.min(3,heat+1);heatAt=performance.now();stats.speedHeat=(stats.speedHeat||0)+1;heatWhy='speed';const caller=n.o.name;setTimeout(()=>say('📞 好幾個路人被你的快車嚇到，'+caller+'打電話報警了！名聲 -1 '+'★'.repeat(heat)+(heat>=2?'（兩顆星以上，巡邏車會來追你）':'（再這樣開，巡邏車就會來）')),1200);}react(n,n.guard?'喂！這裡有人在走路，開慢一點！':['哇！開那麼快幹嘛！','嚇死我了！開慢一點啦！','小心一點！差點撞到人了！'][Math.floor(now)%3],2.4,null);}
     if(!(stats.speedScare>1))say('你開太快經過路人身邊，對方被嚇了一跳。開快車會讓鄰居不太高興喔。');return;}}
 // the neighbour you are giving a lift chats on the way (two things at most), and one who promised you a drink brings it the next time you meet on foot
 function liftChat(q,n){const now=performance.now()/1000;if(q.chatAt==null){q.chatAt=now+3;q.chatN=0;return;}if(q.chatN>=2||now<q.chatAt)return;q.chatAt=now+9;
