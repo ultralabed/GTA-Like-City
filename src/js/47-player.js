@@ -686,7 +686,7 @@ function taxiStopped(c){
   if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus){say('到'+nm+'了。司機說：「謝謝，慢走！」');taxiHello(c);}}
   else if(onBus!==c)say('計程車停在你旁邊了。走過去按 F 上車（它會等你一下）。');}
 function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textContent='';talkN=null;
-  const h=document.createElement('strong');h.textContent='計程車司機';const p=document.createElement('p');p.textContent=line||(taxiNight()?(clock<6?'早安！這麼早就出門啊。現在還是夜間時段，車資加兩成喔。':'晚安！這麼晚還在外面啊。現在是夜間時段，車資加兩成喔。')+'要去哪裡？你有 $'+cash+'。':'你好！要去哪裡？你有 $'+cash+'。');el.append(h,p);
+  const h=document.createElement('strong');h.textContent='計程車司機';const p=document.createElement('p');p.textContent=line||(taxiNight()?(clock<6?'早安！這麼早就出門啊。現在還是夜間時段，車資加兩成喔。':'晚安！這麼晚還在外面啊。現在是夜間時段，車資加兩成喔。')+(taxiReg()?'老客人打九折！':'')+'要去哪裡？你有 $'+cash+'。':(taxiReg()?'又是你！老客人車資打九折。':'你好！')+'要去哪裡？你有 $'+cash+'。');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const H14=houses.find(h=>h.lot.forSale),dests=homeOwned&&H14?[['回家（'+H14.no+' 號）',H14.front.x]].concat(TAXI_TO):TAXI_TO;
   const onSide=c.x>JX0&&c.z>ST.z1+4;
@@ -732,8 +732,10 @@ function taxiLeftText(){const c=taxi;if(onBus!==c||!c.dest)return null;
 Math.max(5,Math.round(d/5)*5);
   return'🚕 坐計程車去'+c.dest+' · '+(c.uturn?'正在迴轉 · ':'')+(d<8&&!back?'快到了':'還有大約 '+m+' 公尺'+(back?'（先到街尾掉頭）':''));}
 const taxiNight=()=>clock>=22||clock<6;                                                         // late at night the meter runs at the night rate: two tenths more
-const taxiFare=f=>taxiNight()?Math.round(f*1.2):f;
-function taxiPaid(fare){if(!taxiNight())return'';stats.taxiNight=(stats.taxiNight||0)+1;stats.taxiNightExtra=(stats.taxiNightExtra||0)+fare-Math.round(fare/1.2);return'（含夜間加成）';}
+let taxiDisc=false;const taxiReg=()=>taxiTrips>=10;                                               // ten rides in, the drivers know you: one tenth off
+const taxiFare=f=>{taxiDisc=taxiReg();const n=taxiNight()?f*1.2:f;return taxiDisc?Math.round(n*.9):Math.round(n);};
+function taxiPaid(fare){const t=[];if(taxiNight()){stats.taxiNight=(stats.taxiNight||0)+1;stats.taxiNightExtra=(stats.taxiNightExtra||0)+fare-Math.round(fare/1.2);t.push('含夜間加成');}
+  if(taxiDisc){stats.taxiDisc=(stats.taxiDisc||0)+1;stats.taxiSaved=(stats.taxiSaved||0)+Math.round(fare/.9)-fare;t.push('常客打九折');}return t.length?'（'+t.join('、')+'）':'';}
 const TAXI_SIDE=[['支線街的公車站',SIDE_STOP],['夕陽小學和夕陽公寓',SCHOOL.z-1.5]];   // where on the side street the taxi will stop (a z on its southbound lane)
 function taxiSideRoute(c){const R=ROUTES.eastSouth;let wi=1;while(wi<R.length-1&&R[wi][0]<c.x+2&&R[wi][1]<ST.z1)wi++;c.route=R;c.stops=STOPS.eastSouth;c.wi=wi;}   // switch onto the turning route from wherever it is now
 function taxiNorth(c,D){const nd=D[1]<JX0?-1:1,nm=nd<0?'northLeft':'northRight';c.route=ROUTES[nm];c.stops=STOPS[nm];c.wi=1;c.v=0;c.busDir=nd;c.stopX=kerbX(D[1],nd)+nd*c.hl;c.served=false;c.sideZ=null;c.sideN=false;c.dir=0;
