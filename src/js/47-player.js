@@ -715,11 +715,18 @@ function taxiTipMenu(c){if(cash<3)return;const el=$('talk');el.hidden=false;el.t
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{taxiTipC=null;el.hidden=true;fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   for(const t of[3,5])if(cash>=t)add('給小費 $'+t,()=>{cash-=t;sfxCoin();taxiTipped=true;stats.taxiTips=(stats.taxiTips||0)+1;stats.taxiTipSum=(stats.taxiTipSum||0)+t;
     say(t>=5?'司機笑得好開心：「哇，謝謝你！祝你今天一切順利！」':'司機笑著說：「謝謝你！下次再坐喔。」');});
-  if(cash>=3)add('請司機等我一下（$3，最多 1 分鐘）',()=>{cash-=3;sfxCoin();c.dwell=60;c.waitMe=true;stats.taxiWait=(stats.taxiWait||0)+1;
+  if(cash>=3)add('請司機等我一下（$3，最多 1 分鐘）',()=>{cash-=3;sfxCoin();c.dwell=60;c.waitMe=true;c.askN=null;c.askT=0;c.askDone=false;stats.taxiWait=(stats.taxiWait||0)+1;
     say('司機說：「好，我在這裡等你一分鐘，回來按 F 上車就好。」');});
   add('不用了，謝謝',()=>say('司機揮揮手：「好，慢走喔！」'));}
-function taxiTipStep(c){if(c.waitMe){if(onBus===c){c.waitMe=false;stats.taxiWaitBack=(stats.taxiWaitBack||0)+1;}else if(c.dwell<=0||!c.on){c.waitMe=false;if(Math.hypot(c.x-pos.x,c.z-pos.z)<40)say('計程車等了一分鐘，你沒回來，司機只好開走了。');}}
+function taxiTipStep(c,dt){if(c.waitMe&&onBus!==c&&c.dwell>0)taxiAskStep(c,dt||0);
+  if(c.waitMe){if(onBus===c){c.waitMe=false;stats.taxiWaitBack=(stats.taxiWaitBack||0)+1;}else if(c.dwell<=0||!c.on){c.waitMe=false;if(Math.hypot(c.x-pos.x,c.z-pos.z)<40)say('計程車等了一分鐘，你沒回來，司機只好開走了。');}}
   if(taxiTipC!==c)return;if(onBus===c||Math.hypot(c.x-pos.x,c.z-pos.z)>12||!c.on){taxiTipC=null;const el=$('talk');if(!el.hidden&&el.querySelector('strong')?.textContent==='計程車司機'){el.hidden=true;if(onBus!==c&&!c.waitMe)say('計程車開走了。');}}}
+// while it waits for you, a neighbour walking past asks if it is free; the driver says no, it is waiting for someone (once a wait)
+function taxiAskStep(c,dt){if(c.askDone)return;const near=Math.hypot(c.x-pos.x,c.z-pos.z)<30;
+  if(!c.askN){if(c.dwell>57)return;const n=people.find(m=>!m.hidden&&!m.o.kid&&!m.guard&&!m.visitor&&!m.lie&&!m.react&&!m.riding&&!m.onRoof&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-c.x,m.pos.z-c.z)<7);
+    if(n){c.askN=n;c.askT=2.6;react(n,'計程車！請問有空嗎？',2.4,'wave');}return;}
+  if((c.askT-=dt)>0)return;const n=c.askN;c.askDone=true;stats.npcTaxiNo=(stats.npcTaxiNo||0)+1;
+  if(near)say('🚕 司機對'+n.o.name+'說：「不好意思，我在等一位客人喔。」');n.react=null;react(n,n.like>=2&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12?'原來是在等你啊！那我走路好了。':'喔，好，那我走路好了。',2.4);}
 // the top-left line while the taxi waits for you to come back
 const taxiWaitText=()=>{const c=taxi;return c&&c.waitMe&&onBus!==c&&c.dwell>0?'🚕 計程車在等你（還有 '+Math.ceil(c.dwell)+' 秒，回去按 F 上車）':'';};
 // getting out of a taxi where someone you know is standing about: they notice (once a minute at most)
