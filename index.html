@@ -5267,7 +5267,7 @@ function scared(n,why,moto){n.scaredBy={day,why,moto};n.scaredSaid=false;}
 function scareWhat(S){const v=S.moto?'騎機車':'開車';return S.why==='walk'?(S.moto?'把機車騎上人行道':'把車開上人行道'):S.why==='splash'?v+'太快，把水濺到你身上':v+'太快從你旁邊衝過去';}
 function grudgeStep(){if(ride)return;
   for(const n of people){if(n.sawChase==null)continue;if(n.sawChase<day-1){n.sawChase=null;continue;}   // a friend who saw the patrol car chasing you asks after you when you next meet on foot
-    if(n.hidden||n.react||n.lie||n.riding||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3)continue;const when=n.sawChase<day?'昨天':'剛剛';n.sawChase=null;stats.chaseAsk=(stats.chaseAsk||0)+1;
+    if(n.hidden||n.react||n.lie||n.riding||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3)continue;const when=n.sawChase<day?'昨天':'剛剛';n.sawChase=null;stats.chaseAsk=(stats.chaseAsk||0)+1;if(!heat)n.like=Math.min(5,n.like+.1);
     react(n,(heat?'我'+when+'看到巡邏車在追你耶！現在還有 '+heat+' 顆星，你要不要乖乖去讓巡邏員開單？':'我'+when+'看到巡邏車在追你耶！還好沒事了，以後要守規矩喔。'),3,'wave');n.react.at={pos};return;}
   for(const n of people){const S=n.scaredBy;if(!S)continue;if(S.day<day-1){n.scaredBy=null;continue;}
     if(n.scaredSaid||n.hidden||n.react||n.lie||n.riding||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3)continue;n.scaredSaid=true;stats.grudgeMet=(stats.grudgeMet||0)+1;
