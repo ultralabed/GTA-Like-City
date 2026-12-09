@@ -1205,12 +1205,16 @@ function liftDrive(q,n,car){const now=performance.now()/1000,dt=Math.min(2,now-(
 let speedLog=[];
 let heatWhy='';                                                                          // what the last star was for: the officer says so
 let carefulN=0,carefulDay=-1;
+let passSeg=null;                                                                        // where the car was at the last check: people anywhere along the stretch it covered since then count as passed, not only those right beside it now (slow frames poll rarely)
+function passD(n,r){const x=n.pos.x,z=n.pos.z;if(!passSeg)return Math.hypot(x-r.x,z-r.z);const ax=passSeg[0],az=passSeg[1],dx=r.x-ax,dz=r.z-az,L=dx*dx+dz*dz;if(L<1e-4||L>1600)return Math.hypot(x-r.x,z-r.z);
+  const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L));return Math.hypot(x-ax-dx*t,z-az-dz*t);}
 function carefulPass(r){if(carefulDay===day)return;const now=performance.now()/1000;   // slowing right down past people on foot: after five such passes in a day, someone notices
-  const n=people.find(n=>!n.hidden&&!n.lie&&!n.riding&&!n.o.kid&&!n.guard&&!((n.careAt||0)>now)&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<4);if(!n)return;
+  const n=people.find(n=>!n.hidden&&!n.lie&&!n.riding&&!n.o.kid&&!n.guard&&!((n.careAt||0)>now)&&!roomAt(n.pos.x,n.pos.z)&&passD(n,r)<4);if(!n)return;
   n.careAt=now+30;if(++carefulN<5){if(carefulN===3)say('🐢 你經過路人時有放慢速度，大家都看在眼裡（3/5）。');return;}carefulN=0;carefulDay=day;rep=Math.min(20,rep+1);stats.careful=(stats.careful||0)+1;n.like=Math.min(5,n.like+.3);
   if(!n.react)react(n,'謝謝你開這麼慢！走在路邊好安心，你真有禮貌。',2.8,'wave');say('🚗 你今天開車經過路人時都放慢速度，'+n.o.name+'跟你道謝。名聲 +1');}
-function speedPassStep(){const r=ride;if(r&&r.kind==='car'&&Math.abs(r.v)>1&&Math.abs(r.v)<r.S.max*.35)carefulPass(r);if(!r||r.kind!=='car'||Math.abs(r.v)<r.S.max*.8)return;const now=performance.now()/1000;
-  for(const n of people){if(n.hidden||n.lie||n.riding||n.react||(n.passAt||0)>now||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>4)continue;
+function speedPassStep(){const r=ride;if(!r||r.kind!=='car'){passSeg=null;return;}try{speedPass(r);}finally{passSeg=[r.x,r.z];}}
+function speedPass(r){if(Math.abs(r.v)>1&&Math.abs(r.v)<r.S.max*.35)carefulPass(r);if(Math.abs(r.v)<r.S.max*.8)return;const now=performance.now()/1000;
+  for(const n of people){if(n.hidden||n.lie||n.riding||n.react||(n.passAt||0)>now||roomAt(n.pos.x,n.pos.z)||passD(n,r)>4)continue;
     n.passAt=now+20;stats.speedScare=(stats.speedScare||0)+1;
     if(n.o.kid)react(n,['哇！好快喔！','咻——！那台車好快！'][Math.floor(now)%2],2,'wave');
     else if(!rainOn&&now-hornAt<3){stats.hornWarned=(stats.hornWarned||0)+1;react(n,'聽到喇叭了，我站旁邊等你過。',2,null);}   // you honked just before: they heard you coming and stepped aside, not scared (rain still splashes)
