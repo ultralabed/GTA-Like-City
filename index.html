@@ -2025,6 +2025,12 @@ function washStep(dt,t){for(const P of parked){const n=P.owner;if(!n||!n.o)conti
     if(on){P.splashT=(P.splashT||0)-dt;if(P.splashT<=0&&Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<12){P.splashT=1.4;noise(.35,1800,1.2,.03);}}}}
 // one taxi: it only comes when you wave for it, stops beside you, and takes you along the main street
 {const m=carMesh(0x2fb89a);m.g.visible=false;m.rider.visible=true;const sign=new THREE.Mesh(new THREE.BoxGeometry(.4,.3,.95),new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,.85,.05)}));sign.position.set(-.15,1.62,0);m.g.add(sign);
+  const pax=new THREE.Group(),px=m.seatX-.62,mk=(geo,col,x,y,z)=>{const q=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.8}));q.position.set(x,y,z);pax.add(q);return q;};   // a neighbour riding in the back, behind the empty front seat (coloured like them when they get in)
+  pax.userData.top=mk(new THREE.BoxGeometry(.22,.4,.38),0x888888,px,1.0,.36).material;
+  pax.userData.skin=mk(new THREE.SphereGeometry(.1,12,9),0xd9a77c,px+.03,1.17,.36).material;
+  const hair=mk(new THREE.SphereGeometry(.108,12,8,0,Math.PI*2,0,1.3),0x2a1a14,px+.015,1.19,.36);hair.rotation.z=.35;pax.userData.hair=hair.material;
+  pax.userData.long=mk(new THREE.BoxGeometry(.06,.22,.2),0x2a1a14,px-.08,1.08,.36);pax.userData.long.material=hair.material;
+  pax.visible=false;m.g.add(pax);m.pax=pax;
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;tag.textContent='叭叭！';$('tags').appendChild(tag);
   cars.push(Object.assign(m,{sign,dir:0,z:0,x:0,h:0,v:0,on:false,t:1e9,wait:0,honk:0,tag,box:[0,0,0,0],hl:2.1,hw:.92,taxi:true,busDir:1,stopX:0,served:true,dwell:0,dest:null}));}
 const taxi=cars[cars.length-1];
@@ -2216,7 +2222,7 @@ function updateCars(dt){
         if(c.v<.25&&d<1.6&&d>-2.4){c.dwell=2.4;sfxDoor(c.x,c.z);for(const m2 of people)if(!m2.hidden&&m2.goal&&m2.goal.id==='trash'&&m2.phase==='at'&&beside(m2.pos.x,m2.pos.z)&&Math.abs(along(m2.pos.x,m2.pos.z))<3.2)trashDone(m2);break;}}}
     if(c.line==='south'&&c.served&&!c.served2&&!(c.dwell>0)&&fz>.9&&Math.abs(c.x-LN.s)<1.5){const d=SIDE_STOP+c.hl-pz0;      // its second stop, on the side street
       if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served2=true;sfxDoor(c.x,c.z);if(c===onBus)say('第二條馬路站到了。要下車請按「下車」。');}}
-    if(c.taxi){const g=taxiSideStep(c,fz,pz0);if(g<gap)gap=g;const busy=onBus===c||!!c.npcIn;if(c.sign.userData.busy!==busy){c.sign.userData.busy=busy;c.sign.material.color.setRGB(busy?.22:1.5,busy?.16:.85,busy?.06:.05);}}   // the roof sign is lit while it is free, dark with someone aboard
+    if(c.taxi){const g=taxiSideStep(c,fz,pz0);if(g<gap)gap=g;taxiPax(c);const busy=onBus===c||!!c.npcIn;if(c.sign.userData.busy!==busy){c.sign.userData.busy=busy;c.sign.material.color.setRGB(busy?.22:1.5,busy?.16:.85,busy?.06:.05);}}   // the roof sign is lit while it is free, dark with someone aboard
     if(c===onBus&&busBell&&!(c.dwell>0)&&c.dir!==0&&(c.x<JX0-8||c.x>JX1+8)&&(c.x<ZEBRA[0]-6||c.x>ZEBRA[1]+6)){gap=0;   // you rang the bell: pull up at the next safe bit of kerb
       if(c.v<.15){c.dwell=4;busBell=false;sfxDoor(c.x,c.z);leaveBus();}}
     let want=gap<1.3?0:Math.min(CAR_SPEED,Math.sqrt(2*5*(gap-1.3)));const wantGap=want;                             // the fastest speed that can still stop in time
@@ -3113,6 +3119,11 @@ function valetStep(){if(!valet.swap)return;valet.swap=false;const r=rides[0],c=v
   c.on=false;c.g.visible=false;c.tag.hidden=true;c.t=1e9;c.dwell=0;sfxDoor(c.x,c.z);
   say('修車廠的人把你的車開來了，停在路邊。對方把鑰匙交給你，自己走回去了。走過去按 F 上車。');}
 // a neighbour fed up with waiting for the bus takes the taxi to work (only when it is free and you are not about to use it)
+// the neighbour in the back of the taxi: you can see who it is through the windows (their clothes, skin and hair)
+function taxiPax(c){const n=c.npcIn&&(c.drop||c.paxN)||null,P=c.pax;if(!P)return;P.visible=!!n&&c.on;
+  if(n&&P.userData.n!==n){P.userData.n=n;const U=P.userData;U.top.color.setHex(n.o.top);U.skin.color.setHex(n.o.skin);U.hair.color.setHex(n.o.hair);U.long.visible=!!n.o.long;
+    if(!n.o.kid)P.position.y=0;else P.position.y=-.12;stats.paxSeen=(stats.paxSeen||0)+1;}
+  if(!n)P.userData.n=null;}
 function npcHail(n,A){if(n.taxiDay===day)return;n.taxiDay=day;if(taxi.on||taxi.t<1e8||onBus===taxi||typhoonNow()||power.out&&Math.random()<.5)return;
   taxi.busDir=A.bus;taxi.stopX=kerbX(n.pos.x,A.bus)+A.bus*taxi.hl;taxi.served=false;taxi.dest=null;taxi.sideZ=null;taxi.sidePick=false;taxi.sideN=false;taxi.fare=n;taxi.npcIn=false;taxi.t=0;
   react(n,['公車怎麼還不來…要遲到了，叫計程車好了！','等好久喔，我還是坐計程車吧。','來不及了！計程車～'][people.indexOf(n)%3],2.6,'wave');
@@ -3121,10 +3132,10 @@ function npcHail(n,A){if(n.taxiDay===day)return;n.taxiDay=day;if(taxi.on||taxi.t
 function taxiBack(n,A){if(taxi.drop===n)return true;if(!A||!A.bus||A.bus===2||taxi.on||taxi.t<1e8||onBus===taxi||typhoonNow())return false;
   taxi.busDir=A.bus;taxi.stopX=kerbX(A.ap[0],A.bus)+A.bus*taxi.hl;taxi.served=false;taxi.dest=null;taxi.sideZ=null;taxi.sidePick=false;taxi.sideN=false;taxi.fare=null;taxi.drop=n;taxi.npcIn=true;taxi.t=0;return true;}
 function taxiStopped(c){
-  if(c.drop){const n=c.drop;c.drop=null;c.npcIn=false;c.dwell=2.5;n.byTaxi=false;n.hidden=false;n.root.visible=true;stats.npcTaxiBack=(stats.npcTaxiBack||0)+1;
+  if(c.drop){const n=c.drop;c.drop=null;c.npcIn=false;c.paxN=null;c.dwell=2.5;n.byTaxi=false;n.hidden=false;n.root.visible=true;stats.npcTaxiBack=(stats.npcTaxiBack||0)+1;
     if(Math.hypot(c.x-pos.x,c.z-pos.z)<20)say(n.o.name+'坐計程車回來了。');return;}
   if(c.fare){const n=c.fare;c.fare=null;   // picking up a neighbour: they get in and it drives off
-    if(!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].bus&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<7){n.hidden=true;n.root.visible=false;n.tag.hidden=true;c.npcIn=true;c.dwell=2.5;n.byTaxi=true;stats.npcTaxi=(stats.npcTaxi||0)+1;
+    if(!n.hidden&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].bus&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<7){n.hidden=true;n.root.visible=false;n.tag.hidden=true;c.npcIn=true;c.paxN=n;c.dwell=2.5;n.byTaxi=true;stats.npcTaxi=(stats.npcTaxi||0)+1;
       if(Math.hypot(c.x-pos.x,c.z-pos.z)<20)say(n.o.name+'坐上計程車走了。');}
     else c.dwell=.5;return;}
   if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus)say('到'+nm+'了。司機說：「謝謝，慢走！」');}
