@@ -686,28 +686,31 @@ function taxiStopped(c){
   if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus)say('到'+nm+'了。司機說：「謝謝，慢走！」');}
   else if(onBus!==c)say('計程車停在你旁邊了。走過去按 F 上車（它會等你一下）。');}
 function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textContent='';talkN=null;
-  const h=document.createElement('strong');h.textContent='計程車司機';const p=document.createElement('p');p.textContent=line||'你好！要去哪裡？你有 $'+cash+'。';el.append(h,p);
+  const h=document.createElement('strong');h.textContent='計程車司機';const p=document.createElement('p');p.textContent=line||(taxiNight()?(clock<6?'早安！這麼早就出門啊。現在還是夜間時段，車資加兩成喔。':'晚安！這麼晚還在外面啊。現在是夜間時段，車資加兩成喔。')+'要去哪裡？你有 $'+cash+'。':'你好！要去哪裡？你有 $'+cash+'。');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const H14=houses.find(h=>h.lot.forSale),dests=homeOwned&&H14?[['回家（'+H14.no+' 號）',H14.front.x]].concat(TAXI_TO):TAXI_TO;
   const onSide=c.x>JX0&&c.z>ST.z1+4;
-  if(onSide){for(const D of TAXI_SIDE.filter(D=>Math.abs(D[1]-c.z)>9).concat(dests)){const side=TAXI_SIDE.includes(D),fare=10+Math.round((side?Math.abs(D[1]-c.z):c.z-ST.z1+Math.abs(D[1]-JX0))*.4);   // picked up on the side street: further down it, or back up to the main street
+  if(onSide){for(const D of TAXI_SIDE.filter(D=>Math.abs(D[1]-c.z)>9).concat(dests)){const side=TAXI_SIDE.includes(D),fare=taxiFare(10+Math.round((side?Math.abs(D[1]-c.z):c.z-ST.z1+Math.abs(D[1]-JX0))*.4));   // picked up on the side street: further down it, or back up to the main street
       add(D[0]+' $'+fare,()=>{if(cardShort(fare)){taxiMenu('錢不夠喔，去'+D[0]+'要 $'+fare+'，你只有 $'+cash+'。');return;}
         cash-=fare;sfxCoin();c.dest=D[0];c.dwell=.6;el.hidden=true;taxiTrips++;stats.taxiSide=(stats.taxiSide||0)+1;
-        if(side&&D[1]>c.z){c.sideZ=D[1];c.served=true;say('司機：「好，去'+D[0]+'，往前一點就到。」車錢 $'+fare+'。');}
-        else if(side){taxiNorth(c,['',JX0-10]);c.sideZ=D[1];c.sideN=true;c.served=true;say('司機：「好，去'+D[0]+'。」計程車在路上迴轉，往北開，停在對面的路邊。車錢 $'+fare+'。');}
-        else{taxiNorth(c,D);say('司機：「好，去'+D[0]+'。」計程車在路上迴轉，開回大馬路。車錢 $'+fare+'。');}});}
+        if(side&&D[1]>c.z){c.sideZ=D[1];c.served=true;say('司機：「好，去'+D[0]+'，往前一點就到。」車錢 $'+fare+taxiPaid(fare)+'。');}
+        else if(side){taxiNorth(c,['',JX0-10]);c.sideZ=D[1];c.sideN=true;c.served=true;say('司機：「好，去'+D[0]+'。」計程車在路上迴轉，往北開，停在對面的路邊。車錢 $'+fare+taxiPaid(fare)+'。');}
+        else{taxiNorth(c,D);say('司機：「好，去'+D[0]+'。」計程車在路上迴轉，開回大馬路。車錢 $'+fare+taxiPaid(fare)+'。');}});}
     add('不坐了',()=>{el.hidden=true;leaveBus();});return;}
-  for(const D of TAXI_SIDE){const fare=10+Math.round((Math.abs(JX0-c.x)+D[1]-ST.z1)*.4);         // down the side street: the taxi turns right at the junction (it goes round the end of the street first if it is heading west)
+  for(const D of TAXI_SIDE){const fare=taxiFare(10+Math.round((Math.abs(JX0-c.x)+D[1]-ST.z1)*.4));         // down the side street: the taxi turns right at the junction (it goes round the end of the street first if it is heading west)
     add(D[0]+' $'+fare,()=>{if(cardShort(fare)){taxiMenu('錢不夠喔，去'+D[0]+'要 $'+fare+'，你只有 $'+cash+'。');return;}
       cash-=fare;sfxCoin();c.dest=D[0];c.sideZ=D[1];c.served=true;c.dwell=.6;el.hidden=true;taxiTrips++;stats.taxiSide=(stats.taxiSide||0)+1;
       if(c.busDir>0)taxiSideRoute(c);
-      say('司機：「好，去'+D[0]+'，到路口右轉。」車錢 $'+fare+(c.busDir>0?'':'。計程車現在往西開，會先開到街尾掉頭')+'。');});}
-  for(const D of dests){const far=Math.abs(D[1]-c.x);if(far<9)continue;const fare=10+Math.round(far*.4);
+      say('司機：「好，去'+D[0]+'，到路口右轉。」車錢 $'+fare+taxiPaid(fare)+(c.busDir>0?'':'。計程車現在往西開，會先開到街尾掉頭')+'。');});}
+  for(const D of dests){const far=Math.abs(D[1]-c.x);if(far<9)continue;const fare=taxiFare(10+Math.round(far*.4));
     add(D[0]+' $'+fare,()=>{if(cardShort(fare)){taxiMenu('錢不夠喔，去'+D[0]+'要 $'+fare+'，你只有 $'+cash+'。');return;}
       cash-=fare;sfxCoin();const ahead=(D[1]-c.x)*c.busDir>6,fd=ahead?c.busDir:-c.busDir;c.dest=D[0];c.stopX=kerbX(D[1],fd)+fd*c.hl;c.served=false;c.dwell=.6;el.hidden=true;taxiTrips++;
-      say('司機：「好，去'+D[0]+'。」車錢 $'+fare+(ahead?'':'。那個地方在後面，計程車會先開到街尾掉頭')+'。');});}
+      say('司機：「好，去'+D[0]+'。」車錢 $'+fare+taxiPaid(fare)+(ahead?'':'。那個地方在後面，計程車會先開到街尾掉頭')+'。');});}
   add('不坐了',()=>{el.hidden=true;leaveBus();});}
 let taxiTrips=0;
+const taxiNight=()=>clock>=22||clock<6;                                                         // late at night the meter runs at the night rate: two tenths more
+const taxiFare=f=>taxiNight()?Math.round(f*1.2):f;
+function taxiPaid(fare){if(!taxiNight())return'';stats.taxiNight=(stats.taxiNight||0)+1;stats.taxiNightExtra=(stats.taxiNightExtra||0)+fare-Math.round(fare/1.2);return'（含夜間加成）';}
 const TAXI_SIDE=[['支線街的公車站',SIDE_STOP],['夕陽小學和夕陽公寓',SCHOOL.z-1.5]];   // where on the side street the taxi will stop (a z on its southbound lane)
 function taxiSideRoute(c){const R=ROUTES.eastSouth;let wi=1;while(wi<R.length-1&&R[wi][0]<c.x+2&&R[wi][1]<ST.z1)wi++;c.route=R;c.stops=STOPS.eastSouth;c.wi=wi;}   // switch onto the turning route from wherever it is now
 function taxiNorth(c,D){const nd=D[1]<JX0?-1:1,nm=nd<0?'northLeft':'northRight';c.route=ROUTES[nm];c.stops=STOPS[nm];c.wi=1;c.v=0;c.busDir=nd;c.stopX=kerbX(D[1],nd)+nd*c.hl;c.served=false;c.sideZ=null;c.sideN=false;c.dir=0;
