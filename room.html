@@ -5207,7 +5207,7 @@ let heatWhy='';                                                                 
 let carefulN=0,carefulDay=-1;
 function carefulPass(r){if(carefulDay===day)return;const now=performance.now()/1000;   // slowing right down past people on foot: after five such passes in a day, someone notices
   const n=people.find(n=>!n.hidden&&!n.lie&&!n.riding&&!n.o.kid&&!n.guard&&!((n.careAt||0)>now)&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<4);if(!n)return;
-  n.careAt=now+30;if(++carefulN<5)return;carefulN=0;carefulDay=day;rep=Math.min(20,rep+1);stats.careful=(stats.careful||0)+1;n.like=Math.min(5,n.like+.3);
+  n.careAt=now+30;if(++carefulN<5){if(carefulN===3)say('🐢 你經過路人時有放慢速度，大家都看在眼裡（3/5）。');return;}carefulN=0;carefulDay=day;rep=Math.min(20,rep+1);stats.careful=(stats.careful||0)+1;n.like=Math.min(5,n.like+.3);
   if(!n.react)react(n,'謝謝你開這麼慢！走在路邊好安心，你真有禮貌。',2.8,'wave');say('🚗 你今天開車經過路人時都放慢速度，'+n.o.name+'跟你道謝。名聲 +1');}
 function speedPassStep(){const r=ride;if(r&&r.kind==='car'&&Math.abs(r.v)>1&&Math.abs(r.v)<r.S.max*.35)carefulPass(r);if(!r||r.kind!=='car'||Math.abs(r.v)<r.S.max*.8)return;const now=performance.now()/1000;
   for(const n of people){if(n.hidden||n.lie||n.riding||n.react||(n.passAt||0)>now||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>4)continue;
