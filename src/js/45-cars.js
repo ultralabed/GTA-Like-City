@@ -426,7 +426,7 @@ function updateCars(dt){
         if(c.v<.25&&d<1.6&&d>-2.4){c.dwell=2.4;sfxDoor(c.x,c.z);for(const m2 of people)if(!m2.hidden&&m2.goal&&m2.goal.id==='trash'&&m2.phase==='at'&&beside(m2.pos.x,m2.pos.z)&&Math.abs(along(m2.pos.x,m2.pos.z))<3.2)trashDone(m2);break;}}}
     if(c.line==='south'&&c.served&&!c.served2&&!(c.dwell>0)&&fz>.9&&Math.abs(c.x-LN.s)<1.5){const d=SIDE_STOP+c.hl-pz0;      // its second stop, on the side street
       if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served2=true;sfxDoor(c.x,c.z);if(c===onBus)say('第二條馬路站到了。要下車請按「下車」。');}}
-    if(c.taxi){const g=taxiSideStep(c,fz,pz0);if(g<gap)gap=g;taxiPax(c);const busy=onBus===c||!!c.npcIn;if(c.sign.userData.busy!==busy){c.sign.userData.busy=busy;c.sign.material.color.setRGB(busy?.22:1.5,busy?.16:.85,busy?.06:.05);}}   // the roof sign is lit while it is free, dark with someone aboard
+    if(c.taxi){const g=taxiSideStep(c,fz,pz0);if(g<gap)gap=g;taxiPax(c);taxiChat(c,dt);const busy=onBus===c||!!c.npcIn;if(c.sign.userData.busy!==busy){c.sign.userData.busy=busy;c.sign.material.color.setRGB(busy?.22:1.5,busy?.16:.85,busy?.06:.05);}}   // the roof sign is lit while it is free, dark with someone aboard
     if(c===onBus&&busBell&&!(c.dwell>0)&&c.dir!==0&&(c.x<JX0-8||c.x>JX1+8)&&(c.x<ZEBRA[0]-6||c.x>ZEBRA[1]+6)){gap=0;   // you rang the bell: pull up at the next safe bit of kerb
       if(c.v<.15){c.dwell=4;busBell=false;sfxDoor(c.x,c.z);leaveBus();}}
     let want=gap<1.3?0:Math.min(CAR_SPEED,Math.sqrt(2*5*(gap-1.3)));const wantGap=want;                             // the fastest speed that can still stop in time

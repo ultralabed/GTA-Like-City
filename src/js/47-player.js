@@ -708,6 +708,17 @@ function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textConten
       say('司機：「好，去'+D[0]+'。」車錢 $'+fare+taxiPaid(fare)+(ahead?'':'。那個地方在後面，計程車會先開到街尾掉頭')+'。');});}
   add('不坐了',()=>{el.hidden=true;leaveBus();});}
 let taxiTrips=0;
+// the driver makes a little small talk on the way: what about depends on the weather, the hour and how often you ride (at most three things a ride)
+function taxiChat(c,dt){if(onBus!==c||!c.dest){c.chatT=3.5;c.chatN=0;c.chatSaid=null;return;}
+  if(c.chatN>=3||(c.chatT-=dt)>0)return;c.chatT=14;
+  const L=[];if(taxiTrips>=4&&!c.chatSaid)L.push('又是你！常客耶，謝謝捧場。');
+  if(fwOn)L.push('你看，煙火！週末晚上就是熱鬧。');if(rainOn)L.push('這種雨天，大家都想坐計程車，我今天跑不停。');
+  if(taxiNight())L.push(clock<6?'天快亮了，再跑幾趟我就要收工了。':'這麼晚了，路上都沒什麼車。','開夜車要特別小心，你也早點休息喔。');
+  else if(clock>=7&&clock<9&&!isWeekend())L.push('早上這個時間，大家都在趕上班上學。');
+  else if(dark<.3&&clock>=16.5)L.push('等一下太陽下山，海邊整片都是橘色的，很漂亮。');
+  L.push('你住這條街嗎？我常常來這邊載客。','坐好喔，安全帶繫一下。','這條街的人都很好，常常有人跟我打招呼。');
+  const fresh=L.filter(t=>!(c.chatUsed||(c.chatUsed=[])).includes(t)),t=(fresh.length?fresh:L)[c.chatN===0?0:Math.floor(Math.random()*(fresh.length||L.length))];
+  c.chatUsed.push(t);if(c.chatUsed.length>8)c.chatUsed.shift();c.chatSaid=t;c.chatN++;stats.taxiChat=(stats.taxiChat||0)+1;say('🚕 司機：「'+t+'」');}
 // the top-left line while you ride the taxi: where to, and roughly how far is left (along the roads, so it can go up while it turns round first)
 function taxiLeftText(){const c=taxi;if(onBus!==c||!c.dest)return null;
   const side=c.sideZ!=null,tx=side?(c.sideN?LN.n:LN.s):c.stopX,tz=side?c.sideZ:c.z,back=!side&&(c.stopX-c.x)*c.busDir<0;
