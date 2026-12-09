@@ -715,8 +715,13 @@ function taxiTipMenu(c){if(cash<3)return;const el=$('talk');el.hidden=false;el.t
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{taxiTipC=null;el.hidden=true;fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   for(const t of[3,5])if(cash>=t)add('給小費 $'+t,()=>{cash-=t;sfxCoin();taxiTipped=true;stats.taxiTips=(stats.taxiTips||0)+1;stats.taxiTipSum=(stats.taxiTipSum||0)+t;
     say(t>=5?'司機笑得好開心：「哇，謝謝你！祝你今天一切順利！」':'司機笑著說：「謝謝你！下次再坐喔。」');});
+  if(cash>=3)add('請司機等我一下（$3，最多 1 分鐘）',()=>{cash-=3;sfxCoin();c.dwell=60;c.waitMe=true;stats.taxiWait=(stats.taxiWait||0)+1;
+    say('司機說：「好，我在這裡等你一分鐘，回來按 F 上車就好。」');});
   add('不用了，謝謝',()=>say('司機揮揮手：「好，慢走喔！」'));}
-function taxiTipStep(c){if(taxiTipC!==c)return;if(onBus===c||Math.hypot(c.x-pos.x,c.z-pos.z)>12||!c.on){taxiTipC=null;const el=$('talk');if(!el.hidden&&el.querySelector('strong')?.textContent==='計程車司機'){el.hidden=true;if(onBus!==c)say('計程車開走了。');}}}
+function taxiTipStep(c){if(c.waitMe){if(onBus===c){c.waitMe=false;stats.taxiWaitBack=(stats.taxiWaitBack||0)+1;}else if(c.dwell<=0||!c.on){c.waitMe=false;if(Math.hypot(c.x-pos.x,c.z-pos.z)<40)say('計程車等了一分鐘，你沒回來，司機只好開走了。');}}
+  if(taxiTipC!==c)return;if(onBus===c||Math.hypot(c.x-pos.x,c.z-pos.z)>12||!c.on){taxiTipC=null;const el=$('talk');if(!el.hidden&&el.querySelector('strong')?.textContent==='計程車司機'){el.hidden=true;if(onBus!==c&&!c.waitMe)say('計程車開走了。');}}}
+// the top-left line while the taxi waits for you to come back
+const taxiWaitText=()=>{const c=taxi;return c&&c.waitMe&&onBus!==c&&c.dwell>0?'🚕 計程車在等你（還有 '+Math.ceil(c.dwell)+' 秒，回去按 F 上車）':'';};
 // getting out of a taxi where someone you know is standing about: they notice (once a minute at most)
 function taxiHello(c){const now=performance.now()/1000;if(now-taxiHelloAt<60)return;
   const n=people.filter(m=>!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.onRoof&&!roomAt(m.pos.x,m.pos.z)&&m.like>-1&&Math.hypot(m.pos.x-c.x,m.pos.z-c.z)<9).sort((a,b)=>Math.hypot(a.pos.x-c.x,a.pos.z-c.z)-Math.hypot(b.pos.x-c.x,b.pos.z-c.z))[0];if(!n)return;
