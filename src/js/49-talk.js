@@ -1215,18 +1215,21 @@ function carefulPass(r){if(carefulDay===day)return;const now=performance.now()/1
 function speedPassStep(){const r=ride;if(!r||r.kind!=='car'){passSeg=null;walkT=0;walkLast=0;return;}try{walkDrive(r);speedPass(r);}finally{passSeg=[r.x,r.z];}}
 // driving along the sidewalk of the main street (not just across it into a driveway): after a couple of seconds whoever is nearby on foot tells you off; a patrol guard who sees it adds a star
 let walkT=0,walkLast=0,walkSaidAt=-99;
-const onWalkZ=z=>(z>ST.z0-ST.walk-.3&&z<ST.z0-.25)||(z>ST.z1+.25&&z<ST.z1+ST.walk+.3);
+// which sidewalk a point is on: the two along the main street and the two along the side street (not the asphalt mouth of the junction); h = the way to the houses, ax = the way the sidewalk runs
+const WALKS={n:{h:[0,-1],ax:'x'},s:{h:[0,1],ax:'x'},sw:{h:[-1,0],ax:'z'},se:{h:[1,0],ax:'z'}};
+function walkSide(x,z){if(z>ST.z0-ST.walk-.3&&z<ST.z0-.25)return'n';if(z>ST.z1+.25&&z<ST.z1+ST.walk+.3)return x>JX0-.2&&x<JX1+.2?'':'s';
+  if(z>=ST.z1+ST.walk+.3&&z<ST.z1+130){if(x>JX0-ST.walk-.3&&x<JX0-.25)return'sw';if(x>JX1+.25&&x<JX1+ST.walk+.3)return'se';}return'';}
 // a car coming along the sidewalk: anyone on foot in its way steps sideways out of the path, towards the houses rather than into the road (unless already nearly clear on the road side), and says so once
-function walkDodgeStep(dt){const r=ride;if(!r||r.kind!=='car'||Math.abs(r.v)<2||!onWalkZ(r.z))return;const sg=Math.sign(r.v),fx=Math.cos(r.h)*sg,fz=-Math.sin(r.h)*sg,px=-fz,pz=fx;
+function walkDodgeStep(dt){const r=ride;if(!r||r.kind!=='car'||Math.abs(r.v)<2)return;const w=walkSide(r.x,r.z);if(!w)return;const hd=WALKS[w].h;const sg=Math.sign(r.v),fx=Math.cos(r.h)*sg,fz=-Math.sin(r.h)*sg,px=-fz,pz=fx;
   for(const n of people){if(n.hidden||n.lie||n.riding||roomAt(n.pos.x,n.pos.z))continue;const dx=n.pos.x-r.x,dz=n.pos.z-r.z,a=dx*fx+dz*fz;if(a<-2.5||a>9)continue;const lat=dx*px+dz*pz;if(Math.abs(lat)>=1.9){n.dodgeSide=0;continue;}
-    if(!n.dodgeSide){n.dodgeSide=Math.abs(lat)>1.2?Math.sign(lat):Math.sign(pz*(n.pos.z<ST.z0?-1:1))||1;const now=performance.now()/1000;
+    if(!n.dodgeSide){n.dodgeSide=Math.abs(lat)>1.2?Math.sign(lat):Math.sign(px*hd[0]+pz*hd[1])||1;const now=performance.now()/1000;
       if(!((n.dodgeAt||0)>now)){n.dodgeAt=now+10;stats.walkDodge=(stats.walkDodge||0)+1;if(!n.react)react(n,n.o.kid?'哇！車子來了，快閃開！':n.guard?'喂！小心一點！':'哇！差點被撞到！',1.6,null);}}
     const k=3.4*Math.min(dt,.1)*n.dodgeSide;n.pos.x+=px*k;n.pos.z+=pz*k;}}
 function walkDrive(r){const now=performance.now()/1000,dt=walkLast?Math.min(3,now-walkLast):0;walkLast=now;
-  const along=!!passSeg&&onWalkZ(passSeg[1])&&(passSeg[1]<ST.z0)===(r.z<ST.z0)&&Math.abs(r.x-passSeg[0])>=Math.abs(r.z-passSeg[1]);   // on the same sidewalk at the last check too, and moving along the street, not across it
-  if(!onWalkZ(r.z)||Math.abs(r.v)<2||!along){walkT=0;return;}walkT+=dt;if(walkT<2||now-walkSaidAt<30)return;walkSaidAt=now;walkT=0;
+  const w=walkSide(r.x,r.z),ddx=passSeg?Math.abs(r.x-passSeg[0]):0,ddz=passSeg?Math.abs(r.z-passSeg[1]):0,along=!!w&&!!passSeg&&walkSide(passSeg[0],passSeg[1])===w&&(WALKS[w].ax==='x'?ddx>=ddz:ddz>=ddx);   // on the same sidewalk at the last check too, and moving along the street, not across it
+  if(Math.abs(r.v)<2||!along){walkT=0;return;}walkT+=dt;if(walkT<2||now-walkSaidAt<30)return;walkSaidAt=now;walkT=0;
   stats.walkDrive=(stats.walkDrive||0)+1;
-  const near=people.filter(n=>!n.hidden&&!n.lie&&!n.riding&&!n.react&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<12).sort((a,b)=>(b.guard?1:0)-(a.guard?1:0)||Math.hypot(a.pos.x-r.x,a.pos.z-r.z)-Math.hypot(b.pos.x-r.x,b.pos.z-r.z));
+  const near=people.filter(n=>!n.hidden&&!n.lie&&!n.riding&&(!n.react||(n.dodgeAt||0)>now)&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<12).sort((a,b)=>(b.guard?1:0)-(a.guard?1:0)||Math.hypot(a.pos.x-r.x,a.pos.z-r.z)-Math.hypot(b.pos.x-r.x,b.pos.z-r.z));
   const n=near[0];
   if(n&&n.guard){react(n,'喂！人行道是給人走的，車子快開下去！',2.6,null);rep=Math.max(-9,rep-1);heat=Math.min(3,heat+1);heatAt=performance.now();heatWhy='walk';stats.walkHeat=(stats.walkHeat||0)+1;
     say('👮 '+n.o.name+'看到你把車開上人行道！名聲 -1 '+'★'.repeat(heat)+(heat>=2?'（兩顆星以上，巡邏車會來追你）':''));return;}
