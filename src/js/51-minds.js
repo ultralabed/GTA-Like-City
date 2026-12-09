@@ -150,6 +150,7 @@ function utility(n,id){
   if(id==='roofview'&&(n.o.kid||n.guard||n.roofDay===day||clock<7||clock>=21.5||windS>8||n.need.energy<.3))return -1;   // grown-ups only, once a day, not in the small hours, not in a gale, not when worn out
   if(id==='mural'&&dark>.55)return -1;   // the painting on the alley wall: nothing to see once it is dark
   if(n.cool[id]>0||!freeAct(n,id))return -1;
+  if(id==='roofview'&&fwOn)return 2.65;                                     // fireworks tonight: the best seat in town is the apartment roof, for the first two grown-ups who think of it
   const nd=n.need[g.need];let u=(1-nd)*(n.o.w[g.need]||1);
   if(g.need==='food')u=nd<.3?1.6-nd:(1-nd)*.8;                            // hunger gets loud when it is bad
   if(id==='sleep'){if(nd>(inSpan(n.o.bed,clock)?.55:.2))return -1;u=(1-nd)*1.2+(nd<.2?1.5:0);}
@@ -320,7 +321,7 @@ function notify(n,type,b){
   else if(type==='whoosh'){if(n.mood>.6&&n.o.playful>.6)react(n,'哇，好快！帥喔！',1.4,'wave');else{n.mood-=.04;react(n,'哇！嚇我一跳，慢一點啦。',1.5,'startle');}}
   else if(type==='rain'){const out=GOALS[g.id].outside;                    // caught in the rain: drop outdoor plans and head for shelter
     if(n.brolly){react(n,'下雨了，還好我有帶傘。',1.6,null);return;}        // people with an umbrella just open it and carry on
-    react(n,out?'下雨了！快回家':'下雨了！',1.3,'startle',()=>{if(out){n.cool[g.id]=1;n.resume=null;endGoal(n,false);}});}
+    react(n,n.onRoof?'下雨了！快從頂樓爬下去！':out?'下雨了！快回家':'下雨了！',1.3,'startle',()=>{if(out){n.cool[g.id]=1;n.resume=null;endGoal(n,false);}});}
   else if(type==='tvOff'&&g.id==='tv'&&n.phase==='at'){
     n.tvOffs=(now-n.tvOffAt<90?n.tvOffs:0)+1;n.tvOffAt=now;
     if(n.tvOffs<2)react(n,'欸，我在看耶',1.8,'glare',()=>{const S=houses[n.home].S;if(!S.tv){S.tv=true;applySwitches();}});          // turns it back on
@@ -420,7 +421,8 @@ function updNPC(n,dt,t){
   }else{                                                  // settle in, then stay
     const cl=A.climb&&!n.onRoof;                                   // at the foot of the ladder, facing the wall: a moment's climb, then up top (a blink, the way you do it)
     if(cl&&n.settle>2.2){n.onRoof=A.roof;n.pos.x=A.an[0];n.pos.z=A.an[2];n.y=A.an[1];n.yaw=A.yaw;n.roofDay=day;stats.npcRoof=(stats.npcRoof||0)+1;
-      if(onRoofTop&&aloft===A.roof||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)say('🏢 '+n.o.name+'爬上夕陽公寓的頂樓，坐在長椅上看風景。');}
+      if(onRoofTop&&aloft===A.roof||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)say('🏢 '+n.o.name+(fwOn?'爬上夕陽公寓的頂樓看煙火。':'爬上夕陽公寓的頂樓，坐在長椅上看風景。'));
+      if(fwOn){stats.roofFwNpc=(stats.roofFwNpc||0)+1;if(!n.react)react(n,n.o.name==='小芳'?'煙火要開始了！這裡看得最清楚。':['哇！從頂樓看煙火，整片天空都是我們的！','煙火就在頭頂上耶，好近！'][day%2],3,'wave');}}
     const q=cl&&!n.onRoof?[A.climb[0],n.stand,A.climb[1]]:A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
     n.pos.x+=(q[0]-n.pos.x)*k4;n.pos.z+=(q[2]-n.pos.z)*k4;ty=q[1];tyaw=A.yaw||0;name=A.pose;lie=!!A.lie;n.settle+=dt;
     if(cl&&!n.onRoof){tyaw=0;name='idle';label='正在爬梯子上頂樓';}
