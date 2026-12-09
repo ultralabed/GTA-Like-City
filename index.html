@@ -5220,7 +5220,7 @@ function carefulPass(r){if(carefulDay===day)return;const now=performance.now()/1
   const n=people.find(n=>!n.hidden&&!n.lie&&!n.riding&&!n.o.kid&&!n.guard&&!((n.careAt||0)>now)&&!roomAt(n.pos.x,n.pos.z)&&passD(n,r)<4);if(!n)return;
   n.careAt=now+30;if(++carefulN<5){if(carefulN===3)say('🐢 你經過路人時有放慢速度，大家都看在眼裡（3/5）。');return;}carefulN=0;carefulDay=day;rep=Math.min(20,rep+1);stats.careful=(stats.careful||0)+1;n.like=Math.min(5,n.like+.3);
   if(!n.react)react(n,'謝謝你開這麼慢！走在路邊好安心，你真有禮貌。',2.8,'wave');say('🚗 你今天開車經過路人時都放慢速度，'+n.o.name+'跟你道謝。名聲 +1');}
-function speedPassStep(){const r=ride;if(!r||(r.kind!=='car'&&r.kind!=='moto')){passSeg=null;walkT=0;walkLast=0;return;}try{walkDrive(r);if(r.kind==='car')speedPass(r);}finally{passSeg=[r.x,r.z];}}
+function speedPassStep(){const r=ride;if(!r||(r.kind!=='car'&&r.kind!=='moto')){passSeg=null;walkT=0;walkLast=0;return;}try{walkDrive(r);speedPass(r);}finally{passSeg=[r.x,r.z];}}
 // driving along the sidewalk of the main street (not just across it into a driveway): after a couple of seconds whoever is nearby on foot tells you off; a patrol guard who sees it adds a star
 let walkT=0,walkLast=0,walkSaidAt=-99;
 // which sidewalk a point is on: the two along the main street and the two along the side street (not the asphalt mouth of the junction); h = the way to the houses, ax = the way the sidewalk runs
@@ -5243,13 +5243,13 @@ function walkDrive(r){const now=performance.now()/1000,dt=walkLast?Math.min(3,no
     say('👮 '+n.o.name+'看到你'+VV+'人行道！名聲 -1 '+'★'.repeat(heat)+(heat>=2?'（兩顆星以上，巡邏車會來追你）':''));return;}
   if(n){if(n.o.kid)react(n,'哇，'+V+'跑到人行道上來了！',2.2,null);else{n.like=Math.max(-2,n.like-.25);react(n,['這裡是人行道耶！'+V+(moto?'不能騎上來啦！':'不能開上來啦！'),'嚇我一跳！人行道是走路的地方！'][stats.walkDrive%2],2.4,null);}}
   if(stats.walkDrive===1)say('🚸 你'+VV+'人行道了！走路的人會嚇到、會不高興；被巡邏員看到還會加一顆星。'+V+'要在馬路上'+(moto?'騎':'開')+'喔。');}
-function speedPass(r){if(Math.abs(r.v)>1&&Math.abs(r.v)<r.S.max*.35)carefulPass(r);if(Math.abs(r.v)<r.S.max*.8)return;const now=performance.now()/1000;
+function speedPass(r){if(r.kind==='car'&&Math.abs(r.v)>1&&Math.abs(r.v)<r.S.max*.35)carefulPass(r);if(Math.abs(r.v)<r.S.max*.8)return;const now=performance.now()/1000,K=r.kind==='moto'?'騎':'開';
   for(const n of people){if(n.hidden||n.lie||n.riding||n.react||(n.passAt||0)>now||roomAt(n.pos.x,n.pos.z)||passD(n,r)>4)continue;
     n.passAt=now+20;stats.speedScare=(stats.speedScare||0)+1;
-    if(n.o.kid)react(n,['哇！好快喔！','咻——！那台車好快！'][Math.floor(now)%2],2,'wave');
+    if(n.o.kid)react(n,['哇！好快喔！',r.kind==='moto'?'咻——！那台機車好快！':'咻——！那台車好快！'][Math.floor(now)%2],2,'wave');
     else if(!rainOn&&now-hornAt<3){stats.hornWarned=(stats.hornWarned||0)+1;react(n,'聽到喇叭了，我站旁邊等你過。',2,null);}   // you honked just before: they heard you coming and stepped aside, not scared (rain still splashes)
-    else{const splash=rainOn;n.like=Math.max(-2,n.like-(splash?.35:.2));if(splash)stats.splashed=(stats.splashed||0)+1;speedLog=speedLog.filter(t=>t>now-60);speedLog.push(now);if(speedLog.length>=3){speedLog=[];rep=Math.max(-9,rep-1);heat=Math.min(3,heat+1);heatAt=performance.now();stats.speedHeat=(stats.speedHeat||0)+1;heatWhy='speed';const caller=n.o.name;setTimeout(()=>say('📞 好幾個路人被你的快車嚇到，'+caller+'打電話報警了！名聲 -1 '+'★'.repeat(heat)+(heat>=2?'（兩顆星以上，巡邏車會來追你）':'（再這樣開，巡邏車就會來）')),1200);}react(n,splash?['哇！水都濺到我身上了！','我的衣服全濕了啦！下雨天開慢一點！'][Math.floor(now)%2]:n.guard?'喂！這裡有人在走路，開慢一點！':['哇！開那麼快幹嘛！','嚇死我了！開慢一點啦！','小心一點！差點撞到人了！'][Math.floor(now)%3],2.4,null);}
-    if(!(stats.speedScare>1))say('你開太快經過路人身邊，對方被嚇了一跳。開快車會讓鄰居不太高興喔。');return;}}
+    else{const splash=rainOn;n.like=Math.max(-2,n.like-(splash?.35:.2));if(splash)stats.splashed=(stats.splashed||0)+1;speedLog=speedLog.filter(t=>t>now-60);speedLog.push(now);if(speedLog.length>=3){speedLog=[];rep=Math.max(-9,rep-1);heat=Math.min(3,heat+1);heatAt=performance.now();stats.speedHeat=(stats.speedHeat||0)+1;heatWhy='speed';const caller=n.o.name;setTimeout(()=>say('📞 好幾個路人被你'+(K==='騎'?'騎快車':'的快車')+'嚇到，'+caller+'打電話報警了！名聲 -1 '+'★'.repeat(heat)+(heat>=2?'（兩顆星以上，巡邏車會來追你）':'（再這樣'+K+'，巡邏車就會來）')),1200);}react(n,splash?['哇！水都濺到我身上了！','我的衣服全濕了啦！下雨天'+K+'慢一點！'][Math.floor(now)%2]:n.guard?'喂！這裡有人在走路，'+K+'慢一點！':['哇！'+K+'那麼快幹嘛！','嚇死我了！'+K+'慢一點啦！','小心一點！差點撞到人了！'][Math.floor(now)%3],2.4,null);}
+    if(!(stats.speedScare>1))say('你'+K+'太快經過路人身邊，對方被嚇了一跳。'+K+'快車會讓鄰居不太高興喔。');return;}}
 // the neighbour you are giving a lift chats on the way (two things at most), and one who promised you a drink brings it the next time you meet on foot
 function liftChat(q,n){const now=performance.now()/1000;if(q.chatAt==null){q.chatAt=now+3;q.chatN=0;return;}if(q.chatN>=2||now<q.chatAt)return;q.chatAt=now+9;
   const L=q.chatN===0?(n.goal&&n.goal.id==='work'?['還好遇到你，不然今天一定遲到。','這班公車常常誤點，下次我要早一點出門。']:['你的車坐起來好舒服。','平常都坐公車，好久沒坐朋友的車了。'])
