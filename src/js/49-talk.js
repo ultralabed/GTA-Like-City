@@ -1221,12 +1221,14 @@ function walkSide(x,z){if(z>ST.z0-ST.walk-.3&&z<ST.z0-.25)return'n';if(z>ST.z1+.
   if(z>=ST.z1+ST.walk+.3&&z<ST.z1+130){if(x>JX0-ST.walk-.3&&x<JX0-.25)return'sw';if(x>JX1+.25&&x<JX1+ST.walk+.3)return'se';}return'';}
 // a car or motorbike coming along the sidewalk: anyone on foot in its way steps sideways out of the path, towards the houses rather than into the road (unless already nearly clear on the road side), and says so once
 function walkDodgeStep(dt){const r=ride;if(!r||(r.kind!=='car'&&r.kind!=='moto')||Math.abs(r.v)<2)return;const half=r.kind==='moto'?1.3:1.9;const w=walkSide(r.x,r.z);if(!w)return;const hd=WALKS[w].h;const sg=Math.sign(r.v),fx=Math.cos(r.h)*sg,fz=-Math.sin(r.h)*sg,px=-fz,pz=fx;
-  for(const n of people){if(n.hidden||n.lie||n.riding||roomAt(n.pos.x,n.pos.z))continue;const dx=n.pos.x-r.x,dz=n.pos.z-r.z,a=dx*fx+dz*fz;if(a<-2.5||a>9)continue;const lat=dx*px+dz*pz;if(Math.abs(lat)>=half){n.dodgeSide=0;n.dodgeFlip=false;continue;}
+  for(const n of people){if(n.hidden||n.lie||n.riding||roomAt(n.pos.x,n.pos.z))continue;const dx=n.pos.x-r.x,dz=n.pos.z-r.z,a=dx*fx+dz*fz;if(a<-2.5||a>9)continue;const lat=dx*px+dz*pz;if(Math.abs(lat)>=half){n.dodgeSide=0;n.dodgeFlip=false;n.roadWait=false;continue;}
     if(!n.dodgeSide){n.dodgeSide=Math.abs(lat)>1.2?Math.sign(lat):Math.sign(px*hd[0]+pz*hd[1])||1;const now=performance.now()/1000;
       if(!((n.dodgeAt||0)>now)){n.dodgeAt=now+10;stats.walkDodge=(stats.walkDodge||0)+1;if(!n.react)react(n,n.o.kid?(r.kind==='moto'?'哇！機車來了，快閃開！':'哇！車子來了，快閃開！'):n.guard?'喂！小心一點！':'哇！差點被撞到！',1.6,null);}}
     const k=3.4*Math.min(dt,.1)*n.dodgeSide,nx=n.pos.x+px*k,nz=n.pos.z+pz*k;
+    if(roadBusy(nx,nz)){if(!n.roadWait){n.roadWait=true;stats.dodgeRoadWait=(stats.dodgeRoadWait||0)+1;if(!n.react||(n.dodgeAt||0)>performance.now()/1000)react(n,n.o.kid?'馬路上有車，我不敢過去……':'馬路上有車在開，我沒地方閃了！',1.8,null);}continue;}   // stepping off the kerb into the road with traffic coming: they would rather stay put
     if(npcSolid(nx,nz)){if(!n.dodgeFlip){n.dodgeFlip=true;n.dodgeSide=-n.dodgeSide;stats.dodgeFlip=(stats.dodgeFlip||0)+1;}continue;}   // a hedge, pot or wall that way: try the other side once, otherwise they just stand pressed against it
     n.pos.x=nx;n.pos.z=nz;}}
+const roadBusy=(x,z)=>onAnyRoad(x,z)&&cars.some(c=>c.on&&Math.hypot(c.x-x,c.z-z)<8);
 const npcSolid=(x,z)=>{for(const c of colliders)if(x>c[0]-.25&&x<c[1]+.25&&z>c[2]-.25&&z<c[3]+.25)return true;return false;};
 function walkDrive(r){const now=performance.now()/1000,dt=walkLast?Math.min(3,now-walkLast):0;walkLast=now;
   const w=walkSide(r.x,r.z),ddx=passSeg?Math.abs(r.x-passSeg[0]):0,ddz=passSeg?Math.abs(r.z-passSeg[1]):0,along=!!w&&!!passSeg&&walkSide(passSeg[0],passSeg[1])===w&&(WALKS[w].ax==='x'?ddx>=ddz:ddz>=ddx);   // on the same sidewalk at the last check too, and moving along the street, not across it
