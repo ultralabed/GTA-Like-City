@@ -532,7 +532,7 @@ function farWaveStep(){const now=performance.now()/1000;if(farWave&&now>farWave.
 function wave(){const now=performance.now()/1000;let k=0;
   if(farWave&&now<farWave.until&&!onBus){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;
     if(!ride&&!seat){emote='wave';emoteT=1.8;}   // from the car window or a seat it is just a hand: no standing wave
-    say(ride?(ride.kind==='car'?'👋 你從車窗伸手跟'+n.o.name+'揮一揮，對方笑得好開心（好感 +0.1）。':'👋 你騎著車，一手跟'+n.o.name+'揮一揮，對方笑得好開心（好感 +0.1）。'):'👋 你也跟'+n.o.name+'揮揮手，對方笑得好開心（好感 +0.1）。');return;}}
+    say(ride?(ride.kind==='car'?'👋 你從車窗伸手跟'+n.o.name+'揮一揮，對方笑得好開心（好感 +0.1）。':ride.kind==='boat'?'👋 你在船上跟'+n.o.name+'揮揮手，對方笑得好開心（好感 +0.1）。':'👋 你騎著車，一手跟'+n.o.name+'揮一揮，對方笑得好開心（好感 +0.1）。'):'👋 你也跟'+n.o.name+'揮揮手，對方笑得好開心（好感 +0.1）。');return;}}
   if(ride||onBus||seat)return;emote='wave';emoteT=1.8;
   for(const n of nearFolk(7)){if(k>=3||(n.wavedAt&&n.wavedAt>now-25)||n.react)continue;n.wavedAt=now;waves++;notify(n,'greet');n.like=Math.min(5,n.like+.05);k++;}
   if(!k)say(nearFolk(7).length?'你揮揮手。他們剛剛已經跟你打過招呼了。':'你揮揮手，可是附近沒有人。',true);}
