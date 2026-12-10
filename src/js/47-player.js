@@ -511,7 +511,16 @@ function kiteStep(dt,t){const fly=use.kite&&!ride&&!onBus&&!myRoom()&&waterDepth
 // --- things you can do with your body: wave at people, or dance (some of them join in) ---
 let emote='',emoteT=0,danceTick=0;
 const nearFolk=r=>people.filter(n=>!n.hidden&&!n.lie&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<r);
+// --- a friend who spots you from far down the street waves without stopping; wave back (X) within a few seconds and it makes their day ---
+let farWave=null,farWaveAt=0;
+function farWaveStep(){const now=performance.now()/1000;if(farWave&&now>farWave.until)farWave=null;
+  if(farWave||now<farWaveAt||onBus||aloft||ferris.on||roomAt(pos.x,pos.z))return;farWaveAt=now+1;
+  const C=people.filter(n=>n.like>=2&&!n.hidden&&!n.lie&&!n.react&&!n.sit&&n!==buddy&&!(n.waveT>0)&&(!n.farWaveAt||now-n.farWaveAt>240)&&!roomAt(n.pos.x,n.pos.z)&&n.pos.y<1.5&&(d=>d>12&&d<35)(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)));
+  if(!C.length||Math.random()<.85)return;const n=C[Math.floor(Math.random()*C.length)];n.farWaveAt=now;n.waveT=2.5;farWave={n,until:now+7};farWaveAt=now+30;stats.farWave=(stats.farWave||0)+1;
+  say('👋 '+n.o.name+'在遠遠的地方看到你，跟你揮揮手。（按 X 也跟對方揮手）');}
 function wave(){if(ride||onBus||seat)return;emote='wave';emoteT=1.8;const now=performance.now()/1000;let k=0;
+  if(farWave&&now<farWave.until){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;
+    say('👋 你也跟'+n.o.name+'揮揮手，對方笑得好開心（好感 +0.1）。');return;}}
   for(const n of nearFolk(7)){if(k>=3||(n.wavedAt&&n.wavedAt>now-25)||n.react)continue;n.wavedAt=now;waves++;notify(n,'greet');n.like=Math.min(5,n.like+.05);k++;}
   if(!k)say(nearFolk(7).length?'你揮揮手。他們剛剛已經跟你打過招呼了。':'你揮揮手，可是附近沒有人。',true);}
 // --- crouching: you go low and slow. Animals are not afraid of someone small and quiet ---
