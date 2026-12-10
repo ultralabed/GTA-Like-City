@@ -528,7 +528,7 @@ function farWaveStep(){const now=performance.now()/1000;if(farWave&&now>farWave.
   if(farWave||now<farWaveAt||onBus||aloft||ferris.on||roomAt(pos.x,pos.z))return;farWaveAt=now+1;
   const C=people.filter(n=>n.like>=2&&!n.hidden&&!n.lie&&!n.react&&!n.sit&&n!==buddy&&!(n.waveT>0)&&(!n.farWaveAt||now-n.farWaveAt>240)&&!roomAt(n.pos.x,n.pos.z)&&n.pos.y<1.5&&(d=>d>12&&d<35)(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)));
   if(!C.length||Math.random()<.85)return;const n=C[Math.floor(Math.random()*C.length)];if(!farSee(n))return;n.farWaveAt=now;n.waveT=2.5;farWave={n,until:now+7};farWaveAt=now+30;stats.farWave=(stats.farWave||0)+1;
-  say('👋 '+n.o.name+'在遠遠的地方看到你，跟你揮揮手。（按 X 也跟對方揮手）');}
+  say('👋 '+n.o.name+'在遠遠的地方看到你，跟你揮揮手。（'+(ride&&ride.kind!=='boat'&&clock>=6&&clock<22?'按 X 揮手，或按 H '+(ride.kind==='bike'?'按車鈴':'按喇叭')+'打招呼':'按 X 也跟對方揮手')+'）');}
 function wave(){const now=performance.now()/1000;let k=0;
   if(farWave&&now<farWave.until&&!onBus){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;
     if(!ride&&!seat){emote='wave';emoteT=1.8;}   // from the car window or a seat it is just a hand: no standing wave
