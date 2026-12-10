@@ -87,6 +87,10 @@ function huntSend(b,H,hk){const now=performance.now();if(now-b.awayAt<90000||(b.
   const n=people.find(m=>m.home===b.house&&!m.o.kid&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&inHouse(m,H)&&m.goal&&!['sleep','work','party','guest','visit','powerCheck','lift','hang','catch','trash','parcel'].includes(m.goal.id));
   if(!n)return;b.huntAt=now;n.resume=n.goal;setGoal(n,'stoolHunt');react(n,'咦，我們家的小板凳怎麼還沒回來？我出去找找。',1.8,null);stats.stoolHunt=(stats.stoolHunt||0)+1;
   if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20||Math.hypot(b.p.x-pos.x,b.p.z-pos.z)<20)say('🪑 '+n.o.name+'出門去找自己家的小板凳了。',true);}
+// the save remembers where each family's stool was left outside (in your hands: where you stand), so a reload does not magic them all home
+function stoolSave(){const out=[];for(const k in ACT){const b=ACT[k].stool;if(!b||!b.away||b.carry)continue;const P=held===b?pos:b.p;out.push([b.house,+P.x.toFixed(2),+P.z.toFixed(2)]);}return out;}
+function stoolLoad(arr){for(const e of arr){if(!Array.isArray(e)||!isFinite(e[1])||!isFinite(e[2]))continue;const A=ACT['stool'+e[0]],b=A&&A.stool;if(!b)continue;
+  b.p.set(e[1],b.r,e[2]);b.v.set(0,0,0);b.w=0;b.mesh.position.copy(b.p);b.away=true;b.awayAt=performance.now();b.awayBy=1;}}
 // every frame: the stool rides in front of whoever is carrying it; at home it goes back to its corner; if they get on a bus, a ride or lie down, it is set down where they are
 function stoolCarry(){for(const k in ACT){const b=ACT[k].stool;if(!b||!b.carry)continue;const n=b.carry,H=houses[b.house];
     if(n.hidden||n.riding||n.lie||held===b){b.carry=null;n.carryStool=null;if(held!==b){b.held=false;b.p.set(n.pos.x,b.r,n.pos.z);b.v.set(0,0,0);}continue;}
