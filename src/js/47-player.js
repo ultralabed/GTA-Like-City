@@ -404,7 +404,7 @@ let hornAt=0,redAt=-99;
 function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(now-hornAt<.6)return;hornAt=now;
   if(r.kind==='bike'){tone(1760,.25,.2,'triangle');setTimeout(()=>tone(1760,.3,.18,'triangle'),160);}else sfxHonk(r.x,r.z);
   if(farWave&&now<farWave.until&&(r.kind==='bike'||clock>=6&&clock<22)){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;   // a friendly toot back at a friend who waved
-    say(r.kind==='bike'?'🔔 你按了按車鈴跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。':'📯 你輕輕按了喇叭跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。');}}
+    say(r.kind==='bike'?'🔔 你按了按車鈴跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。':r.kind==='moto'?'📯 你按了一下機車喇叭「嗶嗶」，跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。':'📯 你輕輕按了喇叭跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。');}}
   else if(farWave&&now<farWave.until&&r.kind!=='bike')say('🌙 這麼晚了，按喇叭會吵到睡覺的人。要跟'+farWave.n.o.name+'打招呼，按 X 揮手就好。');
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);
   for(const n of people){if(n.hidden||n.lie)continue;const dx=n.pos.x-r.x,dz=n.pos.z-r.z,d=Math.hypot(dx,dz);
