@@ -513,10 +513,13 @@ let emote='',emoteT=0,danceTick=0;
 const nearFolk=r=>people.filter(n=>!n.hidden&&!n.lie&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<r);
 // --- a friend who spots you from far down the street waves without stopping; wave back (X) within a few seconds and it makes their day ---
 let farWave=null,farWaveAt=0;
+const fwA=new THREE.Vector3(),fwD=new THREE.Vector3();
+function farSee(n){fwA.set(n.pos.x,1.5,n.pos.z);fwD.set(pos.x-n.pos.x,0,pos.z-n.pos.z);const L=fwD.length();if(L<.01)return true;shotRay.set(fwA,fwD.divideScalar(L));shotRay.near=0;shotRay.far=L;
+  const hit=shotRay.intersectObjects(shotBlock,true).some(h=>h.object.visible&&h.object.material&&!h.object.material.transparent);shotRay.far=Infinity;return !hit;}   // a house in between: they cannot see you
 function farWaveStep(){const now=performance.now()/1000;if(farWave&&now>farWave.until)farWave=null;
   if(farWave||now<farWaveAt||onBus||aloft||ferris.on||roomAt(pos.x,pos.z))return;farWaveAt=now+1;
   const C=people.filter(n=>n.like>=2&&!n.hidden&&!n.lie&&!n.react&&!n.sit&&n!==buddy&&!(n.waveT>0)&&(!n.farWaveAt||now-n.farWaveAt>240)&&!roomAt(n.pos.x,n.pos.z)&&n.pos.y<1.5&&(d=>d>12&&d<35)(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)));
-  if(!C.length||Math.random()<.85)return;const n=C[Math.floor(Math.random()*C.length)];n.farWaveAt=now;n.waveT=2.5;farWave={n,until:now+7};farWaveAt=now+30;stats.farWave=(stats.farWave||0)+1;
+  if(!C.length||Math.random()<.85)return;const n=C[Math.floor(Math.random()*C.length)];if(!farSee(n))return;n.farWaveAt=now;n.waveT=2.5;farWave={n,until:now+7};farWaveAt=now+30;stats.farWave=(stats.farWave||0)+1;
   say('👋 '+n.o.name+'在遠遠的地方看到你，跟你揮揮手。（按 X 也跟對方揮手）');}
 function wave(){if(ride||onBus||seat)return;emote='wave';emoteT=1.8;const now=performance.now()/1000;let k=0;
   if(farWave&&now<farWave.until){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;
