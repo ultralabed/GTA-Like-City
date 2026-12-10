@@ -1676,7 +1676,7 @@ function addProp(name,kind,r,m,e,drag,build,lift,x,z){const g=new THREE.Group(),
     for(const lx of [-.17,.17]){const p=M3(new THREE.BoxGeometry(.04,.46,.04),wood,.45,g);p.position.x=lx;p.position.z=-.17;}const bk=M3(new THREE.BoxGeometry(.38,.16,.03),seatW,.58,g);bk.position.z=-.17;
     for(const k of [-1,1]){const r=M3(new THREE.BoxGeometry(.025,.025,.34),wood,-.12,g);r.position.x=k*.17;}};   // four legs, two rungs and a back
   for(const H of houses)for(const q of H.chairs||[]){const b=addProp('木頭椅子','chair',.24,3.5,.25,.35,chair,0,q.x,q.z);b.house=H.id;b.home={x:q.x,z:q.z};
-    ACT['chair'+H.id]={type:'chairSeat',ap:[q.x,q.z+.55],an:[q.x,.48,q.z],yaw:0,pose:'sit',label:'坐在木頭椅子上',house:H.id,owner:-2100-H.id,room:null,decorOff:true,seatBody:b,pref:-1};}   // a seat that follows the chair: you sit facing away from its back, and only while it stands still on its legs
+    ACT['chair'+H.id]={type:'chairSeat',ap:[q.x,q.z+.55],an:[q.x,.48,q.z],yaw:0,pose:'sit',label:'坐在木頭椅子上看電視',house:H.id,owner:-2100-H.id,room:null,decorOff:true,seatBody:b,pref:-2,tvYaw:(Object.values(ACT).find(T=>T.type==='tv'&&T.house===H.id)||{yaw:0}).yaw};}   // a seat that follows the chair: you sit facing away from its back, and only while it stands still on its legs
   for(const q of WORLD.props||[]){const P=q.kind==='cone'?['三角錐',.17,1.2,.35,.25,cone,.08]:q.kind==='bin'?['垃圾桶',.24,7,.2,.12,bin,.09]:['紙箱',.2,.9,.3,.5,box,-.03];addProp(P[0],q.kind,P[1],P[2],P[3],P[4],P[5],P[6],q.x,q.z);}}
 const qUp=new THREE.Quaternion(),vUp=new THREE.Vector3(),vTo=new THREE.Vector3();
 const n_at=(n,k)=>n.act===k&&(n.phase==='at'||n.phase==='in');
@@ -1695,8 +1695,14 @@ function stoolStep(){for(const k in ACT){const A=ACT[k],b=A.stool;if(!b)continue
   const dx=pos.x-b.p.x,dz=pos.z-b.p.z,L=Math.hypot(dx,dz)||1;A.an[0]=b.p.x;A.an[1]=b.p.y+.27;A.an[2]=b.p.z;A.ap[0]=b.p.x+dx/L*.55;A.ap[1]=b.p.z+dz/L*.55;A.yaw=Math.atan2(-dx,-dz);}}   // sit facing away from where you came from
 // the chair's seat follows the chair: usable while it stands still on its legs; you face out over the front edge (away from the back) and get up in front of it
 function chairStep(){for(const k in ACT){const A=ACT[k],b=A.seatBody;if(!b)continue;
-  b.seatOn=!!seat&&seat.k===k;if(b.seatOn){b.v.set(0,0,0);b.w=0;continue;}
-  const q=b.mesh.quaternion,ok=!b.held&&!b.fixing&&b.p.y<1.2&&vUp.set(0,1,0).applyQuaternion(q).y>.9&&b.v.length()<.25;A.decorOff=!ok;if(!ok)continue;
+  const npc=people.find(n=>n.want===k&&!n.hidden&&n.goal),rb=roomAt(b.p.x,b.p.z);A.away=!(rb&&rb.house===houses[A.house]);   // carried out of the house: the family will not walk out to sit on it
+  const q=b.mesh.quaternion,on=!!npc&&n_at(npc,k);
+  if(on){if(!A.turned){A.turned=true;q.setFromAxisAngle(up3,A.tvYaw);b.mesh.position.copy(b.p);}A.an[0]=b.p.x;A.an[2]=b.p.z;}   // they turn the chair to face the TV as they sit down
+  b.seatOn=(!!seat&&seat.k===k)||on;if(b.seatOn){b.v.set(0,0,0);b.w=0;continue;}A.turned=false;
+  const ok=!b.held&&!b.fixing&&b.p.y<1.2&&vUp.set(0,1,0).applyQuaternion(q).y>.9&&b.v.length()<.25;A.decorOff=!ok;
+  if(npc&&(!ok&&b.v.length()<.25||A.away||b.held)){npc.resume=null;setGoal(npc,npc.goal.id);continue;}   // knocked over, picked up or carried off before they sat: they find somewhere else
+  if(npc&&b.v.length()<.25){A.yaw=A.tvYaw;A.an[0]=b.p.x;A.an[1]=b.p.y+.24;A.an[2]=b.p.z;A.ap[0]=b.p.x-Math.sin(A.yaw)*.5;A.ap[1]=b.p.z-Math.cos(A.yaw)*.5;continue;}   // a neighbour heading for it: they will sit facing the TV
+  if(!ok)continue;
   vTo.set(0,0,1).applyQuaternion(q);const L=Math.hypot(vTo.x,vTo.z)||1,fx=vTo.x/L,fz=vTo.z/L;
   A.an[0]=b.p.x;A.an[1]=b.p.y+.24;A.an[2]=b.p.z;A.ap[0]=b.p.x+fx*.55;A.ap[1]=b.p.z+fz*.55;A.yaw=Math.atan2(fx,fz);}}
 // a grown-up of the family walking past their own stool left outside picks it up, carries it home in front of them and sets it back in the living room
@@ -1823,7 +1829,7 @@ function physStep(dt){
     for(const d of pets)hitPerson(b,d.x,d.z,.28,.6,d.vx,d.vz,0,d.name);
     const hp=ride||onBus||b.seatOn?0:hitPerson(b,pos.x,pos.z,.3,1.7,vel.x,vel.z,PLAYER_M,'你');
     if(hp){vel.x-=hp[1]*hp[0]/PLAYER_M;vel.z-=hp[2]*hp[0]/PLAYER_M;}       // the ball pushes back on you
-    for(const n of people){if(n.hidden||(n.want&&ACT[n.want]&&ACT[n.want].stool===b))continue;const spd=b.v.length();   // a fast ball that hits someone is an interruption
+    for(const n of people){if(n.hidden||(n.want&&ACT[n.want]&&(ACT[n.want].stool===b||ACT[n.want].seatBody===b)))continue;const spd=b.v.length();   // a fast ball that hits someone is an interruption
       if(hitPerson(b,n.pos.x,n.pos.z,n.lie?.45:.2,n.lie?.85:n.sit?1.2:n.o.h,n.vx,n.vz,0,n.o.name)&&spd>1.5)notify(n,'hit',b);}
     if(b.ground){const k=Math.exp(-.7*dt);b.v.x*=k;b.v.z*=k;}              // rolling slows down
   }
@@ -6426,8 +6432,8 @@ function freeAct(n,id){                                                 // find 
   const type=id==='work'&&n.o.job?'serve':GOALS[id].type;let best=null,bs=-1e9;   // someone with a job on the street works there instead of leaving
   if(type==='exit'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='exit')return k;}
   if(type==='washcar'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='washcar')return k;return null;}   // only your own car                      // someone with a car of their own drives; everyone else takes the bus
-  const types=id==='dinner'?['snack','tv']:id==='tv'?['tv','stoolSeat']:null;   // TV: the sofa first, the stool when the sofa is full                                // family dinner: the table, and the sofa when the table is full
-  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only||A.decorOff||(A.stool&&A.stool.away))continue;if(A.kidOnly&&!n.o.kid)continue;   // the school gate is for the childrenif(A.market&&!marketOn)continue;   // nobody walks out into the street to sit on a stool you carried off; the night market stalls only serve when it is open
+  const types=id==='dinner'?['snack','tv']:id==='tv'?['tv','stoolSeat','chairSeat']:null;   // TV: the sofa first, then the stool, then the wooden chair                                // family dinner: the table, and the sofa when the table is full
+  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only||A.decorOff||(A.stool&&A.stool.away)||(A.seatBody&&A.away))continue;if(A.kidOnly&&!n.o.kid)continue;   // the school gate is for the childrenif(A.market&&!marketOn)continue;   // nobody walks out into the street to sit on a stool you carried off; the night market stalls only serve when it is open
     if(type==='bedside'&&(!sickWho||A.house!==sickWho.home))continue;
     if(type==='party'){const P=partyHost();if(!P||A.house!==P.home)continue;}                       // only the birthday house has a party on                               // the only bedside worth visiting is the one with someone ill in it
     if(A.house!=null&&A.house!==n.home&&!A.pub&&type!=='serve')continue;                         // other people's houses are off limits
