@@ -54,7 +54,8 @@ function addProp(name,kind,r,m,e,drag,build,lift,x,z){const g=new THREE.Group(),
   const stool=g=>{M3(new THREE.BoxGeometry(.36,.04,.36),seatW,.205,g);for(const [lx,lz] of [[-.14,-.14],[.14,-.14],[-.14,.14],[.14,.14]]){const l=M3(new THREE.BoxGeometry(.035,.41,.035),wood,-.02,g);l.position.x=lx;l.position.z=lz;}
     for(const k of [-1,1]){const r=M3(new THREE.BoxGeometry(.3,.025,.025),wood,-.1,g);r.position.z=k*.14;}};   // four legs and two rungs
   for(const H of houses)for(const q of H.stools||[]){const b=addProp('小板凳','stool',.2,1.5,.3,.3,stool,.025,q.x,q.z);b.house=H.id;
-    ACT['stool'+H.id]={type:'stoolSeat',ap:[q.x+.6,q.z],an:[q.x,.47,q.z],yaw:0,pose:'sit',label:'坐在小板凳上看電視',house:H.id,owner:-1700-H.id,room:null,decorOff:true,stool:b,pref:-1,tvYaw:(Object.values(ACT).find(T=>T.type==='tv'&&T.house===H.id)||{yaw:0}).yaw};}   // a seat that follows the stool around: only there while it stands still on its legs
+    ACT['stool'+H.id]={type:'stoolSeat',ap:[q.x+.6,q.z],an:[q.x,.47,q.z],yaw:0,pose:'sit',label:'坐在小板凳上看電視',house:H.id,owner:-1700-H.id,room:null,decorOff:true,stool:b,pref:-1,tvYaw:(Object.values(ACT).find(T=>T.type==='tv'&&T.house===H.id)||{yaw:0}).yaw};
+    ACT['hunt'+H.id]={type:'stoolHunt',ap:[q.x,q.z],yaw:0,pose:'pickup',label:'找到小板凳了',house:H.id,owner:-1900-H.id,room:null,hunt:b};}   // where someone goes to fetch it when it has been left out (moved to the stool each time)   // a seat that follows the stool around: only there while it stands still on its legs
   for(const q of WORLD.props||[]){const P=q.kind==='cone'?['三角錐',.17,1.2,.35,.25,cone,.08]:q.kind==='bin'?['垃圾桶',.24,7,.2,.12,bin,.09]:['紙箱',.2,.9,.3,.5,box,-.03];addProp(P[0],q.kind,P[1],P[2],P[3],P[4],P[5],P[6],q.x,q.z);}}
 const qUp=new THREE.Quaternion(),vUp=new THREE.Vector3(),vTo=new THREE.Vector3();
 const n_at=(n,k)=>n.act===k&&(n.phase==='at'||n.phase==='in');
@@ -75,10 +76,17 @@ function stoolStep(){for(const k in ACT){const A=ACT[k],b=A.stool;if(!b)continue
 function stoolFetch(){const now=performance.now();for(const k in ACT){const b=ACT[k].stool;if(!b)continue;
     if(b.fixing&&b.fixFn&&(!b.fixBy.react||b.fixBy.react.after!==b.fixFn)){b.fixing=false;b.fixBy.carryStool=null;b.fixFn=null;}   // they were interrupted while bending for it (someone talked to them, a fright): let it go, so it can be picked up later
     if(!b.away||b.held||b.carry||b.fixing||b.seatOn||now-(b.awayAt||0)<20000||b.v.length()>.3||b.p.y>1.2)continue;const H=houses[b.house];if(!H||H.no===1||H.lot.forSale)continue;
-    const n=people.find(m=>m.home===b.house&&!m.o.kid&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&m.phase==='go'&&m.pos.y<.6&&Math.hypot(m.pos.x-b.p.x,m.pos.z-b.p.z)<2.6);if(!n)continue;
+    const hk='hunt'+b.house,HA=ACT[hk];HA.ap[0]=b.p.x+.55;HA.ap[1]=b.p.z;HA.yaw=-Math.PI/2;   // the fetching spot follows the stool, facing it
+    const n=people.find(m=>m.home===b.house&&!m.o.kid&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&(m.phase==='go'||m.want===hk)&&m.pos.y<.6&&Math.hypot(m.pos.x-b.p.x,m.pos.z-b.p.z)<2.6);
+    if(!n){huntSend(b,H,hk);continue;}
     b.fixing=true;n.carryStool=b;b.fixBy=n;react(n,'咦，這不是我們家的小板凳嗎？怎麼在這裡？我拿回家。',1.8,'bend',b.fixFn=()=>{b.fixing=false;b.fixFn=null;if(b.held||n.hidden||n.riding){n.carryStool=null;return;}
       b.held=true;b.carry=n;b.v.set(0,0,0);b.w=0;n.resume=null;setGoal(n,'window');stats.stoolFetchUp=(stats.stoolFetchUp||0)+1;});n.react.at={pos:b.p};
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<15)say('🪑 '+n.o.name+'看到自己家的小板凳在外面，要把它拿回家。',true);}}
+// left out a long while (90 s): a grown-up at home who is not busy goes out on purpose to fetch it, in the daytime
+function huntSend(b,H,hk){const now=performance.now();if(now-b.awayAt<90000||(b.huntAt&&now-b.huntAt<45000)||clock<7||clock>=21||people.some(m=>m.want===hk))return;
+  const n=people.find(m=>m.home===b.house&&!m.o.kid&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&inHouse(m,H)&&m.goal&&!['sleep','work','party','guest','visit','powerCheck','lift','hang','catch','trash','parcel'].includes(m.goal.id));
+  if(!n)return;b.huntAt=now;n.resume=n.goal;setGoal(n,'stoolHunt');react(n,'咦，我們家的小板凳怎麼還沒回來？我出去找找。',1.8,null);stats.stoolHunt=(stats.stoolHunt||0)+1;
+  if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20||Math.hypot(b.p.x-pos.x,b.p.z-pos.z)<20)say('🪑 '+n.o.name+'出門去找自己家的小板凳了。',true);}
 // every frame: the stool rides in front of whoever is carrying it; at home it goes back to its corner; if they get on a bus, a ride or lie down, it is set down where they are
 function stoolCarry(){for(const k in ACT){const b=ACT[k].stool;if(!b||!b.carry)continue;const n=b.carry,H=houses[b.house];
     if(n.hidden||n.riding||n.lie||held===b){b.carry=null;n.carryStool=null;if(held!==b){b.held=false;b.p.set(n.pos.x,b.r,n.pos.z);b.v.set(0,0,0);}continue;}

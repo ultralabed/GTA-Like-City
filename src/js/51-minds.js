@@ -44,6 +44,7 @@ const GOALS={                                                           // type 
   skate:{label:'去滑板場溜滑板',type:'skateSpot',need:'fun',gain:1.5,dur:.45,outside:true,also:'fit'},
   bump:{label:'去開碰碰車',type:'bumpSpot',need:'fun',gain:1.5,dur:1.7,outside:true},
   ferrisPal:{label:'跟你一起坐摩天輪',type:'ferrisPalSpot',dur:9,outside:true},
+  stoolHunt:{label:'去把小板凳找回來',type:'stoolHunt',need:'care',gain:.3,dur:.5,outside:true},   // only ever handed out by stoolFetch (40-physics) when the family stool has been left out a long time
   powerCheck:{label:'拿手電筒去看電箱',type:'powerSpot',need:'care',gain:.3,dur:.3,outside:true},   // only ever handed out by a blackout (47-player powerOut), never chosen
   ferris:{label:'去坐摩天輪',type:'ferrisSpot',need:'fun',gain:1.6,dur:3,outside:true},
   hoop:{label:'去夜市套圈圈',type:'hoopSpot',need:'fun',gain:1.2,dur:.3,outside:true},
@@ -94,7 +95,7 @@ function lateKid(n){n.lateNow=false;if(!n.o.kid||!n.goal||n.goal.id!=='work'||n.
 function utility(n,id){
   const g=GOALS[id];
   if(n.guard)return id==='booth'?((clock>=22||clock<6)?2:-1):id==='patrol'?1:-1;   // the patrol officer walks his round; at night he keeps watch at the booth                                   // the patrol officer only patrols (and comes after you: see brain)
-  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
+  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
@@ -249,6 +250,8 @@ function brain(n,dt){
   if(g.id==='hang'){if(buddy!==n)endGoal(n,false);return;}
   if(g.id==='ferrisPal'){if(ferris.pal!==n)endGoal(n,false);return;}
   if((g.id==='atm'||g.id==='atmQ')&&power.out){n.resume=null;endGoal(n,false);if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20)react(n,'咦，提款機沒電了……算了，明天再領。',2,null);return;}
+  if(g.id==='stoolHunt'){const A=ACT[n.want],b=A&&A.hunt;   // gone out to find the family stool: done when they pick it up (stoolFetch hands them a new goal); give up if it came home, someone else has it, or it is not where they went
+    if(!b||!b.away||b.held||(doing&&Math.hypot(b.p.x-n.pos.x,b.p.z-n.pos.z)>2.6)||g.elapsed>2){b&&(b.huntAt=performance.now());endGoal(n,false);}return;}
   if(g.id==='powerCheck'){if(!power.out||power.checker!==n){if(power.checker===n)power.checker=null;endGoal(n,!power.out);return;}   // the lights came back (perhaps you fixed it) before they were done
     if(doing&&!g.told){g.told=true;react(n,'嗯……裡面有一排開關跳掉了。'+(n.o.patience<.5?'我不敢亂碰。':'我不太會修這個。'),2.4,null);return;}
     if(doing&&g.elapsed>=G.dur){power.checker=null;power.called=n.o.name;power.left=Math.min(power.left,1);stats.powerCalled=(stats.powerCalled||0)+1;endGoal(n,true);
@@ -543,7 +546,7 @@ function neighbourChat(){
         else{const L=[['哼，又是你。','彼此彼此。'],['你家的音樂昨天很吵。','你家的狗才吵！'],['借過。','路又不是你的。']][Math.floor(Math.random()*3)];REL[k]=Math.max(-3,r-.1);
           a.react={say:L[0],t:3,pose:'glare',at:b};b.react={say:L[1],t:3.2,pose:'glare',at:a};a.mood-=.06;b.mood-=.06;}
         break;}
-      {const busy=n=>!n.goal||['work','sleep','party','trash','washline','parcel','powerCheck','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2','atm','atmQ'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
+      {const busy=n=>!n.goal||!!n.carryStool||['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','catch','patrol','rinse','rinseQ','rinseQ2','atm','atmQ'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
         const plan=!plain&&r>=1.5&&!busy(a)&&!busy(b)&&clock>9&&clock<20&&!rainOn&&dark<.5&&Math.random()<.4&&OUTINGS.filter(o=>(!o[2]||o[2]())).sort(()=>Math.random()-.5)
           .find(o=>utility(a,o[0])>-1&&utility(b,o[0])>-1&&freeAct(a,o[0])&&freeAct(b,o[0]));
         if(plan){const id=plan[0];if(!plain)REL[k]=Math.min(3,r+.2);stats.outings=(stats.outings||0)+1;
