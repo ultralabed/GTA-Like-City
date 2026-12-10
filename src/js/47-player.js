@@ -513,8 +513,13 @@ let emote='',emoteT=0,danceTick=0;
 const nearFolk=r=>people.filter(n=>!n.hidden&&!n.lie&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<r);
 // --- a friend who spots you from far down the street waves without stopping; wave back (X) within a few seconds and it makes their day ---
 let farWave=null,farWaveAt=0;
+// the big outdoor buildings (the flats, the school) are welded into the street mesh, so test them as flat rectangles on the ground: does the line from a to b cross one?
+const BIG_BLOCKS=WORLD.outdoor.filter(o=>o.type==='apartment'||o.type==='school').map(o=>[o.x-o.w/2,o.x+o.w/2,o.z-o.d/2,o.z+o.d/2]);
+function bigBlocked(ax,az,bx,bz){const dx=bx-ax,dz=bz-az;for(const r of BIG_BLOCKS){if(ax>=r[0]&&ax<=r[1]&&az>=r[2]&&az<=r[3]||bx>=r[0]&&bx<=r[1]&&bz>=r[2]&&bz<=r[3])continue;let t0=0,t1=1,ok=true;   // one end up on its roof: it is not in the way
+    for(const[p,d,lo,hi]of[[ax,dx,r[0],r[1]],[az,dz,r[2],r[3]]]){if(Math.abs(d)<1e-9){if(p<lo||p>hi){ok=false;break;}continue;}let u=(lo-p)/d,v=(hi-p)/d;if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1){ok=false;break;}}
+    if(ok)return true;}return false;}
 const fwA=new THREE.Vector3(),fwD=new THREE.Vector3();
-function farSee(n){fwA.set(n.pos.x,1.5,n.pos.z);fwD.set(pos.x-n.pos.x,0,pos.z-n.pos.z);const L=fwD.length();if(L<.01)return true;shotRay.set(fwA,fwD.divideScalar(L));shotRay.near=0;shotRay.far=L;
+function farSee(n){if(bigBlocked(n.pos.x,n.pos.z,pos.x,pos.z))return false;fwA.set(n.pos.x,1.5,n.pos.z);fwD.set(pos.x-n.pos.x,0,pos.z-n.pos.z);const L=fwD.length();if(L<.01)return true;shotRay.set(fwA,fwD.divideScalar(L));shotRay.near=0;shotRay.far=L;
   const hit=shotRay.intersectObjects(shotBlock,true).some(h=>h.object.visible&&h.object.material&&!h.object.material.transparent);shotRay.far=Infinity;return !hit;}   // a house in between: they cannot see you
 function farWaveStep(){const now=performance.now()/1000;if(farWave&&now>farWave.until)farWave=null;
   if(farWave||now<farWaveAt||onBus||aloft||ferris.on||roomAt(pos.x,pos.z))return;farWaveAt=now+1;

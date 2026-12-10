@@ -1352,7 +1352,7 @@ function sunsetBuddy(ok){if(!ok)return'';for(const n of people){const A=!n.hidde
 function picFor(){const now=performance.now()/1000;for(const m of people){const A=m.picAsk;if(!A||m.hidden)continue;
     const d=Math.hypot(m.pos.x-camera.position.x,m.pos.z-camera.position.z);if(d>7)continue;PV.set(m.pos.x,1.2,m.pos.z).project(camera);if(PV.z>1||Math.abs(PV.x)>.8||Math.abs(PV.y)>.9)continue;
     {PV.set(m.pos.x-camera.position.x,1.2-camera.position.y,m.pos.z-camera.position.z);const L=PV.length();shotRay.set(camera.position,PV.divideScalar(L));shotRay.far=Math.max(.3,L-.6);
-      if(shotRay.intersectObjects(shotBlock,true).some(h=>h.object.visible&&h.object.material&&!h.object.material.transparent))continue;}   // a wall in the way: they are not in the picture
+      if(bigBlocked(camera.position.x,camera.position.z,m.pos.x,m.pos.z)||shotRay.intersectObjects(shotBlock,true).some(h=>h.object.visible&&h.object.material&&!h.object.material.transparent))continue;}   // a wall (or the flats, the school) in the way: they are not in the picture
     PV.set(A.spot.p[0],A.spot.p[1],A.spot.p[2]).project(camera);const both=PV.z<=1&&Math.abs(PV.x)<.95&&Math.abs(PV.y)<.95;
     m.picAsk=null;m.shotAt=now;m.react=null;const tip=both?10:5;cash+=tip;stCash=cash;sfxCoin();m.like=Math.min(5,m.like+(both?.4:.25));stats.picFor=(stats.picFor||0)+1;if(both)stats.picBoth=(stats.picBoth||0)+1;
     react(m,both?'哇，連'+A.spot.name+'都拍進去了！拍得好好看，謝謝你！':'謝謝你！嗯……'+A.spot.name+'好像沒拍到，不過我很喜歡這張！',3,'wave');
