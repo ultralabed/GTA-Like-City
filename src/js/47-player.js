@@ -613,8 +613,8 @@ let parkT=0,parkAt=-1e9,parkTix=0;const tow={on:false,n:0};   // parkTix: ticket
 // on the pavement: the strip either side of the main street, and either side of the side street
 const onSidewalk=(x,z)=>{const S=WORLD.street;if(x>JX0-2.2&&x<JX1+2.2&&z>S.z1+.2)return(x>JX0-2&&x<JX0-.2)||(x>JX1+.2&&x<JX1+2);return(z>S.z0-1.8&&z<S.z0-.2)||(z>S.z1+.2&&z<S.z1+1.8);};
 let walkGrumble=-1e9;
-// people walking past your parked car go round it instead of through it: anyone on the way somewhere who ends up inside its outline is slid out to the side
-function carSkirt(r){if(ride===r||r.away)return 0;const c=Math.cos(r.h),sn=Math.sin(r.h),HA=2.35,HS=1.2;let k=0;
+// people walking past your parked car (or moto, or bike: those are narrower and shorter) go round it instead of through it: anyone on the way somewhere who ends up inside its outline is slid out to the side
+function carSkirt(r){if(ride===r||r.away)return 0;if(r.kind==='boat')return 0;const big=r.kind==='car',c=Math.cos(r.h),sn=Math.sin(r.h),HA=big?2.35:1.05,HS=big?1.2:.5;let k=0;
   for(const n of people){if(n.hidden||n.riding||n.lie||n.phase!=='go'||n.pos.y>.6)continue;const dx=n.pos.x-r.x,dz=n.pos.z-r.z;if(dx*dx+dz*dz>9)continue;
     const al=dx*sn+dz*c,sd=dx*c-dz*sn;if(Math.abs(al)>=HA||Math.abs(sd)>=HS)continue;
     const nsd=Math.sign(sd||1)*HS;   // always out to the side they are on, so someone coming at it end-on walks along its side and past, instead of being bounced back into it forever
