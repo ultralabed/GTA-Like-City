@@ -56,6 +56,10 @@ function addProp(name,kind,r,m,e,drag,build,lift,x,z){const g=new THREE.Group(),
   for(const H of houses)for(const q of H.stools||[]){const b=addProp('小板凳','stool',.2,1.5,.3,.3,stool,.025,q.x,q.z);b.house=H.id;
     ACT['stool'+H.id]={type:'stoolSeat',ap:[q.x+.6,q.z],an:[q.x,.47,q.z],yaw:0,pose:'sit',label:'坐在小板凳上看電視',house:H.id,owner:-1700-H.id,room:null,decorOff:true,stool:b,pref:-1,tvYaw:(Object.values(ACT).find(T=>T.type==='tv'&&T.house===H.id)||{yaw:0}).yaw};
     ACT['hunt'+H.id]={type:'stoolHunt',ap:[q.x,q.z],yaw:0,pose:'pickup',label:'找到小板凳了',house:H.id,owner:-1900-H.id,room:null,hunt:b};}   // where someone goes to fetch it when it has been left out (moved to the stool each time)   // a seat that follows the stool around: only there while it stands still on its legs
+  const chair=g=>{M3(new THREE.BoxGeometry(.4,.04,.4),seatW,.2,g);for(const [lx,lz] of [[-.17,-.17],[.17,-.17],[-.17,.17],[.17,.17]]){const l=M3(new THREE.BoxGeometry(.04,.44,.04),wood,-.02,g);l.position.x=lx;l.position.z=lz;}
+    for(const lx of [-.17,.17]){const p=M3(new THREE.BoxGeometry(.04,.46,.04),wood,.45,g);p.position.x=lx;p.position.z=-.17;}const bk=M3(new THREE.BoxGeometry(.38,.16,.03),seatW,.58,g);bk.position.z=-.17;
+    for(const k of [-1,1]){const r=M3(new THREE.BoxGeometry(.025,.025,.34),wood,-.12,g);r.position.x=k*.17;}};   // four legs, two rungs and a back
+  for(const H of houses)for(const q of H.chairs||[]){const b=addProp('木頭椅子','chair',.24,3.5,.25,.35,chair,0,q.x,q.z);b.house=H.id;b.home={x:q.x,z:q.z};}
   for(const q of WORLD.props||[]){const P=q.kind==='cone'?['三角錐',.17,1.2,.35,.25,cone,.08]:q.kind==='bin'?['垃圾桶',.24,7,.2,.12,bin,.09]:['紙箱',.2,.9,.3,.5,box,-.03];addProp(P[0],q.kind,P[1],P[2],P[3],P[4],P[5],P[6],q.x,q.z);}}
 const qUp=new THREE.Quaternion(),vUp=new THREE.Vector3(),vTo=new THREE.Vector3();
 const n_at=(n,k)=>n.act===k&&(n.phase==='at'||n.phase==='in');

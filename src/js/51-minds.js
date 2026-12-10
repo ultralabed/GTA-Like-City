@@ -213,7 +213,7 @@ function sickRoll(force){if(sickWho)return null;if(!force&&Math.random()>.4)retu
 function sickStep(){if(sickWho&&!sickTold&&clock>=8&&clock<21){sickTold=true;say('📢 聽說'+sickWho.o.name+'感冒了，今天請假，在 '+houses[sickWho.home].no+' 號家裡躺著休息。公園的小吃攤有賣熱湯（$15），可以買去探望對方。');}}
 // --- tidying up: someone walking past a cone, bin or box that has been knocked over stops and stands it up again ---
 const tidyUp=new THREE.Vector3();let tidied=0;
-function tidyStep(){for(const b of bodies){if(!b.prop||b.held||b.fixing||Math.hypot(b.v.x,b.v.z)>.15||b.p.y>b.r+.1)continue;const rb=roomAt(b.p.x,b.p.z);if(rb&&b.kind!=='stool')continue;   // indoors only the stool: someone in the same room sets it back on its legs
+function tidyStep(){for(const b of bodies){if(!b.prop||b.held||b.fixing||Math.hypot(b.v.x,b.v.z)>.15||b.p.y>b.r+.1)continue;const rb=roomAt(b.p.x,b.p.z);if(rb&&b.kind!=='stool'&&b.kind!=='chair')continue;   // indoors only the stool and the chair: someone in the same room sets it back on its legs
     if(tidyUp.set(0,1,0).applyQuaternion(b.mesh.quaternion).y>.8)continue;                                     // already standing
     for(const n of people){if(n.hidden||n.lie||n.react||n.sick>0||roomAt(n.pos.x,n.pos.z)!==rb||Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)>(rb?3.2:2.3))continue;
       b.fixing=true;react(n,n.guard?'誰把'+b.name+'弄倒的？我來扶好。':n.o.patience<.5?'誰把'+b.name+'弄倒了啦！':'咦，'+b.name+'倒了，我扶起來。',1.7,'bend',()=>{b.fixing=false;if(b.held)return;b.mesh.quaternion.setFromAxisAngle(up3,rnd(0,6.28));b.v.set(0,0,0);b.w=0;tidied++;});n.react.at={pos:b.p};break;}}litterNpc();}
