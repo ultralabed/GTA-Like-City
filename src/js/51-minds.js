@@ -251,7 +251,10 @@ function brain(n,dt){
   if(g.id==='ferrisPal'){if(ferris.pal!==n)endGoal(n,false);return;}
   if((g.id==='atm'||g.id==='atmQ')&&power.out){n.resume=null;endGoal(n,false);if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20)react(n,'咦，提款機沒電了……算了，明天再領。',2,null);return;}
   if(g.id==='stoolHunt'){const A=ACT[n.want],b=A&&A.hunt;   // gone out to find the family stool: done when they pick it up (stoolFetch hands them a new goal); give up if it came home, someone else has it, or it is not where they went
-    if(!b||!b.away||b.held||(doing&&Math.hypot(b.p.x-n.pos.x,b.p.z-n.pos.z)>2.6)||g.elapsed>2){b&&(b.huntAt=performance.now());endGoal(n,false);}return;}
+    if(!b||!b.away||b.held||g.elapsed>2||Math.hypot(b.p.x-n.pos.x,b.p.z-n.pos.z)>45){b&&(b.huntAt=performance.now());endGoal(n,false);return;}
+    g.rp=(g.rp||0)-dt;const end=n.path.length?n.path[n.path.length-1]:[n.pos.x,n.pos.z];   // the stool was kicked somewhere else on the way: head for where it is now
+    if(g.rp<=0&&n.phase!=='exit'&&Math.hypot(end[0]-A.ap[0],end[1]-A.ap[1])>1.5&&Math.hypot(b.p.x-n.pos.x,b.p.z-n.pos.z)>2.6){g.rp=1;const P=findPath(n.pos.x,n.pos.z,A.ap[0],A.ap[1]);if(P&&P.length){n.path=P;n.phase='go';g.moved=(g.moved||0)+1;}}
+    return;}
   if(g.id==='powerCheck'){if(!power.out||power.checker!==n){if(power.checker===n)power.checker=null;endGoal(n,!power.out);return;}   // the lights came back (perhaps you fixed it) before they were done
     if(doing&&!g.told){g.told=true;react(n,'嗯……裡面有一排開關跳掉了。'+(n.o.patience<.5?'我不敢亂碰。':'我不太會修這個。'),2.4,null);return;}
     if(doing&&g.elapsed>=G.dur){power.checker=null;power.called=n.o.name;power.left=Math.min(power.left,1);stats.powerCalled=(stats.powerCalled||0)+1;endGoal(n,true);
