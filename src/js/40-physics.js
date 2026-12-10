@@ -88,6 +88,11 @@ function stoolNag(){const now=performance.now();for(const k in ACT){const b=ACT[
     b.nagAt=now;b.nagN=(b.nagN||0)+1;stats.stoolNag=(stats.stoolNag||0)+1;const again=b.nagN>1;
     const line=n.o.kid?(again?'我的小板凳！你到底什麼時候要還我啦！':'你借我的小板凳還沒還我耶！'):again?(n.like>=2?'那張小板凳……你是不是忘記還了？我們家要用耶。':'小板凳到底什麼時候要還啦！'):(n.like>=2?'那張小板凳你還在用嗎？用完記得拿回來喔。':'欸，你借我們家的小板凳什麼時候要還？');
     if(again&&!n.o.kid)n.like=Math.max(-5,n.like-.15);react(n,line,2.4,again?'glare':null);n.react.at={pos};}}
+// handing the stool you are holding back to someone of its family (talk menu): they take it from you, say thanks and carry it home themselves
+function stoolGive(n){const b=held;if(!b||b.kind!=='stool'||b.house!==n.home)return false;held=null;const nag=b.nagN||0;
+  n.like=Math.min(5,n.like+(nag?.05:.15));stats.stoolGive=(stats.stoolGive||0)+1;b.awayBy=0;b.nagN=0;b.nagAt=0;b.v.set(0,0,0);b.w=0;
+  b.held=true;b.carry=n;n.carryStool=b;if(!inHouse(n,houses[b.house])){n.resume=null;setGoal(n,'window');}   // at home it goes straight back in the corner (stoolCarry)
+  showTalk(n,n.o.kid?'耶！我的小板凳回來了！謝謝你！':nag?'終於還回來了……謝謝。':n.like>=2?'謝謝你特地拿來還，我自己拿回家就好。':'謝謝你拿來還，我拿回家放好。');return true;}
 // left out a long while (90 s): a grown-up at home who is not busy goes out on purpose to fetch it, in the daytime
 function huntSend(b,H,hk){const now=performance.now();if(now-b.awayAt<90000||(b.huntAt&&now-b.huntAt<45000)||clock<7||clock>=21||people.some(m=>m.want===hk))return;
   const n=people.find(m=>m.home===b.house&&!m.o.kid&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&inHouse(m,H)&&m.goal&&!['sleep','work','party','guest','visit','powerCheck','lift','hang','catch','trash','parcel'].includes(m.goal.id));
