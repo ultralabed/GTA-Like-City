@@ -211,6 +211,7 @@ const WORLD={
     {type:'spot',kind:'swimSpot',x:-18,z:-11.6,an:[0,.14,-4.4],yaw:0,pose:'wade',label:'在海裡玩水'},{type:'spot',kind:'swimSpot',x:-15.5,z:-11.6,an:[0,.14,-5.6],yaw:Math.PI*.8,pose:'wade',label:'在海裡玩水'},   // into the sea for a dip on a hot day (the anchor is out in the water)
     {type:'spot',kind:'swimSpot',x:15.5,z:-11.6,an:[0,.14,-4.6],yaw:.4,pose:'wade',label:'在海裡玩水'},{type:'spot',kind:'swimSpot',x:30,z:-11.6,an:[0,.14,-5.2],yaw:-.5,pose:'wade',label:'在海裡玩水'},
     {type:'spot',kind:'kiteSpot',x:-22,z:-9.4,yaw:Math.PI,pose:'fish',label:'在沙灘放風箏'},{type:'spot',kind:'kiteSpot',x:33.5,z:-9.6,yaw:Math.PI,pose:'fish',label:'在沙灘放風箏'},
+    {type:'spot',kind:'sunsetpic',x:19.6,z:-21.4,yaw:Math.PI,pose:'idle',label:'在碼頭用手機拍夕陽'},{type:'spot',kind:'sunsetpic',x:20.9,z:-20.6,yaw:Math.PI,pose:'idle',label:'在碼頭用手機拍夕陽'},   // the end of the pier at sunset: neighbours with a phone come to take a picture
     {type:'spot',kind:'fishing',x:20.2,z:-23.7,yaw:Math.PI,pose:'fish',shared:true,label:'在碼頭釣魚'},{type:'rod',x:20.2,z:-24.3},
     {type:'spot',kind:'stroll',x:19.6,z:-20,yaw:Math.PI/2,pose:'window',shared:true,label:'在碼頭上看海'},
     {type:'spot',kind:'fishing',x:2.6,z:-11.5,yaw:Math.PI,pose:'fish',shared:true,label:'在海邊釣魚'},{type:'rod',x:2.6,z:-12.1},

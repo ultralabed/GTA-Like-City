@@ -25,6 +25,7 @@ const GOALS={                                                           // type 
   trash:{label:'去倒垃圾',type:'trash',need:'care',gain:.25,dur:1.4,outside:true},
   washline:{label:'去收衣服',type:'washline',need:'care',gain:.4,dur:.12,outside:true},
   parcel:{label:'去門口拿包裹',type:'parcel',need:'care',gain:.2,dur:.07,outside:true},
+  sunsetpic:{label:'去碼頭拍夕陽',type:'sunsetpic',need:'fun',gain:.5,dur:.2,outside:true,also:'calm'},   // a clear evening: walk to the end of the pier and take a picture of the sun going down
   roofview:{label:'去公寓頂樓看風景',type:'roofseat',need:'calm',gain:.8,dur:.35,outside:true,also:'fun'},   // climb the ladder of 夕陽公寓 and sit on the bench up top
   mural:{label:'去後巷看壁畫',type:'mural',need:'fun',gain:.5,dur:.2,outside:true,also:'calm'},
   flowers:{label:'去公園賞花',type:'flowers',need:'calm',gain:.55,dur:.45,outside:true,also:'fun'},
@@ -148,7 +149,8 @@ function utility(n,id){
   if(id==='watch'&&(!fwOn||rainOn))return -1;
   if(id==='flowers'&&(!stats.done.garden||dark>.6))return -1;
   if(id==='roofview'&&(n.o.kid||n.guard||n.roofDay===day||clock<7||clock>=21.5||windS>8||n.need.energy<.3))return -1;   // grown-ups only, once a day, not in the small hours, not in a gale, not when worn out
-  if(id==='mural'&&dark>.55)return -1;   // the painting on the alley wall: nothing to see once it is dark
+  if(id==='mural'&&dark>.55)return -1;
+  if(id==='sunsetpic'){if(!n.hasPhone||n.o.kid||n.guard||rainOn||n.sunPicDay===day||!(sunDir.y>-.01&&sunDir.y<.14&&clock>15))return -1;return 1.6;}   // only while the sun is low in the sky; once a day   // the painting on the alley wall: nothing to see once it is dark
   if(n.cool[id]>0||!freeAct(n,id))return -1;
   if(id==='roofview'&&fwOn)return 2.65;                                     // fireworks tonight: the best seat in town is the apartment roof, for the first two grown-ups who think of it
   const nd=n.need[g.need];let u=(1-nd)*(n.o.w[g.need]||1);
@@ -452,6 +454,7 @@ function updNPC(n,dt,t){
   n.phT=(n.phT==null?rnd(4,25):n.phT)-dt;const R0=n.react,phOk=n.hasPhone&&!R0&&!lie&&(name==='idle'||name==='walk')&&!(n.brolly&&rain>.25)&&!n.tbag.visible&&dP>2.6&&!(n.goal&&(n.goal.id==='hang'||n.goal.id==='lift'||n.goal.id==='catch'));
   if(n.phT<=0){n.phOn=phOk&&!n.phOn&&Math.random()<(name==='idle'?.65:.3);n.phT=n.phOn?rnd(6,14):rnd(9,28);}
   if(n.phOn&&!phOk)n.phOn=false;if(n.phOn){P.arx=-.5;P.erx=-1.8;P.arz=.14;P.nx=.42;P.ny=0;}
+  if(n.phase==='at'&&!R0&&ACT[n.act]&&ACT[n.act].type==='sunsetpic'){P.arx=-1.45;P.erx=-.35;P.arz=.12;P.nx=.05;P.ny=0;n.phOn=true;}   // holding the phone up at eye level, taking the picture
   n.phone.visible=!!n.phOn;
   {const far=dP>13,want=far&&!lie&&!n.sit;if(n.blob&&(n.shadowFar!==far||n.blob.castShadow!==want)){n.shadowFar=far;n.blob.castShadow=want;for(const m of n.casters)m.castShadow=!far;}}   // swap between the real shadow and the far-away blob
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);
