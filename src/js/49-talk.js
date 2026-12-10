@@ -697,6 +697,12 @@ let invite=null,inviteAt=0;
 function inviteWhy(n){const g=n.goal.id,r=roomAt(n.pos.x,n.pos.z);
   if(g==='eatout')return['我在吃東西，這裡的'+(marketOn?'烤玉米':'點心')+'好好吃，你要不要也來？','來了！坐下來一起吃。'];if(g==='fish')return['我在海邊釣魚，今天魚很多，快來看！','噓——魚快上鉤了。你看！'];
   if(g==='flowers')return['公園的花開得好漂亮，你一定要來看。','你看這朵！是不是很美？'];if(g==='kite')return['風好大，我在放風箏，快來！','你看飛多高！'];if(g==='picnic')return['我們在野餐，還有多的三明治，過來吧。','來，這個給你吃。'];
+  {const W={sunsetpic:['我在碼頭拍夕陽，太陽快下山了，你快來！','你看！是不是好紅？我拍一張傳給你。'],roofview:['我在公寓頂樓，從這裡看得好遠喔，你爬上來看看！','你上來啦！你看，那邊就是摩天輪。'],
+    mural:['後巷的壁畫好好看，我在這裡看，你要不要也來？','你看這一角，畫得好細喔。'],skate:['我在滑板場溜滑板，來看我表演！','看好喔——嘿！'],bump:['我在開碰碰車，一起來撞！','來啊，誰怕誰！'],
+    ferris:['我在摩天輪這邊，要不要一起坐？','來了！上面看下去很漂亮喔。'],hoop:['夜市有套圈圈，我一直套不中，快來幫我！','你來試試看，好難喔！'],volley:['我在沙灘打排球，還少一個人！','好球！我們同一隊。'],
+    listen:['街頭藝人在彈吉他，好好聽，過來一起聽。','噓，這首最好聽。'],swim:['我在海邊玩水，水好涼，你也來！','好舒服喔！'],washcar:['我在家門口洗車，洗得好累，來陪我聊天嘛。','你來啦！你看，亮晶晶的。'],
+    flea:['二手市集有好多東西，我在這裡挖寶，你要不要來？','你看這個，好可愛！'],walkdog:['我在帶小黃散步，牠很想你喔！','小黃，你看誰來了！'],swing:['我在公園盪鞦韆，好久沒玩了，你也來！','好高喔！'],
+    sandplay:['我在沙灘堆沙堡，來幫我！','這邊再加一座塔。'],castle:['沙灘上有一座好大的沙堡，快來看！','你看，是不是很厲害？']}[g];if(W)return W;}
   if(g==='watch')return['煙火要開始了，我在海邊幫你留了位置！','這裡這裡！快看！'];if(g==='bench'||g==='stroll')return['我在外面坐著吹風，沒事的話過來聊聊天？','你來啦，坐。'];
   if(r)return['我在家'+(g==='tv'?'看電視，這個節目好好笑':g==='read'?'看書，看到一段想跟你說':g==='dance'?'跳舞，一個人跳好無聊':'，有點無聊')+'，你要不要過來？門沒鎖。','你來了！快進來。'];
   return['我在外面，你有空嗎？過來找我聊聊。','嗨！真的來了。'];}
@@ -704,7 +710,7 @@ function inviteStep(){const now=performance.now()/1000;
   if(invite){const n=invite.n,d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);
     if(n.hidden||n.lie){invite=null;return;}
     if(d<2.6&&!ride&&!onBus){invite=null;inviteAt=now+rnd(200,330);n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);stam=1;stats.visits=(stats.visits||0)+1;addRep(0);sfxBell();n.react={say:invite0[1],t:3.2,pose:'wave',talk:true};
-      say('你去找'+n.o.name+'了，對方很開心（好感 +0.5）。你們聊了一會兒，你也覺得精神都來了（體力全滿）。');return;}
+      say('你去找'+n.o.name+'了，對方很開心（好感 +0.5）。你們聊了一會兒，你也覺得精神都來了（體力全滿）。');if(n.goal&&n.goal.id==='sunsetpic')sunSend(n);return;}
     if(now>invite.until){invite=null;inviteAt=now+rnd(160,260);n.like=Math.max(-5,n.like-.1);say(n.o.name+'等不到你，傳訊息說：「沒關係，下次吧。」');}
     return;}
   if(now<inviteAt||quest||buddy||ride||onBus||aloft||ferris.on||bump.on||(seat&&seat.lie)||talkN||!$('talk').hidden)return;inviteAt=now+30;
