@@ -1640,6 +1640,7 @@ const midCity=(()=>{const W=64,Hh=128,mk=()=>{const c=document.createElement('ca
   const spots=[],B=WORLD.bounds,E=WORLD.east;
   const inTownish=(x,z,m)=>(x>B.x0-m&&x<B.x1+m&&z>B.z0-m&&z<B.z1+m)||(x>E.x0-m&&x<E.x1+m&&z>E.z0-m&&z<E.z1+m);
   const band=(x0,x1,z0,z1)=>{for(let x=x0;x<x1;x+=17)for(let z=z0;z<z1;z+=17){if(r()<.2)continue;const px=x+r()*6,pz=z+r()*6;if(inTownish(px,pz,16)||pz<WORLD.shore+6)continue;
+    if((pz>-4&&pz<23)||(px>39&&px<66&&pz>55))continue;   // keep clear of the roads that carry on out of town (the traffic drives on to x ±105 and down the side street to z 110): the blocks line them instead
     const far=Math.min(1,Math.max(0,(Math.hypot(px,pz-10)-50)/90));spots.push([px,pz,9+r()*7,9+r()*7,10+r()*14+far*26]);}};   // further out, taller
   band(-150,150,42,125);band(-160,-76,-6,42);band(78,160,-6,42);
   const geo=new THREE.BoxGeometry(1,1,1),mesh=new THREE.InstancedMesh(geo,mat,spots.length),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3();
