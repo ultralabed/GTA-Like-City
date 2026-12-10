@@ -120,6 +120,11 @@ function huntSend(b,H,hk){const now=performance.now();if(now-b.awayAt<90000||(b.
 function stoolSave(){const out=[];for(const k in ACT){const b=ACT[k].stool;if(!b||!b.away||b.carry)continue;const P=held===b?pos:b.p;out.push([b.house,+P.x.toFixed(2),+P.z.toFixed(2),held!==b&&vUp.set(0,1,0).applyQuaternion(b.mesh.quaternion).y<.5?1:0]);}return out;}
 function stoolLoad(arr){for(const e of arr){if(!Array.isArray(e)||!isFinite(e[1])||!isFinite(e[2]))continue;const A=ACT['stool'+e[0]],b=A&&A.stool;if(!b)continue;
   b.p.set(e[1],b.r,e[2]);b.v.set(0,0,0);b.w=0;b.mesh.position.copy(b.p);if(e[3]===1)b.mesh.quaternion.setFromAxisAngle(vUp.set(1,0,0),Math.PI/2);b.away=true;b.awayAt=performance.now();b.awayBy=1;}}
+// the save remembers each wooden chair that is not where it started (moved, or knocked over): place, which way it faces, and whether it lies on its side
+function chairSave(){const out=[];for(const b of bodies){if(b.kind!=='chair')continue;const P=held===b?pos:b.p,q=b.mesh.quaternion,lying=held!==b&&vUp.set(0,1,0).applyQuaternion(q).y<.5;
+    if(!lying&&Math.hypot(P.x-b.home.x,P.z-b.home.z)<.3)continue;vTo.set(0,0,1).applyQuaternion(q);out.push([b.house,+P.x.toFixed(2),+P.z.toFixed(2),+Math.atan2(vTo.x,vTo.z).toFixed(2),lying?1:0]);}return out;}
+function chairLoad(arr){for(const e of arr){if(!Array.isArray(e)||!isFinite(e[1])||!isFinite(e[2]))continue;const b=bodies.find(c=>c.kind==='chair'&&c.house===e[0]);if(!b)continue;
+  b.p.set(e[1],b.r,e[2]);b.v.set(0,0,0);b.w=0;b.mesh.position.copy(b.p);b.mesh.quaternion.setFromAxisAngle(up3,isFinite(e[3])?e[3]:0);if(e[4]===1)b.mesh.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(vUp.set(1,0,0),Math.PI/2));}}
 // every frame: the stool rides in front of whoever is carrying it; at home it goes back to its corner; if they get on a bus, a ride or lie down, it is set down where they are
 function stoolCarry(){for(const k in ACT){const b=ACT[k].stool;if(!b||!b.carry)continue;const n=b.carry,H=houses[b.house];
     if(n.hidden||n.riding||n.lie||held===b){b.carry=null;n.carryStool=null;if(held!==b){b.held=false;b.p.set(n.pos.x,b.r,n.pos.z);b.v.set(0,0,0);}continue;}
