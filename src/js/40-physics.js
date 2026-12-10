@@ -82,6 +82,12 @@ function stoolFetch(){const now=performance.now();for(const k in ACT){const b=AC
     b.fixing=true;n.carryStool=b;b.fixBy=n;react(n,'咦，這不是我們家的小板凳嗎？怎麼在這裡？我拿回家。',1.8,'bend',b.fixFn=()=>{b.fixing=false;b.fixFn=null;if(b.held||n.hidden||n.riding){n.carryStool=null;return;}
       b.held=true;b.carry=n;b.v.set(0,0,0);b.w=0;n.resume=null;setGoal(n,'window');stats.stoolFetchUp=(stats.stoolFetchUp||0)+1;});n.react.at={pos:b.p};
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<15)say('🪑 '+n.o.name+'看到自己家的小板凳在外面，要把它拿回家。',true);}}
+// you borrowed the stool and have kept it 3 minutes: a family member who meets you (within 4 m) asks for it back; ask again 3 minutes later and they are less pleased each time
+function stoolNag(){const now=performance.now();for(const k in ACT){const b=ACT[k].stool;if(b&&!b.away&&b.nagN){b.nagN=0;b.nagAt=0;}if(!b||!b.away||!b.awayBy||b.carry||now-b.awayAt<180000||(b.nagAt&&now-b.nagAt<180000))continue;
+    const n=people.find(m=>m.home===b.house&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!m.onRoof&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<4);if(!n)continue;
+    b.nagAt=now;b.nagN=(b.nagN||0)+1;stats.stoolNag=(stats.stoolNag||0)+1;const again=b.nagN>1;
+    const line=n.o.kid?(again?'我的小板凳！你到底什麼時候要還我啦！':'你借我的小板凳還沒還我耶！'):again?(n.like>=2?'那張小板凳……你是不是忘記還了？我們家要用耶。':'小板凳到底什麼時候要還啦！'):(n.like>=2?'那張小板凳你還在用嗎？用完記得拿回來喔。':'欸，你借我們家的小板凳什麼時候要還？');
+    if(again&&!n.o.kid)n.like=Math.max(-5,n.like-.15);react(n,line,2.4,again?'glare':null);n.react.at={pos};}}
 // left out a long while (90 s): a grown-up at home who is not busy goes out on purpose to fetch it, in the daytime
 function huntSend(b,H,hk){const now=performance.now();if(now-b.awayAt<90000||(b.huntAt&&now-b.huntAt<45000)||clock<7||clock>=21||people.some(m=>m.want===hk))return;
   const n=people.find(m=>m.home===b.house&&!m.o.kid&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&inHouse(m,H)&&m.goal&&!['sleep','work','party','guest','visit','powerCheck','lift','hang','catch','trash','parcel'].includes(m.goal.id));
