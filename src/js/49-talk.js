@@ -1283,7 +1283,8 @@ function lookStep(){if(ride)return;const now=performance.now()/1000;if(now-lookA
     if(n.lookSeen==null){n.lookSeen=sig;continue;}if(n.lookSeen===sig||n.react)continue;
     const [po,phi,phc]=String(n.lookSeen).split('/').map(Number),hair=phi!==hi||phc!==hc,cloth=po!==o;n.lookSeen=sig;if(!hair&&!cloth)continue;lookAt=now;stats.lookNoticed=(stats.lookNoticed||0)+1;
     const what=hair&&cloth?'整個人都不一樣了':hair?'換髮型了':'穿新衣服';let line;
-    if(n.o.kid)line=hair&&cloth?'哇！你整個人都變了，我差點認不出來！':hair?'哇，你的頭髮變了！好好玩！':'哇，你的新衣服好好看！';
+    if(cloth&&!n.guard&&n.like>-1&&TOP_FAM[o]===favOf(n)){const f=favOf(n);line=n.o.kid?'哇！你穿'+f+'色耶！我最喜歡'+f+'色了！':'咦，你穿'+f+'色！這是我最喜歡的顏色耶，好好看！';n.like=Math.min(5,n.like+.15);stats.lookFavSeen=(stats.lookFavSeen||0)+1;}
+    else if(n.o.kid)line=hair&&cloth?'哇！你整個人都變了，我差點認不出來！':hair?'哇，你的頭髮變了！好好玩！':'哇，你的新衣服好好看！';
     else if(n.guard)line='喔，'+(hair&&cloth?'換了一身新造型':hair?'換髮型':'換衣服')+'啦？差點沒認出來。';
     else if(n.like>=2){line=hair&&cloth?'哇，你今天整個人都不一樣了！很適合你耶！':hair?'你換髮型了？很適合你耶！':'新衣服喔？很好看！';n.like=Math.min(5,n.like+.1);stats.lookPraise=(stats.lookPraise||0)+1;}
     else if(n.like<=-1)line=hair?'……換了髮型喔。':'……穿新衣服喔。';
