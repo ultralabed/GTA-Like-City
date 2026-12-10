@@ -61,7 +61,7 @@ const n_at=(n,k)=>n.act===k&&(n.phase==='at'||n.phase==='in');
 function stoolStep(){for(const k in ACT){const A=ACT[k],b=A.stool;if(!b)continue;
   {const H=houses[A.house],rb=roomAt(b.p.x,b.p.z),home=!!rb&&rb.house===H;   // the stool belongs to a house: carry it off and the family notices; bring it back and they thank you
     if(H.no!==1&&!H.lot.forSale){const fam=d=>people.find(m=>houses[m.home]===H&&!m.hidden&&!m.lie&&!m.react&&inHouse(m,H)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<d);
-      if(!home&&!b.away){b.away=true;b.awayBy=b.held?1:0;stats.stoolOut=(stats.stoolOut||0)+1;const n=b.held&&fam(9);if(n){b.missDay=day;react(n,n.o.kid?'你要把我的小板凳拿去哪裡？':n.like>=2?'要借小板凳喔？用完記得拿回來就好。':'欸！那是我們家的小板凳，記得拿回來喔！',2.4,null);n.react.at={pos};}}
+      if(!home&&!b.away){b.away=true;b.awayAt=performance.now();b.awayBy=b.held?1:0;stats.stoolOut=(stats.stoolOut||0)+1;const n=b.held&&fam(9);if(n){b.missDay=day;react(n,n.o.kid?'你要把我的小板凳拿去哪裡？':n.like>=2?'要借小板凳喔？用完記得拿回來就好。':'欸！那是我們家的小板凳，記得拿回來喔！',2.4,null);n.react.at={pos};}}
       else if(home&&b.away&&!b.held){b.away=false;const n=fam(8);if(n){stats.stoolBack=(stats.stoolBack||0)+1;if(b.awayBy)n.like=Math.min(5,n.like+.1);react(n,n.o.kid?'小板凳回來了！':'謝謝你把小板凳拿回來。',2.2,'wave');n.react.at={pos};}}
       else if(b.away&&b.missDay!==day){const n=fam(12);if(n){b.missDay=day;react(n,'咦，我們家的小板凳呢？',2.2,null);}}}}
   const npc=people.find(n=>n.want===k&&!n.hidden&&n.goal);
@@ -71,6 +71,20 @@ function stoolStep(){for(const k in ACT){const A=ACT[k],b=A.stool;if(!b)continue
   if(!ok&&!npc)continue;
   if(npc){A.yaw=A.tvYaw;A.an[0]=b.p.x;A.an[1]=b.p.y+.27;A.an[2]=b.p.z;A.ap[0]=b.p.x-Math.sin(A.yaw)*.5;A.ap[1]=b.p.z-Math.cos(A.yaw)*.5;continue;}   // a neighbour heading for it: they sit facing the TV, the way the sofa faces
   const dx=pos.x-b.p.x,dz=pos.z-b.p.z,L=Math.hypot(dx,dz)||1;A.an[0]=b.p.x;A.an[1]=b.p.y+.27;A.an[2]=b.p.z;A.ap[0]=b.p.x+dx/L*.55;A.ap[1]=b.p.z+dz/L*.55;A.yaw=Math.atan2(-dx,-dz);}}   // sit facing away from where you came from
+// a grown-up of the family walking past their own stool left outside picks it up, carries it home in front of them and sets it back in the living room
+function stoolFetch(){const now=performance.now();for(const k in ACT){const b=ACT[k].stool;if(!b)continue;
+    if(b.fixing&&b.fixFn&&(!b.fixBy.react||b.fixBy.react.after!==b.fixFn)){b.fixing=false;b.fixBy.carryStool=null;b.fixFn=null;}   // they were interrupted while bending for it (someone talked to them, a fright): let it go, so it can be picked up later
+    if(!b.away||b.held||b.carry||b.fixing||b.seatOn||now-(b.awayAt||0)<20000||b.v.length()>.3||b.p.y>1.2)continue;const H=houses[b.house];if(!H||H.no===1||H.lot.forSale)continue;
+    const n=people.find(m=>m.home===b.house&&!m.o.kid&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&m.phase==='go'&&m.pos.y<.6&&Math.hypot(m.pos.x-b.p.x,m.pos.z-b.p.z)<2.6);if(!n)continue;
+    b.fixing=true;n.carryStool=b;b.fixBy=n;react(n,'咦，這不是我們家的小板凳嗎？怎麼在這裡？我拿回家。',1.8,'bend',b.fixFn=()=>{b.fixing=false;b.fixFn=null;if(b.held||n.hidden||n.riding){n.carryStool=null;return;}
+      b.held=true;b.carry=n;b.v.set(0,0,0);b.w=0;n.resume=null;setGoal(n,'window');stats.stoolFetchUp=(stats.stoolFetchUp||0)+1;});n.react.at={pos:b.p};
+    if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<15)say('🪑 '+n.o.name+'看到自己家的小板凳在外面，要把它拿回家。',true);}}
+// every frame: the stool rides in front of whoever is carrying it; at home it goes back to its corner; if they get on a bus, a ride or lie down, it is set down where they are
+function stoolCarry(){for(const k in ACT){const b=ACT[k].stool;if(!b||!b.carry)continue;const n=b.carry,H=houses[b.house];
+    if(n.hidden||n.riding||n.lie||held===b){b.carry=null;n.carryStool=null;if(held!==b){b.held=false;b.p.set(n.pos.x,b.r,n.pos.z);b.v.set(0,0,0);}continue;}
+    if(inHouse(n,H)){const q=H.stools[0];b.carry=null;n.carryStool=null;b.held=false;b.away=false;b.awayBy=0;b.p.set(q.x,b.r,q.z);b.v.set(0,0,0);b.w=0;b.mesh.quaternion.setFromAxisAngle(up3,rnd(0,6.28));b.mesh.position.copy(b.p);
+      stats.stoolFetch=(stats.stoolFetch||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)say('🪑 '+n.o.name+'把小板凳放回客廳的牆角了。',true);continue;}
+    b.p.set(n.pos.x+Math.sin(n.yaw)*.38,(n.y||.92)-.12,n.pos.z+Math.cos(n.yaw)*.38);b.v.set(0,0,0);b.w=0;b.mesh.position.copy(b.p);b.mesh.quaternion.setFromAxisAngle(up3,n.yaw);}}
 // kicking the stool over in somebody else's living room: whoever is in the room has something to say about it
 function stoolKicked(b){const r=roomAt(b.p.x,b.p.z),H=houses[b.house];if(!r||(H&&H.lot.forSale&&homeOwned))return;const now=performance.now()/1000;if(b.toldAt&&now-b.toldAt<20)return;
   const n=people.find(m=>!m.hidden&&!m.lie&&!m.react&&roomAt(m.pos.x,m.pos.z)===r&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<6);if(!n)return;b.toldAt=now;stats.stoolScold=(stats.stoolScold||0)+1;
@@ -78,7 +92,7 @@ function stoolKicked(b){const r=roomAt(b.p.x,b.p.z),H=houses[b.house];if(!r||(H&
   if(!n.o.kid&&mine)n.like=Math.max(-5,n.like-.2);react(n,line,2.2,n.o.kid?'wave':n.o.patience<.5?'glare':null);n.react.at={pos};}
 let baskets=0;
 const fwd=new THREE.Vector3();
-function kick(b){
+function kick(b){if(b.carry){say(b.carry.o.name+'正拿著'+b.name+'走回家，不要踢啦。');return;}
   camera.getWorldDirection(fwd);
   if(Math.hypot(b.p.x-pos.x,b.p.z-pos.z)>2.6){say('太遠了，走近一點再踢。');return;}
   fwd.y+=.35;fwd.normalize();
