@@ -59,7 +59,8 @@ function addProp(name,kind,r,m,e,drag,build,lift,x,z){const g=new THREE.Group(),
   const chair=g=>{M3(new THREE.BoxGeometry(.4,.04,.4),seatW,.2,g);for(const [lx,lz] of [[-.17,-.17],[.17,-.17],[-.17,.17],[.17,.17]]){const l=M3(new THREE.BoxGeometry(.04,.44,.04),wood,-.02,g);l.position.x=lx;l.position.z=lz;}
     for(const lx of [-.17,.17]){const p=M3(new THREE.BoxGeometry(.04,.46,.04),wood,.45,g);p.position.x=lx;p.position.z=-.17;}const bk=M3(new THREE.BoxGeometry(.38,.16,.03),seatW,.58,g);bk.position.z=-.17;
     for(const k of [-1,1]){const r=M3(new THREE.BoxGeometry(.025,.025,.34),wood,-.12,g);r.position.x=k*.17;}};   // four legs, two rungs and a back
-  for(const H of houses)for(const q of H.chairs||[]){const b=addProp('木頭椅子','chair',.24,3.5,.25,.35,chair,0,q.x,q.z);b.house=H.id;b.home={x:q.x,z:q.z};}
+  for(const H of houses)for(const q of H.chairs||[]){const b=addProp('木頭椅子','chair',.24,3.5,.25,.35,chair,0,q.x,q.z);b.house=H.id;b.home={x:q.x,z:q.z};
+    ACT['chair'+H.id]={type:'chairSeat',ap:[q.x,q.z+.55],an:[q.x,.48,q.z],yaw:0,pose:'sit',label:'坐在木頭椅子上',house:H.id,owner:-2100-H.id,room:null,decorOff:true,seatBody:b,pref:-1};}   // a seat that follows the chair: you sit facing away from its back, and only while it stands still on its legs
   for(const q of WORLD.props||[]){const P=q.kind==='cone'?['三角錐',.17,1.2,.35,.25,cone,.08]:q.kind==='bin'?['垃圾桶',.24,7,.2,.12,bin,.09]:['紙箱',.2,.9,.3,.5,box,-.03];addProp(P[0],q.kind,P[1],P[2],P[3],P[4],P[5],P[6],q.x,q.z);}}
 const qUp=new THREE.Quaternion(),vUp=new THREE.Vector3(),vTo=new THREE.Vector3();
 const n_at=(n,k)=>n.act===k&&(n.phase==='at'||n.phase==='in');
@@ -76,6 +77,12 @@ function stoolStep(){for(const k in ACT){const A=ACT[k],b=A.stool;if(!b)continue
   if(!ok&&!npc)continue;
   if(npc){A.yaw=A.tvYaw;A.an[0]=b.p.x;A.an[1]=b.p.y+.27;A.an[2]=b.p.z;A.ap[0]=b.p.x-Math.sin(A.yaw)*.5;A.ap[1]=b.p.z-Math.cos(A.yaw)*.5;continue;}   // a neighbour heading for it: they sit facing the TV, the way the sofa faces
   const dx=pos.x-b.p.x,dz=pos.z-b.p.z,L=Math.hypot(dx,dz)||1;A.an[0]=b.p.x;A.an[1]=b.p.y+.27;A.an[2]=b.p.z;A.ap[0]=b.p.x+dx/L*.55;A.ap[1]=b.p.z+dz/L*.55;A.yaw=Math.atan2(-dx,-dz);}}   // sit facing away from where you came from
+// the chair's seat follows the chair: usable while it stands still on its legs; you face out over the front edge (away from the back) and get up in front of it
+function chairStep(){for(const k in ACT){const A=ACT[k],b=A.seatBody;if(!b)continue;
+  b.seatOn=!!seat&&seat.k===k;if(b.seatOn){b.v.set(0,0,0);b.w=0;continue;}
+  const q=b.mesh.quaternion,ok=!b.held&&!b.fixing&&b.p.y<1.2&&vUp.set(0,1,0).applyQuaternion(q).y>.9&&b.v.length()<.25;A.decorOff=!ok;if(!ok)continue;
+  vTo.set(0,0,1).applyQuaternion(q);const L=Math.hypot(vTo.x,vTo.z)||1,fx=vTo.x/L,fz=vTo.z/L;
+  A.an[0]=b.p.x;A.an[1]=b.p.y+.24;A.an[2]=b.p.z;A.ap[0]=b.p.x+fx*.55;A.ap[1]=b.p.z+fz*.55;A.yaw=Math.atan2(fx,fz);}}
 // a grown-up of the family walking past their own stool left outside picks it up, carries it home in front of them and sets it back in the living room
 function stoolFetch(){const now=performance.now();for(const k in ACT){const b=ACT[k].stool;if(!b)continue;
     if(b.fixing&&b.fixFn&&(!b.fixBy.react||b.fixBy.react.after!==b.fixFn)){b.fixing=false;b.fixBy.carryStool=null;b.fixFn=null;}   // they were interrupted while bending for it (someone talked to them, a fright): let it go, so it can be picked up later
