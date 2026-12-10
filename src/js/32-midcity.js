@@ -1,0 +1,18 @@
+// --- the city past the edge of town: plain blocks 15 to 100 m out (inland to the south, and east and west along the coast), so the
+//     street looks like part of a bigger city instead of ending at a wall. One instanced mesh (one draw call), fogged like everything
+//     else; in the daytime grey-blue with pale windows, after dark some of the windows light up ---
+const midCity=(()=>{const W=64,Hh=128,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=Hh;return c;};
+  const cf=mk(),ce=mk(),f=cf.getContext('2d'),e=ce.getContext('2d');let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  f.fillStyle='#8a93a3';f.fillRect(0,0,W,Hh);e.fillStyle='#000';e.fillRect(0,0,W,Hh);
+  for(let y=4;y<Hh-4;y+=10)for(let x=4;x<W-4;x+=10){f.fillStyle=r()<.5?'#b9c6d6':'#9fb0c4';f.fillRect(x,y,6,6);if(r()<.38){e.fillStyle=r()<.7?'#ffd38a':'#fff1c9';e.fillRect(x,y,6,6);}}
+  const tf=new THREE.CanvasTexture(cf),te=new THREE.CanvasTexture(ce);
+  const mat=new THREE.MeshStandardMaterial({map:tf,emissiveMap:te,emissive:0xffffff,emissiveIntensity:0,roughness:.9});
+  const spots=[],B=WORLD.bounds,E=WORLD.east;
+  const inTownish=(x,z,m)=>(x>B.x0-m&&x<B.x1+m&&z>B.z0-m&&z<B.z1+m)||(x>E.x0-m&&x<E.x1+m&&z>E.z0-m&&z<E.z1+m);
+  const band=(x0,x1,z0,z1)=>{for(let x=x0;x<x1;x+=17)for(let z=z0;z<z1;z+=17){if(r()<.2)continue;const px=x+r()*6,pz=z+r()*6;if(inTownish(px,pz,16)||pz<WORLD.shore+6)continue;
+    const far=Math.min(1,Math.max(0,(Math.hypot(px,pz-10)-50)/90));spots.push([px,pz,9+r()*7,9+r()*7,10+r()*14+far*26]);}};   // further out, taller
+  band(-150,150,42,125);band(-160,-76,-6,42);band(78,160,-6,42);
+  const geo=new THREE.BoxGeometry(1,1,1),mesh=new THREE.InstancedMesh(geo,mat,spots.length),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3();
+  spots.forEach((p,i)=>{q.setFromAxisAngle(v.set(0,1,0),(r()-.5)*.3);m4.compose(v.set(p[0],p[4]/2,p[1]),q,sc.set(p[2],p[4],p[3]));mesh.setMatrixAt(i,m4);});
+  mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);return{mesh,mat,n:spots.length,spots};})();
+function midCityStep(){midCity.mat.emissiveIntensity=Math.min(1,Math.max(0,(dark-.25)*1.6));}   // windows come on as it gets dark
