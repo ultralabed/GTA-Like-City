@@ -620,6 +620,10 @@ function carSkirt(r){if(ride===r||r.away)return 0;const c=Math.cos(r.h),sn=Math.
     const nsd=Math.sign(sd||1)*HS;   // always out to the side they are on, so someone coming at it end-on walks along its side and past, instead of being bounced back into it forever
     n.pos.x=r.x+al*sn+nsd*c;n.pos.z=r.z+al*c-nsd*sn;k++;}
   return k;}
+// the neighbours' cars at home on their parking pads: the same, using the box each one keeps on its pad (pushed out across its short side)
+function padSkirt(){let k=0;for(const P of parked){if(P.away||Math.hypot(P.c.g.position.x-P.m.x,P.c.g.position.z-P.m.z)>.3)continue;const b=P.home,cx=(b[0]+b[1])/2,cz=(b[2]+b[3])/2,hx=(b[1]-b[0])/2+.25,hz=(b[3]-b[2])/2+.25;
+    for(const n of people){if(n.hidden||n.riding||n.lie||n.phase!=='go'||n.pos.y>.6)continue;const dx=n.pos.x-cx,dz=n.pos.z-cz;if(Math.abs(dx)>=hx||Math.abs(dz)>=hz)continue;
+      if(hx<hz)n.pos.x=cx+Math.sign(dx||1)*hx;else n.pos.z=cz+Math.sign(dz||1)*hz;k++;}}return k;}
 function parkStep(dt){const r=rides[0],walk=!onAnyRoad(r.x,r.z)&&onSidewalk(r.x,r.z);
   if(walk&&ride!==r&&!r.away&&performance.now()-walkGrumble>60000){const n=people.find(m=>!m.hidden&&!m.riding&&!m.react&&!m.lie&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<2.6);   // people squeezing past it grumble
     if(n){walkGrumble=performance.now();react(n,n.o.kid?'這台車擋住路了，我要從旁邊鑽過去……':'誰把車停在人行道上啊！這樣大家怎麼走？',2.4,'glare');}}
