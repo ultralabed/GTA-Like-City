@@ -4711,7 +4711,7 @@ function inviteStep(){const now=performance.now()/1000;
   if(invite){const n=invite.n,d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);
     if(n.hidden||n.lie){invite=null;return;}
     const rideOn=n.phase==='at'&&n.goal&&(n.goal.id==='ferris'||n.goal.id==='bump'),below=rideOn&&!ride&&!onBus&&(n.goal.id==='ferris'?Math.hypot(FERRIS.bx-pos.x,FERRIS.bz-pos.z)<5:pos.x>BUMP.x0-1.8&&pos.x<BUMP.x1+1.8&&pos.z>BUMP.z0-1.8&&pos.z<BUMP.z1+1.8);
-    if(below){invite=null;inviteAt=now+rnd(200,330);n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);stam=1;stats.visits=(stats.visits||0)+1;stats.rideWave=(stats.rideWave||0)+1;addRep(0);sfxBell();
+    if(below){invite=null;inviteAt=now+rnd(200,330);n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);stam=1;stats.visits=(stats.visits||0)+1;stats.rideWave=(stats.rideWave||0)+1;n.waveT=4;addRep(0);sfxBell();
       say(n.goal.id==='ferris'?'👋 你走到摩天輪下面，'+n.o.name+'在上面的車廂裡跟你揮手：「你來了！等我下去，換你上來坐！」（好感 +0.5，體力全滿）':'👋 你走到碰碰車場邊，'+n.o.name+'一邊開碰碰車一邊跟你揮手：「你看我！等一下換你來開！」（好感 +0.5，體力全滿）');return;}
     if(d<2.6&&!ride&&!onBus){invite=null;inviteAt=now+rnd(200,330);n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);stam=1;stats.visits=(stats.visits||0)+1;addRep(0);sfxBell();n.react={say:invite0[1],t:3.2,pose:'wave',talk:true};
       say('你去找'+n.o.name+'了，對方很開心（好感 +0.5）。你們聊了一會兒，你也覺得精神都來了（體力全滿）。');if(n.goal&&n.goal.id==='sunsetpic')sunSend(n);return;}
@@ -6719,6 +6719,7 @@ function updNPC(n,dt,t){
   if(n.phT<=0){n.phOn=phOk&&!n.phOn&&Math.random()<(name==='idle'?.65:.3);n.phT=n.phOn?rnd(6,14):rnd(9,28);}
   if(n.phOn&&!phOk)n.phOn=false;if(n.phOn){P.arx=-.5;P.erx=-1.8;P.arz=.14;P.nx=.42;P.ny=0;}
   if(n.phase==='at'&&!R0&&ACT[n.act]&&ACT[n.act].type==='sunsetpic'){P.arx=-1.45;P.erx=-.35;P.arz=.12;P.nx=.05;P.ny=0;n.phOn=true;}   // holding the phone up at eye level, taking the picture
+  if(n.waveT>0){n.waveT-=dt;const w=performance.now()/1000;P.arx=-2.7;P.arz=-.25+Math.sin(w*11)*.35;P.erx=-.35;n.phOn=false;}   // waving to you from far off (up on the big wheel, in a bumper car) without stopping what they are doing
   n.phone.visible=!!n.phOn;
   {const far=dP>13,want=far&&!lie&&!n.sit;if(n.blob&&(n.shadowFar!==far||n.blob.castShadow!==want)){n.shadowFar=far;n.blob.castShadow=want;for(const m of n.casters)m.castShadow=!far;}}   // swap between the real shadow and the far-away blob
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);

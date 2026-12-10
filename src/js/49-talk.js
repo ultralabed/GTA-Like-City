@@ -710,7 +710,7 @@ function inviteStep(){const now=performance.now()/1000;
   if(invite){const n=invite.n,d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);
     if(n.hidden||n.lie){invite=null;return;}
     const rideOn=n.phase==='at'&&n.goal&&(n.goal.id==='ferris'||n.goal.id==='bump'),below=rideOn&&!ride&&!onBus&&(n.goal.id==='ferris'?Math.hypot(FERRIS.bx-pos.x,FERRIS.bz-pos.z)<5:pos.x>BUMP.x0-1.8&&pos.x<BUMP.x1+1.8&&pos.z>BUMP.z0-1.8&&pos.z<BUMP.z1+1.8);
-    if(below){invite=null;inviteAt=now+rnd(200,330);n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);stam=1;stats.visits=(stats.visits||0)+1;stats.rideWave=(stats.rideWave||0)+1;addRep(0);sfxBell();
+    if(below){invite=null;inviteAt=now+rnd(200,330);n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);stam=1;stats.visits=(stats.visits||0)+1;stats.rideWave=(stats.rideWave||0)+1;n.waveT=4;addRep(0);sfxBell();
       say(n.goal.id==='ferris'?'👋 你走到摩天輪下面，'+n.o.name+'在上面的車廂裡跟你揮手：「你來了！等我下去，換你上來坐！」（好感 +0.5，體力全滿）':'👋 你走到碰碰車場邊，'+n.o.name+'一邊開碰碰車一邊跟你揮手：「你看我！等一下換你來開！」（好感 +0.5，體力全滿）');return;}
     if(d<2.6&&!ride&&!onBus){invite=null;inviteAt=now+rnd(200,330);n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.2);n.need.fun=Math.min(1,n.need.fun+.2);stam=1;stats.visits=(stats.visits||0)+1;addRep(0);sfxBell();n.react={say:invite0[1],t:3.2,pose:'wave',talk:true};
       say('你去找'+n.o.name+'了，對方很開心（好感 +0.5）。你們聊了一會兒，你也覺得精神都來了（體力全滿）。');if(n.goal&&n.goal.id==='sunsetpic')sunSend(n);return;}
