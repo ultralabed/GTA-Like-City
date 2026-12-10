@@ -1699,11 +1699,11 @@ function stoolFetch(){const now=performance.now();for(const k in ACT){const b=AC
     if(b.fixing&&b.fixFn&&(!b.fixBy.react||b.fixBy.react.after!==b.fixFn)){b.fixing=false;b.fixBy.carryStool=null;b.fixFn=null;}   // they were interrupted while bending for it (someone talked to them, a fright): let it go, so it can be picked up later
     if(!b.away||b.held||b.carry||b.fixing||b.seatOn||now-(b.awayAt||0)<20000||b.v.length()>.3||b.p.y>1.2)continue;const H=houses[b.house];if(!H||H.no===1||H.lot.forSale)continue;
     const hk='hunt'+b.house,HA=ACT[hk];HA.ap[0]=b.p.x+.55;HA.ap[1]=b.p.z;HA.yaw=-Math.PI/2;   // the fetching spot follows the stool, facing it
-    const n=people.find(m=>m.home===b.house&&!m.o.kid&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&(m.phase==='go'||m.want===hk)&&m.pos.y<.6&&Math.hypot(m.pos.x-b.p.x,m.pos.z-b.p.z)<2.6);
+    const n=people.find(m=>m.home===b.house&&(!m.o.kid||m.want===hk)&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&(m.phase==='go'||m.want===hk)&&m.pos.y<.6&&Math.hypot(m.pos.x-b.p.x,m.pos.z-b.p.z)<2.6);
     if(!n){huntSend(b,H,hk);continue;}
-    b.fixing=true;n.carryStool=b;b.fixBy=n;react(n,'咦，這不是我們家的小板凳嗎？怎麼在這裡？我拿回家。',1.8,'bend',b.fixFn=()=>{b.fixing=false;b.fixFn=null;if(b.held||n.hidden||n.riding){n.carryStool=null;return;}
+    b.fixing=true;n.carryStool=b;b.fixBy=n;react(n,n.o.kid?'找到了！我的小板凳！我把它抱回家。':'咦，這不是我們家的小板凳嗎？怎麼在這裡？我拿回家。',1.8,'bend',b.fixFn=()=>{b.fixing=false;b.fixFn=null;if(b.held||n.hidden||n.riding){n.carryStool=null;return;}
       b.held=true;b.carry=n;b.v.set(0,0,0);b.w=0;n.resume=null;setGoal(n,'window');stats.stoolFetchUp=(stats.stoolFetchUp||0)+1;});n.react.at={pos:b.p};
-    if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<15)say('🪑 '+n.o.name+'看到自己家的小板凳在外面，要把它拿回家。',true);}}
+    if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<15)say('🪑 '+n.o.name+(n.o.kid?'找到自己的小板凳了，要把它抱回家。':'看到自己家的小板凳在外面，要把它拿回家。'),true);}}
 // you borrowed the stool and have kept it 3 minutes: a family member who meets you (within 4 m) asks for it back; ask again 3 minutes later and they are less pleased each time
 function stoolNag(){const now=performance.now();for(const k in ACT){const b=ACT[k].stool;if(b&&!b.away&&b.nagN){b.nagN=0;b.nagAt=0;}if(!b||!b.away||!b.awayBy||b.carry||now-b.awayAt<180000||(b.nagAt&&now-b.nagAt<180000))continue;
     const n=people.find(m=>m.home===b.house&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!m.onRoof&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<4);if(!n)continue;
@@ -1717,8 +1717,9 @@ function stoolGive(n){const b=held;if(!b||b.kind!=='stool'||b.house!==n.home)ret
   showTalk(n,n.o.kid?'耶！我的小板凳回來了！謝謝你！':nag?'終於還回來了……謝謝。':n.like>=2?'謝謝你特地拿來還，我自己拿回家就好。':'謝謝你拿來還，我拿回家放好。');return true;}
 // left out a long while (90 s): a grown-up at home who is not busy goes out on purpose to fetch it, in the daytime
 function huntSend(b,H,hk){const now=performance.now();if(now-b.awayAt<90000||(b.huntAt&&now-b.huntAt<45000)||clock<7||clock>=21||people.some(m=>m.want===hk))return;
-  const n=people.find(m=>m.home===b.house&&!m.o.kid&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&inHouse(m,H)&&m.goal&&!['sleep','work','party','guest','visit','powerCheck','lift','hang','catch','trash','parcel'].includes(m.goal.id));
-  if(!n)return;b.huntAt=now;n.resume=n.goal;setGoal(n,'stoolHunt');react(n,'咦，我們家的小板凳怎麼還沒回來？我出去找找。',1.8,null);stats.stoolHunt=(stats.stoolHunt||0)+1;
+  const ok=m=>m.home===b.house&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!m.carryStool&&!(m.sick>0)&&inHouse(m,H)&&m.goal&&!onShift(m)&&!['sleep','work','party','guest','visit','powerCheck','lift','hang','catch','trash','parcel'].includes(m.goal.id);
+  const n=people.find(m=>!m.o.kid&&ok(m))||(clock>=8&&clock<19?people.find(m=>m.o.kid&&ok(m)):null);   // a grown-up goes if one is free; otherwise, in the daytime, a kid goes after their own stool
+  if(!n)return;b.huntAt=now;n.resume=n.goal;setGoal(n,'stoolHunt');react(n,n.o.kid?'我的小板凳還在外面！我去把它找回來！':'咦，我們家的小板凳怎麼還沒回來？我出去找找。',1.8,null);stats.stoolHunt=(stats.stoolHunt||0)+1;
   if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20||Math.hypot(b.p.x-pos.x,b.p.z-pos.z)<20)say('🪑 '+n.o.name+'出門去找自己家的小板凳了。',true);}
 // the save remembers where each family's stool was left outside (in your hands: where you stand), so a reload does not magic them all home
 function stoolSave(){const out=[];for(const k in ACT){const b=ACT[k].stool;if(!b||!b.away||b.carry)continue;const P=held===b?pos:b.p;out.push([b.house,+P.x.toFixed(2),+P.z.toFixed(2),held!==b&&vUp.set(0,1,0).applyQuaternion(b.mesh.quaternion).y<.5?1:0]);}return out;}
@@ -6611,7 +6612,7 @@ function brain(n,dt){
     if(heat>0&&g.id!=='catch'){setGoal(n,'catch');return;}if(heat===0&&g.id==='catch'){endGoal(n,false);return;}if(g.id==='catch')return;}
   if(n.visitor&&g.id!=='work'){n.stay-=dh;                                // visitors go home after a while, or when night falls, or when it rains
     if(n.stay<=0||dark>.75||rainOn){n.o.shift=[(clock+23.9)%24,(clock+rnd(.8,2.5)+dark*6)%24];n.resume=null;setGoal(n,'work');return;}}
-  if(g.id!=='work'&&onShift(n)){n.resume=null;setGoal(n,'work');return;}     // work cuts in on anything
+  if(g.id!=='work'&&onShift(n)&&!(n.carryStool&&n.carryStool.carry===n)){n.resume=null;setGoal(n,'work');return;}     // work cuts in on anything (except carrying the stool home: that gets finished first)
   if(g.id!=='sleep'&&g.id!=='work'&&n.need.energy<.06&&utility(n,'sleep')>0){setGoal(n,'sleep');return;}   // so does being worn out
   if(trashCall&&!n.hidden&&g.id!=='trash'&&g.id!=='work'&&g.id!=='sleep'&&n.home>=0&&utility(n,'trash')>0){n.resume=g;setGoal(n,'trash');react(n,n.o.patience<.5?'垃圾車來了！快快快！':'啊，垃圾車來了。',1.4,null);return;}   // the rubbish truck's tune: drop what you are doing, take the bag out, then come back to it
   if(g.id==='trash'&&!trashCall){endGoal(n,false);return;}
