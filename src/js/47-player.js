@@ -403,7 +403,7 @@ function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下
 let hornAt=0,redAt=-99;
 function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(now-hornAt<.6)return;hornAt=now;
   if(r.kind==='bike'){tone(1760,.25,.2,'triangle');setTimeout(()=>tone(1760,.3,.18,'triangle'),160);}else sfxHonk(r.x,r.z);
-  if(farWave&&now<farWave.until&&clock>=6&&clock<22){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;   // a friendly toot back at a friend who waved
+  if(farWave&&now<farWave.until&&(r.kind==='bike'||clock>=6&&clock<22)){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;   // a friendly toot back at a friend who waved
     say(r.kind==='bike'?'🔔 你按了按車鈴跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。':'📯 你輕輕按了喇叭跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。');}}
   else if(farWave&&now<farWave.until&&r.kind!=='bike')say('🌙 這麼晚了，按喇叭會吵到睡覺的人。要跟'+farWave.n.o.name+'打招呼，按 X 揮手就好。');
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);
@@ -528,7 +528,7 @@ function farWaveStep(){const now=performance.now()/1000;if(farWave&&now>farWave.
   if(farWave||now<farWaveAt||onBus||aloft||ferris.on||roomAt(pos.x,pos.z))return;farWaveAt=now+1;
   const C=people.filter(n=>n.like>=2&&!n.hidden&&!n.lie&&!n.react&&!n.sit&&n!==buddy&&!(n.waveT>0)&&(!n.farWaveAt||now-n.farWaveAt>240)&&!roomAt(n.pos.x,n.pos.z)&&n.pos.y<1.5&&(d=>d>12&&d<35)(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)));
   if(!C.length||Math.random()<.85)return;const n=C[Math.floor(Math.random()*C.length)];if(!farSee(n))return;n.farWaveAt=now;n.waveT=2.5;farWave={n,until:now+7};farWaveAt=now+30;stats.farWave=(stats.farWave||0)+1;
-  say('👋 '+n.o.name+'在遠遠的地方看到你，跟你揮揮手。（'+(ride&&ride.kind!=='boat'&&clock>=6&&clock<22?'按 X 揮手，或按 H '+(ride.kind==='bike'?'按車鈴':'按喇叭')+'打招呼':'按 X 也跟對方揮手')+'）');}
+  say('👋 '+n.o.name+'在遠遠的地方看到你，跟你揮揮手。（'+(ride&&ride.kind!=='boat'&&(ride.kind==='bike'||clock>=6&&clock<22)?'按 X 揮手，或按 H '+(ride.kind==='bike'?'按車鈴':'按喇叭')+'打招呼':'按 X 也跟對方揮手')+'）');}
 function wave(){const now=performance.now()/1000;let k=0;
   if(farWave&&now<farWave.until&&!onBus){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;
     if(!ride&&!seat){emote='wave';emoteT=1.8;}   // from the car window or a seat it is just a hand: no standing wave
