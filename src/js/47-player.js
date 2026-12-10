@@ -182,11 +182,16 @@ function drawMap(radar){
 
 // --- carrying and throwing ---
 function nearBall(){let best=null,bd=1.7;for(const b of bodies){if(b.held||b.seatOn)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd&&b.p.y<2){bd=d;best=b;}}return best;}
-function pickUp(){const it=nearItem();if(it){takeItem(it);return;}
-  const b=nearBall();if(!b)return;
+// an item to take and a thing to pick up both within reach: the closer one wins (so a chair by the umbrella is not always the umbrella first)
+function nearPick(){let it=nearItem(),b=held?null:nearBall();if(it&&b){if(Math.hypot(b.p.x-pos.x,b.p.z-pos.z)<Math.hypot(it.x-pos.x,it.z-pos.z))it=null;else b=null;}return[it,b];}
+function pickUp(){const [it,nb]=nearPick();if(it){takeItem(it);return;}
+  const b=nb||nearBall();if(!b)return;
   if(b.m>8){say(b.name+'有 '+b.m+' 公斤，太重了，搬不動。');return;}
   use.flashlight=use.umbrella=false;showItems();                             // your hands are full now
-  held=b;b.held=true;say('你撿起了'+b.name+'（'+b.m+' 公斤）。點一下畫面丟出去，或按「放下」。');}
+  held=b;b.held=true;say('你撿起了'+b.name+'（'+b.m+' 公斤）。點一下畫面丟出去，或按「放下」。');
+  if(b.kind==='chair'&&b.saidDay!==day){const H=houses[b.house],rb=roomAt(b.p.x,b.p.z);   // picking up the family's chair in front of them: they say something about it (once a day)
+    const n=H&&H.no!==1&&!H.lot.forSale&&rb&&rb.house===H&&people.find(m=>m.home===b.house&&!m.hidden&&!m.lie&&!m.react&&roomAt(m.pos.x,m.pos.z)===rb&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<6);
+    if(n){b.saidDay=day;stats.chairAsk=(stats.chairAsk||0)+1;react(n,n.o.kid?'你要搬我們家的椅子去哪裡？':n.like>=2?'要用那張椅子嗎？拿去坐沒關係。':'欸，那張椅子要記得放回來喔。',2.2,null);n.react.at={pos};}}}
 function putDown(){if(!held)return;held.held=false;held.v.set(vel.x,0,vel.z);held=null;}
 function throwHeld(){if(!held)return;const b=held;camera.getWorldDirection(camDir);camDir.y+=.18;camDir.normalize();
   const J=Math.min(6,b.m*12);                                             // the same push for every ball: light ones fly, heavy ones barely move
@@ -1379,7 +1384,7 @@ function mkBtn(text,key,fn,on){const b=document.createElement('button');b.type='
   if(!isTouch&&key){const k=document.createElement('kbd');k.textContent=key;b.appendChild(k);}
   b.onclick=()=>{fn();actKey='';updateActs();canvas.focus({preventScroll:true});};return b;}
 function updateActs(){
-  const list=[],it=ride?null:nearItem(),nb=ride||held||it?null:nearBall(),nr=ride?null:nearRide();
+  const pk=ride?[null,null]:nearPick(),list=[],it=pk[0],nb=ride||held||it?null:pk[1],nr=ride?null:nearRide();
   const nbus=nearBus();
   if(glide.on);
   else if(ferris.on)list.push('wheel');
