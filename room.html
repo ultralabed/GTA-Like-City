@@ -6751,7 +6751,7 @@ function brain(n,dt){
   for(const k in n.cool)n.cool[k]-=dh;
   n.mood+=(.75-n.mood)*dt*.01;
   if(!ACT[n.want]){setGoal(n,g.id);return;}
-  const doing=n.act===n.want&&!!ACT[n.act]&&(n.phase==='at'||(ACT[n.act].chase&&n.phase==='go'));
+  const doing=n.act===n.want&&!!ACT[n.act]&&(n.phase==='at'||(ACT[n.act].chase&&n.phase==='go'))&&!(n.climbH>0&&!n.onRoof);   // still on the ladder: the time up top has not started yet
   if(doing&&G.need){g.elapsed+=dh;n.need[G.need]=Math.min(1,n.need[G.need]+G.gain*dh);
     if(G.also)n.need[G.also]=Math.min(1,n.need[G.also]+G.gain*.5*dh);}
   if(n.react)return;                                                    // finish reacting before deciding anything
@@ -6893,6 +6893,7 @@ function pose(P,name,n,t){
 }
 const qT=new THREE.Quaternion(),P={},hv=new THREE.Vector3();
 const angDiff=(a,b)=>{let d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d;};
+const NPC_CLIMB=.9;   // metres a second up or down a ladder: a little slower than you
 function updNPC(n,dt,t){
   if(n.riding){n.pos.x=pos.x;n.pos.z=pos.z;n.tag.hidden=true;return;}       // sitting in your car
   brain(n,dt);
@@ -6905,13 +6906,16 @@ function updNPC(n,dt,t){
   if(n.hidden){n.tag.hidden=true;return;}
   const A=ACT[n.act],k4=1-Math.exp(-dt*4),ox=n.pos.x,oz=n.pos.z;
   let name='idle',ty=n.stand,lie=false,tyaw=n.yaw,label=A.label;
+  if(n.climbH!=null&&n.phase!=='exit'&&!(A.climb&&(n.phase==='in'||n.phase==='at')))n.climbH=null;   // sent off somewhere else before getting up there: off the ladder
   const dpx=pos.x-n.pos.x,dpz=pos.z-n.pos.z,dP=Math.hypot(dpx,dpz);
   n.kickCd-=dt;
   const R=n.react;if(R){R.t-=dt;if(R.t<=0){n.react=null;if(R.after)R.after();}}
   if(n.phase==='exit'){                                   // get up and step clear of the furniture
     const F=n.from,ap=F.climb||F.ap||[n.pos.x,n.pos.z];
-    if(F.climb&&n.onRoof){n.onRoof=null;n.pos.x=ap[0];n.pos.z=ap[1];n.y=n.stand;n.yaw=Math.PI;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20&&!onRoofTop)say(n.o.name+'從公寓頂樓爬下來了。');}   // back down the ladder (a blink, the way you do it)
-    n.pos.x+=(ap[0]-n.pos.x)*k4;n.pos.z+=(ap[1]-n.pos.z)*k4;label='';
+    if(F.climb&&F.roof&&(n.onRoof||n.climbH>.05)&&!(n.downH>0)){n.downH=n.onRoof?F.roof.y:n.climbH;n.onRoof=null;n.pos.x=F.roof.lx;n.pos.z=ladderZ(F.roof);n.y=n.stand+n.downH;n.yaw=F.roof.ls<0?0:Math.PI;}   // back down the ladder, rung by rung (or from part-way up, if called away in the middle)
+    if(n.downH>0){n.downH=Math.max(0,n.downH-dt*NPC_CLIMB);n.climbH=n.downH;n.pos.x=F.roof.lx;n.pos.z=ladderZ(F.roof);ty=n.stand+n.downH;n.y=ty;tyaw=n.yaw;label='正在爬梯子下來';
+      if(n.downH===0){n.climbH=null;stats.npcLadderDown=(stats.npcLadderDown||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20&&!onRoofTop)say(n.o.name+'從公寓頂樓爬下來了。');}}
+    else{n.pos.x+=(ap[0]-n.pos.x)*k4;n.pos.z+=(ap[1]-n.pos.z)*k4;label='';}
     if(Math.hypot(ap[0]-n.pos.x,ap[1]-n.pos.z)<.06&&Math.abs(n.y-n.stand)<.05){n.act=want;begin(n);}
   }else if(n.phase==='go'){
     label='要去'+A.label;n.atCurb=false;
@@ -6942,12 +6946,13 @@ function updNPC(n,dt,t){
     }else if(!A.chase){n.phase='in';n.settle=0;}
   }else{                                                  // settle in, then stay
     const cl=A.climb&&!n.onRoof;                                   // at the foot of the ladder, facing the wall: a moment's climb, then up top (a blink, the way you do it)
-    if(cl&&n.settle>2.2){n.onRoof=A.roof;n.pos.x=A.an[0];n.pos.z=A.an[2];n.y=A.an[1];n.yaw=A.yaw;n.roofDay=day;stats.npcRoof=(stats.npcRoof||0)+1;
+    if(cl)n.climbH=Math.max(0,Math.min(A.roof.y,(n.settle-.8)*NPC_CLIMB));   // at the foot a moment to take hold, then up the rungs at a steady pace
+    if(cl&&n.climbH>=A.roof.y){n.climbH=null;n.onRoof=A.roof;n.pos.x=A.an[0];n.pos.z=A.an[2];n.y=A.an[1];n.yaw=A.yaw;n.roofDay=day;stats.npcRoof=(stats.npcRoof||0)+1;
       if(onRoofTop&&aloft===A.roof||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)say('🏢 '+n.o.name+(fwOn?'爬上夕陽公寓的頂樓看煙火。':'爬上夕陽公寓的頂樓，坐在長椅上看風景。'));
       if(fwOn){stats.roofFwNpc=(stats.roofFwNpc||0)+1;if(!n.react)react(n,n.o.name==='小芳'?'煙火要開始了！這裡看得最清楚。':['哇！從頂樓看煙火，整片天空都是我們的！','煙火就在頭頂上耶，好近！'][day%2],3,'wave');}}
     const q=cl&&!n.onRoof?[A.climb[0],n.stand,A.climb[1]]:A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
     n.pos.x+=(q[0]-n.pos.x)*k4;n.pos.z+=(q[2]-n.pos.z)*k4;ty=q[1];tyaw=A.yaw||0;name=A.pose;lie=!!A.lie;n.settle+=dt;
-    if(cl&&!n.onRoof){tyaw=0;name='idle';label='正在爬梯子上頂樓';}
+    if(cl&&!n.onRoof){const L=A.roof,h=n.climbH||0;tyaw=L.ls<0?0:Math.PI;name='idle';label='正在爬梯子上頂樓';if(h>0){n.pos.x=L.lx;n.pos.z=ladderZ(L);ty=n.stand+h;n.y=ty;}}
     if(A.pv&&n.phase==='at'){n.pos.x=q[0];n.pos.z=q[2];n.y=q[1];}                              // on a swing: ride with the seat exactly, no lagging behind it
     if(n.phase==='in'&&n.settle>1){n.phase='at';if(n.goal.id==='guest'){sfxBell();say('叮咚！'+n.o.name+'來你家作客了。可以跟對方聊天、請對方喝飲料。');}
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
@@ -6977,6 +6982,7 @@ function updNPC(n,dt,t){
   if(n.phase==='at'&&!R0&&ACT[n.act]&&ACT[n.act].type==='sunsetpic'){P.arx=-1.45;P.erx=-.35;P.arz=.12;P.nx=.05;P.ny=0;n.phOn=true;}   // holding the phone up at eye level, taking the picture
   if(n.waveT>0){n.waveT-=dt;const w=performance.now()/1000;P.arx=-2.7;P.arz=-.25+Math.sin(w*11)*.35;P.erx=-.35;n.phOn=false;}   // waving to you from far off (up on the big wheel, in a bumper car) without stopping what they are doing
   if(n.carryStool&&n.carryStool.carry===n){P.alx=P.arx=-.7;P.elx=P.erx=-.5;P.alz=.04;P.arz=-.04;n.phOn=false;}   // both hands forward under the seat, holding the stool in front at the waist
+  if(n.climbH>0&&!n.onRoof){const k=Math.sin(n.climbH/.3*Math.PI);P.alx=-2.55-k*.35;P.arx=-2.55+k*.35;P.elx=P.erx=-.55;P.alz=.12;P.arz=-.12;P.hlx=-.55-Math.max(0,k)*.6;P.hrx=-.55-Math.max(0,-k)*.6;P.klx=.7+Math.max(0,k)*.7;P.krx=.7+Math.max(0,-k)*.7;P.sx=.05;P.ny=0;n.phOn=false;}   // on the ladder: both hands up on the rails, hands and feet in turn, the same as you
   n.phone.visible=!!n.phOn;
   {const far=dP>13,want=far&&!lie&&!n.sit;if(n.blob&&(n.shadowFar!==far||n.blob.castShadow!==want)){n.shadowFar=far;n.blob.castShadow=want;for(const m of n.casters)m.castShadow=!far;}}   // swap between the real shadow and the far-away blob
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);
