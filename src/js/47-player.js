@@ -58,8 +58,14 @@ const SCHOOL_ROOF=(()=>{const o=WORLD.outdoor.find(q=>q.type==='school');if(!o)r
   cyl(.04,.04,3.2,M.steel,x0+.6,y+1.6,z1-.6,8);const fl=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshStandardMaterial({color:0x2f8f5b,side:THREE.DoubleSide,roughness:.8}));fl.position.set(x0+1.06,y+2.9,z1-.6);scene.add(fl);R.blocks.push([x0+.45,x0+.75,z1-.75,z1-.45]);   // the school flag (the green of the sign over the gate)
   R.lost=[['tennis',x1-1.1,z1-1.2],['basket',x0+1.4,z0+1.4]].map(q=>{const B=BALLS[q[0]],b=addBall(B[0],B[1],B[2],B[3],B[4],B[5](),q[1],y+B[1]+.02,q[2]);b.kind=q[0];b.roofLost=true;return b;});   // kicked up here weeks ago
   cur=pc;return R;})();
+// near the school in the daytime, a child who sees you asks for help: their ball is stuck up on the roof (once a day, while a ball is still up there)
+function lostBallAsk(R){if(R.askDay===day||onRoofTop||climb||ride||onBus||clock<7||clock>=18.5||rainOn)return;if(!R.lost.some(b=>b.roofLost&&!b.held))return;
+  if(Math.hypot(pos.x-(R.x0+R.x1)/2,pos.z-(R.z0+R.z1)/2)>16)return;
+  const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&!n.react&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<7);if(!k)return;
+  R.askDay=day;stats.roofBallAsk=(stats.roofBallAsk||0)+1;react(k,'可以幫我們拿屋頂上的球嗎？上次不小心踢上去了，我們爬不上去……',3.2,'wave');
+  say('🏫 '+k.o.name+'拜託你：學校屋頂上卡了小朋友的球。梯子在學校北邊那面牆、靠東邊的角落（按 L 抓住，按住 W 往上爬）。');}
 // a lost ball from the school roof lands down on the ground in the daytime with a child nearby: they are delighted to have it back
-function lostBallStep(){const R=SCHOOL_ROOF;if(!R)return;for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;stats.roofBalls=(stats.roofBalls||0)+1;
+function lostBallStep(){const R=SCHOOL_ROOF;if(!R)return;lostBallAsk(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;stats.roofBalls=(stats.roofBalls||0)+1;
     const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);
     if(k){k.like=Math.min(5,k.like+.3);react(k,b.kind==='basket'?'哇！是我們上次投到屋頂上的籃球！謝謝你幫我們拿下來！':'那是我的網球！卡在屋頂上好久了，謝謝你！',3,'wave');say('🎾 你把卡在學校屋頂上的'+b.name+'丟下來了，'+k.o.name+'好開心！');}
     else say('你把卡在學校屋頂上的'+b.name+'丟下來了。小朋友下次就有球可以玩了。');}}
