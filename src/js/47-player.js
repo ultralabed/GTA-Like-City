@@ -381,7 +381,8 @@ function crashStep(dt){const k=crash;if(!k)return;const c=k.c;if(!c.on){crash=nu
 let cabin=false,cabLook=0;                                                    // the view from inside your own car (V while driving)
 // the roads carry on out of town between the city blocks, but you cannot follow them (yet): say so, instead of just stopping dead
 let edgeAt=-1e9;
-function edgeSay(x,z){if(!(x<WORLD.bounds.x0+2||x>WORLD.east.x1-2||z>WORLD.east.z1-2)||!onAnyRoad(x,z))return;   // at the very edge of the map, on one of the roads that go onconst t=performance.now();if(t-edgeAt<45000)return;edgeAt=t;stats.edgeHits=(stats.edgeHits||0)+1;
+function edgeSay(x,z){if(!(x<WORLD.bounds.x0+2||x>WORLD.east.x1-2||z>WORLD.east.z1-2)||!onAnyRoad(x,z))return;   // at the very edge of the map, on one of the roads that go on
+  const t=performance.now();if(t-edgeAt<45000)return;edgeAt=t;stats.edgeHits=(stats.edgeHits||0)+1;
   say('🚧 前面就是大城市的市區了，路一直通過去，不過這一版還沒開放進去。先在夕陽街逛逛吧！');}
 function rideHit(r,x,z,h){hitCar=null;hitParked=null;
   const fx=Math.cos(h),fz=-Math.sin(h),R=r.S.R;
@@ -401,7 +402,8 @@ function getIn(){const r=nearRide();if(!r||ride)return;putDown();standUp();ride=
 function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下來再下車。');return;}
   if(r.S.water){const P=WORLD.pier,px=Math.max(P.x0+.5,Math.min(P.x1-.5,r.x)),pz=Math.max(P.z0+.6,Math.min(P.z1,r.z));
     if(Math.hypot(px-r.x,pz-r.z)<3.4){ride=null;r.v=0;pos.x=px;pos.z=pz;yaw=0;pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();say('你把船靠在碼頭邊，踏上碼頭了。');return;}
-    {const I=WORLD.isle,d=Math.hypot(r.x-I.x,r.z-I.z);if(d<I.r+5){const k=(I.r-.6)/d,kb=(I.r+1.7)/d;ride=null;r.v=0;pos.x=I.x+(r.x-I.x)*k;pos.z=I.z+(r.z-I.z)*k;r.x=I.x+(r.x-I.x)*kb;r.z=I.z+(r.z-I.z)*kb;r.g.position.set(r.x,0,r.z);   // nose the boat up to the sand so you can step back inyaw=Math.atan2(r.x-I.x,r.z-I.z);pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();
+    {const I=WORLD.isle,d=Math.hypot(r.x-I.x,r.z-I.z);if(d<I.r+5){const k=(I.r-.6)/d,kb=(I.r+1.7)/d;ride=null;r.v=0;pos.x=I.x+(r.x-I.x)*k;pos.z=I.z+(r.z-I.z)*k;r.x=I.x+(r.x-I.x)*kb;r.z=I.z+(r.z-I.z)*kb;r.g.position.set(r.x,0,r.z);   // nose the boat up to the sand so you can step back in
+      yaw=Math.atan2(r.x-I.x,r.z-I.z);pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();
       say('你把船停在燈塔島的沙灘邊，上島了。'+(isleSeen?'':'這座小島只有開船才到得了。晚上燈塔的光會一圈一圈地轉，提醒船不要撞上來。'));isleSeen=true;return;}}
     if(r.z<WORLD.shore-4.5){say('這裡水太深了。把船開回沙灘旁邊、靠到碼頭邊，或開到燈塔島旁邊再下船。');return;}ride=null;r.v=0;pos.x=r.x;pos.z=WORLD.shore+.7;yaw=0;pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();say('你下船了，船停在岸邊。');return;}
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);ride=null;                                          // (blocked() treats the vehicle as parked from here on)

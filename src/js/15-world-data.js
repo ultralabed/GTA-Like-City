@@ -184,7 +184,8 @@ const WORLD={
     {type:'parking',x:.9,z:17.9,owner:'大衛',south:true,col:0xc4553b},
     {type:'parking',x:45.4,z:50.7,rot:1,owner:'建宏',side:true,col:0x3f8f5a},     // on the side street, between the two houses south of the bus stop: 建宏's green car pulls out onto the side street and heads south out of town     // and one between numbers 2 and 4, on the other side of the road: 大衛's red car                         // a parking space beside number 7: its owner drives to work
     {type:'flag',x:-25,z:13.5},                                         // the start line of the time trial                                    // the petrol pump: stop your car beside it
-    {type:'stall',x:23.5,z:16.2,rot:2},{type:'stall',x:25.2,z:-7.6,market:1},{type:'stall',x:29.4,z:-7.6,market:2},{type:'stall',x:59.9,z:33.9,rot:3,cafe:true},   // the last two are the night market, down by the beach{type:'hoop',x:19.2,z:23.4,rot:2},
+    {type:'stall',x:23.5,z:16.2,rot:2},{type:'stall',x:25.2,z:-7.6,market:1},{type:'stall',x:29.4,z:-7.6,market:2},{type:'stall',x:59.9,z:33.9,rot:3,cafe:true},   // the last two are the night market, down by the beach
+    {type:'hoop',x:19.2,z:23.4,rot:2},
     {type:'bench',x:19.5,z:16.4},{type:'bench',x:22.6,z:19.6,rot:3},
     // the west end, past house 1: a seaside lawn with a pavilion, benches looking out to sea, a few trees, lamps and a drinks machine
     {type:'gazebo',x:-52,z:-1.2},{type:'bench',x:-52,z:-.7,rot:2},{type:'bench',x:-45.5,z:-4.6,rot:2},{type:'bench',x:-42.2,z:-4.6,rot:2},{type:'bumpArena',x:-59.6,z:-.2},

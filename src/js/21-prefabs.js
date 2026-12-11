@@ -254,7 +254,8 @@ function sway(mat,grass){mat.onBeforeCompile=sh=>{sh.uniforms.uWindT=windU.t;sh.
     :'float wk=clamp(wP.y*.22,0.,1.);float ws=.4+sin(uWindT*1.2+wP.x*.31+wP.z*.23),wf=sin(uWindT*3.7+wP.x*2.3+wP.y*3.1+wP.z*1.7);wP.xz+=uWindD*(ws*.045+wf*.012)*uWindA*wk;wP.y+=wf*.008*uWindA*wk;';
   sh.vertexShader='uniform float uWindT;uniform float uWindA;uniform vec2 uWindD;\n'+sh.vertexShader.replace('#include <project_vertex>','vec4 mvPosition=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nmvPosition=instanceMatrix*mvPosition;\n#endif\nvec4 wP=modelMatrix*mvPosition;'+move+'mvPosition=viewMatrix*wP;gl_Position=projectionMatrix*mvPosition;');};
   mat.customProgramCacheKey=()=>'sway'+(grass?'G':'L');return mat;}
-const leafTex=speckle('#c4c4c4',2600,.3),leafM=[0x55a04c,0x6cb354,0x458a43].map(c=>new THREE.MeshStandardMaterial({color:c,map:leafTex,roughness:.95}));   // a grey mottled texture; the green (or autumn orange, or blossom pink) comes from the colour, which the seasons changeleafM.forEach(m=>sway(m,false));
+const leafTex=speckle('#c4c4c4',2600,.3),leafM=[0x55a04c,0x6cb354,0x458a43].map(c=>new THREE.MeshStandardMaterial({color:c,map:leafTex,roughness:.95}));   // a grey mottled texture; the green (or autumn orange, or blossom pink) comes from the colour, which the seasons change
+leafM.forEach(m=>sway(m,false));
 PREFAB.tree=o=>{const s=o.s||1,seed=treeTops.length;
   cyl(.13*s,.19*s,2.5*s,M.bark,0,1.25*s,0,10);cyl(.2*s,.36*s,.32*s,M.bark,0,.16*s,0,10);                         // a trunk that widens at the roots
   [[.9,.5],[2.9,.55],[4.9,.45]].forEach((b,i)=>{const m=cyl(.05*s,.09*s,1.3*s,M.bark,Math.cos(b[0]+seed)*.38*s,2.55*s,Math.sin(b[0]+seed)*.38*s,6);m.rotation.set(Math.sin(b[0]+seed)*b[1],0,-Math.cos(b[0]+seed)*b[1]);});   // three boughs reaching up into the leaves
