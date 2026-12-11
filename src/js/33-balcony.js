@@ -10,7 +10,9 @@ function balcOut(b){return !rainOn&&!typhoonNow()&&b.hours.some(h=>clock>=h[0]&&
 function balcStep(dt,t){for(const b of BALC){
   if(!b.n){const n=makePerson(b.o);interact[interact.length-1].userData={tip:'陽台上的'+b.o.name+'（太高了，跟對方揮揮手吧：按 X）',act:()=>say('👋 '+b.o.name+'在陽台上，聽不太到你說話。按 X 揮揮手打招呼吧！')};
     n.root.position.set(b.x,b.y+n.stand,b.z);n.root.rotation.y=Math.PI/2;if(n.tag)n.tag.hidden=true;b.n=n;}
-  const n=b.n;b.out=balcOut(b);n.root.visible=b.out&&Math.hypot(b.x-pos.x,b.z-pos.z)<90;if(!n.root.visible)continue;const J=n.J;
+  const n=b.n,was=b.out;b.out=balcOut(b);
+  if(was&&!b.out&&rainOn&&b.hours.some(h=>clock>=h[0]&&clock<h[1]))balcRain(b);   // the rain sent them in
+  n.root.visible=b.out&&Math.hypot(b.x-pos.x,b.z-pos.z)<90;if(!n.root.visible)continue;const J=n.J;
   if(balcCatchStep(b,n,dt))continue;
   if(b.waveT>0){b.waveT-=dt;J.ar.rotation.set(-2.7,0,-.25+Math.sin(t*11)*.35);J.er.rotation.x=-.35;J.al.rotation.set(-.5,0,.1);J.el.rotation.x=-.6;}   // waving back
   else{J.ar.rotation.set(-.5,0,-.1);J.er.rotation.x=-.6;J.al.rotation.set(-.5,0,.1);J.el.rotation.x=-.6;}   // leaning on the railing, both hands on it
@@ -48,3 +50,9 @@ function balcCatchStep(b,n,dt){const J=n.J;
   const g=GMODES[gIdx][0],T=1.4,far=Math.hypot(pos.x-b.x,pos.z-b.z)>25||onBus||roomAt(pos.x,pos.z);   // a lob that lands at your feet in 1.4 s
   const tx=far?b.x+3:pos.x,tz=far?b.z:pos.z,ty=far?q.r:1.1;q.v.set((tx-q.p.x)/T,(ty-q.p.y+.5*g*T*T)/T,(tz-q.p.z)/T);
   J.ar.rotation.set(-1.2,0,-.1);J.al.rotation.set(-.5,0,.1);if(!far)say('🏀 '+b.o.name+'把'+q.name+'丟回來給你了，快接住！',true);return true;}
+// the rain starts while they are out: one of them calls it out (once per shower, if you are near enough to hear) on the way in
+function balcRain(b){const now=performance.now()/1000;if(now-(BALC.rainAt||-1e9)<120||Math.hypot(b.x-pos.x,b.z-pos.z)>40)return;BALC.rainAt=now;stats.balcRain=(stats.balcRain||0)+1;
+  say('☔ '+b.o.name+'在陽台上喊：'+(b.f===2&&b.z===BALC[3].z?'「下雨了！快收衣服～」':'「哎呀，下雨了！」')+'然後趕快進屋了。');}
+// you up on the apartment roof: whoever is out on a balcony looks up and calls out to you (once a day)
+function balcRoofStep(){if(!onRoofTop||aloft!==APT_ROOF||BALC.roofDay===day)return;const b=BALC.find(q=>q.n&&q.n.root.visible);if(!b)return;
+  BALC.roofDay=day;b.waveT=2;stats.balcRoof=(stats.balcRoof||0)+1;say('🗯️ '+b.o.name+'從陽台探頭往上看：「咦，你在頂樓啊？風景很好吧！不過要小心，別太靠近邊邊喔。」');}
