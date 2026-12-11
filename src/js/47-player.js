@@ -643,6 +643,16 @@ function skirtFace(n,ax,az){const q=n.path&&n.path[0];let s=q?(q[0]-n.pos.x)*ax+
 function padSkirt(){let k=0;for(const P of parked){if(P.away||Math.hypot(P.c.g.position.x-P.m.x,P.c.g.position.z-P.m.z)>.3)continue;const b=P.home,cx=(b[0]+b[1])/2,cz=(b[2]+b[3])/2,hx=(b[1]-b[0])/2+.25,hz=(b[3]-b[2])/2+.25;
     for(const n of people){if(n.hidden||n.riding||n.lie||n.phase!=='go'||n.pos.y>.6)continue;const dx=n.pos.x-cx,dz=n.pos.z-cz;if(Math.abs(dx)>=hx||Math.abs(dz)>=hz)continue;
       if(hx<hz){n.pos.x=cx+Math.sign(dx||1)*hx;skirtFace(n,0,1);}else{n.pos.z=cz+Math.sign(dz||1)*hz;skirtFace(n,1,0);}k++;}}return k;}
+// chairs and stools standing on the floor: someone walking (on the way somewhere) who would pass through one is slid out round its edge and turned to walk along it, the same way they go round a parked car
+function furnSkirt(){let k=0;const now=performance.now();for(const b of bodies){if((b.kind!=='chair'&&b.kind!=='stool')||b.held||b.carry||b.v.lengthSq()>.25)continue;const R=(b.kind==='chair'?.3:.2)+.2;
+    for(const n of people){if(n.hidden||n.riding||n.lie||n.sit||n.phase!=='go'||n.carryStool===b||Math.abs(b.p.y-n.pos.y)>.9)continue;if(n.want&&ACT[n.want]&&(ACT[n.want].stool===b||ACT[n.want].seatBody===b))continue;
+      const dx=n.pos.x-b.p.x,dz=n.pos.z-b.p.z,d2=dx*dx+dz*dz;if(d2>=R*R||(n.skirtSkip===b&&now<n.skirtSkipT))continue;
+      if(n.skirtB!==b||now-n.skirtLast>600){n.skirtB=b;n.skirtSince=now;}n.skirtLast=now;
+      if(now-n.skirtSince>4000){n.skirtSkip=b;n.skirtSkipT=now+3000;n.skirtB=null;stats.furnGiveUp=(stats.furnGiveUp||0)+1;continue;}   // wedged (a chair in a doorway, against a wall): after 4 s they just squeeze past it the old way rather than stand there forever
+      const q=n.path&&n.path[0];let hx=q?q[0]-n.pos.x:Math.sin(n.yaw),hz=q?q[1]-n.pos.z:Math.cos(n.yaw);const hl=Math.hypot(hx,hz)||1;hx/=hl;hz/=hl;
+      const d=Math.sqrt(d2),sg=(dz*hx-dx*hz)<0?-1:1;let ux=(d>1e-3?dx/d:0)-hz*sg*.7,uz=(d>1e-3?dz/d:0)+hx*sg*.7;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;   // pushed out a little to the side they are on, so someone walking straight at it slides round instead of being stopped dead
+      n.pos.x=b.p.x+ux*R;n.pos.z=b.p.z+uz*R;skirtFace(n,-uz,ux);k++;}}
+  stats.furnSkirt=(stats.furnSkirt||0)+k;return k;}
 function parkStep(dt){const r=rides[0],walk=!onAnyRoad(r.x,r.z)&&onSidewalk(r.x,r.z);
   if(walk&&ride!==r&&!r.away&&performance.now()-walkGrumble>60000){const n=people.find(m=>!m.hidden&&!m.riding&&!m.react&&!m.lie&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<2.6);   // people squeezing past it grumble
     if(n){walkGrumble=performance.now();react(n,n.o.kid?'這台車擋住路了，我要從旁邊鑽過去……':'誰把車停在人行道上啊！這樣大家怎麼走？',2.4,'glare');}}
