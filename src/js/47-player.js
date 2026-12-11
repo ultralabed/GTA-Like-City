@@ -94,7 +94,7 @@ function roofKickFly(R,dt){const q=R.kickTalk;if(q&&(q.t-=dt)<=0&&(!q.k.react||q
   for(const b of R.lost){const f=b.roofKick;if(!f)continue;if(f.wait>0){f.wait-=dt;b.p.copy(f.from);b.v.set(0,0,0);if(f.wait<=0)b.v.copy(f.v);continue;}f.t+=dt;
     const over=b.p.x>R.x0&&b.p.x<R.x1&&b.p.z>R.z0&&b.p.z<R.z1;
     if(over&&b.p.y>R.y&&((b.v.y<0&&b.p.y<R.y+b.r+.45)||b.ground)){b.p.y=R.y+b.r+.02;b.v.set(0,0,0);b.roofLost=true;b.drag=f.drag;b.roofKick=null;
-      R.kickTalk={k:f.k,t:1.2};continue;}
+      R.kickTalk={k:f.k,t:1.2};const d=pets.find(q=>Math.hypot(q.x-b.p.x,q.z-b.p.z)<22);if(d){bark(d);setTimeout(()=>bark(d),500);d.mood='對著屋頂汪汪叫';d.think=2.5;stats.dogRoofBark=(stats.dogRoofBark||0)+1;if(Math.hypot(pos.x-d.x,pos.z-d.z)<35)setTimeout(()=>say('🐕 '+d.name+'跑到學校旁邊，對著屋頂汪汪叫，好像在說「球在上面！」'),900);}continue;}   // the dog saw it go up, too
     if(b.held||f.t>5||(b.ground&&f.t>.3)){b.drag=f.drag;b.roofKick=null;}}}   // it hit something on the way, or was caught: an ordinary ball again
 // the two school balls are kept in the save: up on the roof or down somewhere in town (one in your hands counts as at your feet), and whether today's ask and kick have happened
 function roofBallSave(){const R=SCHOOL_ROOF;if(!R)return[];return[R.askDay??-1,R.kickDay??-1,...R.lost.map(b=>{const P=held===b?pos:b.p;return[b.roofLost||b.roofKick?1:0,+P.x.toFixed(2),+P.z.toFixed(2)];})];}
