@@ -2687,8 +2687,13 @@ function lostBallAsk(R){if(R.askDay===day||onRoofTop||climb||ride||onBus||clock<
   const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&!n.react&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<7);if(!k)return;
   R.askDay=day;stats.roofBallAsk=(stats.roofBallAsk||0)+1;react(k,'可以幫我們拿屋頂上的球嗎？上次不小心踢上去了，我們爬不上去……',3.2,'wave');
   say('🏫 '+k.o.name+'拜託你：學校屋頂上卡了小朋友的球。梯子在學校北邊那面牆、靠東邊的角落（按 L 抓住，按住 W 往上爬）。');}
+// around lunchtime the children play ball by the school, and once a day one may end up on the roof again: only a ball that was got down before,
+// lying about somewhere out of your sight (more than 30 m from you, not in your hands), and only while you are not up there yourself
+function lostBallKick(R){if(R.kickDay===day||clock<12.2||clock>=13.5||rainOn||onRoofTop)return;R.kickDay=day;if(Math.random()<.4)return;
+  const b=R.lost.find(q=>!q.roofLost&&!q.held&&Math.hypot(q.p.x-pos.x,q.p.z-pos.z)>30);if(!b||Math.hypot(pos.x-(R.x0+R.x1)/2,pos.z-(R.z0+R.z1)/2)<30)return;
+  const i=R.lost.indexOf(b);b.p.set(i?R.x0+1.4:R.x1-1.1,R.y+b.r+.02,i?R.z0+1.4:R.z1-1.2);b.v.set(0,0,0);b.roofLost=true;stats.roofKick=(stats.roofKick||0)+1;}
 // a lost ball from the school roof lands down on the ground in the daytime with a child nearby: they are delighted to have it back
-function lostBallStep(){const R=SCHOOL_ROOF;if(!R)return;lostBallAsk(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;stats.roofBalls=(stats.roofBalls||0)+1;
+function lostBallStep(){const R=SCHOOL_ROOF;if(!R)return;lostBallAsk(R);lostBallKick(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;stats.roofBalls=(stats.roofBalls||0)+1;
     const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);
     if(k){k.like=Math.min(5,k.like+.3);react(k,b.kind==='basket'?'哇！是我們上次投到屋頂上的籃球！謝謝你幫我們拿下來！':'那是我的網球！卡在屋頂上好久了，謝謝你！',3,'wave');say('🎾 你把卡在學校屋頂上的'+b.name+'丟下來了，'+k.o.name+'好開心！');}
     else say('你把卡在學校屋頂上的'+b.name+'丟下來了。小朋友下次就有球可以玩了。');}}
