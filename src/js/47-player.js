@@ -379,11 +379,15 @@ function crashStep(dt){const k=crash;if(!k)return;const c=k.c;if(!c.on){crash=nu
   else k.stopT=0;
   if(crash&&(d>38||k.t>25)){c.hold=0;crash=null;stats.hitRun=(stats.hitRun||0)+1;const seen=crashSeen(k.x,k.z,'ran');addRep(-2);say('你撞了別人的車就跑掉，這是「肇事逃逸」！名聲 -2，巡邏員會來找你。'+(seen?'旁邊有 '+seen+' 個鄰居看到了，他們會比較不喜歡你。':'')+'★'.repeat(heat));}}
 let cabin=false,cabLook=0;                                                    // the view from inside your own car (V while driving)
+// the roads carry on out of town between the city blocks, but you cannot follow them (yet): say so, instead of just stopping dead
+let edgeAt=-1e9;
+function edgeSay(x,z){if(!(x<WORLD.bounds.x0+2||x>WORLD.east.x1-2||z>WORLD.east.z1-2)||!onAnyRoad(x,z))return;   // at the very edge of the map, on one of the roads that go onconst t=performance.now();if(t-edgeAt<45000)return;edgeAt=t;stats.edgeHits=(stats.edgeHits||0)+1;
+  say('🚧 前面就是大城市的市區了，路一直通過去，不過這一版還沒開放進去。先在夕陽街逛逛吧！');}
 function rideHit(r,x,z,h){hitCar=null;hitParked=null;
   const fx=Math.cos(h),fz=-Math.sin(h),R=r.S.R;
   if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;for(const q of WORLD.rafts)if(Math.abs(cx-q[0])<q[2]+R&&Math.abs(cz-q[1])<q[2]+R)return true;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
   for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k;
-    if(!inWorld(cx,cz,R)||cz<WORLD.shore+.4)return true;                   // no driving into the sea
+    if(!inWorld(cx,cz,R)||cz<WORLD.shore+.4){edgeSay(cx,cz);return true;}                   // no driving into the sea (or on into the city)
     for(const c of colliders)if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R){if(c.P)hitParked=c.P;return true;}
     for(const d of doors){const c=doorArea(d);if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R)return true;}
     for(const c of cars)if(c.on&&cx>c.box[0]-R&&cx<c.box[1]+R&&cz>c.box[2]-R&&cz<c.box[3]+R){hitCar=c;return true;}
