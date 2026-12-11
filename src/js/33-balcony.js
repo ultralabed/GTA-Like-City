@@ -34,9 +34,10 @@ function balcHorn(r){if(r.kind==='bike')return;const now=performance.now()/1000;
 // throw a ball up to a balcony: whoever is out there catches it (within reach of their hands), holds it a moment and lobs it back down to you
 // (or, if you have walked off, drops it into the street below). Only the light balls: nobody catches a chair.
 function balcCatchStep(b,n,dt){const J=n.J;
-  if(!b.ball){const now=performance.now();for(const q of bodies){if(q.held||q.r>.2||q.m>1||now<(q.balcFree||0))continue;const dy=q.p.y-b.y;if(dy<.4||dy>2.3||Math.hypot(q.p.x-b.x,q.p.z-b.z)>1.15)continue;
+  if(!b.ball){const now=performance.now();for(const q of bodies){if(q.held||q.r>.2||q.m>1||now<(q.balcFree||0))continue;const dy=q.p.y-b.y,onSlab=dy>-.05&&dy<.4&&q.v.length()<.5&&Math.abs(q.p.z-b.z)<1.2&&q.p.x>b.x-.6&&q.p.x<b.x+.45;   // flying past their hands, or lying on their balcony floor
+      if(!onSlab&&(dy<.4||dy>2.3||Math.hypot(q.p.x-b.x,q.p.z-b.z)>1.15))continue;
       b.ball=q;b.ballT=1.3;q.held=true;q.v.set(0,0,0);q.w=0;stats.balcCatch=(stats.balcCatch||0)+1;
-      say('🏀 '+b.o.name+'在陽台上接住了'+q.name+'！'+(clock<12?'「早上就這麼有精神啊！」':'「好球！接好喔，丟還給你～」'));break;}
+      say('🏀 '+b.o.name+(onSlab?'在陽台上撿起一顆'+q.name+'：「咦，誰的球掉到我家陽台了？」':'在陽台上接住了'+q.name+'！'+(clock<12?'「早上就這麼有精神啊！」':'「好球！接好喔，丟還給你～」')));break;}
     if(!b.ball)return false;}
   const q=b.ball;b.ballT-=dt;
   if(b.ballT>0){J.ar.rotation.set(-2.2,0,-.15);J.al.rotation.set(-2.2,0,.15);J.er.rotation.x=-.5;J.el.rotation.x=-.5;   // both hands up, holding it over the railing

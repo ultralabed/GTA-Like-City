@@ -485,6 +485,7 @@ PREFAB.apartment=o=>{const c=cv(128,256),g=c.getContext('2d'),e=cv(128,256),ge=e
   for(let f=1;f<o.floors;f++)for(const z of o.cols){const y=f*fl;
     box(.95,.14,2.3,M.concrete,fx+.47,y,z);box(.05,.95,2.3,rail,fx+.92,y+.55,z,{shadow:false});box(.07,.06,2.36,M.steel,fx+.92,y+1.04,z);   // a slab, a frosted glass front and a handrail
     [-1.15,1.15].forEach(dz=>box(.95,.06,.05,M.steel,fx+.47,y+1.04,z+dz));
+    r.boxes.push([fx,fx+.95,y-.07,y+.07,z-1.15,z+1.15],[fx+.89,fx+.95,y,y+1.07,z-1.15,z+1.15]);   // balls land on the slab and bounce off the glass front
     if((f+z)%2===0){cyl(.14,.11,.26,M.terracotta,fx+.3,y+.2,z+.8,10);const b=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),M.leaf);b.position.set(fx+.3,y+.5,z+.8);add(b);}}   // a pot plant on every other balcony
   box(.08,2.2,1.4,M.walnut,fx+.04,1.1,0);box(.1,.06,1.5,M.brass,fx+.1,1.1,.45);box(1.3,.1,2.2,M.steel,fx+.65,2.55,0);                          // the front door, its handle and a canopy over it
   {const c=cv(256,64),g=c.getContext('2d');g.fillStyle='#1c4a50';g.fillRect(0,0,256,64);g.fillStyle='#ffe2b0';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText(o.sign||'夕陽公寓',128,45);
