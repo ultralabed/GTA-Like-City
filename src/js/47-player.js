@@ -57,6 +57,7 @@ const SCHOOL_ROOF=(()=>{const o=WORLD.outdoor.find(q=>q.type==='school');if(!o)r
     [-1.6,1.6].forEach(k=>box(.06,.45,.06,M.steel,o.x-.9+k,y+.22,pz));R.blocks.push([o.x-2.8,o.x+1,pz-.75,pz+.75]);}
   cyl(.04,.04,3.2,M.steel,x0+.6,y+1.6,z1-.6,8);const fl=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshStandardMaterial({color:0x2f8f5b,side:THREE.DoubleSide,roughness:.8}));fl.position.set(x0+1.06,y+2.9,z1-.6);fl.geometry.translate(.45,0,0);fl.position.x-=.45;scene.add(fl);R.flag=fl;R.blocks.push([x0+.45,x0+.75,z1-.75,z1-.45]);   // the school flag (the green of the sign over the gate)
   R.lost=[['tennis',x1-1.1,z1-1.2],['basket',x0+1.4,z0+1.4]].map(q=>{const B=BALLS[q[0]],b=addBall(B[0],B[1],B[2],B[3],B[4],B[5](),q[1],y+B[1]+.02,q[2]);b.kind=q[0];b.roofLost=true;return b;});   // kicked up here weeks ago
+  ACT.schoolRoofBall={type:'roofball',ap:[R.fx,R.fz],an:[x0+.95,y+.92,z1-2],yaw:-Math.PI/2,pose:'idle',label:'在學校屋頂上找球',owner:-1301,room:null,roof:R,climb:[R.fx,R.fz]};   // a grown-up who fetches the children's ball stands up here by the west wall
   cur=pc;return R;})();
 // the school flag flaps on its pole: hardly at all on a still day, hard in a gale (it turns about the pole, plus a quick flutter)
 function flagWave(R){const f=R.flag;if(!f)return;const w=Math.min(1,(windS||0)/10),t=performance.now()/1000;if(windS>.3){const to=Math.atan2(-windZ,windX);R.flagDir=R.flagDir==null?to:R.flagDir+Math.atan2(Math.sin(to-R.flagDir),Math.cos(to-R.flagDir))*.02;}   // the flag streams out downwind (turning round slowly when the wind changes)
@@ -101,8 +102,13 @@ function roofBallLoad(a){const R=SCHOOL_ROOF;if(!R||a.length<2+R.lost.length)ret
   R.lost.forEach((b,i)=>{const e=a[2+i];if(!Array.isArray(e)||!isFinite(e[1])||!isFinite(e[2]))return;const up=e[0]===1,r=b.r;
     const x=up?Math.max(R.x0+.4,Math.min(R.x1-.4,e[1])):Math.max(BB.x0+r,Math.min(BB.x1-r,e[1])),z=up?Math.max(R.z0+.4,Math.min(R.z1-.4,e[2])):Math.max(BB.z0+r,Math.min(BB.z1-r,e[2]));
     b.roofKick=null;b.held=false;b.roofLost=up;b.p.set(x,up?R.y+r+.02:r+.02,z);b.v.set(0,0,0);b.mesh.position.copy(b.p);});}
+// a grown-up up on the school roof for the children's ball: after a moment looking round, they gather the balls and toss them down over the west wall
+function npcBallFetch(R){for(const n of people){if(n.onRoof!==R||n.act!=='schoolRoofBall'||n.phase!=='at'||n.settle<1.5||n.fetchDone===day)continue;n.fetchDone=day;R.fetchDay=day;
+    const bs=R.lost.filter(b=>b.roofLost&&!b.held&&!b.roofKick);if(!bs.length)continue;
+    bs.forEach((b,j)=>{b.p.set(R.x0+.25,R.y+1.15+j*.3,n.pos.z+(j-.5)*.5);b.v.set(-3.6,2.6,(j-.5)*.6);b.ground=false;b.npcDrop=n.o.name;b.kickBy=n.o.name;});
+    react(n,'找到了'+(bs.length>1?bs.length+'顆':'')+'！下面的小朋友，接好喔！',2.4,'wave');}}
 // a lost ball from the school roof lands down on the ground in the daytime with a child nearby: they are delighted to have it back
-function lostBallStep(dt){const R=SCHOOL_ROOF;if(!R)return;lostBallAsk(R);lostBallKick(R);roofKickFly(R,dt||.016);flagWave(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;stats.roofBalls=(stats.roofBalls||0)+1;
+function lostBallStep(dt){const R=SCHOOL_ROOF;if(!R)return;npcBallFetch(R);lostBallAsk(R);lostBallKick(R);roofKickFly(R,dt||.016);flagWave(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;if(b.npcDrop){const who=b.npcDrop;b.npcDrop=null;stats.npcRoofBall=(stats.npcRoofBall||0)+1;const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);if(k&&!k.react)react(k,'謝謝'+who+'！球終於拿下來了！',2.6,'wave');if(Math.hypot(pos.x-b.p.x,pos.z-b.p.z)<35)say('🎾 '+who+'從學校屋頂把'+b.name+'丟下來了'+(k?'，'+k.o.name+'跑過去撿。':'。'));continue;}stats.roofBalls=(stats.roofBalls||0)+1;
     const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);
     if(k){k.like=Math.min(5,k.like+.3);react(k,b.kind==='basket'?'哇！是我們上次投到屋頂上的籃球！謝謝你幫我們拿下來！':'那是我的網球！卡在屋頂上好久了，謝謝你！',3,'wave');say('🎾 你把卡在學校屋頂上的'+b.name+'丟下來了，'+k.o.name+'好開心！');}
     else say('你把卡在學校屋頂上的'+b.name+'丟下來了。小朋友下次就有球可以玩了。');}}
