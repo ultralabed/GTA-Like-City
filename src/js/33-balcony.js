@@ -56,3 +56,6 @@ function balcRain(b){const now=performance.now()/1000;if(now-(BALC.rainAt||-1e9)
 // you up on the apartment roof: whoever is out on a balcony looks up and calls out to you (once a day)
 function balcRoofStep(){if(!onRoofTop||aloft!==APT_ROOF||BALC.roofDay===day)return;const b=BALC.find(q=>q.n&&q.n.root.visible);if(!b)return;
   BALC.roofDay=day;b.waveT=2;stats.balcRoof=(stats.balcRoof||0)+1;say('🗯️ '+b.o.name+'從陽台探頭往上看：「咦，你在頂樓啊？風景很好吧！不過要小心，別太靠近邊邊喔。」');}
+// the weekend fireworks go up while someone is out on a balcony and you are near: they cheer (once a night)
+function balcFwStep(){if(!fwOn||BALC.fwDay===day)return;const b=BALC.find(q=>q.n&&q.n.root.visible&&Math.hypot(q.x-pos.x,q.z-pos.z)<50);if(!b)return;
+  BALC.fwDay=day;b.waveT=3;stats.balcFw=(stats.balcFw||0)+1;say('🎆 '+b.o.name+'在陽台上拍手：「哇！放煙火了！從我家陽台看得最清楚！」');}
