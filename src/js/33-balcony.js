@@ -9,6 +9,7 @@ function balcStep(dt,t){for(const b of BALC){
   if(!b.n){const n=makePerson(b.o);interact[interact.length-1].userData={tip:'陽台上的'+b.o.name+'（太高了，跟對方揮揮手吧：按 X）',act:()=>say('👋 '+b.o.name+'在陽台上，聽不太到你說話。按 X 揮揮手打招呼吧！')};
     n.root.position.set(b.x,b.y+n.stand,b.z);n.root.rotation.y=Math.PI/2;if(n.tag)n.tag.hidden=true;b.n=n;}
   const n=b.n;b.out=balcOut(b);n.root.visible=b.out&&Math.hypot(b.x-pos.x,b.z-pos.z)<90;if(!n.root.visible)continue;const J=n.J;
+  if(balcCatchStep(b,n,dt))continue;
   if(b.waveT>0){b.waveT-=dt;J.ar.rotation.set(-2.7,0,-.25+Math.sin(t*11)*.35);J.er.rotation.x=-.35;J.al.rotation.set(-.5,0,.1);J.el.rotation.x=-.6;}   // waving back
   else{J.ar.rotation.set(-.5,0,-.1);J.er.rotation.x=-.6;J.al.rotation.set(-.5,0,.1);J.el.rotation.x=-.6;}   // leaning on the railing, both hands on it
   J.neck.rotation.y=Math.sin(t*.3+b.f)*.45;}}   // looking up and down the street
@@ -30,3 +31,17 @@ function balcHorn(r){if(r.kind==='bike')return;const now=performance.now()/1000;
     if(now-(BALC.hornAt||-1e9)<40)return;BALC.hornAt=now;   // one complaint for the whole building, then 40 s of peace
     stats.balcHorn=(stats.balcHorn||0)+1;
     say('🗯️ '+b.o.name+'從陽台上探出頭：'+(clock<9?'「一大早的，喇叭按小聲一點啦！」':clock>=21?'「這麼晚了，別一直按喇叭啦！」':'「樓下的，喇叭按小聲一點喔！」'));return;}}
+// throw a ball up to a balcony: whoever is out there catches it (within reach of their hands), holds it a moment and lobs it back down to you
+// (or, if you have walked off, drops it into the street below). Only the light balls: nobody catches a chair.
+function balcCatchStep(b,n,dt){const J=n.J;
+  if(!b.ball){const now=performance.now();for(const q of bodies){if(q.held||q.r>.2||q.m>1||now<(q.balcFree||0))continue;const dy=q.p.y-b.y;if(dy<.4||dy>2.3||Math.hypot(q.p.x-b.x,q.p.z-b.z)>1.15)continue;
+      b.ball=q;b.ballT=1.3;q.held=true;q.v.set(0,0,0);q.w=0;stats.balcCatch=(stats.balcCatch||0)+1;
+      say('🏀 '+b.o.name+'在陽台上接住了'+q.name+'！'+(clock<12?'「早上就這麼有精神啊！」':'「好球！接好喔，丟還給你～」'));break;}
+    if(!b.ball)return false;}
+  const q=b.ball;b.ballT-=dt;
+  if(b.ballT>0){J.ar.rotation.set(-2.2,0,-.15);J.al.rotation.set(-2.2,0,.15);J.er.rotation.x=-.5;J.el.rotation.x=-.5;   // both hands up, holding it over the railing
+    q.p.set(b.x+.45,b.y+1.75*n.root.scale.y+.35,b.z);q.mesh.position.copy(q.p);return true;}
+  b.ball=null;q.held=false;q.kickBy='';q.balcFree=performance.now()+2500;   // just thrown: it leaves their hands before anyone can catch it again
+  const g=GMODES[gIdx][0],T=1.4,far=Math.hypot(pos.x-b.x,pos.z-b.z)>25||onBus||roomAt(pos.x,pos.z);   // a lob that lands at your feet in 1.4 s
+  const tx=far?b.x+3:pos.x,tz=far?b.z:pos.z,ty=far?q.r:1.1;q.v.set((tx-q.p.x)/T,(ty-q.p.y+.5*g*T*T)/T,(tz-q.p.z)/T);
+  J.ar.rotation.set(-1.2,0,-.1);J.al.rotation.set(-.5,0,.1);if(!far)say('🏀 '+b.o.name+'把'+q.name+'丟回來給你了，快接住！',true);return true;}

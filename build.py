@@ -57,3 +57,27 @@ fdup = {k: v for k, v in fseen.items() if len(v) > 1}
 if fdup:
     print('FUNCTION DECLARED TWICE: ' + '; '.join(k + ' at ' + ', '.join(v) for k, v in fdup.items())); sys.exit(1)
 print('names ok')
+# Code written straight after a // comment on the same line is silently skipped. It happened six times (a missing line
+# break swallowed a hoop, a wind sway, a counter...), so stop the build when a comment runs on into something code-like.
+GLUE = re.compile(r"[a-z\)](?:const |if\(|for\(|say\(|stats\.|return[;( ]|\{type:|[a-z][A-Za-z0-9]*(?:\.[A-Za-z]+)*(?:=[A-Za-z(\-\d.']|\.forEach\())")
+def first_comment(line):
+    q = None; i = 0
+    while i < len(line):
+        c = line[i]
+        if q:
+            if c == '\\': i += 2; continue
+            if c == q: q = None
+        elif c in '\'"`': q = c
+        elif line.startswith('//', i) and (i == 0 or line[i-1] != ':'): return line[i+2:]
+        i += 1
+    return None
+glued = []
+for f in sorted(glob.glob('src/js/*.js')):
+    for i, l in enumerate(open(f, encoding='utf8')):
+        c = first_comment(l)
+        m = c and GLUE.search(c)
+        if m: glued.append(f'{os.path.basename(f)}:{i+1}: ...{c[max(0, m.start()-25):m.end()+25].strip()}')
+if glued:
+    print('CODE HIDDEN INSIDE A COMMENT (add a line break before it):\n' + '\n'.join(glued)); sys.exit(1)
+print('comments ok')
+
