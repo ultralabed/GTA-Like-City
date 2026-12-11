@@ -2682,10 +2682,10 @@ function climbTop(R){const edge=R.ls>0?R.z1:R.z0;climb=null;jumpY=jumpV=0;aloft=
     else{const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。');}}
 function climbBottom(R){climb=null;jumpY=jumpV=0;pos.x=R.lx;pos.z=R.fz;yaw=R.ls>0?Math.PI:0;pitch=-.1;stats.ladderDown=(stats.ladderDown||0)+1;say('你從梯子爬下來了。');}
 // space on a ladder: let go and drop to the ground. Low down you just hop off; from high up you land with a thump, your legs tingle and you lose some puff
-let dropFrom=null;
+let dropFrom=null,landAt=-1e9;   // landAt: a hard landing bends your knees for a moment (the camera dips with it)
 function letGo(){const C=climb;if(!C)return;climb=null;const R=C.R;dropFrom=C.h;jumpY=C.h;jumpV=0;const nz=pos.z+(R.ls>0?.3:-.3);if(!blocked(pos.x,nz))pos.z=nz;stats.ladderDrop=(stats.ladderDrop||0)+1;actKey='';}
 function dropLand(h){const t=h<1.3?'你從梯子上跳下來，穩穩站好。':h<3.6?'咚！你從 '+h.toFixed(1)+' 公尺高的梯子跳下來，腳有點麻。':'哎唷！從 '+h.toFixed(1)+' 公尺高跳下來，腳好麻……下次還是用爬的吧。';
-  if(h>=1.3){stam=Math.max(0,stam-(h<3.6?.1:.25));jolt(h<3.6?2:3);sfxBump();}say(t+(h>=1.3?'（體力 −'+(h<3.6?10:25)+'%）':''));
+  if(h>=1.3){landAt=performance.now();stam=Math.max(0,stam-(h<3.6?.1:.25));jolt(h<3.6?2:3);sfxBump();}say(t+(h>=1.3?'（體力 −'+(h<3.6?10:25)+'%）':''));
   if(h>=3){const n=people.find(m=>!m.hidden&&!m.riding&&!m.lie&&!m.react&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<12);if(n){stats.dropSeen=(stats.dropSeen||0)+1;react(n,n.o.kid?'哇！好高喔！你好厲害！':n.guard?'喂！從那麼高跳下來很危險，下次用爬的！':'天啊，你從那麼高跳下來？沒事吧？',2.6,n.o.kid?'wave':'startle');}}}
 // each frame on the ladder: up or down at a steady pace, a clank on every rung; taken off it (a taxi, sleeping, being moved) you simply are not on it any more
 function ladderStep(dt,f){const C=climb,R=C.R;if(ride||onBus||seat||Math.abs(pos.x-R.lx)>.6||Math.abs(pos.z-ladderZ(R))>.6){climb=null;jumpY=0;return false;}
@@ -3195,7 +3195,7 @@ function wave(){const now=performance.now()/1000;let k=0;
 let crouch=false,crouchK=0;let fastAt=-99,wrongT=0,wrongAt=-99;
 let toldLane=false;const onBikeLane=(x,z)=>{const S=WORLD.street;return x>-110&&x<110&&(Math.abs(z-(S.z0+.55))<.75||Math.abs(z-(S.z1-.55))<.75);};
 function toggleCrouch(){if(ride||onBus||seat||aloft||waterDepth()>.3)return;crouch=!crouch;actKey='';if(crouch){runLock=false;say('你蹲下來了，走得很慢、很安靜。小橘不會怕蹲著的人。再按 C 站起來。');}}
-function crouchStep(dt){if(crouch&&(ride||onBus||seat||jumpY>0||waterDepth()>.3)){crouch=false;actKey='';}crouchK+=((crouch||performance.now()-castleAt<900?1:0)-crouchK)*(1-Math.exp(-dt*9));}
+function crouchStep(dt){if(crouch&&(ride||onBus||seat||jumpY>0||waterDepth()>.3)){crouch=false;actKey='';}crouchK+=((crouch||performance.now()-castleAt<900||performance.now()-landAt<380?1:0)-crouchK)*(1-Math.exp(-dt*9));}
 function dance(){if(ride||onBus||seat)return;if(emote==='dance'){emote='';return;}emote='dance';emoteT=1e9;danceTick=0;say('你開始跳舞！動一下就會停。愛玩的人看到可能會跟你一起跳'+(myRoom()?'。':'；在外面跳，路過的人覺得好看還會丟零錢給你（一天最多 $60）。'));}
 function emoteStep(dt){if(!emote)return;emoteT-=dt;if(emoteT<=0||ride||onBus||seat||(emote==='dance'&&Math.hypot(vel.x,vel.z)>.5)){emote='';return;}
   if(emote!=='dance')return;stam=Math.max(0,stam-.01*dt);danceTick-=dt;if(danceTick>0)return;danceTick=2.2;const now=performance.now()/1000;
