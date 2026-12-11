@@ -95,6 +95,12 @@ function roofKickFly(R,dt){const q=R.kickTalk;if(q&&(q.t-=dt)<=0&&(!q.k.react||q
     if(over&&b.p.y>R.y&&((b.v.y<0&&b.p.y<R.y+b.r+.45)||b.ground)){b.p.y=R.y+b.r+.02;b.v.set(0,0,0);b.roofLost=true;b.drag=f.drag;b.roofKick=null;
       R.kickTalk={k:f.k,t:1.2};continue;}
     if(b.held||f.t>5||(b.ground&&f.t>.3)){b.drag=f.drag;b.roofKick=null;}}}   // it hit something on the way, or was caught: an ordinary ball again
+// the two school balls are kept in the save: up on the roof or down somewhere in town (one in your hands counts as at your feet), and whether today's ask and kick have happened
+function roofBallSave(){const R=SCHOOL_ROOF;if(!R)return[];return[R.askDay??-1,R.kickDay??-1,...R.lost.map(b=>{const P=held===b?pos:b.p;return[b.roofLost||b.roofKick?1:0,+P.x.toFixed(2),+P.z.toFixed(2)];})];}
+function roofBallLoad(a){const R=SCHOOL_ROOF;if(!R||a.length<2+R.lost.length)return;if(isFinite(a[0]))R.askDay=a[0];if(isFinite(a[1]))R.kickDay=a[1];
+  R.lost.forEach((b,i)=>{const e=a[2+i];if(!Array.isArray(e)||!isFinite(e[1])||!isFinite(e[2]))return;const up=e[0]===1,r=b.r;
+    const x=up?Math.max(R.x0+.4,Math.min(R.x1-.4,e[1])):Math.max(BB.x0+r,Math.min(BB.x1-r,e[1])),z=up?Math.max(R.z0+.4,Math.min(R.z1-.4,e[2])):Math.max(BB.z0+r,Math.min(BB.z1-r,e[2]));
+    b.roofKick=null;b.held=false;b.roofLost=up;b.p.set(x,up?R.y+r+.02:r+.02,z);b.v.set(0,0,0);b.mesh.position.copy(b.p);});}
 // a lost ball from the school roof lands down on the ground in the daytime with a child nearby: they are delighted to have it back
 function lostBallStep(dt){const R=SCHOOL_ROOF;if(!R)return;lostBallAsk(R);lostBallKick(R);roofKickFly(R,dt||.016);flagWave(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;stats.roofBalls=(stats.roofBalls||0)+1;
     const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);
