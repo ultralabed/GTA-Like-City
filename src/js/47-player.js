@@ -46,12 +46,28 @@ function nearLadder(){if(ride||onBus||seat||aloft)return null;return ROOFS.find(
 function roofBlocked(x,z){const R=aloft;if(x<R.x0+PR||x>R.x1-PR||z<R.z0+PR||z>R.z1-PR){
     return!(Math.abs(x-R.lx)<.3&&(R.ls>0?z>R.z1-PR-.01&&z<R.z1+.3:z<R.z0+PR+.01&&z>R.z0-.3));}          // only the gap at the ladder lets you a little nearer the edge
   for(const c of R.blocks)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR)return true;return false;}
-let roofBusy=false;function climbRoof(){if(roofBusy)return;const up=!aloft,R=up?nearLadder():aloft;if(!R||R===true)return;const edge=R.ls>0?R.z1:R.z0;if(!up&&Math.hypot(pos.x-R.lx,pos.z-edge)>1.6){say(R===ROOF?'梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。':'梯子在頂樓北邊那一面（矮牆有缺口的地方）。走過去再按 L。');return;}
-  roofBusy=true;canvas.style.transition='opacity .4s';canvas.style.opacity=0;tone(330,.06,.08,'square');
-  setTimeout(()=>{roofBusy=false;aloft=up?R:false;onRoofTop=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=R.lx;pos.z=up?edge-R.ls*.75:R.fz;yaw=(up?0:Math.PI)+(R.ls<0?Math.PI:0);pitch=up?-.05:-.1;actKey='';canvas.style.opacity=1;
-    if(up&&R===APT_ROOF){const first=!stats.aptRoof;stats.aptRoof=(stats.aptRoof||0)+1;say(first?'你爬了三層樓的鐵梯，上到夕陽公寓的頂樓了！這裡是鎮上最高的地方：看得到支線街、學校的操場、大馬路和遠遠的海。後面有一個大水塔，前面有一張長椅。按 L 從梯子下去。':'你又爬上公寓頂樓了。風好大！按 L 下去。');}
-    else if(up){const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。');}
-    else say('你從梯子爬下來了。');},450);}
+// climbing is done by hand now: at the foot of a ladder (or at the gap in the low wall up top) press L to take hold, then hold W to go up and S to go down,
+// one rung at a time; let go of both and you just hang there. At the top you step over onto the roof; at the bottom, back onto the ground
+let roofBusy=false,climb=null;const CLIMB_V=1.15;
+const ladderZ=R=>R.ls>0?R.H.z1+.12+.42:R.z0-.05-.12-.42;   // where you hang: just off the rungs, on the outside of the wall
+function climbRoof(){if(roofBusy)return;if(climb){say(climb.h<.05?'按住 S 從梯子下來，按住 W 往上爬。':'你正抓著梯子：按住 W 往上爬、按住 S 往下爬。');return;}
+  const up=!aloft,R=up?nearLadder():aloft;if(!R||R===true)return;const edge=R.ls>0?R.z1:R.z0;if(!up&&Math.hypot(pos.x-R.lx,pos.z-edge)>1.6){say(R===ROOF?'梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。':'梯子在頂樓北邊那一面（矮牆有缺口的地方）。走過去再按 L。');return;}
+  aloft=false;onRoofTop=false;scope=false;vel.x=vel.z=0;jumpV=0;crouch=false;actKey='';
+  climb={R,h:up?0:R.y,rung:up?0:Math.floor(R.y/.3),up};pos.x=R.lx;pos.z=ladderZ(R);jumpY=climb.h;yaw=R.ls>0?0:Math.PI;pitch=up?.35:-.25;tone(330,.06,.08,'square');
+  stats.ladderGrab=(stats.ladderGrab||0)+1;say(up?'你抓住梯子了。按住 W 往上爬（手機：搖桿往上），按住 S 往下。':'你翻過矮牆、抓住梯子。按住 S 往下爬，按住 W 可以再爬回去。');}
+function climbTop(R){const edge=R.ls>0?R.z1:R.z0;climb=null;jumpY=jumpV=0;aloft=R;onRoofTop=true;pos.x=R.lx;pos.z=edge-R.ls*.75;yaw=R.ls<0?Math.PI:0;pitch=-.05;
+    if(R===APT_ROOF){const first=!stats.aptRoof;stats.aptRoof=(stats.aptRoof||0)+1;say(first?'你爬了三層樓的鐵梯，上到夕陽公寓的頂樓了！這裡是鎮上最高的地方：看得到支線街、學校的操場、大馬路和遠遠的海。後面有一個大水塔，前面有一張長椅。按 L 從梯子下去。':'你又爬上公寓頂樓了。風好大！按 L 下去。');}
+    else{const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。');}}
+function climbBottom(R){climb=null;jumpY=jumpV=0;pos.x=R.lx;pos.z=R.fz;yaw=R.ls>0?Math.PI:0;pitch=-.1;stats.ladderDown=(stats.ladderDown||0)+1;say('你從梯子爬下來了。');}
+// each frame on the ladder: up or down at a steady pace, a clank on every rung; taken off it (a taxi, sleeping, being moved) you simply are not on it any more
+function ladderStep(dt,f){const C=climb,R=C.R;if(ride||onBus||seat||Math.abs(pos.x-R.lx)>.6||Math.abs(pos.z-ladderZ(R))>.6){climb=null;jumpY=0;return false;}
+  vel.x=vel.z=0;jumpV=0;const g=f>.2?1:f<-.2?-1:0;C.h=Math.max(0,Math.min(R.y,C.h+g*CLIMB_V*dt));C.moving=g;
+  const rn=Math.floor(C.h/.3);if(rn!==C.rung){C.rung=rn;tone(g>0?340:300,.05,.05,'square');}
+  [3.3,6.8].forEach(L=>{if(R===APT_ROOF&&g&&Math.abs(C.h-L)<.06&&C.rest!==L){C.rest=L;say(g>0?'到了一個小平台，可以喘口氣。繼續按住 W 往上。':'到了一個小平台。繼續按住 S 往下。',true);}});
+  jumpY=C.h;
+  if(g>0&&C.h>=R.y-.001){climbTop(R);return false;}
+  if(g<0&&C.h<=.001){climbBottom(R);return false;}
+  camera.position.set(pos.x,pos.y+C.h,pos.z);camera.rotation.set(pitch,yaw,0);return true;}
 let roofSaidAt=0;
 function roofStep(){if(!onRoofTop)return;const apt=aloft===APT_ROOF;if(fwOn&&!stats.roofFw){stats.roofFw=1;say('從屋頂看煙火，整片天空都是你的！');}
   const now=performance.now()/1000;if(now<roofSaidAt)return;                 // people down in the street notice you up there: they stop, look up and say something
@@ -955,6 +971,7 @@ function playerStep(dt,f,s){
   for(const r of rides)if(r.kind==='car'){carLights(r,ride===r&&f<-.1);
     if(ride===r){const now=performance.now(),tn=Math.abs(r.st||0)>.5&&Math.abs(r.v)>.8&&Math.abs(r.v)<10;if(tn){r.blDir=r.st>0?-1:1;r.blAt=now;}       // your own indicators come on by themselves in a slow turn, and stay on a moment after
       carBlink(r,crash||(hazard&&r===rides[0])?2:now-(r.blAt||-1e9)<900?r.blDir:0);}else carBlink(r,hazard&&r===rides[0]&&!r.away?2:0);}
+  if(climb&&ladderStep(dt,f))return true;
   if(onBus){busStep(dt);if(onBus)return true;}
   if(ride){rideStep(dt,f,s);return true;}
   if(seat&&seat.lie&&clock>=alarmH&&clock<alarmH+.3){standUp();alarmRing();return false;}        // morning: the alarm clock wakes you
@@ -1407,6 +1424,7 @@ function updateActs(){
   else if(bump.on)list.push('bumpcar');
   else if(drone.on)list.push('dup','ddn');
   else if(onBus)list.push('off');
+  else if(climb)list.push('climb');                                  // hanging on a ladder: nothing else to do with your hands full
   else if(aloft){list.push('climb');if(aloft===true)list.push('scope','glide');else if(nearFolk(4).length)list.push('wave');}                                                   // up the lighthouse there is only the way down and the telescope
   else if(ride){if(ride.air&&ride.jet)list.push('trick');list.push('out','horn');if(ride===rides[0])list.push('hazard');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(nearBroke())list.push('boost');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
   else{if(nearFlat())list.push('tire');if(power.out&&nearPower())list.push('power');if(gateNear()&&(gateOpen()||gateDuty.on))list.push('gate');if(nearFerris())list.push('wheel');if(nearBump())list.push('bumpcar');if(nearVan())list.push('ice');if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
@@ -1424,7 +1442,7 @@ function updateActs(){
   const key=list.join(',')+(hazard?'H':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on;
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?'抓著梯子（W 上、S 下）':onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));

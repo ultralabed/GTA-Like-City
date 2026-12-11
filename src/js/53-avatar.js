@@ -110,6 +110,8 @@ function thirdCam(dt,t){
   else if(moving&&boarding()){name='idle';y+=.1;}                              // gliding: stand still on the deck
   else if(moving){name='walk';me.ph+=dt*sp*3.9;}
   pose(P,name,me,t);
+  if(climb){const k=Math.sin(climb.h/.3*Math.PI),g=climb.moving?1:.25;meYaw=climb.R.ls>0?Math.PI:0;   // on a ladder: both arms up on the rails, hands and feet taking it in turns rung by rung
+    P.alx=-2.55-k*.35*g;P.arx=-2.55+k*.35*g;P.elx=P.erx=-.55;P.alz=.12;P.arz=-.12;P.hlx=-.55-Math.max(0,k)*.6*g;P.hrx=-.55-Math.max(0,-k)*.6*g;P.klx=.7+Math.max(0,k)*.7*g;P.krx=.7+Math.max(0,-k)*.7*g;P.sx=.05;}
   if(crouchK>.02&&!seat){const k=crouchK;P.hlx-=1.25*k;P.hrx-=1.25*k;P.klx+=2.0*k;P.krx+=2.0*k;P.sx=(P.sx||0)+.28*k;y-=.4*k;hy-=.55*k;}
   const swim=wd>1&&!seat&&!lieQ2;                                              // out of your depth: stretch out flat on the water and swim breaststroke
   if(swim){const s=Math.sin(t*4.2),go=sp>.2?1:0,o=Math.max(0,s)*go;y=-.15+Math.sin(t*2.2)*.03;hy=Math.max(hy,.7);P.sx=0;P.nx=-1.0;P.alx=P.arx=-2.75+s*.4*go;P.alz=.2+o*.75+(go?0:.5);P.arz=-.2-o*.75-(go?0:.5);P.elx=P.erx=-.15;
