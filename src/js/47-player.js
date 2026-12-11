@@ -67,13 +67,36 @@ function lostBallAsk(R){if(R.askDay===day||onRoofTop||climb||ride||onBus||clock<
   const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&!n.react&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<7);if(!k)return;
   R.askDay=day;stats.roofBallAsk=(stats.roofBallAsk||0)+1;react(k,'可以幫我們拿屋頂上的球嗎？上次不小心踢上去了，我們爬不上去……',3.2,'wave');
   say('🏫 '+k.o.name+'拜託你：學校屋頂上卡了小朋友的球。梯子在學校北邊那面牆、靠東邊的角落（按 L 抓住，按住 W 往上爬）。');}
-// around lunchtime the children play ball by the school, and once a day one may end up on the roof again: only a ball that was got down before,
-// lying about somewhere out of your sight (more than 30 m from you, not in your hands), and only while you are not up there yourself
+// around lunchtime the children play ball by the school, and once a day one may end up on the roof again (only a ball that was got down before, not in your hands).
+// A child near the school kicks it too high and you see it sail up and stop on the roof; with no child about, it only happens out of your sight (the ball more than 30 m from you, you not near the school)
 function lostBallKick(R){if(R.kickDay===day||clock<12.2||clock>=13.5||rainOn||onRoofTop)return;R.kickDay=day;if(Math.random()<.4)return;
-  const b=R.lost.find(q=>!q.roofLost&&!q.held&&Math.hypot(q.p.x-pos.x,q.p.z-pos.z)>30);if(!b||Math.hypot(pos.x-(R.x0+R.x1)/2,pos.z-(R.z0+R.z1)/2)<30)return;
-  const i=R.lost.indexOf(b);b.p.set(i?R.x0+1.4:R.x1-1.1,R.y+b.r+.02,i?R.z0+1.4:R.z1-1.2);b.v.set(0,0,0);b.roofLost=true;stats.roofKick=(stats.roofKick||0)+1;}
+  const cx=(R.x0+R.x1)/2,cz=(R.z0+R.z1)/2,far=q=>Math.hypot(q.p.x-pos.x,q.p.z-pos.z)>30;
+  const sky=(x,z)=>!roomAt(x,z)&&!pboxes.some(q=>q[2]>.3&&x>q[0]-.3&&x<q[1]+.3&&z>q[4]-.3&&z<q[5]+.3);   // outdoors with open sky overhead (not in a house, not under the canopy)
+  const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&!n.react&&!n.onRoof&&!(n.climbH>0)&&Math.hypot(n.pos.x-cx,n.pos.z-cz)<22&&sky(n.pos.x,n.pos.z));
+  const b=R.lost.find(q=>!q.roofLost&&!q.held&&!q.roofKick&&(far(q)||(k&&Math.hypot(q.p.x-k.pos.x,q.p.z-k.pos.z)<4)));if(!b)return;
+  const i=R.lost.indexOf(b),tx=i?R.x0+1.4:R.x1-1.1,tz=i?R.z0+1.4:R.z1-1.2;
+  if(!k){if(Math.hypot(pos.x-cx,pos.z-cz)<30)return;b.p.set(tx,R.y+b.r+.02,tz);b.v.set(0,0,0);b.roofLost=true;stats.roofKick=(stats.roofKick||0)+1;return;}
+  const cl=(v,a,c)=>Math.max(a+1.2,Math.min(c-1.2,v));   // the child kicks it from just in front of their feet, toward the roof (a ball that was out of sight was there all along)
+  let v=null,from=null;for(const t of[[cl(k.pos.x,R.x0,R.x1),cl(k.pos.z,R.z0,R.z1)],[tx,tz],[i?R.x1-1.1:R.x0+1.4,i?R.z1-1.2:R.z0+1.4]]){const ux=t[0]-k.pos.x,uz=t[1]-k.pos.z,ul=Math.hypot(ux,uz)||1;from=new THREE.Vector3(k.pos.x+ux/ul*.55,b.r+.03,k.pos.z+uz/ul*.55);v=lobTo(R,from,t[0],t[1],b.r);if(v)break;}   // the roof spot nearest the child, else a corner
+  if(!v)return;b.p.copy(from);b.v.copy(v);b.ground=false;b.kickBy=k.o.name;b.roofKick={drag:b.drag,t:0,k};b.drag=0;
+  react(k,['啊！踢太高了！','糟糕，球飛到屋頂上去了！'][i?1:0],2.4,'startle');stats.roofKick=(stats.roofKick||0)+1;stats.roofKickSeen=(stats.roofKickSeen||0)+1;
+  if(Math.hypot(pos.x-k.pos.x,pos.z-k.pos.z)<45)say('⚽ '+k.o.name+'一腳踢太高，'+b.name+'飛上了學校的屋頂！（梯子在學校北邊那面牆、靠東邊的角落）');}
+// a high lob from p onto the roof at (tx,tz): the speed it needs, or null if it would hit a wall or roof on the way (tried out in small steps first)
+function lobTo(R,p,tx,tz,r){const g=GMODES[gIdx][0],top=R.y+2.6,vy=Math.sqrt(2*g*(top-p.y)),T=vy/g+Math.sqrt(2*(top-R.y-r)/g),v=new THREE.Vector3((tx-p.x)/T,vy,(tz-p.z)/T);
+  for(let t=.03;t<T+.5;t+=.03){const x=p.x+v.x*t,y=p.y+vy*t-g*t*t/2,z=p.z+v.z*t;if(x<BB.x0+r||x>BB.x1-r||z<BB.z0+r||z>BB.z1-r)return null;   // balls cannot leave the edge of the world
+    
+    if(x>R.x0&&x<R.x1&&z>R.z0&&z<R.z1&&vy-g*t<0&&y<R.y+r+.45)return y>R.y+r*.5?v:null;
+    if(y>r+.05&&pboxes.some(q=>x>q[0]-r&&x<q[1]+r&&y>q[2]-r&&y<q[3]+r&&z>q[4]-r&&z<q[5]+r))return null;}
+  return null;}
+// a ball kicked up flies with no air drag (so the lob lands where it was aimed) and stops dead where it drops on the roof, in the corner by the low wall
+function roofKickFly(R,dt){const q=R.kickTalk;if(q&&(q.t-=dt)<=0&&(!q.k.react||q.t<-8)){R.kickTalk=null;const k=q.k;if(!q.k.react&&!k.hidden&&Math.hypot(pos.x-k.pos.x,pos.z-k.pos.z)<45)react(k,'球卡在屋頂上了……誰可以幫我們拿下來？',3,'wave');}   // a moment later the child looks up at the roof and asks round
+  for(const b of R.lost){const f=b.roofKick;if(!f)continue;f.t+=dt;
+    const over=b.p.x>R.x0&&b.p.x<R.x1&&b.p.z>R.z0&&b.p.z<R.z1;
+    if(over&&b.p.y>R.y&&((b.v.y<0&&b.p.y<R.y+b.r+.45)||b.ground)){b.p.y=R.y+b.r+.02;b.v.set(0,0,0);b.roofLost=true;b.drag=f.drag;b.roofKick=null;
+      R.kickTalk={k:f.k,t:1.2};continue;}
+    if(b.held||f.t>5||(b.ground&&f.t>.3)){b.drag=f.drag;b.roofKick=null;}}}   // it hit something on the way, or was caught: an ordinary ball again
 // a lost ball from the school roof lands down on the ground in the daytime with a child nearby: they are delighted to have it back
-function lostBallStep(){const R=SCHOOL_ROOF;if(!R)return;lostBallAsk(R);lostBallKick(R);flagWave(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;stats.roofBalls=(stats.roofBalls||0)+1;
+function lostBallStep(dt){const R=SCHOOL_ROOF;if(!R)return;lostBallAsk(R);lostBallKick(R);roofKickFly(R,dt||.016);flagWave(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;stats.roofBalls=(stats.roofBalls||0)+1;
     const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);
     if(k){k.like=Math.min(5,k.like+.3);react(k,b.kind==='basket'?'哇！是我們上次投到屋頂上的籃球！謝謝你幫我們拿下來！':'那是我的網球！卡在屋頂上好久了，謝謝你！',3,'wave');say('🎾 你把卡在學校屋頂上的'+b.name+'丟下來了，'+k.o.name+'好開心！');}
     else say('你把卡在學校屋頂上的'+b.name+'丟下來了。小朋友下次就有球可以玩了。');}}
