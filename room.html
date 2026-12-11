@@ -1655,7 +1655,9 @@ function midCityStep(){midCity.lit.value=cityLit(clock);midCity.mat.emissiveInte
 // They live in the flats you cannot go into yet, so they only ever stand at the railing; they are made on the first frame, once people's parts are ready.
 const BALC=(()=>{const o=WORLD.outdoor.find(q=>q.type==='apartment');if(!o)return[];const fl=o.h/o.floors,x=o.x+o.w/2+.55;
   return[{f:1,z:o.z+o.cols[0],hours:[[7,8.5],[18.5,20.5]],o:person('2 樓的住戶阿芬',1.62,0xe8bf9c,0x2a1a12,0xd96f8a,0x3a4a6a,0x222222,true,null,null,.8,.5,{})},
-         {f:2,z:o.z+o.cols[1],hours:[[6.5,7.5],[19,21.5]],o:person('3 樓的住戶老江',1.72,0xd8a983,0x9a9a9a,0x4f7a5a,0x33302c,0x1b1b1b,false,null,null,.7,.3,{})}]
+         {f:2,z:o.z+o.cols[1],hours:[[6.5,7.5],[19,21.5]],o:person('3 樓的住戶老江',1.72,0xd8a983,0x9a9a9a,0x4f7a5a,0x33302c,0x1b1b1b,false,null,null,.7,.3,{})},
+         {f:1,z:o.z+o.cols[1],hours:[[12,13.5],[21,22.5]],o:person('2 樓的住戶小鄭',1.76,0xe0b590,0x151010,0x3d6fb3,0x2b2b30,0x202020,false,null,null,.6,.7,{})},   // works late: a lunch break and a late evening out there
+         {f:2,z:o.z+o.cols[0],hours:[[8,9.5],[16.5,18.5]],o:person('3 樓的住戶秀珠',1.58,0xf0c8a8,0x5a3a26,0xe0b84a,0x6a4a3a,0x2a2a2a,true,null,null,.9,.6,{})}]   // home in the afternoon: out under the washing line
     .map(b=>Object.assign(b,{x,y:b.f*fl+.07,n:null,out:false,waveT:0,wavedAt:-1e9}));})();
 function balcOut(b){return !rainOn&&!typhoonNow()&&b.hours.some(h=>clock>=h[0]&&clock<h[1]);}
 function balcStep(dt,t){for(const b of BALC){
