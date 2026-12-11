@@ -544,9 +544,9 @@ function wave(){const now=performance.now()/1000;let k=0;
   if(farWave&&now<farWave.until&&!onBus){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;
     if(!ride&&!seat){emote='wave';emoteT=1.8;}   // from the car window or a seat it is just a hand: no standing wave
     say(ride?(ride.kind==='car'?'👋 你從車窗伸手跟'+n.o.name+'揮一揮，對方笑得好開心（好感 +0.1）。':ride.kind==='boat'?'👋 你在船上跟'+n.o.name+'揮揮手，對方笑得好開心（好感 +0.1）。':'👋 你騎著車，一手跟'+n.o.name+'揮一揮，對方笑得好開心（好感 +0.1）。'):'👋 你也跟'+n.o.name+'揮揮手，對方笑得好開心（好感 +0.1）。');return;}}
-  if(ride||onBus||seat)return;emote='wave';emoteT=1.8;
+  if(ride||onBus||seat)return;emote='wave';emoteT=1.8;const bw=balcWave();   // people up on the apartment balconies wave back too
   for(const n of nearFolk(7)){if(k>=3||(n.wavedAt&&n.wavedAt>now-25)||n.react)continue;n.wavedAt=now;waves++;notify(n,'greet');n.like=Math.min(5,n.like+.05);k++;}
-  if(!k)say(nearFolk(7).length?'你揮揮手。他們剛剛已經跟你打過招呼了。':'你揮揮手，可是附近沒有人。',true);}
+  if(!k&&!bw)say(nearFolk(7).length?'你揮揮手。他們剛剛已經跟你打過招呼了。':'你揮揮手，可是附近沒有人。',true);}
 // --- crouching: you go low and slow. Animals are not afraid of someone small and quiet ---
 let crouch=false,crouchK=0;let fastAt=-99,wrongT=0,wrongAt=-99;
 let toldLane=false;const onBikeLane=(x,z)=>{const S=WORLD.street;return x>-110&&x<110&&(Math.abs(z-(S.z0+.55))<.75||Math.abs(z-(S.z1-.55))<.75);};
