@@ -4690,7 +4690,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['cab',()=>fares>=3,'小黃司機：載了 3 位客人',40],['tower',()=>stats.tower>=1,'登高望遠：爬上燈塔頂',40],['boss',()=>stallOwned,'小老闆：買下公園的小吃攤',0],['boss2',()=>(stats.stallCash||0)>=300,'生意興隆：從攤子收了 $300',60],
   ['bus',()=>busTrips>=1,'搭過公車了',5],['taxi',()=>taxiTrips>=1,'搭過計程車了',5],['taxi10',()=>taxiTrips>=10,'計程車常客：坐了 10 次計程車（司機都認得你了）',10],['lift5',()=>(stats.lifts||0)>=5,'好心司機：順路載了 5 次等公車的鄰居',20],['careful3',()=>(stats.careful||0)>=3,'禮貌駕駛：有 3 天開車經過路人都放慢、被道謝',15],['fish',()=>fishCount>=5,'釣魚達人：釣到 5 次',30],['hoop',()=>baskets>=3,'神射手：投進 3 球',30],
   ['stars',()=>Object.keys(starGot).length>=5,'小小探險家：找到 5 顆星星',30],
-  ['aptRoof',()=>(stats.aptRoof||0)>=1,'鎮上最高的地方：爬上夕陽公寓的頂樓',15],['taxiSide',()=>(stats.taxiSide||0)>=1,'右轉進巷子：坐計程車去支線街',5],
+  ['aptRoof',()=>(stats.aptRoof||0)>=1,'鎮上最高的地方：爬上夕陽公寓的頂樓',15],['roofHero',()=>(stats.roofBalls||0)>=2,'屋頂救球員：把卡在學校屋頂上的球還給小朋友 2 次',20],['roofCatchA',()=>(stats.roofCatch||0)>=1,'好球！：小朋友接住你從學校屋頂丟下來的球',10],['taxiSide',()=>(stats.taxiSide||0)>=1,'右轉進巷子：坐計程車去支線街',5],
   ['style',()=>(stats.clothes||0)>=1,'愛漂亮：在商店買了第一套新衣服',10],['style5',()=>(stats.clothes||0)>=5,'衣櫃滿滿：把商店的 5 套新衣服都買回家',80],['hair',()=>(stats.hair||0)>=6,'換個造型：在鏡子前換了 6 次髮型',10],
   ['swim',()=>!!stats.swimIsle,'游泳健將：不靠船，自己游到燈塔島',60],['clean',()=>(stats.litter||0)>=15,'環保小尖兵：撿了 15 個垃圾丟進垃圾桶',50],['push',()=>(stats.pushed||0)>=1,'路上的好幫手：幫拋錨的車推一把',15],['swingJ',()=>(stats.swingBest||0)>=4,'小飛人：從鞦韆上跳出 4 公尺遠',30],['wallet',()=>(stats.walletBack||0)>=1,'拾金不昧：把撿到的錢包還給失主',20],['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
   ['fish5',()=>Object.keys(fishGot).length>=5,'釣魚圖鑑收集一半（5 種）',40],
