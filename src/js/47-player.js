@@ -59,7 +59,8 @@ const SCHOOL_ROOF=(()=>{const o=WORLD.outdoor.find(q=>q.type==='school');if(!o)r
   R.lost=[['tennis',x1-1.1,z1-1.2],['basket',x0+1.4,z0+1.4]].map(q=>{const B=BALLS[q[0]],b=addBall(B[0],B[1],B[2],B[3],B[4],B[5](),q[1],y+B[1]+.02,q[2]);b.kind=q[0];b.roofLost=true;return b;});   // kicked up here weeks ago
   cur=pc;return R;})();
 // the school flag flaps on its pole: hardly at all on a still day, hard in a gale (it turns about the pole, plus a quick flutter)
-function flagWave(R){const f=R.flag;if(!f)return;const w=Math.min(1,(windS||0)/10),t=performance.now()/1000;f.rotation.y=Math.sin(t*1.3)*(.15+.45*w)+Math.sin(t*7.1)*.08*w;f.rotation.x=Math.sin(t*5.3)*.05*w;}
+function flagWave(R){const f=R.flag;if(!f)return;const w=Math.min(1,(windS||0)/10),t=performance.now()/1000;if(windS>.3){const to=Math.atan2(-windZ,windX);R.flagDir=R.flagDir==null?to:R.flagDir+Math.atan2(Math.sin(to-R.flagDir),Math.cos(to-R.flagDir))*.02;}   // the flag streams out downwind (turning round slowly when the wind changes)
+  f.rotation.y=(R.flagDir||0)+Math.sin(t*1.3)*(.15+.45*w)*(1-.5*w)+Math.sin(t*7.1)*.08*w;f.rotation.x=Math.sin(t*5.3)*.05*w;}
 // near the school in the daytime, a child who sees you asks for help: their ball is stuck up on the roof (once a day, while a ball is still up there)
 function lostBallAsk(R){if(R.askDay===day||onRoofTop||climb||ride||onBus||clock<7||clock>=18.5||rainOn)return;if(!R.lost.some(b=>b.roofLost&&!b.held))return;
   if(Math.hypot(pos.x-(R.x0+R.x1)/2,pos.z-(R.z0+R.z1)/2)>16)return;
