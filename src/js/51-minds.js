@@ -381,7 +381,9 @@ function pose(P,name,n,t){
 }
 const qT=new THREE.Quaternion(),P={},hv=new THREE.Vector3();
 const angDiff=(a,b)=>{let d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d;};
-const NPC_CLIMB=.9;   // metres a second up or down a ladder: a little slower than you
+const NPC_CLIMB=.9;
+// someone else already on this ladder (going up, or coming down): wait your turn at the foot, or up top
+const ladderBusy=(R,me)=>people.some(m=>m!==me&&!m.hidden&&((m.climbH>0&&!m.onRoof&&!(m.downH>0)&&ACT[m.act]&&ACT[m.act].roof===R)||(m.downH>0&&m.from&&m.from.roof===R)));   // metres a second up or down a ladder: a little slower than you
 function updNPC(n,dt,t){
   if(n.riding){n.pos.x=pos.x;n.pos.z=pos.z;n.tag.hidden=true;return;}       // sitting in your car
   brain(n,dt);
@@ -400,9 +402,11 @@ function updNPC(n,dt,t){
   const R=n.react;if(R){R.t-=dt;if(R.t<=0){n.react=null;if(R.after)R.after();}}
   if(n.phase==='exit'){                                   // get up and step clear of the furniture
     const F=n.from,ap=F.climb||F.ap||[n.pos.x,n.pos.z];
-    if(F.climb&&F.roof&&(n.onRoof||n.climbH>.05)&&!(n.downH>0)){n.downH=n.onRoof?F.roof.y:n.climbH;n.onRoof=null;n.pos.x=F.roof.lx;n.pos.z=ladderZ(F.roof);n.y=n.stand+n.downH;n.yaw=F.roof.ls<0?0:Math.PI;}   // back down the ladder, rung by rung (or from part-way up, if called away in the middle)
-    if(n.downH>0){n.downH=Math.max(0,n.downH-dt*NPC_CLIMB);n.climbH=n.downH;n.pos.x=F.roof.lx;n.pos.z=ladderZ(F.roof);ty=n.stand+n.downH;n.y=ty;tyaw=n.yaw;label='正在爬梯子下來';
-      if(n.downH===0){n.climbH=null;stats.npcLadderDown=(stats.npcLadderDown||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20&&!onRoofTop)say(n.o.name+'從公寓頂樓爬下來了。');}}
+    const waitTop=F.climb&&F.roof&&n.onRoof&&ladderBusy(F.roof,n);if(waitTop){label='等梯子空出來';ty=n.y;name=F.pose||'idle';if(!n.ladWaitN){n.ladWaitN=1;stats.ladderWait=(stats.ladderWait||0)+1;}}   // someone is on the ladder: stay up top until it is clear
+    else if(F.climb&&F.roof&&(n.onRoof||n.climbH>.05)&&!(n.downH>0)){n.downH=n.onRoof?F.roof.y:n.climbH;n.onRoof=null;n.pos.x=F.roof.lx;n.pos.z=ladderZ(F.roof);n.y=n.stand+n.downH;n.yaw=F.roof.ls<0?0:Math.PI;}   // back down the ladder, rung by rung (or from part-way up, if called away in the middle)
+    if(waitTop){}
+    else if(n.downH>0){n.downH=Math.max(0,n.downH-dt*NPC_CLIMB);n.climbH=n.downH;n.pos.x=F.roof.lx;n.pos.z=ladderZ(F.roof);ty=n.stand+n.downH;n.y=ty;tyaw=n.yaw;label='正在爬梯子下來';
+      if(n.downH===0){n.climbH=null;n.ladWaitN=0;stats.npcLadderDown=(stats.npcLadderDown||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20&&!onRoofTop)say(n.o.name+'從公寓頂樓爬下來了。');}}
     else{n.pos.x+=(ap[0]-n.pos.x)*k4;n.pos.z+=(ap[1]-n.pos.z)*k4;label='';}
     if(Math.hypot(ap[0]-n.pos.x,ap[1]-n.pos.z)<.06&&Math.abs(n.y-n.stand)<.05){n.act=want;begin(n);}
   }else if(n.phase==='go'){
@@ -434,13 +438,14 @@ function updNPC(n,dt,t){
     }else if(!A.chase){n.phase='in';n.settle=0;}
   }else{                                                  // settle in, then stay
     const cl=A.climb&&!n.onRoof;                                   // at the foot of the ladder, facing the wall: a moment's climb, then up top (a blink, the way you do it)
+    if(cl&&!(n.climbH>0)&&n.settle>.7&&ladderBusy(A.roof,n)){n.settle=.7;n.ladWait=true;if(!n.ladWaitN){n.ladWaitN=1;stats.ladderWait=(stats.ladderWait||0)+1;}}else if(cl)n.ladWait=false;
     if(cl)n.climbH=Math.max(0,Math.min(A.roof.y,(n.settle-.8)*NPC_CLIMB));   // at the foot a moment to take hold, then up the rungs at a steady pace
-    if(cl&&n.climbH>=A.roof.y){n.climbH=null;n.onRoof=A.roof;n.pos.x=A.an[0];n.pos.z=A.an[2];n.y=A.an[1];n.yaw=A.yaw;n.roofDay=day;stats.npcRoof=(stats.npcRoof||0)+1;
+    if(cl&&n.climbH>=A.roof.y){n.climbH=null;n.ladWaitN=0;n.ladWait=false;n.onRoof=A.roof;n.pos.x=A.an[0];n.pos.z=A.an[2];n.y=A.an[1];n.yaw=A.yaw;n.roofDay=day;stats.npcRoof=(stats.npcRoof||0)+1;
       if(onRoofTop&&aloft===A.roof||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)say('🏢 '+n.o.name+(fwOn?'爬上夕陽公寓的頂樓看煙火。':'爬上夕陽公寓的頂樓，坐在長椅上看風景。'));
       if(fwOn){stats.roofFwNpc=(stats.roofFwNpc||0)+1;if(!n.react)react(n,n.o.name==='小芳'?'煙火要開始了！這裡看得最清楚。':['哇！從頂樓看煙火，整片天空都是我們的！','煙火就在頭頂上耶，好近！'][day%2],3,'wave');}}
     const q=cl&&!n.onRoof?[A.climb[0],n.stand,A.climb[1]]:A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
     n.pos.x+=(q[0]-n.pos.x)*k4;n.pos.z+=(q[2]-n.pos.z)*k4;ty=q[1];tyaw=A.yaw||0;name=A.pose;lie=!!A.lie;n.settle+=dt;
-    if(cl&&!n.onRoof){const L=A.roof,h=n.climbH||0;tyaw=L.ls<0?0:Math.PI;name='idle';label='正在爬梯子上頂樓';if(h>0){n.pos.x=L.lx;n.pos.z=ladderZ(L);ty=n.stand+h;n.y=ty;}}
+    if(cl&&!n.onRoof){const L=A.roof,h=n.climbH||0;tyaw=L.ls<0?0:Math.PI;name='idle';label=n.ladWait?'等別人爬完梯子':'正在爬梯子上頂樓';if(h>0){n.pos.x=L.lx;n.pos.z=ladderZ(L);ty=n.stand+h;n.y=ty;}}
     if(A.pv&&n.phase==='at'){n.pos.x=q[0];n.pos.z=q[2];n.y=q[1];}                              // on a swing: ride with the seat exactly, no lagging behind it
     if(n.phase==='in'&&n.settle>1){n.phase='at';if(n.goal.id==='guest'){sfxBell();say('叮咚！'+n.o.name+'來你家作客了。可以跟對方聊天、請對方喝飲料。');}
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
