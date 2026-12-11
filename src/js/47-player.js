@@ -108,10 +108,17 @@ function npcBallFetch(R,dt){const q=R.reply;if(q&&(q.t-=dt||.016)<=0){R.reply=nu
     const bs=R.lost.filter(b=>b.roofLost&&!b.held&&!b.roofKick);if(!bs.length)continue;
     bs.forEach((b,j)=>{b.p.set(R.x0+.25,R.y+1.15+j*.3,n.pos.z+(j-.5)*.5);b.v.set(-3.6,2.6,(j-.5)*.6);b.ground=false;b.npcDrop=n.o.name;b.kickBy=n.o.name;});
     react(n,'找到了'+(bs.length>1?bs.length+'顆':'')+'！下面的小朋友，接好喔！',2.4,'wave');}}
+// a ball you throw down off the school roof that comes down right beside a child is caught in both hands (and held up for a moment) instead of hitting the ground
+function roofCatch(R,dt){const c=R.catching;if(c){c.t-=dt;const k=c.k,b=c.b,fx=Math.sin(k.yaw||0),fz=Math.cos(k.yaw||0);b.p.set(k.pos.x+fx*.32,(k.y||k.stand||.9)+.35,k.pos.z+fz*.32);b.v.set(0,0,0);b.mesh.position.copy(b.p);
+    if(c.t<=0||k.hidden){R.catching=null;b.held=false;b.p.set(k.pos.x+fx*.35,b.r+.02,k.pos.z+fz*.35);b.ground=true;b.caughtBy=k;}return;}
+  for(const b of R.lost){if(!b.roofLost||b.held||b.npcDrop||b.roofKick||b.kickBy!=='你'||b.v.y>=0||b.p.y>1.7||b.p.y<.5)continue;
+    const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&!n.sit&&!(n.climbH>0)&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<1.1);if(!k)continue;
+    b.held=true;R.catching={b,k,t:1.3};react(k,'接到了！',1.3,'wave');k.react.at={pos:{x:b.p.x,z:b.p.z}};return;}}
 // a lost ball from the school roof lands down on the ground in the daytime with a child nearby: they are delighted to have it back
-function lostBallStep(dt){const R=SCHOOL_ROOF;if(!R)return;npcBallFetch(R,dt);lostBallAsk(R);lostBallKick(R);roofKickFly(R,dt||.016);flagWave(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;if(b.npcDrop){const who=b.npcDrop;b.npcDrop=null;stats.npcRoofBall=(stats.npcRoofBall||0)+1;const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);if(k&&!k.react){react(k,'謝謝'+who+'！球終於拿下來了！',2.6,'wave');const a=people.find(n=>n.o.name===who&&!n.hidden);if(a&&R.replyDay!==day){R.replyDay=day;R.reply={a,t:2.8};}}if(Math.hypot(pos.x-b.p.x,pos.z-b.p.z)<35)say('🎾 '+who+'從學校屋頂把'+b.name+'丟下來了'+(k?'，'+k.o.name+'跑過去撿。':'。'));continue;}stats.roofBalls=(stats.roofBalls||0)+1;
-    const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);
-    if(k){k.like=Math.min(5,k.like+.3);react(k,b.kind==='basket'?'哇！是我們上次投到屋頂上的籃球！謝謝你幫我們拿下來！':'那是我的網球！卡在屋頂上好久了，謝謝你！',3,'wave');say('🎾 你把卡在學校屋頂上的'+b.name+'丟下來了，'+k.o.name+'好開心！');}
+function lostBallStep(dt){const R=SCHOOL_ROOF;if(!R)return;npcBallFetch(R,dt);roofCatch(R,dt);lostBallAsk(R);lostBallKick(R);roofKickFly(R,dt||.016);flagWave(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;if(b.npcDrop){const who=b.npcDrop;b.npcDrop=null;stats.npcRoofBall=(stats.npcRoofBall||0)+1;const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);if(k&&!k.react){react(k,'謝謝'+who+'！球終於拿下來了！',2.6,'wave');const a=people.find(n=>n.o.name===who&&!n.hidden);if(a&&R.replyDay!==day){R.replyDay=day;R.reply={a,t:2.8};}}if(Math.hypot(pos.x-b.p.x,pos.z-b.p.z)<35)say('🎾 '+who+'從學校屋頂把'+b.name+'丟下來了'+(k?'，'+k.o.name+'跑過去撿。':'。'));continue;}stats.roofBalls=(stats.roofBalls||0)+1;
+    const k=b.caughtBy||people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18),cg=!!b.caughtBy;b.caughtBy=null;
+    if(k&&cg){k.like=Math.min(5,k.like+.5);stats.roofCatch=(stats.roofCatch||0)+1;react(k,'好球！我接到了！謝謝你幫我們拿下來！',3,'wave');say('🙌 '+k.o.name+'在下面接住了你丟下來的'+b.name+'！');}
+    else if(k){k.like=Math.min(5,k.like+.3);react(k,b.kind==='basket'?'哇！是我們上次投到屋頂上的籃球！謝謝你幫我們拿下來！':'那是我的網球！卡在屋頂上好久了，謝謝你！',3,'wave');say('🎾 你把卡在學校屋頂上的'+b.name+'丟下來了，'+k.o.name+'好開心！');}
     else say('你把卡在學校屋頂上的'+b.name+'丟下來了。小朋友下次就有球可以玩了。');}}
 const ROOFS=[ROOF,APT_ROOF,SCHOOL_ROOF].filter(Boolean);
 function nearLadder(){if(ride||onBus||seat||aloft)return null;return ROOFS.find(R=>Math.hypot(pos.x-R.fx,pos.z-R.fz)<1.3)||null;}
