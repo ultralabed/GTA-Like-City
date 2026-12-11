@@ -75,7 +75,7 @@ function freeAct(n,id){                                                 // find 
   if(type==='exit'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='exit')return k;}
   if(type==='washcar'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='washcar')return k;return null;}   // only your own car                      // someone with a car of their own drives; everyone else takes the bus
   const types=id==='dinner'?['snack','tv']:id==='tv'?['tv','stoolSeat','chairSeat']:null;   // TV: the sofa first, then the stool, then the wooden chair                                // family dinner: the table, and the sofa when the table is full
-  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only||A.decorOff||(A.stool&&A.stool.away)||(A.seatBody&&A.away))continue;if(A.kidOnly&&!n.o.kid)continue;   // the school gate is for the children; nobody walks out into the street to sit on a stool you carried off
+  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only||A.decorOff||(A.stool&&A.stool.away)||(A.seatBody&&A.away)||(A.hunt&&k!==huntPick))continue;if(A.kidOnly&&!n.o.kid)continue;   // the school gate is for the children; nobody walks out into the street to sit on a stool you carried off
     if(A.market&&!marketOn)continue;   // the night market stalls only serve when it is open
     if(type==='bedside'&&(!sickWho||A.house!==sickWho.home))continue;
     if(type==='party'){const P=partyHost();if(!P||A.house!==P.home)continue;}                       // only the birthday house has a party on                               // the only bedside worth visiting is the one with someone ill in it
@@ -426,7 +426,7 @@ function updNPC(n,dt,t){
         if(n.atCurb){label=n.waitWhy;tyaw=Math.atan2(dx,dz);}                  // a car is coming: wait at the kerb
         else{if(d<=stp){n.pos.x=q[0];n.pos.z=q[1];n.path.shift();}else{n.pos.x+=dx/d*stp;n.pos.z+=dz/d*stp;tyaw=Math.atan2(dx,dz);}
           if(n.edge){if(performance.now()<n.edge.until)tyaw=n.edge.yaw;else n.edge=null;}   // edging round a car: face along its side (a stale one from long ago is dropped)
-          name='walk';n.ph+=dt*7.2*hurry;if(n.lateNow)label=clock<8?'快遲到了，用跑的！🏃':'已經打鐘了，拼命跑！🏃';if(n.carryStool&&n.carryStool.carry===n)label='把小板凳拿回家 🪑';}}
+          name='walk';n.ph+=dt*7.2*hurry;if(n.lateNow)label=clock<8?'快遲到了，用跑的！🏃':'已經打鐘了，拼命跑！🏃';if(n.carryStool&&n.carryStool.carry===n)label=n.carryStool.kind==='chair'?'把椅子搬回家 🪑':'把小板凳拿回家 🪑';}}
     }else if(!A.chase){n.phase='in';n.settle=0;}
   }else{                                                  // settle in, then stay
     const cl=A.climb&&!n.onRoof;                                   // at the foot of the ladder, facing the wall: a moment's climb, then up top (a blink, the way you do it)
