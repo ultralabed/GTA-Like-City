@@ -78,8 +78,8 @@ function lostBallKick(R){if(R.kickDay===day||clock<12.2||clock>=13.5||rainOn||on
   if(!k){if(Math.hypot(pos.x-cx,pos.z-cz)<30)return;b.p.set(tx,R.y+b.r+.02,tz);b.v.set(0,0,0);b.roofLost=true;stats.roofKick=(stats.roofKick||0)+1;return;}
   const cl=(v,a,c)=>Math.max(a+1.2,Math.min(c-1.2,v));   // the child kicks it from just in front of their feet, toward the roof (a ball that was out of sight was there all along)
   let v=null,from=null;for(const t of[[cl(k.pos.x,R.x0,R.x1),cl(k.pos.z,R.z0,R.z1)],[tx,tz],[i?R.x1-1.1:R.x0+1.4,i?R.z1-1.2:R.z0+1.4]]){const ux=t[0]-k.pos.x,uz=t[1]-k.pos.z,ul=Math.hypot(ux,uz)||1;from=new THREE.Vector3(k.pos.x+ux/ul*.55,b.r+.03,k.pos.z+uz/ul*.55);v=lobTo(R,from,t[0],t[1],b.r);if(v)break;}   // the roof spot nearest the child, else a corner
-  if(!v)return;b.p.copy(from);b.v.copy(v);b.ground=false;b.kickBy=k.o.name;b.roofKick={drag:b.drag,t:0,k};b.drag=0;
-  react(k,['啊！踢太高了！','糟糕，球飛到屋頂上去了！'][i?1:0],2.4,'startle');stats.roofKick=(stats.roofKick||0)+1;stats.roofKickSeen=(stats.roofKickSeen||0)+1;
+  if(!v)return;b.p.copy(from);b.v.set(0,0,0);b.ground=false;b.kickBy=k.o.name;b.roofKick={drag:b.drag,t:0,k,wait:.36,from,v};b.drag=0;   // the foot swings back first; the ball leaves it a moment later
+  react(k,['啊！踢太高了！','糟糕，球飛到屋頂上去了！'][i?1:0],2.4,'kick');k.react.at={pos:{x:from.x+(from.x-k.pos.x)*4,z:from.z+(from.z-k.pos.z)*4}};stats.roofKick=(stats.roofKick||0)+1;stats.roofKickSeen=(stats.roofKickSeen||0)+1;
   if(Math.hypot(pos.x-k.pos.x,pos.z-k.pos.z)<45)say('⚽ '+k.o.name+'一腳踢太高，'+b.name+'飛上了學校的屋頂！（梯子在學校北邊那面牆、靠東邊的角落）');}
 // a high lob from p onto the roof at (tx,tz): the speed it needs, or null if it would hit a wall or roof on the way (tried out in small steps first)
 function lobTo(R,p,tx,tz,r){const g=GMODES[gIdx][0],top=R.y+2.6,vy=Math.sqrt(2*g*(top-p.y)),T=vy/g+Math.sqrt(2*(top-R.y-r)/g),v=new THREE.Vector3((tx-p.x)/T,vy,(tz-p.z)/T);
@@ -90,7 +90,7 @@ function lobTo(R,p,tx,tz,r){const g=GMODES[gIdx][0],top=R.y+2.6,vy=Math.sqrt(2*g
   return null;}
 // a ball kicked up flies with no air drag (so the lob lands where it was aimed) and stops dead where it drops on the roof, in the corner by the low wall
 function roofKickFly(R,dt){const q=R.kickTalk;if(q&&(q.t-=dt)<=0&&(!q.k.react||q.t<-8)){R.kickTalk=null;const k=q.k;if(!q.k.react&&!k.hidden&&Math.hypot(pos.x-k.pos.x,pos.z-k.pos.z)<45)react(k,'球卡在屋頂上了……誰可以幫我們拿下來？',3,'wave');}   // a moment later the child looks up at the roof and asks round
-  for(const b of R.lost){const f=b.roofKick;if(!f)continue;f.t+=dt;
+  for(const b of R.lost){const f=b.roofKick;if(!f)continue;if(f.wait>0){f.wait-=dt;b.p.copy(f.from);b.v.set(0,0,0);if(f.wait<=0)b.v.copy(f.v);continue;}f.t+=dt;
     const over=b.p.x>R.x0&&b.p.x<R.x1&&b.p.z>R.z0&&b.p.z<R.z1;
     if(over&&b.p.y>R.y&&((b.v.y<0&&b.p.y<R.y+b.r+.45)||b.ground)){b.p.y=R.y+b.r+.02;b.v.set(0,0,0);b.roofLost=true;b.drag=f.drag;b.roofKick=null;
       R.kickTalk={k:f.k,t:1.2};continue;}
