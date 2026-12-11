@@ -470,7 +470,8 @@ PREFAB.school=o=>{const wall=new THREE.MeshStandardMaterial({color:o.col,roughne
   cardAt(.8,.8,cardMat(.8,.8,(g,W,H)=>{g.fillStyle='#fff';g.beginPath();g.arc(W/2,H/2,W*.46,0,7);g.fill();g.strokeStyle='#2a2a2a';g.lineWidth=W*.05;g.stroke();
     g.lineWidth=W*.04;g.beginPath();g.moveTo(W/2,H/2);g.lineTo(W/2,H*.2);g.moveTo(W/2,H/2);g.lineTo(W*.7,H*.56);g.stroke();},{px:128}),fx,5.75,0,R);   // a clock over the door
   box(1,.08,2.6,trim,-o.w/2-.5,2.34,0);box(.9,.12,2.8,M.concrete,-o.w/2-.45,.06,0);                                                               // a canopy and a step
-  return{solid:[[-o.w/2-.2,o.w/2,-o.d/2,o.d/2]],boxes:[[-o.w/2,o.w/2,0,o.h,-o.d/2,o.d/2]],
+  return{solid:[[-o.w/2-.2,o.w/2,-o.d/2,o.d/2]],boxes:[[-o.w/2,o.w/2,0,o.h+.25,-o.d/2,o.d/2]],   // the top of the box is the roof you can climb onto (the lost balls up there rest on it)
+
     spots:[{type:'exit',ap:[-o.w/2-1.1,0],yaw:Math.PI/2,pose:'idle',hide:true,shared:true,kidOnly:true,pref:1,label:'走進學校上課'}]};};
 // an apartment building (you cannot go in yet): the same lit-window walls as a block, with balconies, a front door under a canopy and a sign on the +x face
 const APT_WASH=[];   // the apartment washing line: taken in while it rains

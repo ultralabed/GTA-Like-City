@@ -41,7 +41,29 @@ const APT_ROOF=(()=>{const o=WORLD.outdoor.find(q=>q.type==='apartment');if(!o)r
   const bm=new THREE.MeshStandardMaterial({color:0x8a6a4a,roughness:.8}),bx=o.x-.9,bz=z1-.7;box(1.6,.06,.4,bm,bx,y+.45,bz);box(1.6,.36,.05,bm,bx,y+.72,bz+.2);[-.65,.65].forEach(k=>box(.08,.45,.36,M.steel,bx+k,y+.22,bz));R.blocks.push([bx-.8,bx+.8,bz-.25,bz+.25]);   // a bench with a back, facing north up the side street
   [-.4,.4].forEach((k,i)=>{ACT['aptRoofSeat'+i]={type:'roofseat',ap:[bx+k,bz-.75],an:[bx+k,y+.47,bz-.02],yaw:Math.PI,pose:'sit',label:'坐在公寓頂樓的長椅上',owner:-1201-i,room:null,roof:R,climb:[R.fx,R.fz]};});   // you can sit on it, and so can a neighbour who climbs up for the view (they walk to the foot of the ladder: climb)
   cur=pc;return R;})();
-const ROOFS=[ROOF,APT_ROOF].filter(Boolean);
+// --- the flat roof of 夕陽小學: a ladder up the north wall (the side away from the gate), the same low wall all round with a gap at the ladder.
+//     Up top: two rows of solar panels, a flagpole, and a couple of balls the children kicked up here and never got back ---
+const SCHOOL_ROOF=(()=>{const o=WORLD.outdoor.find(q=>q.type==='school');if(!o)return null;const pc=cur;cur=scene;
+  const x0=o.x-o.w/2,x1=o.x+o.w/2,z0=o.z-o.d/2,z1=o.z+o.d/2,y=o.h+.25,lx=x1-1.2;
+  const R={y,x0:x0+.05,x1:x1-.05,z0:z0+.05,z1:z1-.05,lx,fx:lx,fz:z0-.8,blocks:[],ls:-1,name:'夕陽小學的屋頂',school:true};
+  [-.22,.22].forEach(k=>box(.05,y+1.0,.05,M.steel,lx+k,(y+1.0)/2,z0-.12));
+  for(let h=.3;h<y+.9;h+=.3)box(.44,.03,.03,M.steel,lx,h,z0-.12,{shadow:false});
+  box(.7,.04,.5,M.steel,lx,3.3,z0-.3,{shadow:false});                                                              // one landing half way
+  const wm=new THREE.MeshStandardMaterial({color:0xe6d6b4,roughness:.9}),cx=o.x,cz=o.z,w=o.w+.5,d=o.d+.5;
+  box(w,.32,.12,wm,cx,y+.16,z1+.19);box(.12,.32,d,wm,x0-.19,y+.16,cz);box(.12,.32,d,wm,x1+.19,y+.16,cz);
+  box(lx-.4-(x0-.25),.32,.12,wm,(x0-.25+lx-.4)/2,y+.16,z0-.19);box(x1+.25-(lx+.4),.32,.12,wm,(lx+.4+x1+.25)/2,y+.16,z0-.19);
+  const pm=new THREE.MeshStandardMaterial({color:0x1d3557,roughness:.25,metalness:.6});                           // solar panels on little frames, tilted to the sun
+  for(const pz of[z0+3.4,z0+5.6]){const b=new THREE.Mesh(new THREE.BoxGeometry(3.6,.05,1.3),pm);b.position.set(o.x-.9,y+.45,pz);b.rotation.x=-.35;scene.add(b);
+    [-1.6,1.6].forEach(k=>box(.06,.45,.06,M.steel,o.x-.9+k,y+.22,pz));R.blocks.push([o.x-2.8,o.x+1,pz-.75,pz+.75]);}
+  cyl(.04,.04,3.2,M.steel,x0+.6,y+1.6,z1-.6,8);const fl=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshStandardMaterial({color:0x2f8f5b,side:THREE.DoubleSide,roughness:.8}));fl.position.set(x0+1.06,y+2.9,z1-.6);scene.add(fl);R.blocks.push([x0+.45,x0+.75,z1-.75,z1-.45]);   // the school flag (the green of the sign over the gate)
+  R.lost=[['tennis',x1-1.1,z1-1.2],['basket',x0+1.4,z0+1.4]].map(q=>{const B=BALLS[q[0]],b=addBall(B[0],B[1],B[2],B[3],B[4],B[5](),q[1],y+B[1]+.02,q[2]);b.kind=q[0];b.roofLost=true;return b;});   // kicked up here weeks ago
+  cur=pc;return R;})();
+// a lost ball from the school roof lands down on the ground in the daytime with a child nearby: they are delighted to have it back
+function lostBallStep(){const R=SCHOOL_ROOF;if(!R)return;for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;stats.roofBalls=(stats.roofBalls||0)+1;
+    const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);
+    if(k){k.like=Math.min(5,k.like+.3);react(k,b.kind==='basket'?'哇！是我們上次投到屋頂上的籃球！謝謝你幫我們拿下來！':'那是我的網球！卡在屋頂上好久了，謝謝你！',3,'wave');say('🎾 你把卡在學校屋頂上的'+b.name+'丟下來了，'+k.o.name+'好開心！');}
+    else say('你把卡在學校屋頂上的'+b.name+'丟下來了。小朋友下次就有球可以玩了。');}}
+const ROOFS=[ROOF,APT_ROOF,SCHOOL_ROOF].filter(Boolean);
 function nearLadder(){if(ride||onBus||seat||aloft)return null;return ROOFS.find(R=>Math.hypot(pos.x-R.fx,pos.z-R.fz)<1.3)||null;}
 function roofBlocked(x,z){const R=aloft;if(x<R.x0+PR||x>R.x1-PR||z<R.z0+PR||z>R.z1-PR){
     return!(Math.abs(x-R.lx)<.3&&(R.ls>0?z>R.z1-PR-.01&&z<R.z1+.3:z<R.z0+PR+.01&&z>R.z0-.3));}          // only the gap at the ladder lets you a little nearer the edge
@@ -51,12 +73,13 @@ function roofBlocked(x,z){const R=aloft;if(x<R.x0+PR||x>R.x1-PR||z<R.z0+PR||z>R.
 let roofBusy=false,climb=null;const CLIMB_V=1.15;
 const ladderZ=R=>R.ls>0?R.H.z1+.12+.42:R.z0-.05-.12-.42;   // where you hang: just off the rungs, on the outside of the wall
 function climbRoof(){if(roofBusy)return;if(climb){say(climb.h<.05?'按住 S 從梯子下來，按住 W 往上爬。':'你正抓著梯子：按住 W 往上爬、按住 S 往下爬。');return;}
-  const up=!aloft,R=up?nearLadder():aloft;if(!R||R===true)return;const edge=R.ls>0?R.z1:R.z0;if(!up&&Math.hypot(pos.x-R.lx,pos.z-edge)>1.6){say(R===ROOF?'梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。':'梯子在頂樓北邊那一面（矮牆有缺口的地方）。走過去再按 L。');return;}
+  const up=!aloft,R=up?nearLadder():aloft;if(!R||R===true)return;const edge=R.ls>0?R.z1:R.z0;if(!up&&Math.hypot(pos.x-R.lx,pos.z-edge)>1.6){say(R===ROOF?'梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。':R===SCHOOL_ROOF?'梯子在學校屋頂北邊那一面、靠東邊的角落（矮牆有缺口的地方）。走過去再按 L。':'梯子在頂樓北邊那一面（矮牆有缺口的地方）。走過去再按 L。');return;}
   aloft=false;onRoofTop=false;scope=false;vel.x=vel.z=0;jumpV=0;crouch=false;actKey='';
   climb={R,h:up?0:R.y,rung:up?0:Math.floor(R.y/.3),up};pos.x=R.lx;pos.z=ladderZ(R);jumpY=climb.h;yaw=R.ls>0?0:Math.PI;pitch=up?.35:-.25;tone(330,.06,.08,'square');
   stats.ladderGrab=(stats.ladderGrab||0)+1;say(up?'你抓住梯子了。按住 W 往上爬（手機：搖桿往上），按住 S 往下。':'你翻過矮牆、抓住梯子。按住 S 往下爬，按住 W 可以再爬回去。');}
 function climbTop(R){const edge=R.ls>0?R.z1:R.z0;climb=null;jumpY=jumpV=0;aloft=R;onRoofTop=true;pos.x=R.lx;pos.z=edge-R.ls*.75;yaw=R.ls<0?Math.PI:0;pitch=-.05;
     if(R===APT_ROOF){const first=!stats.aptRoof;stats.aptRoof=(stats.aptRoof||0)+1;say(first?'你爬了三層樓的鐵梯，上到夕陽公寓的頂樓了！這裡是鎮上最高的地方：看得到支線街、學校的操場、大馬路和遠遠的海。後面有一個大水塔，前面有一張長椅。按 L 從梯子下去。':'你又爬上公寓頂樓了。風好大！按 L 下去。');}
+    else if(R===SCHOOL_ROOF){const first=!stats.schoolRoof;stats.schoolRoof=(stats.schoolRoof||0)+1;say(first?'你爬上夕陽小學的屋頂了！上面有兩排太陽能板和學校的綠色旗子。咦，角落好像有小朋友踢上來的球……把球撿起來（E）往下丟，小朋友會很開心。按 L 從梯子下去。':'你又爬上學校的屋頂了。按 L 下去。');}
     else{const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。');}}
 function climbBottom(R){climb=null;jumpY=jumpV=0;pos.x=R.lx;pos.z=R.fz;yaw=R.ls>0?Math.PI:0;pitch=-.1;stats.ladderDown=(stats.ladderDown||0)+1;say('你從梯子爬下來了。');}
 // space on a ladder: let go and drop to the ground. Low down you just hop off; from high up you land with a thump, your legs tingle and you lose some puff
@@ -81,7 +104,7 @@ function roofStep(){if(!onRoofTop)return;const apt=aloft===APT_ROOF;if(fwOn&&!st
     if(m){m.roofAt=now+120;roofSaidAt=now+9;const L=m.like>=2?['一起坐吧，長椅還有一個位子。','你也喜歡上來這裡啊？我們是頂樓同好！']:['你也上來啦？這裡風好舒服。','從這裡看下去，整條街都好小喔。'];react(m,L[day%2],2.6,'wave');stats.roofMeet=(stats.roofMeet||0)+1;return;}}
   const n=people.find(n=>!n.hidden&&!n.lie&&!n.react&&!n.riding&&!n.onRoof&&!(n.roofAt>now)&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<13);if(!n)return;
   n.roofAt=now+90;roofSaidAt=now+9;const k=Math.floor(Math.random()*2);
-  const line=apt?(n.o.kid?['哇！你在公寓最上面耶！好高喔！','你看得到學校的操場嗎？'][k]:n.guard?['喂，那裡有十公尺高，不要靠近邊邊！','頂樓風很大，看完就下來喔。'][k]:['你怎麼爬到公寓頂樓去了？好高啊！','上面看得到海吧？小心一點喔。'][k]):n.o.kid?['哇！你在屋頂上耶！我也想上去！','好高喔！你看得到我家嗎？'][k]:n.o.name==='小芳'?['欸，小心一點，不要踩破我的屋頂喔！','屋頂上風很大，看完夕陽就下來喔。'][k]:n.guard?['喂，上面很危險，玩完就從梯子下來喔。','不要靠近屋頂邊邊，掉下來會受傷的。'][k]:['你怎麼跑到屋頂上去了？小心不要掉下來！','上面的風景好嗎？改天我也想上去看看。'][k];
+  const line=aloft===SCHOOL_ROOF?(n.o.kid?['哇！你在學校屋頂上耶！我們的球是不是在上面？','好好喔，我也想上去學校的屋頂！'][k]:n.guard?['喂，學校屋頂不是玩的地方，看完就下來。','小心一點，不要踩到太陽能板！'][k]:['你怎麼爬到學校屋頂上去了？小心喔！','上面是不是有小朋友的球？'][k]):apt?(n.o.kid?['哇！你在公寓最上面耶！好高喔！','你看得到學校的操場嗎？'][k]:n.guard?['喂，那裡有十公尺高，不要靠近邊邊！','頂樓風很大，看完就下來喔。'][k]:['你怎麼爬到公寓頂樓去了？好高啊！','上面看得到海吧？小心一點喔。'][k]):n.o.kid?['哇！你在屋頂上耶！我也想上去！','好高喔！你看得到我家嗎？'][k]:n.o.name==='小芳'?['欸，小心一點，不要踩破我的屋頂喔！','屋頂上風很大，看完夕陽就下來喔。'][k]:n.guard?['喂，上面很危險，玩完就從梯子下來喔。','不要靠近屋頂邊邊，掉下來會受傷的。'][k]:['你怎麼跑到屋頂上去了？小心不要掉下來！','上面的風景好嗎？改天我也想上去看看。'][k];
   react(n,line,2.6,n.o.kid?'wave':'startle');}
 function toggleScope(){if(aloft!==true)return;scope=!scope;actKey='';say(scope?'你把眼睛湊到望遠鏡上。遠的東西變得好近！轉頭找找看你家。再按 O 放開。':'你放開望遠鏡。');}
 function nearTower(){const I=WORLD.isle;return!ride&&!onBus&&!seat&&!aloft&&Math.hypot(pos.x-I.x,pos.z-(I.z+2.1))<1.5;}
@@ -203,7 +226,7 @@ function drawMap(radar){
 }
 
 // --- carrying and throwing ---
-function nearBall(){let best=null,bd=1.7;for(const b of bodies){if(b.held||b.seatOn)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd&&b.p.y<2){bd=d;best=b;}}return best;}
+function nearBall(){let best=null,bd=1.7;const fy=onRoofTop?aloft.y:0;for(const b of bodies){if(b.held||b.seatOn)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z),dy=b.p.y-fy;if(d<bd&&dy<2&&dy>-.6){bd=d;best=b;}}return best;}   // within reach of where you stand: on the street, or up on a roof
 // an item to take and a thing to pick up both within reach: the closer one wins (so a chair by the umbrella is not always the umbrella first)
 function nearPick(){let it=nearItem(),b=held?null:nearBall();if(it&&b){if(Math.hypot(b.p.x-pos.x,b.p.z-pos.z)<Math.hypot(it.x-pos.x,it.z-pos.z))it=null;else b=null;}return[it,b];}
 function pickUp(){const [it,nb]=nearPick();if(it){takeItem(it);return;}
@@ -1448,7 +1471,7 @@ function updateActs(){
   const key=list.join(',')+(hazard?'H':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on;
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?'抓著梯子（W 上、S 下、空白鍵放手）':onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?'抓著梯子（W 上、S 下、空白鍵放手）':onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));
