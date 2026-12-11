@@ -14,7 +14,19 @@ function balcStep(dt,t){for(const b of BALC){
   J.neck.rotation.y=Math.sin(t*.3+b.f)*.45;}}   // looking up and down the street
 // called from wave(): anyone out on a balcony within 35 m who has not waved in the last 30 s waves back (one line for all of them)
 function balcWave(){const now=performance.now()/1000,who=[];let seen=0;if(roomAt(pos.x,pos.z))return 0;
-  for(const b of BALC){if(!b.n||!b.n.root.visible||Math.hypot(b.x-pos.x,b.z-pos.z)>35)continue;seen++;if(now-b.wavedAt<30)continue;b.wavedAt=now;b.waveT=2.5;who.push(b.o.name);stats.balcWave=(stats.balcWave||0)+1;}
+  for(const b of BALC){if(!b.n||!b.n.root.visible||Math.hypot(b.x-pos.x,b.z-pos.z)>35)continue;seen++;if(now-b.wavedAt<30)continue;if(b.invite&&now<b.invite)stats.balcHiBack=(stats.balcHiBack||0)+1;b.invite=0;b.wavedAt=now;b.waveT=2.5;who.push(b.o.name);stats.balcWave=(stats.balcWave||0)+1;}
   if(who.length)say('👋 '+who.join('和')+'在陽台上看到你，也跟你揮揮手'+(clock<12?'：「早安啊！」':'：「晚安～今天的夕陽好漂亮！」'));
   else if(seen)say('陽台上的人剛剛已經跟你揮過手了。',true);
   return seen;}
+// once a day each of them, seeing you pass below (8–30 m, out in the street), waves first; for 8 s a wave (X) or a friendly toot answers it
+function balcHiStep(t){if(ride&&ride.kind==='boat'||onBus||aloft||roomAt(pos.x,pos.z))return;const now=performance.now()/1000;
+  for(const b of BALC){if(!b.n||!b.n.root.visible||b.hiDay===day||now<(b.hiCheck||0))continue;b.hiCheck=now+1;const d=Math.hypot(b.x-pos.x,b.z-pos.z);if(d<8||d>30||Math.random()<.7)continue;
+    b.hiDay=day;b.waveT=2.5;b.invite=now+8;stats.balcHi=(stats.balcHi||0)+1;
+    say('👋 '+b.o.name+'在陽台上看到你，跟你揮揮手。（按 X 也跟對方揮手'+(ride&&ride.kind!=='bike'?'，或輕按喇叭打招呼':'')+'）');return;}}
+// a horn under the balconies: a friendly toot when they have just waved to you; otherwise (once every 40 s) a complaint from up there
+function balcHorn(r){if(r.kind==='bike')return;const now=performance.now()/1000;
+  for(const b of BALC){if(!b.n||!b.n.root.visible||Math.hypot(b.x-r.x,b.z-r.z)>25)continue;
+    if(b.invite&&now<b.invite){b.invite=0;b.wavedAt=now;b.waveT=2.5;stats.balcToot=(stats.balcToot||0)+1;say('📯 你輕輕按了喇叭跟'+b.o.name+'打招呼，對方在陽台上笑著又揮了揮手。');return;}
+    if(now-(BALC.hornAt||-1e9)<40)return;BALC.hornAt=now;   // one complaint for the whole building, then 40 s of peace
+    stats.balcHorn=(stats.balcHorn||0)+1;
+    say('🗯️ '+b.o.name+'從陽台上探出頭：'+(clock<9?'「一大早的，喇叭按小聲一點啦！」':clock>=21?'「這麼晚了，別一直按喇叭啦！」':'「樓下的，喇叭按小聲一點喔！」'));return;}}

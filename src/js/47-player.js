@@ -420,7 +420,7 @@ function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(no
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);
   for(const n of people){if(n.hidden||n.lie)continue;const dx=n.pos.x-r.x,dz=n.pos.z-r.z,d=Math.hypot(dx,dz);
     if(d<9&&d>.1&&(dx*fx+dz*fz)/d>.55&&!roomAt(n.pos.x,n.pos.z))notify(n,'honk',r);}
-  for(const d of pets)if(Math.hypot(d.x-r.x,d.z-r.z)<10)bark(d);
+  for(const d of pets)if(Math.hypot(d.x-r.x,d.z-r.z)<10)bark(d);balcHorn(r);   // people up on the apartment balconies hear it too
   if((clock<6||clock>=22)&&r.kind!=='bike'){let k=0;for(const m of people){if(!m.lie||!m.goal||m.goal.id!=='sleep'||m.hidden||m.sick>0||Math.hypot(m.pos.x-r.x,m.pos.z-r.z)>14)continue;   // a horn in the middle of the night wakes whoever sleeps close by
     m.resume=null;setGoal(m,'window');m.lie=false;m.mood=Math.max(0,m.mood-.1);m.like=Math.max(-5,m.like-.15);k++;stats.hornWoke=(stats.hornWoke||0)+1;
     react(m,m.o.kid?'嗚……誰在按喇叭，我被吵醒了……':'三更半夜按什麼喇叭啦！大家都在睡覺耶！',2.6,'glare');}
