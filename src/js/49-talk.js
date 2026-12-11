@@ -1436,6 +1436,7 @@ function showTalk(n,line,opts){
   {const P=parked.find(q=>q.owner===n&&q.dent);if(P)add('🙇 對不起，我剛剛不小心撞到你的車……',()=>dentConfess(n,P));}
   if(n.lostTo&&buddy!==n){if(!buddy&&!quest)add('🧭 我帶你去'+n.lostTo.name,()=>guideStart(n));add('👉 跟對方說'+n.lostTo.name+'怎麼走',()=>guideTell(n));}
   if(held&&held.kind==='stool'&&held.house===n.home)add('🪑 把小板凳還給你',()=>stoolGive(n));
+  if(held&&held.kind==='chair'&&held.house===n.home&&!n.o.kid)add('🪑 把木頭椅子還給你',()=>stoolGive(n));   // a grown-up takes the chair back (too big for the kids)
   if(n.sunThank)add('🌅 謝謝你送我的夕陽照片！',()=>sunThanks(n));
   if(n.askLook!==day)add('👕 我今天這樣穿好看嗎？'+(n.favKnown?'（對方最喜歡'+favOf(n)+'色）':''),()=>askLook(n));
   if(n.scaredBy&&n.scaredBy.day>=day-1)add('🙇 對不起，剛剛'+scareWhat(n.scaredBy)+'，嚇到你了',()=>sorryDrive(n));
