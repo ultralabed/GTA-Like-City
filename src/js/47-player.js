@@ -895,9 +895,9 @@ function taxiStopped(c){
     else c.dwell=.5;return;}
   if(onBus===c&&c.dest){const nm=c.dest;c.dest=null;leaveBus();if(!onBus){say('到'+nm+'了。司機說：「謝謝，慢走！」');taxiHello(c);taxiTipMenu(c);}}
   else if(onBus!==c)say('計程車停在你旁邊了。走過去按 F 上車（它會等你一下）。');}
-function taxiMenu(line){const c=onBus,el=$('talk');el.hidden=false;el.textContent='';talkN=null;
+function taxiMenu(line){const c=onBus,el=$('talk');if(!c||!c.taxi){el.hidden=true;return;}el.hidden=false;el.textContent='';talkN=null;   // (out of the taxi already: a button left over from its menu does nothing)
   const h=document.createElement('strong');h.textContent='計程車司機';const p=document.createElement('p');p.textContent=line||(taxiNight()?(clock<6?'早安！這麼早就出門啊。現在還是夜間時段，車資加兩成喔。':'晚安！這麼晚還在外面啊。現在是夜間時段，車資加兩成喔。')+(taxiReg()?'老客人打九折！':'')+'要去哪裡？你有 $'+cash+'。':(taxiReg()?'又是你！老客人車資打九折。':'你好！')+'要去哪裡？你有 $'+cash+'。');el.append(h,p);
-  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{if(onBus!==c){el.hidden=true;stats.taxiStale=(stats.taxiStale||0)+1;return;}fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const H14=houses.find(h=>h.lot.forSale),dests=homeOwned&&H14?[['回家（'+H14.no+' 號）',H14.front.x]].concat(TAXI_TO):TAXI_TO;
   const onSide=c.x>JX0&&c.z>ST.z1+4;
   if(onSide){for(const D of TAXI_SIDE.filter(D=>Math.abs(D[1]-c.z)>9).concat(dests)){const side=TAXI_SIDE.includes(D),fare=taxiFare(10+Math.round((side?Math.abs(D[1]-c.z):c.z-ST.z1+Math.abs(D[1]-JX0))*.4));   // picked up on the side street: further down it, or back up to the main street
