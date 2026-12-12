@@ -1317,6 +1317,8 @@ function schoolZoneStep(r,dt){const inZ=inSchoolZone(r.x,r.z)&&szHours();
 // the clinic's glass doors: the opening hours, and whether it is open right now (every day 8:30 to 18:00; shut while a typhoon is on)
 function clinicOpen(){return clock>=8.5&&clock<18&&!typhoonNow();}
 function clinicInfo(){stats.clinicNotice=(stats.clinicNotice||0)+1;const op=clinicOpen();
+  if(op&&meCold){if(cash<15){say('🏥 你感冒了想給醫生看，可是看診要 $15，你身上只有 $'+cash+'。回家睡一覺也會好。');return;}   // a cold from the rain: medicine, and you are right again
+    cash-=15;meCold=null;stam=1;stats.clinicCold=(stats.clinicCold||0)+1;sfxDoor(pos.x,pos.z);say('🏥 醫生聽了聽你的胸口：「淋雨感冒了。吃了這包藥就會好，下次記得帶傘喔！」（看診費 −$15，感冒好了，體力回滿）');return;}
   if(op&&stam<.95){if(cash<15){say('🏥 你想給醫生看一下，可是看診要 $15，你身上只有 $'+cash+'。先去賺一點錢再來吧。');return;}   // tired out: a check-up costs $15 and you come out rested
     cash-=15;stam=1;stats.clinicMe=(stats.clinicMe||0)+1;sfxDoor(pos.x,pos.z);say('🏥 你走進夕陽診所，醫生幫你量了血壓、聽了心跳：「你只是太累了，多喝水、休息一下就好。」（看診費 −$15，體力回滿）');return;}
   say('🏥 夕陽診所：每天早上 8 點半到晚上 6 點看診（颱風天休息）。'+(op?'現在有開。你很有精神，不用看醫生（覺得累的時候再來，看診 $15，可以讓體力回滿）。':'現在休息中，門關著。')+' 鄰居在路上昏倒時，救護車會把人送到這裡檢查。');}

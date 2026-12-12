@@ -916,6 +916,19 @@ let shadeSaid=false;
 // you in the rain: with no umbrella, nothing over your head and no roof of a car or a room around you, you slowly get soaked (about 40 s);
 // under a bus stop or an awning, indoors, or in a car it stops; once the rain is over (and faster indoors) you dry off again
 let meWet=0,soakSaid=false,soakNpcSaid=false;
+// stay soaked too long in autumn or winter and you catch a cold: you sneeze now and then and can't get your strength above three quarters,
+// until the clinic gives you medicine ($15) or a night's sleep (the next day) puts it right
+let soakLong=0,meCold=null,sneezeT=30;
+function coldStep(dt){
+  if(meWet>.8&&(seasonIdx===2||seasonIdx===3)&&!myRoom()){soakLong+=dt;if(soakLong>45&&!meCold&&meColdDay!==day){meCold={day};meColdDay=day;stats.meCold=(stats.meCold||0)+1;say('🤧 哈啾！你在冷冷的雨裡淋太久，感冒了。體力只能回到七成五；去夕陽診所看醫生（$15），或睡一覺到明天就會好。',true);}}
+  else soakLong=Math.max(0,soakLong-dt*.5);
+  if(!meCold)return;
+  if(day!==meCold.day){meCold=null;stats.meColdSleep=(stats.meColdSleep||0)+1;say('😊 睡了一覺，感冒好了！',true);return;}
+  stam=Math.min(stam,.75);sneezeT-=dt;
+  if(sneezeT<=0){sneezeT=40+Math.random()*50;stats.meSneeze=(stats.meSneeze||0)+1;say('🤧 哈啾！',true);
+    const n=people.find(m=>!m.hidden&&!m.react&&!m.lie&&!m.riding&&m.like>=0&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<4&&!!roomAt(m.pos.x,m.pos.z)===!!myRoom());
+    if(n)react(n,n.o.kid?'哇，好大聲的噴嚏！':['保重喔！','你感冒了嗎？去診所看看吧。','多喝熱水、早點睡喔。'][Math.floor(Math.random()*3)],1.8,null);}}
+let meColdDay=-1;
 // soaked clothes and hair look darker and a little shiny. Remembers each material's dry colour, and if something else changes it (a new outfit, a new hair colour) takes that as the new dry colour
 function wetTint(m,w){const u=m.userData;if(!u.wa||!m.color.equals(u.wa))u.wb=m.color.clone();if(u.r0==null)u.r0=m.roughness;
   m.color.copy(u.wb).multiplyScalar(1-.4*w);m.roughness=u.r0*(1-.45*w);u.wa=(u.wa||new THREE.Color()).copy(m.color);}
@@ -955,7 +968,7 @@ function moveSpeed(dt,want){const wd=waterDepth();
     return 1.9*(1-.5*Math.min(1,wd/1.3));}
   if(boarding()){stam=Math.max(0,Math.min(1,stam+.04*dt));return 4.6;}                              // on the skateboard: quick, and your legs get a rest
   const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||Math.hypot(joy.x,joy.y)>.93)&&want>.1&&stam>0&&!ride&&!seat;
-  heatStep(dt,want);soakStep(dt);
+  heatStep(dt,want);soakStep(dt);coldStep(dt);
   if(run&&crouch){crouch=false;actKey='';}
   stam=Math.max(0,Math.min(1,stam+(run?(performance.now()<buzzUntil?-.035:-.09):seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}
 function buyDrink(){if(power.out){say('⚡ 停電了，販賣機黑黑的，按鈕按了沒反應。');stats.vendDark=(stats.vendDark||0)+1;return;}if(cardShort(20)){say('飲料一罐 $20，你的錢不夠。幫鄰居做事可以賺錢。');return;}
