@@ -263,7 +263,7 @@ PREFAB.tree=o=>{const s=o.s||1,seed=treeTops.length;
   const blob=(x,y,z,r,v,mi)=>{const m=new THREE.Mesh(lumpG[v],leafM[mi]);m.position.set(x*s,(y-2.2)*s,z*s);m.scale.set(r*s,r*s*.82,r*s);m.rotation.set(seed+x*3,seed*2+z*5,y);add(m);};
   blob(0,3.25,0,1.3,0,0);blob(.1,4.05,-.1,.9,0,1);
   for(let k=0;k<6;k++){const a=k*1.047+seed*.7,rr=.95+.2*Math.sin(k*2.3+seed);blob(Math.cos(a)*rr,2.85+.3*Math.sin(k*1.9+seed),Math.sin(a)*rr,.78+.14*Math.cos(k+seed),1+k%2,k%3);}
-  cur=pv;weldStatic(top);top.userData.dyn=true;treeTops.push({g:top,ph:treeTops.length*1.7,k:.8+.4*Math.random()});
+  cur=pv;weldStatic(top);top.userData.dyn=true;treeTops.push({g:top,ph:treeTops.length*1.7,k:.8+.4*Math.random(),s});
   return{solid:[[-.24,.24,-.24,.24]],boxes:[[-.17,.17,0,2.3*s,-.17,.17]]};
 };
 // street lamp: the arm reaches toward +z

@@ -894,8 +894,16 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
 // a hot summer midday (11:00 to 15:00, no rain), out in the sun and still on the move with no breath left: first a warning to find shade and a drink;
 // keep going and you faint from the heat. Someone calls the ambulance and you wake up at 夕陽診所 with a drip in your arm and a small bill
 let heatT=0,heatWarned=false,heatBusy=false;
-function heatStep(dt,want){const hot=seasonIdx===1&&clock>=11&&clock<15&&!rainOn&&!myRoom()&&!aloft&&!ride&&!seat&&CLINIC.door;
-  if(hot&&stam<=.02&&want>.1)heatT+=dt;else{heatT=Math.max(0,heatT-dt*2);if(heatT===0)heatWarned=false;}
+// a tree's leafy top throws a round shadow about 1.7 m wide per unit of size; standing under it, the midday sun can't get you
+const _tw=new THREE.Vector3();
+function treeShade(x,z){for(const T of treeTops){if(!T.g.parent||!T.g.parent.visible)continue;if(T.wx==null){T.g.getWorldPosition(_tw);T.wx=_tw.x;T.wz=_tw.z;}
+  const r=1.7*(T.s||1),dx=x-T.wx,dz=z-T.wz;if(dx*dx+dz*dz<r*r)return T;}return null;}
+let shadeSaid=false;
+function heatStep(dt,want){const shade=seasonIdx===1&&treeShade(pos.x,pos.z);
+  if(shade&&heatT>0&&!shadeSaid&&!heatBusy){shadeSaid=true;stats.treeShade=(stats.treeShade||0)+1;say('🌳 樹蔭下涼快多了。在這裡休息一下，頭就不暈了。',true);}
+  if(!shade&&heatT===0)shadeSaid=false;
+  const hot=seasonIdx===1&&clock>=11&&clock<15&&!rainOn&&!myRoom()&&!aloft&&!ride&&!seat&&CLINIC.door&&!shade;
+  if(hot&&stam<=.02&&want>.1)heatT+=dt;else{heatT=Math.max(0,heatT-dt*(shade?4:2));if(heatT===0)heatWarned=false;}
   if(heatT>4&&!heatWarned){heatWarned=true;stats.heatWarn=(stats.heatWarn||0)+1;say('☀️ 好熱……頭好暈。快停下來，找陰涼的地方坐一下、喝個飲料！',true);}
   if(heatT>12&&!heatBusy)heatFaint();}
 function heatFaint(){heatBusy=true;heatT=0;heatWarned=false;stats.heatFaint=(stats.heatFaint||0)+1;canvas.style.transition='opacity .8s';canvas.style.opacity=0;vel.x=vel.z=0;
