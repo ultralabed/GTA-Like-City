@@ -4460,6 +4460,9 @@ function ambStep(dt,t){const c=amb,S=WORLD.street;
   if(c.turn){const T=c.turn;T.t+=dt;const k=Math.min(1,T.t/T.dur),a=(1-Math.cos(k*Math.PI))/2*Math.PI;   // halfway through a U-turn: round a half circle, slow at both ends
     c.x=T.x0+T.dir0*T.r*Math.sin(a);c.z=T.zc-T.sg*T.r*Math.cos(a);c.h=Math.atan2(-T.sg*Math.sin(a),T.dir0*Math.cos(a));c.v=0;
     c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.wheels&&c.wheels.forEach(w=>w.rotation.z-=T.r*Math.PI/T.dur*dt/.34);
+    for(const q of cars){if(!q.on||q===c)continue;const qx=q.X==null?q.x:q.X,qz=q.Z==null?q.z:q.Z,dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz);if(dd>20||Math.abs(qz-c.z)>6)continue;   // the cars coming up to it stop and wait for it to finish turning
+      const h=q.g.rotation.y;if(dx*Math.cos(h)-dz*Math.sin(h)<1)continue;if(!(q.hold>0)){T.held=(T.held||0)+1;stats.ambTurnWait=(stats.ambTurnWait||0)+1;}q.hold=Math.max(q.hold||0,.3);}
+    if(T.held&&!T.said&&Math.hypot(c.x-pos.x,c.z-pos.z)<40){T.said=true;say('🚑 救護車在馬路上掉頭，旁邊的車都停下來等它轉好。');}
     if(k>=1){c.turn=null;c.dir=-T.dir0;c.h=c.dir>0?0:Math.PI;c.v=2;c.cap=4;stats.ambTurn=(stats.ambTurn||0)+1;}
     c.sirT-=dt;if(c.sirT<=0){c.sirT=.42;tone(Math.floor(t/.42)%2?960:740,.4,.13*hear(c.x,c.z,70),'sawtooth');}return;}
   if(c.forN){const n=c.forN,d=(n.pos.x-c.x)*c.dir;if(c.stopT>0){c.v=0;c.stopT-=dt;if(c.stopT<=0){n.hidden=true;n.faint=false;n.ambOn=false;faintWho=null;c.forN=null;c.v=12;addRep(1);stats.firstAid=(stats.firstAid||0)+1;
