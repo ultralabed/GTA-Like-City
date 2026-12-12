@@ -53,7 +53,9 @@ const GOALS={                                                           // type 
   listen:{label:'去聽街頭藝人彈吉他',type:'audience',need:'fun',gain:1.2,dur:.5,outside:true,also:'calm'},
   party:{label:'參加生日派對',type:'party',need:'fun',gain:.9,dur:1.4,also:'calm'},
   clinic:{label:'去夕陽診所看醫生',type:'clinic',need:'calm',gain:.4,dur:.6},
-  shade:{label:'到樹蔭下乘涼',type:'shade',need:'calm',gain:.5,dur:.35,outside:true},   // a summer noon with the sun beating down: some neighbours stand under a tree for twenty minutes   // down with a cold: in the morning they walk to the clinic first, see the doctor (about 36 minutes), then go home to bed
+  shade:{label:'到樹蔭下乘涼',type:'shade',need:'calm',gain:.5,dur:.35,outside:true},
+  shelter:{label:'在公車亭躲雨',type:'shelter',need:'calm',gain:.05,dur:6},   // caught in the rain with no umbrella and a long way from home: wait it out under the bus shelter
+   // a summer noon with the sun beating down: some neighbours stand under a tree for twenty minutes   // down with a cold: in the morning they walk to the clinic first, see the doctor (about 36 minutes), then go home to bed
   visit:{label:'去探望感冒的鄰居',type:'bedside',need:'care',gain:1.2,dur:.14,also:'calm'},
   kite:{label:'去沙灘放風箏',type:'kiteSpot',need:'fun',gain:1.3,dur:.5,outside:true,also:'calm'},
   swing:{label:'去公園盪鞦韆',type:'swing',need:'fun',gain:1.5,dur:.3,outside:true},
@@ -99,7 +101,7 @@ function lateKid(n){n.lateNow=false;if(!n.o.kid||!n.goal||n.goal.id!=='work'||n.
 function utility(n,id){
   const g=GOALS[id];
   if(n.guard)return id==='booth'?((clock>=22||clock<6)?2:-1):id==='patrol'?1:-1;   // the patrol officer walks his round; at night he keeps watch at the booth                                   // the patrol officer only patrols (and comes after you: see brain)
-  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
+  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt'||id==='shelter')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
   if(id==='shade'){if(seasonIdx!==1||clock<11||clock>=15||rainOn||n.guard||n.sick||n.hidden||n.cool[id]>0||(n.o.name.charCodeAt(0)+day)%2||!freeAct(n,id))return -1;return 1.7;}   // summer, 11 to 3, dry: about half the street goes and cools off under a tree once
@@ -289,6 +291,9 @@ function brain(n,dt){
   if(g.id==='atmQ'&&doing&&!bankBusy()&&freeAct(n,'atm')){n.cool.atmQ=.6;n.resume=null;setGoal(n,'atm');return;}   // the machine is free: step up to it
   if(g.id==='washline'&&g.elapsed>=G.dur){washlineDone(n);endGoal(n,true);return;}
   if(g.id==='parcel'&&g.elapsed>=G.dur){parcelTaken(n);endGoal(n,true);return;}
+  if(g.id==='shelter'){                                                 // under the bus shelter: stay until it stops, and say hello if you duck in too
+    if(!rainOn){stats.shelterDone=(stats.shelterDone||0)+1;n.resume=null;endGoal(n,true);if(doing)react(n,(seasonIdx===3?'雪':'雨')+'停了，可以走了。',1.6,null);return;}
+    if(doing&&!n.shHi&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<2.6&&coverShade(pos.x,pos.z)){n.shHi=true;stats.shelterHi=(stats.shelterHi||0)+1;react(n,seasonIdx===3?'你也來躲雪啊？這雪下得真大。':'你也來躲雨啊？這雨下得真大。',2,null);return;}}
   const done=g.id==='work'?!onShift(n):g.id==='sleep'?n.need.energy>=.97:(g.elapsed>=G.dur||(G.kicks&&g.kicks>=G.kicks));
   if(done)endGoal(n,true);
 }
@@ -301,6 +306,9 @@ function speak(n,txt){if(!txt||!n||!n.pos)return;const d=Math.hypot(n.pos.x-pos.
   const base=(n.o.kid?470:n.o.long?340:185)*(.86+((n.stand*37)%1)*.3),k=Math.min(9,Math.max(2,Math.round(txt.length/2.4))),vol=.06*Math.max(.12,1-d/22)*(roomAt(n.pos.x,n.pos.z)&&!myRoom()?.35:1);
   for(let i=0;i<k;i++)setTimeout(()=>tone(base*(1+((txt.charCodeAt(i%txt.length)%7)-3)*.05)*(i===k-1&&/[？?]/.test(txt)?1.25:1),.06,vol,'triangle'),i*72);}   // a question ends on a higher note
 function react(n,say,t,pose,after){if(seasonIdx===3&&say)say=say.replace('下雨了','下雪了');n.react={say,t,pose,after};speak(n,say);}   // in winter what is falling is snow
+// the nearest free place under a bus shelter, if it is close and clearly nearer than their own front door
+function shelterFor(n){if(n.guard||n.onRoof)return null;const k=freeAct(n,'shelter');if(!k)return null;const A=ACT[k],d=Math.hypot(A.ap[0]-n.pos.x,A.ap[1]-n.pos.z);if(d>18)return null;
+  const F=n.home>=0&&houses[n.home]?houses[n.home].front:null;if(F&&Math.hypot(F.x-n.pos.x,F.z-n.pos.z)<d+5)return null;return k;}
 function notify(n,type,b){
   if(n.hidden||!n.goal)return;
   if(talkN===n&&type!=='greet')closeTalk();
@@ -341,7 +349,9 @@ function notify(n,type,b){
   else if(type==='whoosh'){if(n.mood>.6&&n.o.playful>.6)react(n,'哇，好快！帥喔！',1.4,'wave');else{n.mood-=.04;react(n,'哇！嚇我一跳，慢一點啦。',1.5,'startle');}}
   else if(type==='rain'){const out=GOALS[g.id].outside;                    // caught in the rain: drop outdoor plans and head for shelter
     if(n.brolly){react(n,'下雨了，還好我有帶傘。',1.6,null);return;}        // people with an umbrella just open it and carry on
-    react(n,n.onRoof?'下雨了！快從頂樓爬下去！':out?'下雨了！快回家':'下雨了！',1.3,'startle',()=>{if(out){n.cool[g.id]=1;n.resume=null;endGoal(n,false);}});}
+    const sh=out?shelterFor(n):null;                                        // far from home: the bus shelter is closer
+    react(n,n.onRoof?'下雨了！快從頂樓爬下去！':sh?'下雨了！先去公車亭躲一下！':out?'下雨了！快回家':'下雨了！',1.3,'startle',()=>{if(out){n.cool[g.id]=1;n.resume=null;
+      if(sh&&freeAct(n,'shelter')){n.shHi=false;stats.npcShelter=(stats.npcShelter||0)+1;setGoal(n,'shelter');}else endGoal(n,false);}});}
   else if(type==='tvOff'&&g.id==='tv'&&n.phase==='at'){
     n.tvOffs=(now-n.tvOffAt<90?n.tvOffs:0)+1;n.tvOffAt=now;
     if(n.tvOffs<2)react(n,'欸，我在看耶',1.8,'glare',()=>{const S=houses[n.home].S;if(!S.tv){S.tv=true;applySwitches();}});          // turns it back on

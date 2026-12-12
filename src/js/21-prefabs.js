@@ -447,7 +447,8 @@ PREFAB.busStop=o=>{
     g.fillStyle='#fff';g.textAlign='center';g.font='bold 46px '+font;g.fillText('夕陽夜市',W/2,70);g.font='28px '+font;g.fillText('每週五、六晚上',W/2,H-64);g.fillText('海邊見！',W/2,H-26);}),.62,1.3,-.5);                                   // a poster for the night market behind the bench
   box(1.6,.06,.4,M.walnut,-.3,.45,-.28,{r:.02});[-1.0,.4].forEach(x=>box(.06,.45,.36,M.steel,x,.225,-.28));
   return{solid:[[-1.05,1.05,-.6,-.1],[-1.6,-1.4,.2,.4]],boxes:[[-.95,.95,0,.5,-.5,-.1],[-1.3,1.3,2.28,2.36,-.7,.5]],
-    spots:[{type:'exit',ap:[0,.55],yaw:0,pose:'idle',hide:true,shared:true,bus:o.dir,label:'搭公車'}]};
+    spots:[{type:'exit',ap:[0,.55],yaw:0,pose:'idle',hide:true,shared:true,bus:o.dir,label:'搭公車'},
+      {type:'shelter',ap:[.8,.36],yaw:0,pose:'idle',label:'在公車亭躲雨'},{type:'shelter',ap:[-.8,.36],yaw:0,pose:'idle',label:'在公車亭躲雨'}]};   // two dry places to stand under the roof when it rains
 };
 // a big building you only see from outside: a box with rows of windows that light up at night
 const blockMats=[];
