@@ -7089,7 +7089,9 @@ function brain(n,dt){
     if(doing&&!n.shAsk&&use.umbrella&&!buddy&&!quest&&!n.visitor&&n.home>=0&&n.like>-2&&houses[n.home].front&&!onBus&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<6){n.shAsk=true;stats.shelterAsk=(stats.shelterAsk||0)+1;   // you walk by with an umbrella: they call out for a lift home under it
       react(n,n.o.kid?'欸！你有傘耶！可以送我回家嗎？':'不好意思！你有傘，可以順路送我回家嗎？',2.6,'wave');if(!n.shAskSaid){n.shAskSaid=true;say('☂️ '+n.o.name+'在公車亭躲雨，看到你有傘。走過去跟對方說話，選「一起撐傘」就能送對方回家。',true);}return;}
     if(doing&&!n.shHi&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<2.6&&coverShade(pos.x,pos.z)){n.shHi=true;stats.shelterHi=(stats.shelterHi||0)+1;react(n,seasonIdx===3?'你也來躲雪啊？這雪下得真大。':'你也來躲雨啊？這雨下得真大。',2,null);return;}}
-  const done=g.id==='work'?!onShift(n):g.id==='sleep'?n.need.energy>=.97:(g.elapsed>=G.dur||(G.kicks&&g.kicks>=G.kicks));
+  let done=g.id==='work'?!onShift(n):g.id==='sleep'?n.need.energy>=.97:(g.elapsed>=G.dur||(G.kicks&&g.kicks>=G.kicks));
+  if(done&&rainOn&&!n.brolly&&doing&&G.outside&&g.elapsed<G.dur+3&&coverShade(n.pos.x,n.pos.z)){                      // finished, but it is still pouring and they are dry where they are: sit a while longer
+    if(!g.waitSaid){g.waitSaid=true;stats.npcWaitCover=(stats.npcWaitCover||0)+1;react(n,G.type==='eat'?'吃飽了，可是雨還沒停……再坐一下好了。':'雨還沒停……再等一下好了。',2,null);}return;}
   if(done)endGoal(n,true);
 }
 function progress(n){const g=n.goal,G=GOALS[g.id];
@@ -7145,6 +7147,7 @@ function notify(n,type,b){
   else if(type==='whoosh'){if(n.mood>.6&&n.o.playful>.6)react(n,'哇，好快！帥喔！',1.4,'wave');else{n.mood-=.04;react(n,'哇！嚇我一跳，慢一點啦。',1.5,'startle');}}
   else if(type==='rain'){const out=GOALS[g.id].outside;                    // caught in the rain: drop outdoor plans and head for shelter
     if(n.brolly){react(n,'下雨了，還好我有帶傘。',1.6,null);return;}        // people with an umbrella just open it and carry on
+    if(n.phase==='at'&&!n.onRoof&&coverShade(n.pos.x,n.pos.z)){stats.npcStayCover=(stats.npcStayCover||0)+1;react(n,'下雨了！還好這裡有棚子，'+(GOALS[g.id].type==='eat'?'吃完再走。':'等一下再走。'),1.8,null);return;}   // already sitting under an awning: stay dry right there
     const sh=out?shelterFor(n):null;                                        // far from home: the bus shelter is closer
     const way=!out&&!sh&&n.phase==='go'&&!n.o.kid&&ACT[n.want]&&!['work','sleep','lift','hang','catch','washline','trash','clinic','visit','patrol','booth','dinner','date','party'].includes(g.id)?shelterFor(n,ACT[n.want].ap):null;   // on the way somewhere far (not to work): wait it out, then carry on
     if(way){react(n,'下雨了！先去公車亭躲一下！',1.3,'startle',()=>{if(n.goal===g&&freeAct(n,'shelter')){n.resume=g;n.shKeep=true;n.shHi=false;n.shAsk=false;n.shLift=false;stats.npcShelterWay=(stats.npcShelterWay||0)+1;setGoal(n,'shelter');}});return;}
