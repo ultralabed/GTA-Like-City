@@ -25,9 +25,12 @@ const amb=(function(){const m=carMesh(0xf6f6f2,'van');m.g.visible=false;m.rider.
   add3(3.9,.16,2.02,redS,-.1,.78,0);add3(.08,.36,.36,redS,-1.9,1.3,0);add3(.08,.36,.1,redS,-1.92,1.3,0).scale.set(1,.28,3.6);   // a red band, and a cross on the back
   add3(.24,.12,.46,r1,m.roofX+.6,m.roofY+.08,-.3);add3(.24,.12,.46,r2,m.roofX+.6,m.roofY+.08,.3);
   return Object.assign(m,{x:0,z:0,h:0,v:0,on:false,next:rnd(150,300),dir:1,r1,r2,sirT:0,seen:false});})();
+// a U-turn in the road: half a circle toward whichever side of the street has more room, as wide as the road lets it (about 3 s)
+function ambUturn(c){const S=WORLD.street,mid=(S.z0+S.z1)/2,sg=c.z<mid?1:-1,room=sg>0?S.z1-.9-c.z:c.z-(S.z0+.9),r=Math.max(1.2,Math.min(2.8,room/2));
+  c.turn={t:0,dur:2.2+r*.5,x0:c.x,dir0:c.dir,r,sg,zc:c.z+sg*r};c.v=0;}
 function ambStep(dt,t){const c=amb,S=WORLD.street;
   clinicOut(dt);
-  if(c.on&&c.toClinic){const T=c.toClinic,d=(CLINIC.x-c.x)*c.dir,kz=S.z0+1.25,mid=(S.z0+S.z1)/2;   // carrying someone: pulls in at the kerb right by the clinic's doors
+  if(c.on&&c.toClinic&&!c.turn){const T=c.toClinic,d=(CLINIC.x-c.x)*c.dir,kz=S.z0+1.25,mid=(S.z0+S.z1)/2;   // carrying someone: pulls in at the kerb right by the clinic's doors
     if(T.stop>0){c.v=0;T.stop-=dt;if(T.stop<=0){const n=T.n;c.toClinic=null;c.v=6;CLINIC.out.push({n,t:60});stats.clinicIn=(stats.clinicIn||0)+1;}}
     else if(d<.6){c.v=Math.max(0,c.v-20*dt);if(c.v<.5){c.v=0;T.stop=5;sfxDoor(c.x,c.z);stats.ambClinic=(stats.ambClinic||0)+1;if(Math.hypot(c.x-pos.x,c.z-pos.z)<45)say('🏥 救護車停在夕陽診所門口，救護人員把'+T.n.o.name+'推進診所裡檢查。');}}
     else c.v=Math.min(12,Math.max(3,d*.7));
@@ -35,9 +38,14 @@ function ambStep(dt,t){const c=amb,S=WORLD.street;
   else if(c.on&&!c.forN){const mid=(S.z0+S.z1)/2;c.z+=(mid-c.z)*Math.min(1,dt*.8);}                                   // back out into the middle of the road
   if(!c.on){c.next-=dt;if(c.next>0||clock<6.5||clock>23)return;c.next=rnd(300,600);c.dir=Math.random()<.5?1:-1;c.x=c.dir>0?-75:120;c.z=(S.z0+S.z1)/2;c.h=c.dir>0?0:Math.PI;c.v=12;c.on=true;c.g.visible=true;c.seen=false;c.cap=12;c.blkT=0;c.blkSaid=0;c.pd0=0;return;}
   const fl=Math.floor(t*6)%2;c.r1.color.setRGB(fl?4:.2,.02,.02);c.r2.color.setRGB(fl?.2:4,.02,.02);
+  if(c.turn){const T=c.turn;T.t+=dt;const k=Math.min(1,T.t/T.dur),a=(1-Math.cos(k*Math.PI))/2*Math.PI;   // halfway through a U-turn: round a half circle, slow at both ends
+    c.x=T.x0+T.dir0*T.r*Math.sin(a);c.z=T.zc-T.sg*T.r*Math.cos(a);c.h=Math.atan2(-T.sg*Math.sin(a),T.dir0*Math.cos(a));c.v=0;
+    c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.wheels&&c.wheels.forEach(w=>w.rotation.z-=T.r*Math.PI/T.dur*dt/.34);
+    if(k>=1){c.turn=null;c.dir=-T.dir0;c.h=c.dir>0?0:Math.PI;c.v=2;c.cap=4;stats.ambTurn=(stats.ambTurn||0)+1;}
+    c.sirT-=dt;if(c.sirT<=0){c.sirT=.42;tone(Math.floor(t/.42)%2?960:740,.4,.13*hear(c.x,c.z,70),'sawtooth');}return;}
   if(c.forN){const n=c.forN,d=(n.pos.x-c.x)*c.dir;if(c.stopT>0){c.v=0;c.stopT-=dt;if(c.stopT<=0){n.hidden=true;n.faint=false;n.ambOn=false;faintWho=null;c.forN=null;c.v=12;addRep(1);stats.firstAid=(stats.firstAid||0)+1;
         say('救護人員把'+n.o.name+'扶上救護車，送去夕陽診所檢查。你做得很好！（名聲 +1）');
-        if(CLINIC.x!=null){n.inClinic=true;c.toClinic={n,stop:0};if((CLINIC.x-c.x)*c.dir<0){c.dir=-c.dir;c.h=c.dir>0?0:Math.PI;stats.ambTurn=(stats.ambTurn||0)+1;}}   // the clinic is back the way it came: it turns round
+        if(CLINIC.x!=null){n.inClinic=true;c.toClinic={n,stop:0};if((CLINIC.x-c.x)*c.dir<0)ambUturn(c);}   // the clinic is back the way it came: it turns round in the road
         else setTimeout(()=>{const H=houses[n.home];if(H){const r=H.rooms[0];n.pos.set(r.cx,0,r.cz);}n.hidden=false;n.like=Math.min(5,n.like+2);},60000);}}
     else if(d<3){c.v=Math.max(0,c.v-20*dt);if(c.v<.5){c.v=0;c.stopT=4;sfxDoor(c.x,c.z);}}else c.v=Math.min(12,Math.max(4,d*.8));}
   if(c.cap!=null)c.v=Math.min(c.v,c.cap);
