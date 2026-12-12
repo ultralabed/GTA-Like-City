@@ -292,8 +292,8 @@ function drawMap(radar){
   g.fillStyle='#e8e4d8';for(let i=0;i<7;i++)g.fillRect(X(-1.1+i)-k*.25,Y(S.z0)+2,k*.5,k*(S.z1-S.z0)-4);
   for(let x=JX0+.55;x<JX1-.2;x+=1)g.fillRect(X(x)-k*.25,Y(WORLD.zebra2-1.5),k*.5,k*3);
   g.font='bold '+Math.round(k*2.2)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
-  for(const o of WORLD.outdoor)if(o.type==='block'||o.type==='apartment'||o.type==='school'){g.fillStyle='#'+o.col.toString(16).padStart(6,'0');g.fillRect(X(o.x-o.w/2),Y(o.z-o.d/2),k*o.w,k*o.d);   // big buildings: the apartment block gets a label
-    if(!radar&&(o.sign||o.type==='school')){g.fillStyle='#20242c';g.fillText(o.type==='school'?'🏫小學':'公寓',X(o.x),Y(o.z));}}
+  for(const o of WORLD.outdoor)if(o.type==='block'||o.type==='apartment'||o.type==='school'||o.type==='clinic'){g.fillStyle='#'+o.col.toString(16).padStart(6,'0');g.fillRect(X(o.x-o.w/2),Y(o.z-o.d/2),k*o.w,k*o.d);   // big buildings: the apartment block gets a label
+    if(!radar&&(o.sign||o.type==='school'||o.type==='clinic')){g.fillStyle='#20242c';g.fillText(o.type==='school'?'🏫小學':o.type==='clinic'?'🏥診所':'公寓',X(o.x),Y(o.z));}}
   for(const H of houses){for(const r of H.rooms){g.fillStyle='#'+H.mats.ext.color.getHexString();g.fillRect(X(r.x0),Y(r.z0),k*r.w,k*r.d);}
     if(!radar){g.fillStyle='#20242c';g.fillText(H.no,X((H.x0+H.x1)/2),Y((H.z0+H.z1)/2));}}
   const dot=(x,z,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(X(x),Y(z),r,0,7);g.fill();};
@@ -679,7 +679,7 @@ const nearFolk=r=>people.filter(n=>!n.hidden&&!n.lie&&Math.hypot(n.pos.x-pos.x,n
 // --- a friend who spots you from far down the street waves without stopping; wave back (X) within a few seconds and it makes their day ---
 let farWave=null,farWaveAt=0;
 // the big outdoor buildings (the flats, the school) are welded into the street mesh, so test them as flat rectangles on the ground: does the line from a to b cross one?
-const BIG_BLOCKS=WORLD.outdoor.filter(o=>o.type==='apartment'||o.type==='school').map(o=>[o.x-o.w/2,o.x+o.w/2,o.z-o.d/2,o.z+o.d/2]);
+const BIG_BLOCKS=WORLD.outdoor.filter(o=>o.type==='apartment'||o.type==='school'||o.type==='clinic').map(o=>[o.x-o.w/2,o.x+o.w/2,o.z-o.d/2,o.z+o.d/2]);
 function bigBlocked(ax,az,bx,bz){const dx=bx-ax,dz=bz-az;for(const r of BIG_BLOCKS){if(ax>=r[0]&&ax<=r[1]&&az>=r[2]&&az<=r[3]||bx>=r[0]&&bx<=r[1]&&bz>=r[2]&&bz<=r[3])continue;let t0=0,t1=1,ok=true;   // one end up on its roof: it is not in the way
     for(const[p,d,lo,hi]of[[ax,dx,r[0],r[1]],[az,dz,r[2],r[3]]]){if(Math.abs(d)<1e-9){if(p<lo||p>hi){ok=false;break;}continue;}let u=(lo-p)/d,v=(hi-p)/d;if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1){ok=false;break;}}
     if(ok)return true;}return false;}
@@ -1312,6 +1312,10 @@ function schoolZoneStep(r,dt){const inZ=inSchoolZone(r.x,r.z)&&szHours();
   for(const [z,ry] of[[SZ.z0,Math.PI],[Math.min(SZ.z1,WORLD.east.z1-1.2),0]]){const g=new THREE.Group();g.position.set(JX1+1.4,0,z);
     const p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.3,8),pole);p.position.y=1.15;g.add(p);
     const f=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),face);f.position.set(0,2.0,ry?-.05:.05);f.rotation.y=ry;g.add(f);scene.add(g);}}
+// the clinic's glass doors: the opening hours, and whether it is open right now (every day 8:30 to 18:00; shut while a typhoon is on)
+function clinicOpen(){return clock>=8.5&&clock<18&&!typhoonNow();}
+function clinicInfo(){stats.clinicNotice=(stats.clinicNotice||0)+1;const op=clinicOpen();
+  say('🏥 夕陽診所：每天早上 8 點半到晚上 6 點看診（颱風天休息）。'+(op?'現在有開，可是裡面還沒辦法進去。':'現在休息中，門關著。')+' 鄰居在路上昏倒時，救護車會把人送到這裡檢查。');}
 function schoolInfo(){const kids=people.filter(n=>n.o.kid),inC=kids.filter(n=>n.hidden&&n.goal&&n.goal.id==='work'),sch=!isWeekend()&&!typhoonNow();stats.schoolNotice=(stats.schoolNotice||0)+1;
   say('🏫 夕陽小學公告：上課時間週一到週五 8:00–15:30。'+(typhoonNow()?'今天颱風停課。':isWeekend()?'今天放假，學校沒有人。':clock<8?'還沒上課。':clock<15.5?'現在正在上課'+(inC.length?'（'+inC.map(n=>n.o.name).join('、')+'在教室裡）':'')+'。':'今天已經放學了。')
     +'招募導護志工：上學日早上 7:20–8:00 在門口按 F，跟小朋友說早安（$15 起）'+(gateDuty.day===day?'——你今天已經做過了，謝謝！':'。'));}

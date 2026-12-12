@@ -30,4 +30,5 @@ const midCity=(()=>{const W=64,Hh=128,mk=()=>{const c=document.createElement('ca
   return{mesh,mat,lamps,lit,n:spots.length,spots};})();
 // how many of the lit windows are still on: all of them in the evening, fewer and fewer after 11 pm, a few night owls until 5, then the early risers
 function cityLit(h){return h>=23?1-.7*(h-23)/3:h<2?.77-.7*h/3:h<5?.3:h<7?.3+.3*(h-5)/2:1;}
-function midCityStep(){midCity.lit.value=cityLit(clock);midCity.mat.emissiveIntensity=Math.min(1,Math.max(0,(dark-.25)*1.6));midCity.lamps.visible=dark>.45&&performance.now()%1600<700;}   // windows come on as it gets dark; the roof lights blink
+function midCityStep(){if(CLINIC.plus)CLINIC.plus.emissiveIntensity=.15+.85*Math.min(1,Math.max(0,(dark-.3)*2));   // the clinic's green plus lights up after dark
+  midCity.lit.value=cityLit(clock);midCity.mat.emissiveIntensity=Math.min(1,Math.max(0,(dark-.25)*1.6));midCity.lamps.visible=dark>.45&&performance.now()%1600<700;}   // windows come on as it gets dark; the roof lights blink

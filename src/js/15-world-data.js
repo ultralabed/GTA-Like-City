@@ -163,7 +163,8 @@ const WORLD={
   outdoor:[
     // big buildings along the side street (you cannot go inside these)
     
-    {type:'school',x:62.3,z:69,w:7,d:9,h:6.5,col:0xf0e2c4},   // 夕陽小學: the street's children walk here on school days (it stands where a plain block used to)
+    {type:'school',x:62.3,z:69,w:7,d:9,h:6.5,col:0xf0e2c4},
+    {type:'clinic',x:61.5,z:-3.2,w:8,d:6,h:6,col:0xeef1ec},      // 夕陽診所: on the grass north of the main road, east of the junction, doors facing the road   // 夕陽小學: the street's children walk here on school days (it stands where a plain block used to)
     {type:'apartment',x:43.8,z:69.2,w:5.4,d:7.4,h:10.5,floors:3,cols:[-2,2],col:0xe6d6bf,sign:'夕陽公寓'},   // a three-storey block of flats at the top of the side street, balconies facing the road
     {type:'streetLamp',x:48.2,z:22,rot:1},{type:'streetLamp',x:48.2,z:40,rot:1},{type:'streetLamp',x:56.8,z:31,rot:3},{type:'streetLamp',x:56.8,z:52,rot:3},
     // trees

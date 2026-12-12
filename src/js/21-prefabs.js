@@ -473,6 +473,22 @@ PREFAB.school=o=>{const wall=new THREE.MeshStandardMaterial({color:o.col,roughne
   return{solid:[[-o.w/2-.2,o.w/2,-o.d/2,o.d/2]],boxes:[[-o.w/2,o.w/2,0,o.h+.25,-o.d/2,o.d/2]],   // the top of the box is the roof you can climb onto (the lost balls up there rest on it)
 
     spots:[{type:'exit',ap:[-o.w/2-1.1,0],yaw:Math.PI/2,pose:'idle',hide:true,shared:true,kidOnly:true,pref:1,label:'走進學校上課'}]};};
+// --- 夕陽診所, the town clinic on the grass north of the main road, east of the junction: a two-storey building with its glass doors facing the road,
+//     a green board with its name and a green plus over the door (lit at night). You cannot go in yet; the doors tell you the opening hours ---
+PREFAB.clinic=o=>{const wall=new THREE.MeshStandardMaterial({color:o.col,roughness:.8}),trim=new THREE.MeshStandardMaterial({color:0x3c8f6a,roughness:.6}),fz=o.d/2+.012;
+  box(o.w,o.h,o.d,wall,0,o.h/2,0);box(o.w+.3,.25,o.d+.3,trim,0,o.h+.12,0);box(o.w+.06,.14,o.d+.06,trim,0,3.1,0);     // walls, a green roof edge and a band between the floors
+  const win=cardMat(1,1,(g,W,H)=>{g.fillStyle='#f0f2ee';g.fillRect(0,0,W,H);g.fillStyle='#8fb4c6';g.fillRect(W*.08,H*.08,W*.84,H*.84);g.fillStyle='#f0f2ee';g.fillRect(W*.47,0,W*.06,H);
+    g.fillStyle='rgba(255,255,255,.3)';g.beginPath();g.moveTo(W*.12,H*.4);g.lineTo(W*.4,H*.12);g.lineTo(W*.44,H*.12);g.lineTo(W*.16,H*.44);g.fill();},{px:64});
+  for(const x of[-3,-1.7,1.7,3])cardAt(1.05,1.1,win,x,1.7,fz,0);for(const x of[-3,-1.7,0,1.7,3])cardAt(1.05,1.1,win,x,4.6,fz,0);
+  const door=cardAt(1.9,2.15,cardMat(1.9,2.15,(g,W,H)=>{g.fillStyle='#4a5560';g.fillRect(0,0,W,H);g.fillStyle='#b8dbe6';g.fillRect(W*.06,H*.05,W*.42,H*.92);g.fillRect(W*.52,H*.05,W*.42,H*.92);
+    g.fillStyle='#3c8f6a';g.font='bold '+(H*.07)+'px '+FONT;g.textAlign='center';g.fillText('自動門',W/2,H*.45);}),0,1.08,fz,0);
+  door.userData={tip:'點一下：看夕陽診所的看診時間',act:()=>clinicInfo()};interact.push(door);
+  cardAt(3.2,.62,cardMat(3.2,.62,(g,W,H)=>{g.fillStyle='#2f7d5a';g.fillRect(0,0,W,H);g.fillStyle='#fffdf4';g.font='bold '+(H*.6)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('夕陽診所',W/2,H*.54);},{px:384}),0,2.75,fz+.005,0);
+  const plus=new THREE.MeshStandardMaterial({color:0x2fbf71,emissive:0x2fbf71,emissiveIntensity:.15,roughness:.5});CLINIC.plus=plus;   // a green plus: a clinic, not any particular organisation
+  box(.8,.24,.08,plus,o.w/2-.9,4.6,o.d/2+.06);box(.24,.8,.08,plus,o.w/2-.9,4.6,o.d/2+.06);
+  box(2.8,.08,1,trim,0,2.36,o.d/2+.5);box(3,.12,.9,M.concrete,0,.06,o.d/2+.45);                                                                  // a canopy and a step
+  return{solid:[[-o.w/2,o.w/2,-o.d/2,o.d/2+.2]],boxes:[[-o.w/2,o.w/2,0,o.h+.25,-o.d/2,o.d/2]]};};
+const CLINIC={plus:null};
 // an apartment building (you cannot go in yet): the same lit-window walls as a block, with balconies, a front door under a canopy and a sign on the +x face
 const APT_WASH=[];   // the apartment washing line: taken in while it rains
 PREFAB.apartment=o=>{const c=cv(128,256),g=c.getContext('2d'),e=cv(128,256),ge=e.getContext('2d'),px=256/7;   // its own wall picture: 4 m wide by 7 m (two 3.5 m floors) tall, three tall windows per floor
