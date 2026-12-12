@@ -7064,6 +7064,8 @@ function brain(n,dt){
   if(g.id==='parcel'&&g.elapsed>=G.dur){parcelTaken(n);endGoal(n,true);return;}
   if(g.id==='shelter'){                                                 // under the bus shelter: stay until it stops, and say hello if you duck in too
     if(!rainOn){stats.shelterDone=(stats.shelterDone||0)+1;n.resume=null;endGoal(n,true);if(doing)react(n,(seasonIdx===3?'雪':'雨')+'停了，可以走了。',1.6,null);return;}
+    if(doing&&!n.shAsk&&use.umbrella&&!buddy&&!quest&&!n.visitor&&n.home>=0&&n.like>-2&&houses[n.home].front&&!onBus&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<6){n.shAsk=true;stats.shelterAsk=(stats.shelterAsk||0)+1;   // you walk by with an umbrella: they call out for a lift home under it
+      react(n,n.o.kid?'欸！你有傘耶！可以送我回家嗎？':'不好意思！你有傘，可以順路送我回家嗎？',2.6,'wave');if(!n.shAskSaid){n.shAskSaid=true;say('☂️ '+n.o.name+'在公車亭躲雨，看到你有傘。走過去跟對方說話，選「一起撐傘」就能送對方回家。',true);}return;}
     if(doing&&!n.shHi&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<2.6&&coverShade(pos.x,pos.z)){n.shHi=true;stats.shelterHi=(stats.shelterHi||0)+1;react(n,seasonIdx===3?'你也來躲雪啊？這雪下得真大。':'你也來躲雨啊？這雨下得真大。',2,null);return;}}
   const done=g.id==='work'?!onShift(n):g.id==='sleep'?n.need.energy>=.97:(g.elapsed>=G.dur||(G.kicks&&g.kicks>=G.kicks));
   if(done)endGoal(n,true);
@@ -7122,7 +7124,7 @@ function notify(n,type,b){
     if(n.brolly){react(n,'下雨了，還好我有帶傘。',1.6,null);return;}        // people with an umbrella just open it and carry on
     const sh=out?shelterFor(n):null;                                        // far from home: the bus shelter is closer
     react(n,n.onRoof?'下雨了！快從頂樓爬下去！':sh?'下雨了！先去公車亭躲一下！':out?'下雨了！快回家':'下雨了！',1.3,'startle',()=>{if(out){n.cool[g.id]=1;n.resume=null;
-      if(sh&&freeAct(n,'shelter')){n.shHi=false;stats.npcShelter=(stats.npcShelter||0)+1;setGoal(n,'shelter');}else endGoal(n,false);}});}
+      if(sh&&freeAct(n,'shelter')){n.shHi=false;n.shAsk=false;stats.npcShelter=(stats.npcShelter||0)+1;setGoal(n,'shelter');}else endGoal(n,false);}});}
   else if(type==='tvOff'&&g.id==='tv'&&n.phase==='at'){
     n.tvOffs=(now-n.tvOffAt<90?n.tvOffs:0)+1;n.tvOffAt=now;
     if(n.tvOffs<2)react(n,'欸，我在看耶',1.8,'glare',()=>{const S=houses[n.home].S;if(!S.tv){S.tv=true;applySwitches();}});          // turns it back on
