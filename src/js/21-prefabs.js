@@ -414,7 +414,10 @@ PREFAB.vending=()=>{
   return{solid:[[-.52,.52,-.37,.37]],boxes:[[-.5,.5,0,1.9,-.35,.35]]};
 };
 // street-food stall with two stools. You eat facing -z (toward the stall). Click the counter to buy a snack.
+// roofs over the pavement (a bus stop's shelter, a stall's awning): each leaves an invisible marker at its middle and the rectangle it covers, in its own frame, so we can tell whether a point is in its shade
+const COVERS=[];function coverMark(x0,x1,z0,z1,what){const m=new THREE.Object3D();cur.add(m);COVERS.push({m,x0,x1,z0,z1,what});}
 PREFAB.stall=o=>{const mk=o&&o.market,cafe=!!(o&&o.cafe);
+  coverMark(-1.3,1.3,-1.2,.3,cafe?'咖啡攤的遮陽棚':mk?'夜市攤子的遮陽棚':'小吃攤的遮陽棚');
   box(2.2,.9,.7,cafe?M.walnut:mk?[M.teal,M.brass][mk-1]||M.coral:M.coral,0,.45,-.6,{r:.03});box(2.3,.05,.8,M.ceramic,0,.925,-.6);
   [-1.05,1.05].forEach(x=>cyl(.03,.03,2.3,M.steel,x,1.15,-.95,8));
   const sc=cafe?'#6b4a2f':mk?'#c4553b':'#1f6a6e',sm=stripes[sc]||(stripes[sc]=stripeMat(sc));
@@ -431,6 +434,7 @@ PREFAB.stall=o=>{const mk=o&&o.market,cafe=!!(o&&o.cafe);
 };
 // bus stop: a sign, a little shelter and a bench. People wait in front of it (+z, toward the road).
 PREFAB.busStop=o=>{
+  coverMark(-1.3,1.3,-.7,.5,'公車亭');
   const card=(w,h,draw)=>{const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*h/w);const g=c.getContext('2d');draw(g,c.width,c.height);const t=new THREE.CanvasTexture(c);if('colorSpace' in t)t.colorSpace='srgb';else t.encoding=THREE.sRGBEncoding;
     return new THREE.MeshStandardMaterial({map:t,roughness:.6,side:THREE.DoubleSide,alphaTest:.5});},font='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
   const plate=(w,h,mat,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry||0;m.userData.dyn=true;m.castShadow=true;cur.add(m);};

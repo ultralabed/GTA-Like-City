@@ -909,9 +909,12 @@ let heatT=0,heatWarned=false,heatBusy=false;
 const _tw=new THREE.Vector3();
 function treeShade(x,z){for(const T of treeTops){if(!T.g.parent||!T.g.parent.visible)continue;if(T.wx==null){T.g.getWorldPosition(_tw);T.wx=_tw.x;T.wz=_tw.z;}
   const r=1.7*(T.s||1),dx=x-T.wx,dz=z-T.wz;if(dx*dx+dz*dz<r*r)return T;}return null;}
+const _cv=new THREE.Vector3();
+function coverShade(x,z){for(const C of COVERS){if(!C.m.parent||!C.m.parent.visible)continue;C.m.updateWorldMatrix(true,false);_cv.set(x,0,z);C.m.worldToLocal(_cv);if(_cv.x>C.x0&&_cv.x<C.x1&&_cv.z>C.z0&&_cv.z<C.z1)return C;}return null;}
+const shadeAt=(x,z)=>treeShade(x,z)||coverShade(x,z);
 let shadeSaid=false;
-function heatStep(dt,want){const shade=seasonIdx===1&&treeShade(pos.x,pos.z);
-  if(shade&&heatT>0&&!shadeSaid&&!heatBusy){shadeSaid=true;stats.treeShade=(stats.treeShade||0)+1;say('🌳 樹蔭下涼快多了。在這裡休息一下，頭就不暈了。',true);}
+function heatStep(dt,want){const shade=seasonIdx===1&&shadeAt(pos.x,pos.z);
+  if(shade&&heatT>0&&!shadeSaid&&!heatBusy){shadeSaid=true;stats.treeShade=(stats.treeShade||0)+1;say(shade.what?'⛱️ 躲在'+shade.what+'下面涼快多了。在這裡休息一下，頭就不暈了。':'🌳 樹蔭下涼快多了。在這裡休息一下，頭就不暈了。',true);}
   if(!shade&&heatT===0)shadeSaid=false;
   const hot=seasonIdx===1&&clock>=11&&clock<15&&!rainOn&&!myRoom()&&!aloft&&!ride&&!seat&&CLINIC.door&&!shade;
   if(hot&&stam<=.02&&want>.1)heatT+=dt;else{heatT=Math.max(0,heatT-dt*(shade?4:2));if(heatT===0)heatWarned=false;}
