@@ -389,6 +389,7 @@ const NPC_CLIMB=.9;
 const ladderBusy=(R,me)=>people.some(m=>m!==me&&!m.hidden&&((m.climbH>0&&!m.onRoof&&!(m.downH>0)&&ACT[m.act]&&ACT[m.act].roof===R)||(m.downH>0&&m.from&&m.from.roof===R)));   // metres a second up or down a ladder: a little slower than you
 function updNPC(n,dt,t){
   if(n.riding){n.pos.x=pos.x;n.pos.z=pos.z;n.tag.hidden=true;return;}       // sitting in your car
+  if(n.inClinic){n.hidden=true;n.root.visible=false;n.tag.hidden=true;return;}   // taken to the clinic by ambulance: out of sight until they walk out again
   brain(n,dt);
   const want=sched(n);
   if(want!==n.act){

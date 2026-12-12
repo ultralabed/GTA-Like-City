@@ -26,10 +26,19 @@ const amb=(function(){const m=carMesh(0xf6f6f2,'van');m.g.visible=false;m.rider.
   add3(.24,.12,.46,r1,m.roofX+.6,m.roofY+.08,-.3);add3(.24,.12,.46,r2,m.roofX+.6,m.roofY+.08,.3);
   return Object.assign(m,{x:0,z:0,h:0,v:0,on:false,next:rnd(150,300),dir:1,r1,r2,sirT:0,seen:false});})();
 function ambStep(dt,t){const c=amb,S=WORLD.street;
+  clinicOut(dt);
+  if(c.on&&c.toClinic){const T=c.toClinic,d=(CLINIC.x-c.x)*c.dir,kz=S.z0+1.25,mid=(S.z0+S.z1)/2;   // carrying someone: pulls in at the kerb right by the clinic's doors
+    if(T.stop>0){c.v=0;T.stop-=dt;if(T.stop<=0){const n=T.n;c.toClinic=null;c.v=6;CLINIC.out.push({n,t:60});stats.clinicIn=(stats.clinicIn||0)+1;}}
+    else if(d<.6){c.v=Math.max(0,c.v-20*dt);if(c.v<.5){c.v=0;T.stop=5;sfxDoor(c.x,c.z);stats.ambClinic=(stats.ambClinic||0)+1;if(Math.hypot(c.x-pos.x,c.z-pos.z)<45)say('🏥 救護車停在夕陽診所門口，救護人員把'+T.n.o.name+'推進診所裡檢查。');}}
+    else c.v=Math.min(12,Math.max(3,d*.7));
+    c.z+=((d<35?kz:mid)-c.z)*Math.min(1,dt*1.2);}
+  else if(c.on&&!c.forN){const mid=(S.z0+S.z1)/2;c.z+=(mid-c.z)*Math.min(1,dt*.8);}                                   // back out into the middle of the road
   if(!c.on){c.next-=dt;if(c.next>0||clock<6.5||clock>23)return;c.next=rnd(300,600);c.dir=Math.random()<.5?1:-1;c.x=c.dir>0?-75:120;c.z=(S.z0+S.z1)/2;c.h=c.dir>0?0:Math.PI;c.v=12;c.on=true;c.g.visible=true;c.seen=false;c.cap=12;c.blkT=0;c.blkSaid=0;c.pd0=0;return;}
   const fl=Math.floor(t*6)%2;c.r1.color.setRGB(fl?4:.2,.02,.02);c.r2.color.setRGB(fl?.2:4,.02,.02);
   if(c.forN){const n=c.forN,d=(n.pos.x-c.x)*c.dir;if(c.stopT>0){c.v=0;c.stopT-=dt;if(c.stopT<=0){n.hidden=true;n.faint=false;n.ambOn=false;faintWho=null;c.forN=null;c.v=12;addRep(1);stats.firstAid=(stats.firstAid||0)+1;
-        say('救護人員把'+n.o.name+'扶上救護車，送去診所檢查。你做得很好！（名聲 +1）');setTimeout(()=>{const H=houses[n.home];if(H){const r=H.rooms[0];n.pos.set(r.cx,0,r.cz);}n.hidden=false;n.like=Math.min(5,n.like+2);},60000);}}
+        say('救護人員把'+n.o.name+'扶上救護車，送去夕陽診所檢查。你做得很好！（名聲 +1）');
+        if(CLINIC.x!=null){n.inClinic=true;c.toClinic={n,stop:0};if((CLINIC.x-c.x)*c.dir<0){c.dir=-c.dir;c.h=c.dir>0?0:Math.PI;stats.ambTurn=(stats.ambTurn||0)+1;}}   // the clinic is back the way it came: it turns round
+        else setTimeout(()=>{const H=houses[n.home];if(H){const r=H.rooms[0];n.pos.set(r.cx,0,r.cz);}n.hidden=false;n.like=Math.min(5,n.like+2);},60000);}}
     else if(d<3){c.v=Math.max(0,c.v-20*dt);if(c.v<.5){c.v=0;c.stopT=4;sfxDoor(c.x,c.z);}}else c.v=Math.min(12,Math.max(4,d*.8));}
   if(c.cap!=null)c.v=Math.min(c.v,c.cap);
   c.x+=c.dir*c.v*dt;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.wheels&&c.wheels.forEach(w=>w.rotation.z-=c.v*dt/.34);
@@ -44,10 +53,14 @@ function ambStep(dt,t){const c=amb,S=WORLD.street;
     if(out&&ride&&c.pd0>0&&pd<=0&&!c.blkSaid&&lat<9){const sp=Math.abs(ride.v||0);if(lat>=2.3&&sp<2.5){stats.ambYield=(stats.ambYield||0)+1;const first=c.thankDay!==day;c.thankDay=day;if(first)addRep(1);
         say('🚑 你靠邊停下來讓救護車先過，救護車司機跟你揮手說謝謝！'+(first?'（名聲 +1，一天一次）':''));}}
     c.pd0=out?pd:0;}
-  c.cap=Math.max(0,(c.cap==null?12:c.cap)+Math.max(-16*dt,Math.min(6*dt,vt-(c.cap==null?12:c.cap))));if(c.forN)c.v=Math.min(c.v,c.cap);else c.v=c.cap;
+  c.cap=Math.max(0,(c.cap==null?12:c.cap)+Math.max(-16*dt,Math.min(6*dt,vt-(c.cap==null?12:c.cap))));if(c.forN||c.toClinic)c.v=Math.min(c.v,c.cap);else c.v=c.cap;
   if(!c.seen&&Math.hypot(c.x-pos.x,c.z-pos.z)<30){c.seen=true;say(ride?'🚑 救護車來了！慢下來，讓它先過。':'🚑 喔咿喔咿——救護車開過去了。',true);
     for(const n of people)if(!n.hidden&&!n.react&&!n.lie&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-c.x,n.pos.z-c.z)<25&&Math.random()<.5)react(n,n.o.kid?'哇，救護車！':['救護車…希望大家都平安。','是救護車，讓一讓。'][Math.floor(Math.random()*2)],1.8,null);}
   if(c.x<-80||c.x>125){c.on=false;c.g.visible=false;}}
+// a minute (game time) after the ambulance took them in, the patient walks out of the clinic's doors, says they are fine, and goes on with their day
+function clinicOut(dt){for(let i=CLINIC.out.length-1;i>=0;i--){const q=CLINIC.out[i];q.t-=dt;if(q.t>0)continue;CLINIC.out.splice(i,1);const n=q.n,D=CLINIC.door;n.inClinic=false;
+    n.pos.set(D[0],0,D[1]);n.root.position.set(D[0],n.stand,D[1]);n.hidden=false;n.root.visible=true;n.tag.hidden=false;n.like=Math.min(5,n.like+2);n.yaw=0;begin(n);stats.clinicOut=(stats.clinicOut||0)+1;
+    react(n,'醫生說沒事了，休息一下就好。謝謝大家幫忙！',3,'wave');if(Math.hypot(D[0]-pos.x,D[1]-pos.z)<40)say('🏥 '+n.o.name+'從夕陽診所走出來了，看起來好多了。');}}
 // --- the parcel courier: now and then the driver of a car that has drawn in to the kerb gets out with a box, walks along the pavement and up the garden path,
 //     leaves it by the front door and goes back to the car, which waits. Someone at home takes the parcel in a little later ---
 const COURIER={n:null,car:null,H:null,path:null,i:0,st:0,t:0,box:null,ph:0,x:0,z:0,yaw:0},PARCELS=[];

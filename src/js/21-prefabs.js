@@ -475,7 +475,7 @@ PREFAB.school=o=>{const wall=new THREE.MeshStandardMaterial({color:o.col,roughne
     spots:[{type:'exit',ap:[-o.w/2-1.1,0],yaw:Math.PI/2,pose:'idle',hide:true,shared:true,kidOnly:true,pref:1,label:'走進學校上課'}]};};
 // --- 夕陽診所, the town clinic on the grass north of the main road, east of the junction: a two-storey building with its glass doors facing the road,
 //     a green board with its name and a green plus over the door (lit at night). You cannot go in yet; the doors tell you the opening hours ---
-PREFAB.clinic=o=>{const wall=new THREE.MeshStandardMaterial({color:o.col,roughness:.8}),trim=new THREE.MeshStandardMaterial({color:0x3c8f6a,roughness:.6}),fz=o.d/2+.012;
+PREFAB.clinic=o=>{CLINIC.x=o.x;CLINIC.z=o.z;CLINIC.door=[o.x,o.z+o.d/2+1.1];const wall=new THREE.MeshStandardMaterial({color:o.col,roughness:.8}),trim=new THREE.MeshStandardMaterial({color:0x3c8f6a,roughness:.6}),fz=o.d/2+.012;
   box(o.w,o.h,o.d,wall,0,o.h/2,0);box(o.w+.3,.25,o.d+.3,trim,0,o.h+.12,0);box(o.w+.06,.14,o.d+.06,trim,0,3.1,0);     // walls, a green roof edge and a band between the floors
   const win=cardMat(1,1,(g,W,H)=>{g.fillStyle='#f0f2ee';g.fillRect(0,0,W,H);g.fillStyle='#8fb4c6';g.fillRect(W*.08,H*.08,W*.84,H*.84);g.fillStyle='#f0f2ee';g.fillRect(W*.47,0,W*.06,H);
     g.fillStyle='rgba(255,255,255,.3)';g.beginPath();g.moveTo(W*.12,H*.4);g.lineTo(W*.4,H*.12);g.lineTo(W*.44,H*.12);g.lineTo(W*.16,H*.44);g.fill();},{px:64});
@@ -488,7 +488,7 @@ PREFAB.clinic=o=>{const wall=new THREE.MeshStandardMaterial({color:o.col,roughne
   box(.8,.24,.08,plus,o.w/2-.9,4.6,o.d/2+.06);box(.24,.8,.08,plus,o.w/2-.9,4.6,o.d/2+.06);
   box(2.8,.08,1,trim,0,2.36,o.d/2+.5);box(3,.12,.9,M.concrete,0,.06,o.d/2+.45);                                                                  // a canopy and a step
   return{solid:[[-o.w/2,o.w/2,-o.d/2,o.d/2+.2]],boxes:[[-o.w/2,o.w/2,0,o.h+.25,-o.d/2,o.d/2]]};};
-const CLINIC={plus:null};
+const CLINIC={plus:null,x:null,z:null,door:null,out:[]};   // out: people taken in by the ambulance, waiting to walk out again (game seconds left)
 // an apartment building (you cannot go in yet): the same lit-window walls as a block, with balconies, a front door under a canopy and a sign on the +x face
 const APT_WASH=[];   // the apartment washing line: taken in while it rains
 PREFAB.apartment=o=>{const c=cv(128,256),g=c.getContext('2d'),e=cv(128,256),ge=e.getContext('2d'),px=256/7;   // its own wall picture: 4 m wide by 7 m (two 3.5 m floors) tall, three tall windows per floor
