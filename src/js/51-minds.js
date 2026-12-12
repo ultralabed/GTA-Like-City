@@ -136,7 +136,7 @@ function utility(n,id){
     if(id==='swim'||id==='eatout'||id==='picnic'||id==='watch'||id==='flowers'||id==='bench'||id==='stroll'){const w=mates(n).some(m=>!m.o.kid&&m.goal&&m.goal.id===id&&!m.lie);
       if(!w)return -1;if(n.cool[id]>0||!freeAct(n,id)||rainOn)return -1;return 2.2;}}                                                // …then they want to come too
 
-  if(id==='visit'){if(!sickWho||n===sickWho||n.visitor||n.o.job||n.sawSick===day||sickVisits>=3||clock<9||clock>20.5||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+(n.o.w&&n.o.w.care||1)*.25;}   // a neighbour is ill: the caring ones look in on them, once each, three visitors at most
+  if(id==='visit'){if(!sickWho||n===sickWho||(sickWho.goal&&sickWho.goal.id==='clinic')||n.visitor||n.o.job||n.sawSick===day||sickVisits>=3||clock<9||clock>20.5||n.cool[id]>0||!freeAct(n,id))return -1;return 1.2+(n.o.w&&n.o.w.care||1)*.25;}   // a neighbour is ill: the caring ones look in on them, once each, three visitors at most
   if(id==='guest'){const r=myRoom();                           // friends drop in, but only while you are at home, in the daytime
     if(myBdayParty()&&homeOwned&&r&&r.house.lot.forSale&&n.like>=2&&!n.guard&&!n.o.kid&&!(n.goal&&n.goal.id==='work')&&freeAct(n,id))return 2.65;   // your birthday evening: friends come round
     if(!homeOwned||n.like<3||n.guard||n.o.job||clock<10||clock>20.5||!r||!r.house.lot.forSale||!freeAct(n,id)||n.cool[id]>0)return -1;return 1.3+n.like*.1+cozy()*.06;}   // a cosier home gets more visits
@@ -281,7 +281,8 @@ function brain(n,dt){
   if(g.id!=='parcel'&&g.id!=='washline'&&g.id!=='work'&&g.id!=='sleep'&&g.id!=='trash'&&n.home>=0&&houses[n.home].parcel&&houses[n.home].parcel.ready&&utility(n,'parcel')>0){n.resume=g;setGoal(n,'parcel');react(n,n.o.playful>.5?'叮咚？是我的包裹嗎！':'有人按門鈴，我去看看。',1.4,null);return;}
   if(g.id==='washline'&&!(houses[n.home].wash&&houses[n.home].wash.need)){endGoal(n,false);return;}   // someone else (maybe you) already did it
   if(g.id!=='washline'&&g.id!=='work'&&g.id!=='sleep'&&g.id!=='trash'&&n.home>=0&&houses[n.home].wash&&houses[n.home].wash.need==='in'&&utility(n,'washline')>0){n.resume=g;setGoal(n,'washline');react(n,n.o.patience<.5?'啊！下雨了！衣服還在外面！':'糟糕，下雨了，我去收衣服。',1.4,null);return;}   // rain: drop what you are doing, run for the washing, then go back to it
-  if(g.id==='visit'&&!sickWho){endGoal(n,false);return;}                  // they got better before you arrived                // missed it: the truck has gone
+  if(g.id==='visit'&&!sickWho){endGoal(n,false);return;}
+  if(g.id==='visit'&&sickWho.goal&&sickWho.goal.id==='clinic'){endGoal(n,false);if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20)react(n,'聽說'+sickWho.o.name+'去診所看醫生了，我晚一點再去探望。',2.4,null);return;}   // the patient is out at the clinic: come back later instead of finding nobody home                  // they got better before you arrived                // missed it: the truck has gone
   if(g.id==='atmQ'&&doing&&!bankBusy()&&freeAct(n,'atm')){n.cool.atmQ=.6;n.resume=null;setGoal(n,'atm');return;}   // the machine is free: step up to it
   if(g.id==='washline'&&g.elapsed>=G.dur){washlineDone(n);endGoal(n,true);return;}
   if(g.id==='parcel'&&g.elapsed>=G.dur){parcelTaken(n);endGoal(n,true);return;}

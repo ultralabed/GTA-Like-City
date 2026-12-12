@@ -1315,7 +1315,9 @@ function schoolZoneStep(r,dt){const inZ=inSchoolZone(r.x,r.z)&&szHours();
 // the clinic's glass doors: the opening hours, and whether it is open right now (every day 8:30 to 18:00; shut while a typhoon is on)
 function clinicOpen(){return clock>=8.5&&clock<18&&!typhoonNow();}
 function clinicInfo(){stats.clinicNotice=(stats.clinicNotice||0)+1;const op=clinicOpen();
-  say('🏥 夕陽診所：每天早上 8 點半到晚上 6 點看診（颱風天休息）。'+(op?'現在有開，可是裡面還沒辦法進去。':'現在休息中，門關著。')+' 鄰居在路上昏倒時，救護車會把人送到這裡檢查。');}
+  if(op&&stam<.95){if(cash<15){say('🏥 你想給醫生看一下，可是看診要 $15，你身上只有 $'+cash+'。先去賺一點錢再來吧。');return;}   // tired out: a check-up costs $15 and you come out rested
+    cash-=15;stam=1;stats.clinicMe=(stats.clinicMe||0)+1;sfxDoor(pos.x,pos.z);say('🏥 你走進夕陽診所，醫生幫你量了血壓、聽了心跳：「你只是太累了，多喝水、休息一下就好。」（看診費 −$15，體力回滿）');return;}
+  say('🏥 夕陽診所：每天早上 8 點半到晚上 6 點看診（颱風天休息）。'+(op?'現在有開。你很有精神，不用看醫生（覺得累的時候再來，看診 $15，可以讓體力回滿）。':'現在休息中，門關著。')+' 鄰居在路上昏倒時，救護車會把人送到這裡檢查。');}
 function schoolInfo(){const kids=people.filter(n=>n.o.kid),inC=kids.filter(n=>n.hidden&&n.goal&&n.goal.id==='work'),sch=!isWeekend()&&!typhoonNow();stats.schoolNotice=(stats.schoolNotice||0)+1;
   say('🏫 夕陽小學公告：上課時間週一到週五 8:00–15:30。'+(typhoonNow()?'今天颱風停課。':isWeekend()?'今天放假，學校沒有人。':clock<8?'還沒上課。':clock<15.5?'現在正在上課'+(inC.length?'（'+inC.map(n=>n.o.name).join('、')+'在教室裡）':'')+'。':'今天已經放學了。')
     +'招募導護志工：上學日早上 7:20–8:00 在門口按 F，跟小朋友說早安（$15 起）'+(gateDuty.day===day?'——你今天已經做過了，謝謝！':'。'));}

@@ -482,7 +482,7 @@ PREFAB.clinic=o=>{CLINIC.x=o.x;CLINIC.z=o.z;CLINIC.door=[o.x,o.z+o.d/2+1.1];cons
   for(const x of[-3,-1.7,1.7,3])cardAt(1.05,1.1,win,x,1.7,fz,0);for(const x of[-3,-1.7,0,1.7,3])cardAt(1.05,1.1,win,x,4.6,fz,0);
   const door=cardAt(1.9,2.15,cardMat(1.9,2.15,(g,W,H)=>{g.fillStyle='#4a5560';g.fillRect(0,0,W,H);g.fillStyle='#b8dbe6';g.fillRect(W*.06,H*.05,W*.42,H*.92);g.fillRect(W*.52,H*.05,W*.42,H*.92);
     g.fillStyle='#3c8f6a';g.font='bold '+(H*.07)+'px '+FONT;g.textAlign='center';g.fillText('自動門',W/2,H*.45);}),0,1.08,fz,0);
-  door.userData={tip:'點一下：看夕陽診所的看診時間',act:()=>clinicInfo()};interact.push(door);
+  door.userData={tip:'點一下：夕陽診所（看診時間；累了可以給醫生看）',act:()=>clinicInfo()};interact.push(door);
   cardAt(3.2,.62,cardMat(3.2,.62,(g,W,H)=>{g.fillStyle='#2f7d5a';g.fillRect(0,0,W,H);g.fillStyle='#fffdf4';g.font='bold '+(H*.6)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('夕陽診所',W/2,H*.54);},{px:384}),0,2.75,fz+.005,0);
   const plus=new THREE.MeshStandardMaterial({color:0x2fbf71,emissive:0x2fbf71,emissiveIntensity:.15,roughness:.5});CLINIC.plus=plus;   // a green plus: a clinic, not any particular organisation
   box(.8,.24,.08,plus,o.w/2-.9,4.6,o.d/2+.06);box(.24,.8,.08,plus,o.w/2-.9,4.6,o.d/2+.06);
