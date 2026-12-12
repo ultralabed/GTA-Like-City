@@ -2414,7 +2414,8 @@ function updateCars(dt){
     if(c.taxi){const g=taxiSideStep(c,fz,pz0);if(g<gap)gap=g;taxiPax(c);taxiChat(c,dt);taxiTipStep(c,dt);const busy=onBus===c||!!c.npcIn;if(c.sign.userData.busy!==busy){c.sign.userData.busy=busy;c.sign.material.color.setRGB(busy?.22:1.5,busy?.16:.85,busy?.06:.05);}}   // the roof sign is lit while it is free, dark with someone aboard
     if(c===onBus&&busBell&&!(c.dwell>0)&&c.dir!==0&&(c.x<JX0-8||c.x>JX1+8)&&(c.x<ZEBRA[0]-6||c.x>ZEBRA[1]+6)){gap=0;   // you rang the bell: pull up at the next safe bit of kerb
       if(c.v<.15){c.dwell=4;busBell=false;sfxDoor(c.x,c.z);leaveBus();}}
-    let want=gap<1.3?0:Math.min(CAR_SPEED,Math.sqrt(2*5*(gap-1.3)));const wantGap=want;                             // the fastest speed that can still stop in time
+    const wk=Math.min(1,wet);   // a wet road: drivers keep their speed down (up to 15% slower) and leave more room to stop (they count on 30% less braking)
+    let want=gap<1.3?0:Math.min(CAR_SPEED*(1-.15*wk),Math.sqrt(2*5*(1-.3*wk)*(gap-1.3)));const wantGap=want;                             // the fastest speed that can still stop in time
     if(c.truck)want=Math.min(want,2.8);
     if(Math.abs(turn)>.2)want=Math.min(want,3.6);
     if(szHours()&&(inSchoolZone(c.x,c.z)||inSchoolZone(c.x+fx*5,c.z+fz*5)))want=Math.min(want,SZ_V);   // the school zone: everyone keeps to 20 km/h while children are about (slowing just before the sign)                                      // slow down for corners
