@@ -891,6 +891,16 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
   if(ride){const sz=ride.S.tank&&szHours()&&inSchoolZone(ride.x,ride.z),lim=!ride.S.tank||ride.S.water||!onAnyRoad(ride.x,ride.z)||(quest&&quest.type==='race')?0:sz?20:40,kmh=Math.abs(ride.v)*3.6,over=lim>0&&kmh>lim+2;   // over the limit: the speedometer turns red and says what the limit is
     if(over||sz)$('speed').textContent+='　限速 '+lim+(over?' ⬇':'');$('speed').classList.toggle('over',over);}
   if(talkN&&(talkN.hidden||talkN.lie||Math.hypot(talkN.pos.x-pos.x,talkN.pos.z-pos.z)>4.2))closeTalk();}
+// a hot summer midday (11:00 to 15:00, no rain), out in the sun and still on the move with no breath left: first a warning to find shade and a drink;
+// keep going and you faint from the heat. Someone calls the ambulance and you wake up at 夕陽診所 with a drip in your arm and a small bill
+let heatT=0,heatWarned=false,heatBusy=false;
+function heatStep(dt,want){const hot=seasonIdx===1&&clock>=11&&clock<15&&!rainOn&&!myRoom()&&!aloft&&!ride&&!seat&&CLINIC.door;
+  if(hot&&stam<=.02&&want>.1)heatT+=dt;else{heatT=Math.max(0,heatT-dt*2);if(heatT===0)heatWarned=false;}
+  if(heatT>4&&!heatWarned){heatWarned=true;stats.heatWarn=(stats.heatWarn||0)+1;say('☀️ 好熱……頭好暈。快停下來，找陰涼的地方坐一下、喝個飲料！',true);}
+  if(heatT>12&&!heatBusy)heatFaint();}
+function heatFaint(){heatBusy=true;heatT=0;heatWarned=false;stats.heatFaint=(stats.heatFaint||0)+1;canvas.style.transition='opacity .8s';canvas.style.opacity=0;vel.x=vel.z=0;
+  setTimeout(()=>{const D=CLINIC.door,fee=Math.min(cash,30);cash-=fee;pos.x=D[0]+1.2;pos.z=D[1]+.6;yaw=Math.PI;pitch=-.05;vel.x=vel.z=0;stam=.8;canvas.style.opacity=1;heatBusy=false;
+    say('🏥 你在大太陽下中暑昏倒了，路人幫你叫了救護車。你在夕陽診所醒過來，醫生幫你打了點滴：「天氣熱要多喝水、多休息喔！」'+(fee?'（醫藥費 −$'+fee+'）':'（你身上沒錢，醫生說這次先不用付）'));},1600);}
 // running uses up your breath; walking, and especially sitting, brings it back
 let swimNote=0,swamAt=-1e9,swimOut=0,raftAt=-1e9;
 function moveSpeed(dt,want){const wd=waterDepth();
@@ -907,6 +917,7 @@ function moveSpeed(dt,want){const wd=waterDepth();
     return 1.9*(1-.5*Math.min(1,wd/1.3));}
   if(boarding()){stam=Math.max(0,Math.min(1,stam+.04*dt));return 4.6;}                              // on the skateboard: quick, and your legs get a rest
   const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||Math.hypot(joy.x,joy.y)>.93)&&want>.1&&stam>0&&!ride&&!seat;
+  heatStep(dt,want);
   if(run&&crouch){crouch=false;actKey='';}
   stam=Math.max(0,Math.min(1,stam+(run?(performance.now()<buzzUntil?-.035:-.09):seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}
 function buyDrink(){if(power.out){say('⚡ 停電了，販賣機黑黑的，按鈕按了沒反應。');stats.vendDark=(stats.vendDark||0)+1;return;}if(cardShort(20)){say('飲料一罐 $20，你的錢不夠。幫鄰居做事可以賺錢。');return;}
