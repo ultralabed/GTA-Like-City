@@ -487,7 +487,8 @@ PREFAB.clinic=o=>{CLINIC.x=o.x;CLINIC.z=o.z;CLINIC.door=[o.x,o.z+o.d/2+1.1];cons
   const plus=new THREE.MeshStandardMaterial({color:0x2fbf71,emissive:0x2fbf71,emissiveIntensity:.15,roughness:.5});CLINIC.plus=plus;   // a green plus: a clinic, not any particular organisation
   box(.8,.24,.08,plus,o.w/2-.9,4.6,o.d/2+.06);box(.24,.8,.08,plus,o.w/2-.9,4.6,o.d/2+.06);
   box(2.8,.08,1,trim,0,2.36,o.d/2+.5);box(3,.12,.9,M.concrete,0,.06,o.d/2+.45);                                                                  // a canopy and a step
-  return{solid:[[-o.w/2,o.w/2,-o.d/2,o.d/2+.2]],boxes:[[-o.w/2,o.w/2,0,o.h+.25,-o.d/2,o.d/2]]};};
+  return{solid:[[-o.w/2,o.w/2,-o.d/2,o.d/2+.2]],boxes:[[-o.w/2,o.w/2,0,o.h+.25,-o.d/2,o.d/2]],
+    spots:[{type:'clinic',ap:[0,o.d/2+1.1],yaw:Math.PI,pose:'idle',hide:true,shared:true,label:'在夕陽診所看醫生'}]};};   // walk up to the doors and go in (out of sight while the doctor sees them)
 const CLINIC={plus:null,x:null,z:null,door:null,out:[]};   // out: people taken in by the ambulance, waiting to walk out again (game seconds left)
 // an apartment building (you cannot go in yet): the same lit-window walls as a block, with balconies, a front door under a canopy and a sign on the +x face
 const APT_WASH=[];   // the apartment washing line: taken in while it rains

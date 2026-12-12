@@ -52,6 +52,7 @@ const GOALS={                                                           // type 
   volley:{label:'去沙灘打排球',type:'volley',need:'fit',gain:1.3,dur:.6,outside:true,also:'fun'},
   listen:{label:'去聽街頭藝人彈吉他',type:'audience',need:'fun',gain:1.2,dur:.5,outside:true,also:'calm'},
   party:{label:'參加生日派對',type:'party',need:'fun',gain:.9,dur:1.4,also:'calm'},
+  clinic:{label:'去夕陽診所看醫生',type:'clinic',need:'calm',gain:.4,dur:.6},   // down with a cold: in the morning they walk to the clinic first, see the doctor (about 36 minutes), then go home to bed
   visit:{label:'去探望感冒的鄰居',type:'bedside',need:'care',gain:1.2,dur:.14,also:'calm'},
   kite:{label:'去沙灘放風箏',type:'kiteSpot',need:'fun',gain:1.3,dur:.5,outside:true,also:'calm'},
   swing:{label:'去公園盪鞦韆',type:'swing',need:'fun',gain:1.5,dur:.3,outside:true},
@@ -248,6 +249,9 @@ function brain(n,dt){
   if(n.rw&&n.onRoof)return;                                             // up on the school roof fetching the children's balls: finish that first
   if(n.sick>0){n.sick-=dh;n.need.energy=Math.min(n.need.energy,.6);                                        // down with a cold: stays in bed all day, work or no work
     if(n.sick<=0){n.sick=0;if(sickWho===n)sickWho=null;n.need.energy=.92;react(n,'睡了一大覺，感冒好多了！',2.2,null);return;}
+    if(g.id==='clinic'){if(g.elapsed<G.dur)return;n.sick=Math.max(.5,n.sick*.5);n.docSay=true;stats.clinicVisit=(stats.clinicVisit||0)+1;n.resume=null;endGoal(n,true);return;}   // the doctor gives them medicine: the cold lasts half as long from here
+    if(n.docDay!==day&&clinicOpen()&&!n.inClinic&&!n.hidden){n.docDay=day;n.resume=null;setGoal(n,'clinic');if(n.goal&&n.goal.id==='clinic'){stats.clinicGo=(stats.clinicGo||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)react(n,'哈啾！……我還是去診所給醫生看一下好了。',2.4,null);}return;}   // once a day, while the clinic is open
+    if(n.docSay&&!n.hidden&&n.phase==='go'){n.docSay=false;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)react(n,'看過醫生了，拿了藥。回家睡一覺就會好。',2.4,null);}
     if(g.id!=='sleep'){n.resume=null;setGoal(n,'sleep');}return;}
   if(quest&&quest.type==='ride'&&quest.from===n&&!quest.in){if(g.id!=='lift'){n.resume=null;setGoal(n,'lift');}return;}   // asked you for a lift: walk to your car and wait
   if(g.id==='lift'){endGoal(n,false);return;}
