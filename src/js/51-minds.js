@@ -292,7 +292,7 @@ function brain(n,dt){
   if(g.id==='washline'&&g.elapsed>=G.dur){washlineDone(n);endGoal(n,true);return;}
   if(g.id==='parcel'&&g.elapsed>=G.dur){parcelTaken(n);endGoal(n,true);return;}
   if(g.id==='shelter'){                                                 // under the bus shelter: stay until it stops, and say hello if you duck in too
-    if(!rainOn){stats.shelterDone=(stats.shelterDone||0)+1;n.resume=null;endGoal(n,true);if(doing)react(n,(seasonIdx===3?'雪':'雨')+'停了，可以走了。',1.6,null);return;}
+    if(!rainOn){stats.shelterDone=(stats.shelterDone||0)+1;if(!n.shKeep)n.resume=null;n.shKeep=false;endGoal(n,true);if(doing)react(n,(seasonIdx===3?'雪':'雨')+'停了，可以走了。',1.6,null);return;}
     if(doing&&!n.shLift&&!n.o.kid&&!n.visitor&&n.like>=0&&n.home>=0&&houses[n.home].front&&ride&&ride.kind==='car'&&!quest&&!buddy&&Math.abs(ride.v)<.6&&Math.hypot(ride.x-n.pos.x,ride.z-n.pos.z)<7
       &&Math.hypot(houses[n.home].front.x-n.pos.x,houses[n.home].front.z-n.pos.z)>16){shelterLiftAsk(n);return;}   // you pull up by the shelter in your car: they ask for a lift home
     if(doing&&!n.shAsk&&use.umbrella&&!buddy&&!quest&&!n.visitor&&n.home>=0&&n.like>-2&&houses[n.home].front&&!onBus&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<6){n.shAsk=true;stats.shelterAsk=(stats.shelterAsk||0)+1;   // you walk by with an umbrella: they call out for a lift home under it
@@ -311,7 +311,8 @@ function speak(n,txt){if(!txt||!n||!n.pos)return;const d=Math.hypot(n.pos.x-pos.
   for(let i=0;i<k;i++)setTimeout(()=>tone(base*(1+((txt.charCodeAt(i%txt.length)%7)-3)*.05)*(i===k-1&&/[？?]/.test(txt)?1.25:1),.06,vol,'triangle'),i*72);}   // a question ends on a higher note
 function react(n,say,t,pose,after){if(seasonIdx===3&&say)say=say.replace('下雨了','下雪了');n.react={say,t,pose,after};speak(n,say);}   // in winter what is falling is snow
 // the nearest free place under a bus shelter, if it is close and clearly nearer than their own front door
-function shelterFor(n){if(n.guard||n.onRoof)return null;const k=freeAct(n,'shelter');if(!k)return null;const A=ACT[k],d=Math.hypot(A.ap[0]-n.pos.x,A.ap[1]-n.pos.z);if(d>18)return null;
+function shelterFor(n,T){if(n.guard||n.onRoof)return null;const k=freeAct(n,'shelter');if(!k)return null;const A=ACT[k],d=Math.hypot(A.ap[0]-n.pos.x,A.ap[1]-n.pos.z);if(d>18)return null;
+  if(T&&Math.hypot(T[0]-n.pos.x,T[1]-n.pos.z)<d+5)return null;                    // nearly where they were going anyway: run for it
   const F=n.home>=0&&houses[n.home]?houses[n.home].front:null;if(F&&Math.hypot(F.x-n.pos.x,F.z-n.pos.z)<d+5)return null;return k;}
 function notify(n,type,b){
   if(n.hidden||!n.goal)return;
@@ -354,8 +355,10 @@ function notify(n,type,b){
   else if(type==='rain'){const out=GOALS[g.id].outside;                    // caught in the rain: drop outdoor plans and head for shelter
     if(n.brolly){react(n,'下雨了，還好我有帶傘。',1.6,null);return;}        // people with an umbrella just open it and carry on
     const sh=out?shelterFor(n):null;                                        // far from home: the bus shelter is closer
+    const way=!out&&!sh&&n.phase==='go'&&!n.o.kid&&ACT[n.want]&&!['work','sleep','lift','hang','catch','washline','trash','clinic','visit','patrol','booth','dinner','date','party'].includes(g.id)?shelterFor(n,ACT[n.want].ap):null;   // on the way somewhere far (not to work): wait it out, then carry on
+    if(way){react(n,'下雨了！先去公車亭躲一下！',1.3,'startle',()=>{if(n.goal===g&&freeAct(n,'shelter')){n.resume=g;n.shKeep=true;n.shHi=false;n.shAsk=false;n.shLift=false;stats.npcShelterWay=(stats.npcShelterWay||0)+1;setGoal(n,'shelter');}});return;}
     react(n,n.onRoof?'下雨了！快從頂樓爬下去！':sh?'下雨了！先去公車亭躲一下！':out?'下雨了！快回家':'下雨了！',1.3,'startle',()=>{if(out){n.cool[g.id]=1;n.resume=null;
-      if(sh&&freeAct(n,'shelter')){n.shHi=false;n.shAsk=false;n.shLift=false;stats.npcShelter=(stats.npcShelter||0)+1;setGoal(n,'shelter');}else endGoal(n,false);}});}
+      if(sh&&freeAct(n,'shelter')){n.shKeep=false;n.shHi=false;n.shAsk=false;n.shLift=false;stats.npcShelter=(stats.npcShelter||0)+1;setGoal(n,'shelter');}else endGoal(n,false);}});}
   else if(type==='tvOff'&&g.id==='tv'&&n.phase==='at'){
     n.tvOffs=(now-n.tvOffAt<90?n.tvOffs:0)+1;n.tvOffAt=now;
     if(n.tvOffs<2)react(n,'欸，我在看耶',1.8,'glare',()=>{const S=houses[n.home].S;if(!S.tv){S.tv=true;applySwitches();}});          // turns it back on
