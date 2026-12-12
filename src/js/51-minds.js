@@ -431,12 +431,12 @@ function updNPC(n,dt,t){
       else if(dP<.65&&n.wait<1+n.o.patience*3){n.wait+=dt;tyaw=Math.atan2(dpx,dpz);  // you are in the way: patient people wait longer
         if(n.wait>.5&&!n.said){n.said=true;notify(n,'blocked');}}
       else{if(dP>.9){n.wait=0;n.said=false;}
-        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry=(n.goal.id==='hang'&&dP>3.2?1.9:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1),stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
+        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry=(n.goal.id==='hang'&&dP>3.2?1.9:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1)*(n.dash?3.3:1),stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
         n.atCurb=carDanger(n,q);
         if(n.atCurb){label=n.waitWhy;tyaw=Math.atan2(dx,dz);}                  // a car is coming: wait at the kerb
         else{if(d<=stp){n.pos.x=q[0];n.pos.z=q[1];n.path.shift();}else{n.pos.x+=dx/d*stp;n.pos.z+=dz/d*stp;tyaw=Math.atan2(dx,dz);}
           if(n.edge){if(performance.now()<n.edge.until)tyaw=n.edge.yaw;else n.edge=null;}   // edging round a car: face along its side (a stale one from long ago is dropped)
-          name='walk';n.ph+=dt*7.2*hurry;if(n.lateNow)label=clock<8?'快遲到了，用跑的！🏃':'已經打鐘了，拼命跑！🏃';if(n.carryStool&&n.carryStool.carry===n)label=n.carryStool.kind==='chair'?'把椅子搬回家 🪑':'把小板凳拿回家 🪑';}}
+          name='walk';n.ph+=dt*7.2*hurry;if(n.dash)label='跑過去接球！🏃';else if(n.lateNow)label=clock<8?'快遲到了，用跑的！🏃':'已經打鐘了，拼命跑！🏃';if(n.carryStool&&n.carryStool.carry===n)label=n.carryStool.kind==='chair'?'把椅子搬回家 🪑':'把小板凳拿回家 🪑';}}
     }else if(!A.chase){n.phase='in';n.settle=0;}
   }else{                                                  // settle in, then stay
     const cl=A.climb&&!n.onRoof;                                   // at the foot of the ladder, facing the wall: a moment's climb, then up top (a blink, the way you do it)

@@ -112,9 +112,26 @@ function npcBallFetch(R,dt){const q=R.reply;if(q&&(q.t-=dt||.016)<=0){R.reply=nu
 function roofCallUp(R){if(!onRoofTop||aloft!==R||!held||!held.roofLost||held.callDay===day)return;
   const cx=(R.x0+R.x1)/2,cz=(R.z0+R.z1)/2,k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&!n.react&&Math.hypot(n.pos.x-cx,n.pos.z-cz)<14);if(!k)return;
   held.callDay=day;stats.roofCallUp=(stats.roofCallUp||0)+1;react(k,held.kind==='basket'?'是我們的籃球！丟下來給我！我接得到！':'那是我的網球！丟下來，我來接！',3,'wave');k.react.at={pos:{x:pos.x,z:pos.z}};
-  say('🧒 '+k.o.name+'在下面喊：「丟下來給我！」（往小朋友那邊丟，掉在旁邊的話他會接住）');}
+  say('🧒 '+k.o.name+'在下面喊：「丟下來給我！」（往小朋友那邊丟，他會跑過去接）');}
 // a ball you throw down off the school roof that comes down right beside a child is caught in both hands (and held up for a moment) instead of hitting the ground
-function roofCatch(R,dt){roofCallUp(R);const c=R.catching;if(c){c.t-=dt;const k=c.k,b=c.b,fx=Math.sin(k.yaw||0),fz=Math.cos(k.yaw||0);b.p.set(k.pos.x+fx*.32,(k.y||k.stand||.9)+.35,k.pos.z+fz*.32);b.v.set(0,0,0);b.mesh.position.copy(b.p);
+// where a ball you threw off the roof will come down to catching height (same gravity and air drag as the real ball), or null if it lands back on the roof or off the world
+function ballDrop(R,b){const g=GMODES[gIdx][0],p=b.p.clone(),v=b.v.clone(),h=.02;for(let t=0;t<6;t+=h){v.y-=g*h;v.multiplyScalar(Math.exp(-b.drag*h));p.addScaledVector(v,h);
+    if(v.y<0&&p.y<R.y+.2&&p.x>R.x0&&p.x<R.x1&&p.z>R.z0&&p.z<R.z1)return null;if(v.y<0&&p.y<=1.05)return p.x<BB.x0+.5||p.x>BB.x1-.5||p.z<BB.z0+.5||p.z>BB.z1-.5?null:[p.x,p.z];}return null;}
+// a child near where your throw will come down runs over (faster than walking) to get under it; the spot is worked out again every moment as the ball flies
+function roofDash(R,dt){const now=performance.now()/1000;
+  for(const b of R.lost){if(!b.roofLost||b.held||b.npcDrop||b.roofKick||b.ground||b.kickBy!=='你'||now-(b.kickAt||0)>4)continue;
+    const D=b.dashK;if(D&&(D.k.hidden||D.k.lie||D.k.riding))b.dashK=null;
+    if(b.p.y<1.7&&b.v.y<0&&!b.dashK)continue;const q=ballDrop(R,b);if(!q)continue;
+    if(!b.dashK){const k=people.filter(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&!n.sit&&!(n.climbH>0)&&!n.onRoof&&!n.dash&&!roomAt(n.pos.x,n.pos.z)&&Math.abs((n.y||n.stand)-n.stand)<.08&&Math.hypot(n.pos.x-q[0],n.pos.z-q[1])<6)
+        .sort((a,c)=>Math.hypot(a.pos.x-q[0],a.pos.z-q[1])-Math.hypot(c.pos.x-q[0],c.pos.z-q[1]))[0];if(!k)continue;
+      b.dashK={k};k.dash={b,t:3.5};k.react=null;speak(k,b.kind==='basket'?'我來接！我來接！':'我接得到！');stats.roofDash=(stats.roofDash||0)+1;}
+    const k=b.dashK.k;if(k.dash&&k.dash.b===b){k.dash.x=q[0];k.dash.z=q[1];}}
+  for(const n of people){const D=n.dash;if(!D)continue;D.t-=dt;const b=D.b,got=R.catching&&R.catching.k===n;
+    if(got||b.held||b.ground||D.t<=0||n.hidden||n.lie||n.riding){n.dash=null;if(b.dashK&&b.dashK.k===n)b.dashK=null;
+      if(!got&&!b.held&&b.ground&&!b.caughtBy&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<3){stats.roofDashMiss=(stats.roofDashMiss||0)+1;speak(n,'啊，差一點點就接到了！');}
+      if(!got&&!n.react)begin(n);continue;}
+    if(D.x!=null){n.phase='go';n.path=[[D.x,D.z]];}}}
+function roofCatch(R,dt){roofCallUp(R);roofDash(R,dt);const c=R.catching;if(c){c.t-=dt;const k=c.k,b=c.b,fx=Math.sin(k.yaw||0),fz=Math.cos(k.yaw||0);b.p.set(k.pos.x+fx*.32,(k.y||k.stand||.9)+.35,k.pos.z+fz*.32);b.v.set(0,0,0);b.mesh.position.copy(b.p);
     if(c.t<=0||k.hidden){R.catching=null;b.held=false;b.p.set(k.pos.x+fx*.35,b.r+.02,k.pos.z+fz*.35);b.ground=true;b.caughtBy=k;}return;}
   for(const b of R.lost){if(!b.roofLost||b.held||b.npcDrop||b.roofKick||b.kickBy!=='你'||b.v.y>=0||b.p.y>1.7||b.p.y<.5)continue;
     const k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&!n.sit&&!(n.climbH>0)&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<1.1);if(!k)continue;
