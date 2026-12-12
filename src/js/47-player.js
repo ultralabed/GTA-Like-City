@@ -784,6 +784,7 @@ let walkGrumble=-1e9;
 function carSkirt(r){if(ride===r||r.away)return 0;if(r.kind==='boat')return 0;const big=r.kind==='car',c=Math.cos(r.h),sn=Math.sin(r.h),HA=big?2.35:1.05,HS=big?1.2:.5;let k=0;
   for(const n of people){if(n.hidden||n.riding||n.lie||n.phase!=='go'||n.pos.y>.6)continue;const dx=n.pos.x-r.x,dz=n.pos.z-r.z;if(dx*dx+dz*dz>9)continue;
     const al=dx*sn+dz*c,sd=dx*c-dz*sn;if(Math.abs(al)>=HA||Math.abs(sd)>=HS)continue;
+    const q=n.path&&n.path.length>1&&n.path[0];if(q){const qx=q[0]-r.x,qz=q[1]-r.z;if(Math.abs(qx*sn+qz*c)<HA&&Math.abs(qx*c-qz*sn)<HS){n.path.shift();stats.carWpSkip=(stats.carWpSkip||0)+1;}}   // the next step of their route lies under the vehicle: aim for the one after it, or they walk back into it every frame and never get anywhere
     const nsd=Math.sign(sd||1)*HS;   // always out to the side they are on, so someone coming at it end-on walks along its side and past, instead of being bounced back into it forever
     n.pos.x=r.x+al*sn+nsd*c;n.pos.z=r.z+al*c-nsd*sn;skirtFace(n,sn,c);k++;}
   return k;}
@@ -800,6 +801,7 @@ function furnSkirt(){let k=0;const now=performance.now();for(const b of bodies){
       const dx=n.pos.x-b.p.x,dz=n.pos.z-b.p.z,d2=dx*dx+dz*dz;if(d2>=R*R||(n.skirtSkip===b&&now<n.skirtSkipT))continue;
       if(n.skirtB!==b||now-n.skirtLast>600){n.skirtB=b;n.skirtSince=now;}n.skirtLast=now;
       if(now-n.skirtSince>4000){n.skirtSkip=b;n.skirtSkipT=now+3000;n.skirtB=null;stats.furnGiveUp=(stats.furnGiveUp||0)+1;continue;}   // wedged (a chair in a doorway, against a wall): after 4 s they just squeeze past it the old way rather than stand there forever
+      if(n.path&&n.path.length>1&&Math.hypot(n.path[0][0]-b.p.x,n.path[0][1]-b.p.z)<R){n.path.shift();stats.furnWpSkip=(stats.furnWpSkip||0)+1;}   // the next step of their route is right where the stool stands: head for the step after it instead of walking into it again and again
       const q=n.path&&n.path[0];let hx=q?q[0]-n.pos.x:Math.sin(n.yaw),hz=q?q[1]-n.pos.z:Math.cos(n.yaw);const hl=Math.hypot(hx,hz)||1;hx/=hl;hz/=hl;
       const d=Math.sqrt(d2),sg=(dz*hx-dx*hz)<0?-1:1;let ux=(d>1e-3?dx/d:0)-hz*sg*.7,uz=(d>1e-3?dz/d:0)+hx*sg*.7;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;   // pushed out a little to the side they are on, so someone walking straight at it slides round instead of being stopped dead
       n.pos.x=b.p.x+ux*R;n.pos.z=b.p.z+uz*R;skirtFace(n,-uz,ux);k++;}}

@@ -52,7 +52,8 @@ const GOALS={                                                           // type 
   volley:{label:'去沙灘打排球',type:'volley',need:'fit',gain:1.3,dur:.6,outside:true,also:'fun'},
   listen:{label:'去聽街頭藝人彈吉他',type:'audience',need:'fun',gain:1.2,dur:.5,outside:true,also:'calm'},
   party:{label:'參加生日派對',type:'party',need:'fun',gain:.9,dur:1.4,also:'calm'},
-  clinic:{label:'去夕陽診所看醫生',type:'clinic',need:'calm',gain:.4,dur:.6},   // down with a cold: in the morning they walk to the clinic first, see the doctor (about 36 minutes), then go home to bed
+  clinic:{label:'去夕陽診所看醫生',type:'clinic',need:'calm',gain:.4,dur:.6},
+  shade:{label:'到樹蔭下乘涼',type:'shade',need:'calm',gain:.5,dur:.35,outside:true},   // a summer noon with the sun beating down: some neighbours stand under a tree for twenty minutes   // down with a cold: in the morning they walk to the clinic first, see the doctor (about 36 minutes), then go home to bed
   visit:{label:'去探望感冒的鄰居',type:'bedside',need:'care',gain:1.2,dur:.14,also:'calm'},
   kite:{label:'去沙灘放風箏',type:'kiteSpot',need:'fun',gain:1.3,dur:.5,outside:true,also:'calm'},
   swing:{label:'去公園盪鞦韆',type:'swing',need:'fun',gain:1.5,dur:.3,outside:true},
@@ -101,6 +102,7 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
+  if(id==='shade'){if(seasonIdx!==1||clock<11||clock>=15||rainOn||n.guard||n.sick||n.hidden||n.cool[id]>0||(n.o.name.charCodeAt(0)+day)%2||!freeAct(n,id))return -1;return 1.7;}   // summer, 11 to 3, dry: about half the street goes and cools off under a tree once
   {const W=weeklyNow(n);if(W&&W[4]===id&&!n.hidden&&!(id==='shop'&&!shopOpen())&&!(GOALS[id].outside&&rainOn)&&freeAct(n,id)&&!(n.cool[id]>0))return 2.3;}   // their weekly habit
   if(id==='latesnack'){if(!(clock>=21.5||clock<1)||n.o.kid||n.need.food>.6||rainOn&&!n.brolly||n.cool[id]>0||!freeAct(n,id))return -1;return 1.5+(1-n.need.food);}   // late at night, a bit peckish: down to the kiosk
   if(id==='dinner'){if(clock<18.6||clock>=19.7||n.home<0||n.guard||n.visitor||n.need.food>.9||n.cool[id]>0||n.ateWith===day||!mates(n).some(m=>!m.hidden)||!freeAct(n,id))return -1;return 2.45;}   // seven o'clock: the household eats together
@@ -183,6 +185,7 @@ function choose(n){
   let best='window',bu=-1;for(const id in GOALS){const u=utility(n,id);if(u>bu){bu=u;best=id;}}
   if(bu<0){best=n.visitor?'work':freeAct(n,'window')?'window':'stretch';}
   setGoal(n,best);
+  if(n.goal&&n.goal.id==='shade'){stats.npcShade=(stats.npcShade||0)+1;n.cool.shade=3;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20)react(n,'好熱喔……到樹下躲一下太陽。',2,null);}   // once per noon (the cool-down outlasts the hot hours)
   const W=weeklyNow(n);if(W&&W[4]===best&&n.weekSaid!==day){n.weekSaid=day;stats.weekSeen=(stats.weekSeen||0)+(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<15?1:0);react(n,W[5],1.8,'wave');}   // off to their weekly thing, and glad of it
 }
 // --- everyone's week: a few people keep a fixed habit on one day of the week (Wednesday evening hoops, Saturday morning fishing...).
@@ -197,7 +200,7 @@ function weeklyToday(){const d=day%7;return WEEKLY.filter(W=>W[1]===d&&people.so
 
 function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(const k in n.need)n.need[k]=rnd(.25,.6);n.need.energy=1;}   // a visitor arriving: fresh, with things they feel like doing
   const was=n.goal.id;if(was==='shop'&&ok)shopSold(n);if(was==='atm'&&ok)atmDone(n);if(was==='comb'&&ok)treKidTake(n);if(was==='castle'&&ok)castleKid(n);if(was==='swim'&&ok)n.sandy=day;if(was==='rinse')n.sandy=-1;   // clean before choosing what next, or they would join the queue again
-  if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:.6;}n.goal=null;choose(n);
+  if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:was==='shade'?4:.6;}n.goal=null;choose(n);
   if(was==='washcar'){n.washDay=day;const P=parked.find(q=>q.m.owner===n.o.name);if(P){P.clean=1;if(ok&&n.washHelp!==day&&Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<40)sparkle(P.c.g.position.x,P.c.g.position.z,P.c.g.rotation.y);}}
   if(was==='rinse'){n.sandy=-1;if(ok)react(n,n.o.kid?'好涼喔！沙子都沖掉了～':'沖乾淨了，好舒服。',1.6,null);}
   if(ok&&was==='picnic')react(n,'吃飽了，在外面吃東西特別香。',1.8,null);

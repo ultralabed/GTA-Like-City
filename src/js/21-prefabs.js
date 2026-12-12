@@ -264,7 +264,8 @@ PREFAB.tree=o=>{const s=o.s||1,seed=treeTops.length;
   blob(0,3.25,0,1.3,0,0);blob(.1,4.05,-.1,.9,0,1);
   for(let k=0;k<6;k++){const a=k*1.047+seed*.7,rr=.95+.2*Math.sin(k*2.3+seed);blob(Math.cos(a)*rr,2.85+.3*Math.sin(k*1.9+seed),Math.sin(a)*rr,.78+.14*Math.cos(k+seed),1+k%2,k%3);}
   cur=pv;weldStatic(top);top.userData.dyn=true;treeTops.push({g:top,ph:treeTops.length*1.7,k:.8+.4*Math.random(),s});
-  return{solid:[[-.24,.24,-.24,.24]],boxes:[[-.17,.17,0,2.3*s,-.17,.17]]};
+  return{solid:[[-.24,.24,-.24,.24]],boxes:[[-.17,.17,0,2.3*s,-.17,.17]],
+    spots:[{type:'shade',ap:[0,.85],yaw:Math.PI,pose:'idle',label:'在樹蔭下乘涼'}]};   // a summer noon: one neighbour at a time stands in the shade on the south side of the trunk
 };
 // street lamp: the arm reaches toward +z
 // a speed camera on the main road: a grey box on a pole looking along the road, a round 40 sign under it. Over 40 km/h past it and it flashes.
