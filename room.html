@@ -3223,7 +3223,7 @@ function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(no
     m.resume=null;setGoal(m,'window');m.lie=false;m.mood=Math.max(0,m.mood-.1);m.like=Math.max(-5,m.like-.15);k++;stats.hornWoke=(stats.hornWoke||0)+1;
     react(m,m.o.kid?'嗚……誰在按喇叭，我被吵醒了……':'三更半夜按什麼喇叭啦！大家都在睡覺耶！',2.6,'glare');}
     if(k)say('你半夜按喇叭，把附近 '+k+' 個在睡覺的人吵醒了（他們有點不高興）。');}}
-let toldWet=false;
+let toldWet=false,toldSlip=false;
 function rideStep(dt,f,s){
   const r=ride,S=r.S;let a=Math.max(-1,Math.min(1,f));
   if(S.tank){const was=r.fuel;r.fuel=Math.max(0,r.fuel-Math.abs(r.v)*dt/S.tank);                 // engines drink petrol as they go; the bicycle runs on you
@@ -3237,7 +3237,9 @@ function rideStep(dt,f,s){
   r.v+=a*(a*r.v<0?14*(1-slick):a>0?S.acc:S.rev*.9)*dt;r.v*=Math.exp(-(S.water?.25:hb?1.5:.5)*dt);const bl=r.kind==='bike'&&onBikeLane(r.x,r.z);if(bl&&!toldLane){toldLane=true;say('你騎進綠色的腳踏車道了！在這裡騎可以快一點，也比較不會擋到汽車。');}r.v=Math.max(-S.rev,Math.min(S.max*(bl?1.15:1),r.v));if(tire.flat&&r===rides[0]){r.v=Math.max(-2,Math.min(4.5,r.v));r.h+=.1*dt*Math.min(1,Math.abs(r.v)/3)*Math.sign(r.v);}   // a flat: slow, and it pulls to the left
 
   if(Math.abs(a)<.05&&Math.abs(r.v)<.2)r.v=0;
-  const nh=r.h+st*Math.max(-1,Math.min(1,r.v/4))*S.turn*(hb?1.9:1)*dt,nx=r.x+Math.cos(nh)*r.v*dt,nz=r.z-Math.sin(nh)*r.v*dt;
+  const slip=slick*Math.min(1,Math.max(0,(Math.abs(r.v)-7)/7));   // fast on a wet road the front tyres push wide: the faster you go, the less it turns (nothing below about 25 km/h)
+  if(slip>.15&&Math.abs(st)>.5){stats.wetSlip=(stats.wetSlip||0)+1;if(!toldSlip){toldSlip=true;say('🌧️ 濕濕的路上開太快，轉彎會滑出去、轉不太過來。轉彎前先放慢！');}}
+  const nh=r.h+st*Math.max(-1,Math.min(1,r.v/4))*S.turn*(hb?1.9:1)*(1-slip)*dt,nx=r.x+Math.cos(nh)*r.v*dt,nz=r.z-Math.sin(nh)*r.v*dt;
   let hit=r.v?rideHit(r,nx,nz,nh):false;if(!hit&&S.water&&rampSide(r,nx,nz,nh))hit=true;r.bumped-=dt;   // the jump ramp is solid from the sides and the back: you can only run up it from the west
   if(!hit){r.x=nx;r.z=nz;r.h=nh;}
   const hardStop=!hb&&!S.water&&a*r.v<0&&Math.abs(r.v)>6;if(hardStop){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1600+Math.random()*400,3,.09);}}   // the tyres squeal
