@@ -1299,6 +1299,11 @@ function liftAsk(n){n.liftDay=day;const D=[['公園',19.5,11.3],['夕陽商店',
   const d=D[(day+n.o.name.length)%D.length];quest={type:'ride',from:n,dest:d,reward:0,lift:true,text:'順路載'+n.o.name+'去'+d[0]+'（把車停在對方旁邊 5 公尺內，對方就會上車）'};
   react(n,n.goal&&n.goal.id==='work'?'是你啊！公車一直不來，可以順路載我去'+d[0]+'嗎？我上班快遲到了。':'是你啊！可以順路載我去'+d[0]+'嗎？',3,'wave');
   say('🚗 '+n.o.name+'想搭你的便車去'+d[0]+'。把車停近一點讓對方上車，不想載就直接開走。');stats.liftAsk=(stats.liftAsk||0)+1;}
+// a wet-day lift: you stop your car by a bus shelter where a neighbour is waiting out the rain, and they ask you to drive them home
+function shelterLiftAsk(n){n.shLift=true;const H=houses[n.home],F=H.front,d=[H.no+' 號（'+n.o.name+'家）',F.x+F.dx*5.5,F.z+F.dz*5.5];
+  quest={type:'ride',from:n,dest:d,reward:0,lift:true,rain:true,text:'下雨天，順路載'+n.o.name+'回家（把車停在對方旁邊 5 公尺內，對方就會上車）'};
+  react(n,'是你啊！雨這麼大，可以順路載我回家嗎？',3,'wave');
+  say('🚗 '+n.o.name+'在躲雨，想搭你的便車回家（'+H.no+' 號）。把車停近一點讓對方上車，不想載就直接開走。');stats.shelterLift=(stats.shelterLift||0)+1;}
 // how you drive with a neighbour in the car: too fast for a few seconds, or a bump, and they get scared (at most twice a ride); a calm ride gets a word of praise at the end
 function liftDrive(q,n,car){const now=performance.now()/1000,dt=Math.min(2,now-(q.dAt||now));q.dAt=now;if(q.dmg0==null){q.dmg0=carDmg;q.smoothT=0;q.fastT=0;}
   const fast=Math.abs(car.v)>car.S.max*.82;q.fastT=fast?q.fastT+dt:Math.max(0,q.fastT-dt);const bump=carDmg>q.dmg0+.001||!!crash;q.dmg0=carDmg;
@@ -1952,7 +1957,8 @@ function shopMenu(line){
 // --- giving someone a lift ---
 // Park your car next to them and they get in; drive to the place and stop, and they get out and pay you.
 function rideQuest(){const q=quest;if(!q||q.type!=='ride')return;const n=q.from,car=ride&&ride.kind==='car'?ride:null;
-  if(!q.in){if(q.lift&&(n.hidden||!car||Math.hypot(car.x-n.pos.x,car.z-n.pos.z)>25)){quest=null;if(!n.hidden)react(n,'沒關係，我再等公車好了。',2.4);say(n.hidden?n.o.name+'坐公車走了。':'你開走了，'+n.o.name+'繼續等公車。');return;}
+  if(!q.in){if(q.lift&&(n.hidden||!car||Math.hypot(car.x-n.pos.x,car.z-n.pos.z)>25)){quest=null;if(!n.hidden)react(n,q.rain?'沒關係，我再躲一下好了。':'沒關係，我再等公車好了。',2.4);say(n.hidden?n.o.name+'坐公車走了。':q.rain?'你開走了，'+n.o.name+'繼續躲雨。':'你開走了，'+n.o.name+'繼續等公車。');
+      if(q.rain&&!n.hidden&&rainOn&&freeAct(n,'shelter')){n.resume=null;setGoal(n,'shelter');}return;}   // back under the roof to wait it out
     if(n.hidden&&!n.riding){quest=null;say(n.o.name+'等不及先走了，任務取消。');return;}
     if(car&&Math.abs(car.v)<.6&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<(q.lift?5.5:3.6)){q.in=true;n.riding=true;n.hidden=true;n.root.visible=false;n.react=null;closeTalk();sfxDoor(car.x,car.z);
       q.text='載'+n.o.name+'去'+q.dest[0]+'（到了就停車）';say(n.o.name+'上車了：「麻煩你了，去'+q.dest[0]+'。」');}
