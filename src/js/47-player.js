@@ -576,6 +576,7 @@ function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(no
     m.resume=null;setGoal(m,'window');m.lie=false;m.mood=Math.max(0,m.mood-.1);m.like=Math.max(-5,m.like-.15);k++;stats.hornWoke=(stats.hornWoke||0)+1;
     react(m,m.o.kid?'嗚……誰在按喇叭，我被吵醒了……':'三更半夜按什麼喇叭啦！大家都在睡覺耶！',2.6,'glare');}
     if(k)say('你半夜按喇叭，把附近 '+k+' 個在睡覺的人吵醒了（他們有點不高興）。');}}
+let toldWet=false;
 function rideStep(dt,f,s){
   const r=ride,S=r.S;let a=Math.max(-1,Math.min(1,f));
   if(S.tank){const was=r.fuel;r.fuel=Math.max(0,r.fuel-Math.abs(r.v)*dt/S.tank);                 // engines drink petrol as they go; the bicycle runs on you
@@ -584,7 +585,9 @@ function rideStep(dt,f,s){
   const st=-Math.max(-1,Math.min(1,s));r.st=st;
   hbT=Math.max(0,hbT-dt);const hb=(keys.Space||hbT>0)&&r.kind!=='bike'&&!S.water&&Math.abs(r.v)>1.5;                 // handbrake: the back end lets go, so it turns much tighter while it scrubs off speed
   if(hb){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1900+Math.random()*500,3,.1);}if(!toldHb){toldHb=true;say('手煞車！後輪抓不住地面，車尾會甩出去，所以轉彎變得很急，速度也掉得很快。掉頭的時候很好用。');}}
-  r.v+=a*(a*r.v<0?14:a>0?S.acc:S.rev*.9)*dt;r.v*=Math.exp(-(S.water?.25:hb?1.5:.5)*dt);const bl=r.kind==='bike'&&onBikeLane(r.x,r.z);if(bl&&!toldLane){toldLane=true;say('你騎進綠色的腳踏車道了！在這裡騎可以快一點，也比較不會擋到汽車。');}r.v=Math.max(-S.rev,Math.min(S.max*(bl?1.15:1),r.v));if(tire.flat&&r===rides[0]){r.v=Math.max(-2,Math.min(4.5,r.v));r.h+=.1*dt*Math.min(1,Math.abs(r.v)/3)*Math.sign(r.v);}   // a flat: slow, and it pulls to the left
+  const slick=S.water?0:Math.min(1,wet)*.35;   // a wet road: the tyres grip less, so braking takes longer (up to about a third further when it is soaked)
+  if(slick>.15&&a*r.v<0&&Math.abs(r.v)>6){stats.wetBrake=(stats.wetBrake||0)+1;if(!toldWet){toldWet=true;say('🌧️ 路面濕濕滑滑的，煞車要比平常多一點距離才停得下來，開慢一點喔！');}}
+  r.v+=a*(a*r.v<0?14*(1-slick):a>0?S.acc:S.rev*.9)*dt;r.v*=Math.exp(-(S.water?.25:hb?1.5:.5)*dt);const bl=r.kind==='bike'&&onBikeLane(r.x,r.z);if(bl&&!toldLane){toldLane=true;say('你騎進綠色的腳踏車道了！在這裡騎可以快一點，也比較不會擋到汽車。');}r.v=Math.max(-S.rev,Math.min(S.max*(bl?1.15:1),r.v));if(tire.flat&&r===rides[0]){r.v=Math.max(-2,Math.min(4.5,r.v));r.h+=.1*dt*Math.min(1,Math.abs(r.v)/3)*Math.sign(r.v);}   // a flat: slow, and it pulls to the left
 
   if(Math.abs(a)<.05&&Math.abs(r.v)<.2)r.v=0;
   const nh=r.h+st*Math.max(-1,Math.min(1,r.v/4))*S.turn*(hb?1.9:1)*dt,nx=r.x+Math.cos(nh)*r.v*dt,nz=r.z-Math.sin(nh)*r.v*dt;
