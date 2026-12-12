@@ -916,12 +916,18 @@ let shadeSaid=false;
 // you in the rain: with no umbrella, nothing over your head and no roof of a car or a room around you, you slowly get soaked (about 40 s);
 // under a bus stop or an awning, indoors, or in a car it stops; once the rain is over (and faster indoors) you dry off again
 let meWet=0,soakSaid=false,soakNpcSaid=false;
+// soaked clothes and hair look darker and a little shiny. Remembers each material's dry colour, and if something else changes it (a new outfit, a new hair colour) takes that as the new dry colour
+function wetTint(m,w){const u=m.userData;if(!u.wa||!m.color.equals(u.wa))u.wb=m.color.clone();if(u.r0==null)u.r0=m.roughness;
+  m.color.copy(u.wb).multiplyScalar(1-.4*w);m.roughness=u.r0*(1-.45*w);u.wa=(u.wa||new THREE.Color()).copy(m.color);}
+let wetShown=0;
+function wetLook(){if(meWet===0&&wetShown===0)return;const Q=me.mats;for(const k of['top','bot','pale','deep','hair'])if(Q[k])wetTint(Q[k],meWet);wetShown=meWet;}
 function soakStep(dt){const out=!myRoom()&&!onBus&&!(ride&&ride.kind==='car')&&!aloft||(aloft&&onRoofTop);const cov=coverShade(pos.x,pos.z);
   const exposed=rain>.5&&out&&!use.umbrella&&!cov;
   if(exposed)meWet=Math.min(1,meWet+dt/40);else meWet=Math.max(0,meWet-dt/(myRoom()?50:rain>.5?240:120));
   if(meWet>.5&&!soakSaid){soakSaid=true;stats.soaked=(stats.soaked||0)+1;say('🌧️ 你淋得濕答答的！'+(bag.umbrella?'按 2 打開雨傘，':'')+'快躲到公車亭、攤子的棚子下面，或進屋子裡。',true);}
   if(meWet>.6&&!soakNpcSaid&&exposed){const n=people.find(m=>!m.hidden&&!m.react&&!m.lie&&!m.riding&&m.like>=0&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<4);
     if(n){soakNpcSaid=true;stats.soakNpc=(stats.soakNpc||0)+1;react(n,n.o.kid?'哇，你全身都濕了！跟落湯雞一樣！':n.brolly?'哎呀，你怎麼沒帶傘？全身都濕了，小心感冒喔。':'你也沒帶傘啊？快去躲雨吧，別感冒了。',2.2,null);}}
+  wetLook();
   if(meWet<.05&&soakSaid){soakSaid=false;soakNpcSaid=false;if(!rainOn||myRoom())say('👕 衣服乾了。',true);}}
 function heatStep(dt,want){const shade=seasonIdx===1&&shadeAt(pos.x,pos.z);
   if(shade&&heatT>0&&!shadeSaid&&!heatBusy){shadeSaid=true;stats.treeShade=(stats.treeShade||0)+1;say(shade.what?'⛱️ 躲在'+shade.what+'下面涼快多了。在這裡休息一下，頭就不暈了。':'🌳 樹蔭下涼快多了。在這裡休息一下，頭就不暈了。',true);}
