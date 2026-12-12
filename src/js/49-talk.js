@@ -913,6 +913,16 @@ const _cv=new THREE.Vector3();
 function coverShade(x,z){for(const C of COVERS){if(!C.m.parent||!C.m.parent.visible)continue;C.m.updateWorldMatrix(true,false);_cv.set(x,0,z);C.m.worldToLocal(_cv);if(_cv.x>C.x0&&_cv.x<C.x1&&_cv.z>C.z0&&_cv.z<C.z1)return C;}return null;}
 const shadeAt=(x,z)=>treeShade(x,z)||coverShade(x,z);
 let shadeSaid=false;
+// you in the rain: with no umbrella, nothing over your head and no roof of a car or a room around you, you slowly get soaked (about 40 s);
+// under a bus stop or an awning, indoors, or in a car it stops; once the rain is over (and faster indoors) you dry off again
+let meWet=0,soakSaid=false,soakNpcSaid=false;
+function soakStep(dt){const out=!myRoom()&&!onBus&&!(ride&&ride.kind==='car')&&!aloft||(aloft&&onRoofTop);const cov=coverShade(pos.x,pos.z);
+  const exposed=rain>.5&&out&&!use.umbrella&&!cov;
+  if(exposed)meWet=Math.min(1,meWet+dt/40);else meWet=Math.max(0,meWet-dt/(myRoom()?50:rain>.5?240:120));
+  if(meWet>.5&&!soakSaid){soakSaid=true;stats.soaked=(stats.soaked||0)+1;say('🌧️ 你淋得濕答答的！'+(bag.umbrella?'按 2 打開雨傘，':'')+'快躲到公車亭、攤子的棚子下面，或進屋子裡。',true);}
+  if(meWet>.6&&!soakNpcSaid&&exposed){const n=people.find(m=>!m.hidden&&!m.react&&!m.lie&&!m.riding&&m.like>=0&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<4);
+    if(n){soakNpcSaid=true;stats.soakNpc=(stats.soakNpc||0)+1;react(n,n.o.kid?'哇，你全身都濕了！跟落湯雞一樣！':n.brolly?'哎呀，你怎麼沒帶傘？全身都濕了，小心感冒喔。':'你也沒帶傘啊？快去躲雨吧，別感冒了。',2.2,null);}}
+  if(meWet<.05&&soakSaid){soakSaid=false;soakNpcSaid=false;if(!rainOn||myRoom())say('👕 衣服乾了。',true);}}
 function heatStep(dt,want){const shade=seasonIdx===1&&shadeAt(pos.x,pos.z);
   if(shade&&heatT>0&&!shadeSaid&&!heatBusy){shadeSaid=true;stats.treeShade=(stats.treeShade||0)+1;say(shade.what?'⛱️ 躲在'+shade.what+'下面涼快多了。在這裡休息一下，頭就不暈了。':'🌳 樹蔭下涼快多了。在這裡休息一下，頭就不暈了。',true);}
   if(!shade&&heatT===0)shadeSaid=false;
@@ -939,7 +949,7 @@ function moveSpeed(dt,want){const wd=waterDepth();
     return 1.9*(1-.5*Math.min(1,wd/1.3));}
   if(boarding()){stam=Math.max(0,Math.min(1,stam+.04*dt));return 4.6;}                              // on the skateboard: quick, and your legs get a rest
   const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||Math.hypot(joy.x,joy.y)>.93)&&want>.1&&stam>0&&!ride&&!seat;
-  heatStep(dt,want);
+  heatStep(dt,want);soakStep(dt);
   if(run&&crouch){crouch=false;actKey='';}
   stam=Math.max(0,Math.min(1,stam+(run?(performance.now()<buzzUntil?-.035:-.09):seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}
 function buyDrink(){if(power.out){say('⚡ 停電了，販賣機黑黑的，按鈕按了沒反應。');stats.vendDark=(stats.vendDark||0)+1;return;}if(cardShort(20)){say('飲料一罐 $20，你的錢不夠。幫鄰居做事可以賺錢。');return;}
