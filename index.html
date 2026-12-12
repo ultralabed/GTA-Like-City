@@ -7328,7 +7328,11 @@ function autoHome(){
 }
 
 // neighbours stop for a word when they meet. What they say depends on the weather, the hour and who they are.
+const sheltering=n=>!!n.goal&&n.goal.id==='shelter'&&n.phase==='at';
 function chatLines(a,b){
+  if(rainOn&&sheltering(a)&&sheltering(b)){stats.shelterChat=(stats.shelterChat||0)+1;                 // two people waiting out the rain together have things to say
+    return seasonIdx===3?[['這雪什麼時候才會停啊？','再等等吧，至少這裡吹不到風。'],['早知道就多穿一件出門了。','我也是，手都凍僵了。']][Math.floor(Math.random()*2)]
+      :[['這雨什麼時候才會停啊？','看天空那麼黑，還要一陣子吧。'],['早知道就帶傘出門了。','我也是，下次要先看天氣預報。'],['還好這裡有個亭子可以躲。','對啊，不然就變落湯雞了。']][Math.floor(Math.random()*3)];}
   if(rainOn)return['雨好大！','對啊，快回家吧。'];
   if(a.guard||b.guard){const g=a.guard?0:1;const L=['今天街上還平靜嗎？','很平靜，辛苦了！'];return g?[L[1],L[0]]:L;}
   if(fwOn)return[['快看，煙火！','好漂亮，今年的顏色真多。'],['碰的一聲嚇我一跳。','哈哈，光比聲音先到嘛。']][Math.floor(Math.random()*2)];
@@ -7358,7 +7362,7 @@ function neighbourChat(){
   const now=performance.now()/1000;
   for(let i=0;i<people.length;i++){const a=people[i];if(a.hidden||a.lie||a.react||a.riding||(a.chatAt||0)>now||talkN===a)continue;
     for(let j=i+1;j<people.length;j++){const b=people[j];if(b.hidden||b.lie||b.react||b.riding||(b.chatAt||0)>now||talkN===b)continue;
-      if(a.phase!=='go'&&b.phase!=='go')continue;                           // at least one of them is passing by
+      if(a.phase!=='go'&&b.phase!=='go'&&!(rainOn&&sheltering(a)&&sheltering(b)))continue;   // at least one of them is passing by, or they are stuck under the same bus shelter
       if(Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z)>1.9)continue;
       const ra=roomAt(a.pos.x,a.pos.z),rb=roomAt(b.pos.x,b.pos.z);if((ra&&ra.house)!==(rb&&rb.house))continue;   // not through a wall
       if(Math.min(a.mood,b.mood)<.35)continue;                              // nobody chats with a grump
