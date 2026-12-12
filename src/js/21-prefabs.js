@@ -448,7 +448,8 @@ PREFAB.busStop=o=>{
   box(1.6,.06,.4,M.walnut,-.3,.45,-.28,{r:.02});[-1.0,.4].forEach(x=>box(.06,.45,.36,M.steel,x,.225,-.28));
   return{solid:[[-1.05,1.05,-.6,-.1],[-1.6,-1.4,.2,.4]],boxes:[[-.95,.95,0,.5,-.5,-.1],[-1.3,1.3,2.28,2.36,-.7,.5]],
     spots:[{type:'exit',ap:[0,.55],yaw:0,pose:'idle',hide:true,shared:true,bus:o.dir,label:'搭公車'},
-      {type:'shelter',ap:[.8,.36],yaw:0,pose:'idle',label:'在公車亭躲雨'},{type:'shelter',ap:[-.8,.36],yaw:0,pose:'idle',label:'在公車亭躲雨'}]};   // two dry places to stand under the roof when it rains
+      {type:'shelter',ap:[.85,.36],yaw:0,pose:'idle',label:'在公車亭躲雨'},
+      {type:'shelter',ap:[-.75,.36],an:[-.75,.585,-.24],yaw:0,pose:'sit',label:'坐在公車亭的長椅上'},{type:'shelter',ap:[.1,.36],an:[.1,.585,-.24],yaw:0,pose:'sit',label:'坐在公車亭的長椅上'}]};   // under the roof when it rains: two seats on the bench and one place to stand
 };
 // a big building you only see from outside: a box with rows of windows that light up at night
 const blockMats=[];
