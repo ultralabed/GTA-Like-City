@@ -245,6 +245,7 @@ function brain(n,dt){
   if(doing&&G.need){g.elapsed+=dh;n.need[G.need]=Math.min(1,n.need[G.need]+G.gain*dh);
     if(G.also)n.need[G.also]=Math.min(1,n.need[G.also]+G.gain*.5*dh);}
   if(n.react)return;                                                    // finish reacting before deciding anything
+  if(n.rw&&n.onRoof)return;                                             // up on the school roof fetching the children's balls: finish that first
   if(n.sick>0){n.sick-=dh;n.need.energy=Math.min(n.need.energy,.6);                                        // down with a cold: stays in bed all day, work or no work
     if(n.sick<=0){n.sick=0;if(sickWho===n)sickWho=null;n.need.energy=.92;react(n,'睡了一大覺，感冒好多了！',2.2,null);return;}
     if(g.id!=='sleep'){n.resume=null;setGoal(n,'sleep');}return;}
@@ -448,7 +449,8 @@ function updNPC(n,dt,t){
     const q=cl&&!n.onRoof?[A.climb[0],n.stand,A.climb[1]]:A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
     n.pos.x+=(q[0]-n.pos.x)*k4;n.pos.z+=(q[2]-n.pos.z)*k4;ty=q[1];tyaw=A.yaw||0;name=A.pose;lie=!!A.lie;n.settle+=dt;
     if(cl&&!n.onRoof){const L=A.roof,h=n.climbH||0;tyaw=L.ls<0?0:Math.PI;name='idle';label=n.ladWait?'等別人爬完梯子':L===SCHOOL_ROOF?'正在爬梯子上學校屋頂':'正在爬梯子上頂樓';if(h>0){n.pos.x=L.lx;n.pos.z=ladderZ(L);ty=n.stand+h;n.y=ty;}}
-    if(A.pv&&n.phase==='at'){n.pos.x=q[0];n.pos.z=q[2];n.y=q[1];}                              // on a swing: ride with the seat exactly, no lagging behind it
+    if(A.pv&&n.phase==='at'){n.pos.x=q[0];n.pos.z=q[2];n.y=q[1];}
+    if(n.rw&&n.onRoof===A.roof&&n.phase==='at'){const w=roofWalkStep(n,A.roof,dt);if(w){name=w.pose;label=w.label;if(w.yaw!=null)tyaw=w.yaw;}}   // fetching the children's balls: walking about up top                              // on a swing: ride with the seat exactly, no lagging behind it
     if(n.phase==='in'&&n.settle>1){n.phase='at';if(n.goal.id==='guest'){sfxBell();say('叮咚！'+n.o.name+'來你家作客了。可以跟對方聊天、請對方喝飲料。');}
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
         if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14)say('🤒 '+n.o.name+'來探望感冒的'+sickWho.o.name+'了。');}}

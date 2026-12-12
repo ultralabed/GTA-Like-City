@@ -223,7 +223,7 @@ function physStep(dt){
     for(const d of pets)hitPerson(b,d.x,d.z,.28,.6,d.vx,d.vz,0,d.name);
     const hp=ride||onBus||b.seatOn?0:hitPerson(b,pos.x,pos.z,.3,1.7,vel.x,vel.z,PLAYER_M,'你');
     if(hp){vel.x-=hp[1]*hp[0]/PLAYER_M;vel.z-=hp[2]*hp[0]/PLAYER_M;}       // the ball pushes back on you
-    for(const n of people){if(n.hidden||(b.roofKick&&b.roofKick.k===n)||(n.want&&ACT[n.want]&&(ACT[n.want].stool===b||ACT[n.want].seatBody===b)))continue;const spd=b.v.length();   // a fast ball that hits someone is an interruption
+    for(const n of people){if(n.hidden||(b.roofKick&&b.roofKick.k===n)||(n.rw&&n.onRoof)||(n.want&&ACT[n.want]&&(ACT[n.want].stool===b||ACT[n.want].seatBody===b)))continue;const spd=b.v.length();   // a fast ball that hits someone is an interruption
       if((b.kind==='chair'||b.kind==='stool')&&spd<.5)continue;   // walking about the living room they step round the furniture (it used to get shoved over all evening); one that is flying still hits them
       if(hitPerson(b,n.pos.x,n.pos.z,n.lie?.45:.2,n.lie?.85:n.sit?1.2:n.o.h,n.vx,n.vz,0,n.o.name)&&spd>1.5)notify(n,'hit',b);}
     if(b.ground){const k=Math.exp(-.7*dt);b.v.x*=k;b.v.z*=k;}              // rolling slows down

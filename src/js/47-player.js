@@ -104,10 +104,33 @@ function roofBallLoad(a){const R=SCHOOL_ROOF;if(!R||a.length<2+R.lost.length)ret
     b.roofKick=null;b.held=false;b.roofLost=up;b.p.set(x,up?R.y+r+.02:r+.02,z);b.v.set(0,0,0);b.mesh.position.copy(b.p);});}
 // a grown-up up on the school roof for the children's ball: after a moment looking round, they gather the balls and toss them down over the west wall
 function npcBallFetch(R,dt){const q=R.reply;if(q&&(q.t-=dt||.016)<=0){R.reply=null;if(!q.a.react&&!q.a.hidden)react(q.a,['不客氣！下次踢小力一點喔～','不會啦！玩的時候小心一點喔。'][day%2],2.6,'wave');}   // the grown-up answers the children's thank-you a moment later
-  for(const n of people){if(n.onRoof!==R||n.act!=='schoolRoofBall'||n.phase!=='at'||n.settle<1.5||n.fetchDone===day)continue;n.fetchDone=day;R.fetchDay=day;
+  for(const n of people){const W=n.rw;if(W&&(n.hidden||n.onRoof!==R||n.act!=='schoolRoofBall')){if(W.cur&&W.cur.carryN===n){const b=W.cur;b.held=false;b.carryN=null;b.p.set(Math.max(R.x0+.4,Math.min(R.x1-.4,b.p.x)),R.y+b.r+.02,Math.max(R.z0+.4,Math.min(R.z1-.4,b.p.z)));b.v.set(0,0,0);b.ground=true;}n.rw=null;}   // called away mid-fetch: the ball in hand is put down where they stand
+    if(n.onRoof!==R||n.act!=='schoolRoofBall'||n.phase!=='at'||n.settle<1.5||n.fetchDone===day)continue;n.fetchDone=day;R.fetchDay=day;
     const bs=R.lost.filter(b=>b.roofLost&&!b.held&&!b.roofKick);if(!bs.length)continue;
-    bs.forEach((b,j)=>{b.p.set(R.x0+.25,R.y+1.15+j*.3,n.pos.z+(j-.5)*.5);b.v.set(-3.6,2.6,(j-.5)*.6);b.ground=false;b.npcDrop=n.o.name;b.kickBy=n.o.name;});
-    react(n,'找到了'+(bs.length>1?bs.length+'顆':'')+'！下面的小朋友，接好喔！',2.4,'wave');}}
+    n.rw={x:n.pos.x,z:n.pos.z,balls:bs,n:0,stage:'next',t:0,path:[]};stats.npcRoofWalk=(stats.npcRoofWalk||0)+1;speak(n,bs.length>1?'球在那邊……還有一顆在那邊。':'球在那邊！');}}
+// a way across the school roof that keeps clear of the solar panels, the flagpole and the low wall: a small grid, searched outward from the start, then straightened
+function roofPath(R,ax,az,bx,bz){const s=.25,m=.3,nx=Math.ceil((R.x1-R.x0)/s),nz=Math.ceil((R.z1-R.z0)/s),X=i=>R.x0+i*s+s/2,Z=j=>R.z0+j*s+s/2;
+  const okP=(x,z)=>x>R.x0+m&&x<R.x1-m&&z>R.z0+m&&z<R.z1-m&&!R.blocks.some(c=>x>c[0]-m&&x<c[1]+m&&z>c[2]-m&&z<c[3]+m),ok=(i,j)=>i>=0&&j>=0&&i<nx&&j<nz&&okP(X(i),Z(j));
+  const near=(x,z)=>{let best=null,bd=1e9;for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)if(ok(i,j)){const d=Math.hypot(X(i)-x,Z(j)-z);if(d<bd){bd=d;best=[i,j];}}return best;};
+  const A=near(ax,az),B=near(bx,bz);if(!A||!B)return[];const from=new Map(),key=(i,j)=>i*1000+j,q=[A];from.set(key(...A),null);
+  while(q.length){const c=q.shift();if(c[0]===B[0]&&c[1]===B[1])break;for(const d of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const i=c[0]+d[0],j=c[1]+d[1],k=key(i,j);if(from.has(k)||!ok(i,j))continue;if(d[0]&&d[1]&&(!ok(c[0]+d[0],c[1])||!ok(c[0],c[1]+d[1])))continue;from.set(k,c);q.push([i,j]);}}
+  if(!from.has(key(...B)))return[];const cells=[];for(let c=B;c;c=from.get(key(...c)))cells.unshift([X(c[0]),Z(c[1])]);
+  const clear=(p,q2)=>{const L=Math.hypot(q2[0]-p[0],q2[1]-p[1]);for(let t=0;t<=L;t+=.1){const f=L?t/L:0;if(!okP(p[0]+(q2[0]-p[0])*f,p[1]+(q2[1]-p[1])*f))return false;}return true;};
+  const out=[];let cur=[ax,az];for(let i=0;i<cells.length;){let j=cells.length-1;while(j>i&&!clear(cur,cells[j]))j--;out.push(cells[j]);cur=cells[j];i=j+1;}return out;}
+// each moment of a grown-up's walk about the school roof: to a ball, bend and pick it up, carry it to the west edge, throw it down to the children, then the next one, then back
+function roofWalkStep(n,R,dt){const W=n.rw;let pose='idle',yaw=null,label='在學校屋頂上找球';
+  W.age=(W.age||0)+dt;if(W.age>150){const b=W.cur;if(b&&b.carryN===n){b.held=false;b.carryN=null;b.p.set(W.x,R.y+b.r+.02,W.z);b.v.set(0,0,0);b.ground=true;}n.rw=null;return null;}   // stuck somehow: give up rather than stay up there for ever
+  if(W.stage==='next'){const b=W.balls.find(c=>c.roofLost&&!c.held&&!c.roofKick&&c.p.y>R.y-.1);
+    if(b){W.cur=b;W.stage='go';W.path=roofPath(R,W.x,W.z,b.p.x,b.p.z);}else{W.cur=null;W.stage='back';const A=ACT.schoolRoofBall;W.path=roofPath(R,W.x,W.z,A.an[0],A.an[2]);}}
+  if(W.path.length){const q=W.path[0],dx=q[0]-W.x,dz=q[1]-W.z,d=Math.hypot(dx,dz),st=1.05*dt;yaw=Math.atan2(dx,dz);if(d<=st){W.x=q[0];W.z=q[1];W.path.shift();}else{W.x+=dx/d*st;W.z+=dz/d*st;}pose='walk';n.ph+=dt*7.2;
+    label=W.stage==='go'?'走過去撿球':W.stage==='edge'?'把球拿到屋頂邊邊':'走回原來的地方';}
+  else if(W.stage==='go'){const b=W.cur;if(!b||!b.roofLost||b.held){W.stage='next';}else{yaw=Math.atan2(b.p.x-W.x,b.p.z-W.z);if(Math.hypot(b.p.x-W.x,b.p.z-W.z)>1.3){W.stage='next';W.balls=W.balls.filter(c=>c!==b);}else{W.stage='pick';W.t=.8;}}}
+  else if(W.stage==='pick'){const b=W.cur;pose='bend';label='彎腰撿球';yaw=Math.atan2(b.p.x-W.x,b.p.z-W.z);W.t-=dt;if(W.t<=0){if(!b.roofLost||b.held){W.stage='next';}else{b.held=true;b.carryN=n;b.v.set(0,0,0);W.stage='edge';W.path=roofPath(R,W.x,W.z,R.x0+.2,Math.max(R.z0+1,Math.min(R.z1-1.2,W.z)));}}}
+  else if(W.stage==='edge'){yaw=-Math.PI/2;pose='wave';label='對下面的小朋友喊';W.t=.6;W.stage='throw';speak(n,W.n?'還有一顆！接好喔！':'找到了！下面的小朋友，接好喔！');}
+  else if(W.stage==='throw'){yaw=-Math.PI/2;pose='wave';W.t-=dt;if(W.t<=0){const b=W.cur;b.held=false;b.carryN=null;b.p.set(Math.min(W.x-.35,R.x0+.25),R.y+1.15,W.z);b.v.set(-3.6,2.6,0);b.ground=false;b.npcDrop=n.o.name;b.kickBy=n.o.name;W.n++;W.balls=W.balls.filter(c=>c!==b);W.cur=null;W.stage='next';stats.npcRoofThrow=(stats.npcRoofThrow||0)+1;}}
+  else if(W.stage==='back'){n.rw=null;return null;}
+  if(W.cur&&W.cur.carryN===n&&W.stage!=='pick'){const b=W.cur,fy=yaw==null?n.yaw||0:yaw;b.p.set(W.x+Math.sin(fy)*.32,(n.y||R.y+.9)+.3,W.z+Math.cos(fy)*.32);b.v.set(0,0,0);b.mesh.position.copy(b.p);}
+  n.pos.x=W.x;n.pos.z=W.z;return{pose,yaw,label};}
 // you are up on the school roof with one of the children's balls in your hands: a child below (within 14 m of the school) calls up to have it thrown down (once for each ball)
 function roofCallUp(R){if(!onRoofTop||aloft!==R||!held||!held.roofLost||held.callDay===day)return;
   const cx=(R.x0+R.x1)/2,cz=(R.z0+R.z1)/2,k=people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&!n.react&&Math.hypot(n.pos.x-cx,n.pos.z-cz)<14);if(!k)return;
