@@ -1308,10 +1308,19 @@ function umbLend(n){bag.umbrella=false;use.umbrella=false;showItems();bag.umbLen
   n.react={say:'真的可以嗎？太謝謝你了！下次見面一定還你。',t:2.8,pose:'wave',after:()=>{if(n.goal&&n.goal.id==='shelter'){n.resume=null;endGoal(n,false);}}};
   say('☂️ 你把雨傘借給'+n.o.name+'了，對方可以撐著傘走了。你自己現在會淋雨！等'+(seasonIdx===3?'雪':'雨')+'停了再遇到，對方會把傘還你。');saveGame();}
 function umbBack(n,asked){bag.umbrella=true;bag.umbLent='';n.umbLoan=false;n.brolly=false;n.like=Math.min(5,n.like+.5);addRep(1);stats.umbBack=(stats.umbBack||0)+1;showItems();
+  if(asked==='came'){drinks++;stats.umbCameBack=(stats.umbCameBack||0)+1;react(n,'找到你了！你的傘還你。那天多虧有你，這罐飲料請你喝。',3,'wave');say('☂️ '+n.o.name+'特地走過來把雨傘還給你（按 2 撐開），還請你喝一罐飲料。對方更喜歡你了。');saveGame();return;}
   react(n,asked?'啊，對！你的傘，還給你。那天真的謝謝你。':'等一下！你的傘還你。那天多虧有你，不然我就淋成落湯雞了。',2.8,'wave');say('☂️ '+n.o.name+'把雨傘還給你了（按 2 撐開）。對方更喜歡你了。');saveGame();}
+// the borrower spots you once the rain is over and walks over with the umbrella (instead of waiting until you happen to bump into each other)
+const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
+function umbCome(n,d){if(d>30||onBus||seat||aloft||ferris.on||bump.on||roomAt(pos.x,pos.z)||performance.now()<(n.umbTryAt||0))return;
+  if(!n.goal||n.guard||n.visitor||n.riding||n.onRoof||n.climbH>0||n.carryStool||n.sick>0||onShift(n)||UMB_BUSY.includes(n.goal.id)||(roomAt(n.pos.x,n.pos.z)&&d>14))return;
+  n.umbTryAt=performance.now()+6e4;stats.umbCome=(stats.umbCome||0)+1;
+  react(n,'啊，是你！等我一下，我把傘拿過去還你！',1.8,'wave',()=>{if(!n.umbLoan||rainOn||!n.goal||n.hidden||n.lie||UMB_BUSY.includes(n.goal.id))return;n.resume=n.goal;setGoal(n,'umbRet');});
+  say('☂️ '+n.o.name+'看到你了，正要走過來還你雨傘。在原地等一下吧！',true);}
 function umbStep(){if(!bag.umbLent)return;const n=people.find(m=>m.o.name===bag.umbLent);if(!n){bag.umbrella=true;bag.umbLent='';return;}   // whoever has it moved away: it turns up again
   if(!n.umbLoan){n.umbLoan=true;n.brolly=true;}                                  // after loading a saved game they are still carrying it
-  if(rainOn||ride||n.hidden||n.react||n.lie||talkN===n||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>3)return;umbBack(n,false);}
+  const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(rainOn||ride||n.hidden||n.react||n.lie||talkN===n)return;
+  if(d>3){if(!(n.goal&&n.goal.id==='umbRet'))umbCome(n,d);return;}umbBack(n,n.goal&&n.goal.id==='umbRet'?'came':false);}
 // a wet-day lift: you stop your car by a bus shelter where a neighbour is waiting out the rain, and they ask you to drive them home
 function shelterLiftAsk(n){n.shLift=true;const H=houses[n.home],F=H.front,d=[H.no+' 號（'+n.o.name+'家）',F.x+F.dx*5.5,F.z+F.dz*5.5];
   quest={type:'ride',from:n,dest:d,reward:0,lift:true,rain:true,text:'下雨天，順路載'+n.o.name+'回家（把車停在對方旁邊 5 公尺內，對方就會上車）'};

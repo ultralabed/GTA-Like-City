@@ -204,6 +204,7 @@ const WORLD={
     {type:'spot',kind:'catch',chase:true,catch:true,pose:'idle',shared:true,label:'找你談談'},
     {type:'spot',kind:'lift',chase:true,lift:true,pose:'idle',shared:true,label:'等你開車載'},
     {type:'spot',kind:'hang',chase:true,hang:true,pose:'idle',shared:true,label:'跟你一起散步'},
+    {type:'spot',kind:'umbRet',chase:true,umbRet:true,pose:'idle',shared:true,label:'去還你雨傘'},   // whoever borrowed your umbrella walks over to hand it back
     // places to walk to
     // beside the three flower beds (they only exist once you have planted them in the 'garden' story)
     {type:'spot',kind:'flowers',x:16.6,z:23.8,yaw:Math.PI,pose:'window',shared:true,label:'在公園賞花'},{type:'spot',kind:'flowers',x:17.8,z:22.6,yaw:-Math.PI/2,pose:'window',shared:true,label:'在公園賞花'},{type:'spot',kind:'flowers',x:26.3,z:21.0,yaw:Math.PI,pose:'window',shared:true,label:'在公園賞花'},{type:'spot',kind:'flowers',x:27.4,z:19.9,yaw:-Math.PI/2,pose:'window',shared:true,label:'在公園賞花'},{type:'spot',kind:'flowers',x:17.5,z:18.6,yaw:Math.PI,pose:'window',shared:true,label:'在公園賞花'},{type:'spot',kind:'flowers',x:18.6,z:17.5,yaw:-Math.PI/2,pose:'window',shared:true,label:'在公園賞花'},
