@@ -1085,7 +1085,7 @@ function seekStep(){const S=seek;if(!S)return;const n=S.n,now=performance.now()/
 // --- hide and seek the other way round: the child counts to ten with covered eyes while YOU hide, then looks behind one hiding place after another for 80 seconds.
 // You stay hidden as long as something solid is between you and the child (a house, a kiosk, a parked car; when you crouch, even a fence or a post will do). Running close by gives you away by the sound.
 let hide=null;
-ACT.seekYou={type:'seekYou',ap:[0,10],yaw:0,pose:'pickup',label:'在找你 👀',owner:-2601,room:null,house:null,shared:true};
+ACT.seekYou={type:'seekYou',ap:[0,10],yaw:0,pose:'peek',label:'在找你 👀',owner:-2601,room:null,house:null,shared:true};
 function sightClear(ax,az,bx,bz,low){const d=Math.hypot(bx-ax,bz-az),N=Math.max(1,Math.ceil(d/.3));
   for(let i=1;i<N;i++){const k=i/N,x=ax+(bx-ax)*k,z=az+(bz-az)*k;if(roomAt(x,z))return false;
     for(const c of colliders)if(x>c[0]&&x<c[1]&&z>c[2]&&z<c[3]&&(low||Math.min(c[1]-c[0],c[3]-c[2])>=.9))return false;
@@ -1095,11 +1095,11 @@ function hideOk(n){return !!n.o.kid&&!quest&&!seek&&!hide&&n.hideDay!==day&&dark
 function hideSpots(S){const L=SEEK_AT.map(q=>[q[0],q[1],q[2]]);for(const k in ACT){const A=ACT[k];if(A.type==='shade'&&!A.decorOff)L.push(['樹下',A.ap[0],A.ap[1]]);}
   return L.filter(q=>Math.hypot(q[1]-S.x0,q[2]-S.z0)<45&&!roomAt(q[1],q[2]));}
 function hideFoul(S){return ride||onBus?'坐車跑掉不算啦！':roomAt(pos.x,pos.z)?'躲在屋子裡不算啦！':onRoofTop||aloft?'爬那麼高不算啦！':Math.hypot(pos.x-S.x0,pos.z-S.z0)>45?'你跑太遠了啦！':'';}
-function hideStart(n){const now=performance.now()/1000;n.hideDay=day;ACT.seekYou.ap=[n.pos.x,n.pos.z];ACT.seekYou.pose='pickup';
+function hideStart(n){const now=performance.now()/1000;n.hideDay=day;ACT.seekYou.ap=[n.pos.x,n.pos.z];ACT.seekYou.pose='peek';ACT.seekYou.label='遮著眼睛數數 🙈';ACT.seekYou.yaw=n.yaw||0;
   hide={n,state:'count',end:now+12,t:0,last:now,x0:n.pos.x,z0:n.pos.z,seen:[],lookT:0,walkT:0,heardAt:0,closeAt:0,at:null,going:false};stats.hideGames=(stats.hideGames||0)+1;closeTalk();
   quest={type:'hide',from:n,reward:0,text:'捉迷藏：快去躲！'+n.o.name+'在數 1'};say('🙈 換你躲！'+n.o.name+'遮住眼睛數到 10。躲到房子、攤子或車子後面；蹲下來（'+KEY.crouch+'）更不容易被看到。');
   react(n,'好！我數到 10，你快去躲！',.9,'wave',()=>{if(!hide||hide.n!==n||hide.going)return;hide.going=true;n.resume=n.goal;setGoal(n,'seekYou');});return true;}
-function hideEnd(){const n=hide.n;hide=null;if(quest&&quest.type==='hide')quest=null;ACT.seekYou.pose='pickup';if(n.goal&&n.goal.id==='seekYou')endGoal(n,true);}
+function hideEnd(){const n=hide.n;hide=null;if(quest&&quest.type==='hide')quest=null;ACT.seekYou.pose='peek';if(n.goal&&n.goal.id==='seekYou')endGoal(n,true);}
 function hideNext(S){const n=S.n;let L=hideSpots(S).filter(q=>!S.seen.includes(q[1]+','+q[2]));if(!L.length){S.seen=[];L=hideSpots(S);}if(!L.length)return false;
   let b=null,bs=1e9;for(const q of L){const s=Math.hypot(q[1]-n.pos.x,q[2]-n.pos.z)+.5*Math.hypot(q[1]-pos.x,q[2]-pos.z);if(s<bs){bs=s;b=q;}}   // the nearest place not looked at yet, with a child's hunch for where you went
   S.seen.push(b[1]+','+b[2]);S.at=b;S.lookT=0;S.walkT=0;ACT.seekYou.ap=[b[1],b[2]];ACT.seekYou.pose='idle';n.act=n.want='seekYou';begin(n);return true;}
@@ -1107,24 +1107,26 @@ function hideStep(){const S=hide;if(!S)return;const n=S.n,now=performance.now()/
   if(!quest||quest.type!=='hide'||n.hidden||n.lie||(S.going&&(!n.goal||n.goal.id!=='seekYou'))){hideEnd();say(n.o.name+'不玩了，跑去做別的事了。');return;}
   if(rain>.5||dark>.8){const why=rain>.5?'下雨了':'天黑了';hideEnd();react(n,why+'，不玩了啦！你出來吧！',2.2,'wave');say('🙈 '+why+'，捉迷藏結束。');return;}
   const d=Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z);
-  if(S.state==='count'){const left=S.end-now;if(!S.ext)quest.text='捉迷藏：快去躲！'+n.o.name+'在數 '+Math.min(10,Math.max(1,Math.ceil(10-left*10/12)));
+  if(S.state==='count'){const left=S.end-now,num=Math.min(10,Math.max(1,Math.ceil(10-left*10/12)));if(!S.ext)quest.text='捉迷藏：快去躲！'+n.o.name+'在數 '+num;
+    if(!S.ext&&!n.react&&num>=3&&num<10&&num-(S.said||0)>=3){S.said=num;speak(n,(num-2)+'、'+(num-1)+'、'+num+'……');}                 // counting out loud, three numbers at a time
     if(left>0)return;
     if(!S.going){S.going=true;n.react=null;n.resume=n.goal;setGoal(n,'seekYou');}
     if(!S.ext&&(n.act!=='seekYou'||n.phase!=='at')){S.ext=true;S.end=now+5;return;}                    // still getting down from the swing, say: give them a moment
-    S.state='seek';S.t=0;quest.text='捉迷藏：別被'+n.o.name+'找到（還要躲 80 秒）';react(n,'10！躲好了沒？我來找你了！',1.2,'wave');
-    say('👀 '+n.o.name+'數完了，開始找你。有東西擋在中間就看不到你；蹲著更安全，跑步的聲音會被聽到。');return;}
+    S.state='seek';S.t=0;ACT.seekYou.label='在找你 👀';quest.text='捉迷藏：別被'+n.o.name+'找到（還要躲 80 秒）';react(n,'10！躲好了沒？我來找你了！',1.2,'wave');
+    say('👀 '+n.o.name+'數完了，開始找你。有東西擋在中間、或是在背後，就看不到你；蹲著更安全，跑步的聲音會被聽到。');return;}
   S.t+=dt;const foul=hideFoul(S);
   if(foul){stats.hideFoul=(stats.hideFoul||0)+1;hideEnd();react(n,foul,2.4,'glare');say('🙈 '+n.o.name+'：「'+foul+'」這一場不算。');return;}
-  const low=crouch,sp=Math.hypot(vel.x,vel.z);
-  if(d<1.6||(d<(low?5:10)&&sightClear(n.pos.x,n.pos.z,pos.x,pos.z,low))){const secs=Math.round(S.t);stats.hideFound=(stats.hideFound||0)+1;n.like=Math.min(5,n.like+.3);n.mood=Math.min(1,n.mood+.2);sfxCoin();hideEnd();
+  const low=crouch,sp=Math.hypot(vel.x,vel.z),front=d<.01||((pos.x-n.pos.x)*Math.sin(n.yaw)+(pos.z-n.pos.z)*Math.cos(n.yaw))/d>.17;   // the child only sees what is in front (80 degrees to each side)
+  if(d<1.6||(front&&d<(low?5:10)&&sightClear(n.pos.x,n.pos.z,pos.x,pos.z,low))){const secs=Math.round(S.t);stats.hideFound=(stats.hideFound||0)+1;n.like=Math.min(5,n.like+.3);n.mood=Math.min(1,n.mood+.2);sfxCoin();hideEnd();
     react(n,secs<4?'你根本沒躲嘛！找到了！':'找到你了！哈哈！',2.6,'wave');say(secs<4?'👀 '+n.o.name+'一睜開眼睛就看到你了。下次要躲到東西後面喔。':'👀 被'+n.o.name+'找到了！你躲了 '+secs+' 秒。');return;}
   if(S.t>80){stats.hideWon=(stats.hideWon||0)+1;n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.1);sfxCoin();hideEnd();react(n,'我找不到你…… 你贏了！出來啦！',2.8,'wave');say('🏆 80 秒到了，'+n.o.name+'找不到你，你贏了！');return;}
   quest.text='捉迷藏：別被'+n.o.name+'找到（還要躲 '+Math.max(0,Math.ceil(80-S.t))+' 秒）';
   if(sp>2.6&&!low&&d<9&&now-S.heardAt>8){S.heardAt=now;stats.hideHeard=(stats.hideHeard||0)+1;S.at=['有聲音的地方',pos.x,pos.z];S.lookT=0;S.walkT=0;ACT.seekYou.ap=[pos.x,pos.z];ACT.seekYou.pose='idle';n.act=n.want='seekYou';begin(n);
     react(n,'我聽到腳步聲了！',1.2,'startle');say('👂 糟糕，'+n.o.name+'聽到你跑步的聲音，往這邊過來了！（用走的或蹲著就沒有聲音）');return;}
-  if(d<6&&now-S.closeAt>12){S.closeAt=now;stats.hideClose=(stats.hideClose||0)+1;say('🤫 噓…… '+n.o.name+'就在旁邊（'+Math.round(d)+' 公尺），還沒看到你！');}
+  if(d<6&&now-S.closeAt>12){S.closeAt=now;stats.hideClose=(stats.hideClose||0)+1;if(!front)stats.hideBehind=(stats.hideBehind||0)+1;say('🤫 噓…… '+n.o.name+'就在旁邊（'+Math.round(d)+' 公尺），'+(front?'還沒看到你！':'背對著你，沒看到！'));}
   if(!S.at){hideNext(S);return;}
-  if(n.phase==='at'&&n.act==='seekYou'){S.lookT+=dt;if(S.lookT>2.5){speak(n,'不在'+S.at[0]+'……');hideNext(S);}}
+  if(n.phase==='at'&&n.act==='seekYou'){if(!S.lookT)S.yaw0=n.yaw;S.lookT+=dt;ACT.seekYou.yaw=S.yaw0+Math.min(1,S.lookT/3)*Math.PI*2;   // turns right round once, looking
+    if(S.lookT>3.4){speak(n,'不在'+S.at[0]+'……');hideNext(S);}}
   else{S.walkT+=dt;if(S.walkT>60)hideNext(S);}}                                                        // cannot get there: try the next place
 // --- watering a neighbour's plants: stand beside each pot for a moment ---
 function waterQuest(){const q=quest;if(!q||q.type!=='water')return;const now=performance.now()/1000,dt=Math.min(.6,now-(q.last||now));q.last=now;

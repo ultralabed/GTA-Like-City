@@ -417,6 +417,7 @@ function pose(P,name,n,t){
   else if(name==='water'){P.arx=-1.15;P.erx=-.4;P.sx=.16;P.nx=.22;P.arz=-.1+Math.sin(t*2)*.08;}
   else if(name==='fish'){P.alx=P.arx=-1.05;P.elx=P.erx=-.5;P.alz=.12;P.arz=-.12;P.sx=.06+Math.sin(t*.8+n.stand*5)*.03;}                 // both hands out in front, holding the rod
   else if(name==='shoot'){const k=Math.max(0,Math.sin(t*1.6+n.stand*3));P.alx=P.arx=-1.2-k*1.5;P.elx=P.erx=-1.2+k*1.1;P.klx=P.krx=(1-k)*.5;P.hlx=P.hrx=-(1-k)*.25;P.yo=k*.06-.04;}   // crouch, then push the ball up
+  else if(name==='peek'){P.alx=P.arx=-1.45;P.alz=-.3;P.arz=.3;P.elx=P.erx=-2.0;P.nx=.3;}   // standing with both hands over the eyes, counting (hide and seek)
   else if(name==='pickup'){P.sx=.8;P.alx=P.arx=-1.0;P.elx=P.erx=-.25;P.nx=.25;P.hlx=P.hrx=-.35;P.klx=P.krx=.6;}   // bending down to something on the ground
   else if(name==='unpeg'){const k=t*2.4+n.stand*3;P.alx=-2.75+Math.max(0,Math.sin(k))*1.1;P.arx=-2.75+Math.max(0,Math.sin(k+Math.PI))*1.1;P.alz=.12;P.arz=-.12;P.elx=P.erx=-.3;P.nx=-.32;}   // reaching up to the washing line, one hand then the other
   else if(name==='window'){P.alz=.45;P.arz=-.45;P.elx=P.erx=-1.1;P.ny=Math.sin(t*.3+n.stand*7)*.35;}
