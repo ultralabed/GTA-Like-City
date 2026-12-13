@@ -5362,7 +5362,11 @@ function wetLook(){if(meWet===0&&wetShown===0)return;const Q=me.mats;for(const k
 function soakStep(dt){const out=!myRoom()&&!onBus&&!(ride&&ride.kind==='car')&&!aloft||(aloft&&onRoofTop);const cov=coverShade(pos.x,pos.z);
   const exposed=rain>.5&&out&&!use.umbrella&&!cov;
   if(exposed)meWet=Math.min(1,meWet+dt/40);else meWet=Math.max(0,meWet-dt/(myRoom()?50:rain>.5?240:120));
-  if(meWet>.5&&!soakSaid){soakSaid=true;stats.soaked=(stats.soaked||0)+1;say('🌧️ 你淋得濕答答的！'+(bag.umbrella?'按 2 打開雨傘，':'')+'快躲到公車亭、攤子的棚子下面，或進屋子裡。',true);}
+  if(meWet>.5&&!soakSaid){soakSaid=true;stats.soaked=(stats.soaked||0)+1;let near=null,nd=60;                                   // point the way to the nearest roof you can stand under
+    for(const C of COVERS){if(!C.m.parent||!C.m.parent.visible)continue;C.m.updateWorldMatrix(true,false);_cv.set((C.x0+C.x1)/2,0,(C.z0+C.z1)/2+.25);C.m.localToWorld(_cv);const d=Math.hypot(_cv.x-pos.x,_cv.z-pos.z);if(d<nd){nd=d;near={x:_cv.x,z:_cv.z,what:C.what};}}
+    const mark=near&&!waypoint&&!quest&&!buddy&&!ride;if(mark){waypoint={x:near.x,z:near.z,name:'躲雨：'+near.what,shelterWp:true};wpBeam.position.set(near.x,20,near.z);wpBeam.visible=true;stats.soakWp=(stats.soakWp||0)+1;}
+    say('🌧️ 你淋得濕答答的！'+(bag.umbrella?'按 2 打開雨傘，或':'')+(near?'躲到最近的'+near.what+'（離你 '+Math.round(nd)+' 公尺'+(mark?'，紫色的光那裡':'')+'），':'快躲到公車亭、攤子的棚子下面，')+'或進屋子裡。',true);}
+  if(waypoint&&waypoint.shelterWp&&(cov||rain<.3||myRoom())){waypoint=null;wpBeam.visible=false;}                         // made it under cover (or it stopped): the marker goes away by itself
   if(meWet>.6&&!soakNpcSaid&&exposed){const n=people.find(m=>!m.hidden&&!m.react&&!m.lie&&!m.riding&&m.like>=0&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<4);
     if(n){soakNpcSaid=true;stats.soakNpc=(stats.soakNpc||0)+1;react(n,n.o.kid?'哇，你全身都濕了！跟落湯雞一樣！':n.brolly?'哎呀，你怎麼沒帶傘？全身都濕了，小心感冒喔。':'你也沒帶傘啊？快去躲雨吧，別感冒了。',2.2,null);}}
   wetLook();
