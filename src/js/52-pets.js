@@ -189,7 +189,7 @@ function updateGulls(dt,t){
 function scareGulls(){if(gullAway<=0&&dark<.6)say('海鷗被嚇到，全部飛走了。過一會兒才會回來。',true);gullAway=40;pigeonScare('bang');}
 // --- pigeons: a small flock pecks about on the ground by day. Anything quick or loud close by (you running, a car, the dog, a horn, thunder) sends them up; they wheel round and come down at their other place.
 // Someone small, slow and quiet does not frighten them: crouch and keep still and they waddle over to your feet.
-const PIG={spots:[[28,18.6],[22,4.6]],at:0,state:'ground',t:0,dur:7,from:null,to:null,near:0,sayAt:-99,coo:4,why:'',feed:null,fedDay:-1};
+const PIG={spots:[[28,18.6],[22,4.6]],stand:[[28,20.4],[23.7,5]],at:0,state:'ground',t:0,dur:7,from:null,to:null,near:0,sayAt:-99,coo:4,why:'',feed:null,fedDay:-1};
 let crumbs=0;   // handfuls of breadcrumbs in your pocket (five to a bag at the shop)
 const crumbDots=(function(){const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:0xf0dca8}),bg=new THREE.BoxGeometry(.03,.02,.03);for(let i=0;i<10;i++){const b=new THREE.Mesh(bg,m);b.position.set(Math.cos(i*2.4)*(.12+i*.035),.012,Math.sin(i*2.4)*(.12+i*.035));g.add(b);}g.visible=false;scene.add(g);return g;})();
 const pigeons=(function(){const out=[],body=new THREE.SphereGeometry(.085,7,5),head=new THREE.SphereGeometry(.045,6,5),wg=new THREE.PlaneGeometry(.24,.11);wg.translate(.12,0,0);
@@ -208,10 +208,12 @@ function pigeonScare(why){if(PIG.state!=='ground'||!pigeons[0].g.visible)return 
   return true;}
 function pigeonNoise(x,z,rad){const c=PIG.spots[PIG.at];if(Math.hypot(c[0]-x,c[1]-z)<rad)pigeonScare('honk');}
 function pigeonNear(){const c=PIG.spots[PIG.at];return PIG.state==='ground'&&pigeons[0].g.visible&&Math.hypot(c[0]-pos.x,c[1]-pos.z)<7;}
+function pigeonFeedAt(fx,fz,t){PIG.feed={x:fx,z:fz,t};crumbDots.position.set(fx,0,fz);crumbDots.visible=true;for(const b of crumbDots.children)b.visible=true;for(const q of pigeons)q.wait=Math.min(q.wait,rnd(0,.8));}
+ACT.feedBirds={type:'feedBirds',ap:[28,20.4],yaw:Math.PI,pose:'idle',label:'在餵鴿子 🕊',owner:-2700,room:null,house:null};   // one neighbour at a time stands by the flock scattering crumbs
 function crumbThrow(){if(ride||onBus||seat)return false;if(crumbs<=0){say('你身上沒有麵包屑。商店有賣（一袋 5 把，$8）。');return false;}if(!pigeonNear()){say('這附近沒有鴿子。白天到公園東邊的草地，或馬路對面的空地找找看。');return false;}
   if(PIG.feed){say('地上的麵包屑還沒吃完，等一下再撒。',true);return false;}
-  const fx=pos.x-Math.sin(yaw)*1.5,fz=pos.z-Math.cos(yaw)*1.5;crumbs--;PIG.feed={x:fx,z:fz,t:12};PIG.fedDay=day;crumbDots.position.set(fx,0,fz);crumbDots.visible=true;for(const b of crumbDots.children)b.visible=true;stats.pigeonFed=(stats.pigeonFed||0)+1;
-  for(const q of pigeons)q.wait=Math.min(q.wait,rnd(0,.8));say('🍞 你撒了一把麵包屑（還剩 '+crumbs+' 把）。鴿子咕咕咕地跑過來搶著吃！');saveGame();return true;}
+  const fx=pos.x-Math.sin(yaw)*1.5,fz=pos.z-Math.cos(yaw)*1.5;crumbs--;PIG.fedDay=day;pigeonFeedAt(fx,fz,12);stats.pigeonFed=(stats.pigeonFed||0)+1;
+  say('🍞 你撒了一把麵包屑（還剩 '+crumbs+' 把）。鴿子咕咕咕地跑過來搶著吃！');saveGame();return true;}
 function updatePigeons(dt,t){const c=PIG.spots[PIG.at],dP=Math.hypot(c[0]-pos.x,c[1]-pos.z),show=dark<.6&&rain<.4&&dP<90;
   if(!show){if(pigeons[0].g.visible)for(const q of pigeons)q.g.visible=false;if(PIG.state==='fly'){PIG.state='ground';PIG.at=1-PIG.at;const n=PIG.spots[PIG.at];for(const q of pigeons){q.x=q.tx=n[0]+q.ox;q.z=q.tz=n[1]+q.oz;q.y=0;}}return;}
   if(PIG.state==='fly'){PIG.t+=dt;const s0=Math.min(1,PIG.t/PIG.dur),s=s0*s0*(3-2*s0),F=PIG.from,T=PIG.to,dx=T[0]-F[0],dz=T[1]-F[1],L=Math.hypot(dx,dz)||1,px=-dz/L,pz=dx/L;

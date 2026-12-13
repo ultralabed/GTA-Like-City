@@ -1682,6 +1682,7 @@ function showTalk(n,line,opts){
   else if(quest&&quest.type==='cat'&&quest.from===n)add('咪咪在哪裡？',()=>showTalk(n,quest.got?'她不是跟著你嗎？帶她到我家門口就好。':'有人說看到她在'+quest.at[0]+'。記得蹲下來慢慢靠近喔，她很膽小。'));
   else if(quest&&quest.type==='walk'&&quest.from===n)add('小黃要帶去哪裡？',()=>showTalk(n,quest.i<quest.stops.length?'牠喜歡去'+quest.stops.map(q=>q[2]).join('、')+'聞一聞。現在該去'+quest.stops[quest.i][2]+'。':'都走完了？那把牠帶到我旁邊就好。'));
   else if(quest&&quest.type==='dog'&&quest.from===n)add('小黃在哪裡？',()=>showTalk(n,quest.got?'牠不是跟著你嗎？帶牠過來就好。':'有人說看到牠在'+quest.at[0]+'。'));
+  else if(n.goal&&n.goal.id==='feedBirds'&&n.phase==='at')add('🕊 你也喜歡鴿子嗎？',()=>{if(n.crumbDay!==day&&crumbs<15){n.crumbDay=day;crumbs++;n.like=Math.min(5,n.like+.15);stats.crumbGift=(stats.crumbGift||0)+1;showTalk(n,'喜歡啊，看牠們吃東西心情就好。來，分你一把麵包屑，你也餵餵看（按 '+KEY.crumb+'）。');saveGame();}else showTalk(n,'牠們認得我喔，我一來就圍過來。');});
   else if(kidGame&&kidGame.a===n){const G=kidGame;if(G.state==='seek'&&!G.told)add('🤫 偷偷告訴'+n.o.name+'：'+G.b.o.name+'躲在'+G.sp[0],()=>kidTell(n));add('你在玩什麼？',()=>showTalk(n,G.state==='count'?'捉迷藏！我當鬼，正在數數，不要吵我啦！':'捉迷藏！我在找'+G.b.o.name+'，你有沒有看到？'));}
   else if(kidGame&&kidGame.b===n)add('🤐 好，我不說',()=>{if(!kidGame||kidGame.b!==n)return;if(!kidGame.hush){kidGame.hush=true;n.like=Math.min(5,n.like+.1);stats.kidHush=(stats.kidHush||0)+1;}showTalk(n,'噓——我在躲'+kidGame.a.o.name+'，謝謝你不說！');});
   else if(seekOk(n)||hideOk(n)){if(seekOk(n))add('🙈 來玩捉迷藏！你躲我找',()=>seekStart(n));if(hideOk(n))add('🙈 捉迷藏：換我躲，你來找我',()=>hideStart(n));add('你在玩什麼？',()=>{n.like=Math.min(5,n.like+.1);showTalk(n,'我在外面玩！等一下要不要一起玩捉迷藏？');});}
