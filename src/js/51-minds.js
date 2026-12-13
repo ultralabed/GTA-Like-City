@@ -70,6 +70,7 @@ const GOALS={                                                           // type 
   lift:{label:'等你開車載',type:'lift'},
   hang:{label:'跟你一起散步',type:'hang'},
   umbRet:{label:'去還你雨傘',type:'umbRet'},
+  hideSeek:{label:'躲起來了 🙈',type:'hideSeek'},                    // hide and seek with you: runs to a hiding place and keeps still until found
   treeWait:{label:'在樹下躲雨',type:'shade',need:'calm',gain:.03,dur:6},   // no bus shelter near: the next best thing (but never in a thunderstorm)
   drive:{label:'開車出去兜風',type:'exit',need:'fun',gain:1.2,dur:1.1,also:'calm'}   // weekends: people with a car of their own take it out for a spin
 };
@@ -103,7 +104,7 @@ function lateKid(n){n.lateNow=false;if(!n.o.kid||!n.goal||n.goal.id!=='work'||n.
 function utility(n,id){
   const g=GOALS[id];
   if(n.guard)return id==='booth'?((clock>=22||clock<6)?2:-1):id==='patrol'?1:-1;   // the patrol officer walks his round; at night he keeps watch at the booth                                   // the patrol officer only patrols (and comes after you: see brain)
-  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt'||id==='shelter'||id==='umbRet'||id==='treeWait')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
+  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt'||id==='shelter'||id==='umbRet'||id==='treeWait'||id==='hideSeek')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
   if(id==='shade'){if(seasonIdx!==1||clock<11||clock>=15||rainOn||n.guard||n.sick||n.hidden||n.cool[id]>0||(n.o.name.charCodeAt(0)+day)%2||!freeAct(n,id))return -1;return 1.7;}   // summer, 11 to 3, dry: about half the street goes and cools off under a tree once
@@ -293,6 +294,7 @@ function brain(n,dt){
   if(g.id==='atmQ'&&doing&&!bankBusy()&&freeAct(n,'atm')){n.cool.atmQ=.6;n.resume=null;setGoal(n,'atm');return;}   // the machine is free: step up to it
   if(g.id==='washline'&&g.elapsed>=G.dur){washlineDone(n);endGoal(n,true);return;}
   if(g.id==='parcel'&&g.elapsed>=G.dur){parcelTaken(n);endGoal(n,true);return;}
+  if(g.id==='hideSeek'){if(!seek||seek.n!==n)endGoal(n,true);return;}                     // the game itself is seekStep's job
   if(g.id==='umbRet'){g.t=(g.t||0)+dt;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);   // walking over to give your umbrella back (the handing over itself is umbStep's job, once they are beside you)
     if(!n.umbLoan){endGoal(n,true);return;}
     if(rainOn||ride||onBus||d>70||g.t>45){n.umbTryAt=performance.now()+12e4;stats.umbComeMiss=(stats.umbComeMiss||0)+1;endGoal(n,false);if(d<25&&!rainOn)react(n,'咦，走遠了……傘下次再還好了。',2,null);}   // you drove off, went too far, or it started raining again: another time
@@ -368,7 +370,7 @@ function notify(n,type,b){
     if(n.phase==='at'&&!n.onRoof&&coverShade(n.pos.x,n.pos.z)){stats.npcStayCover=(stats.npcStayCover||0)+1;react(n,'下雨了！還好這裡有棚子，'+(GOALS[g.id].type==='eat'?'吃完再走。':'等一下再走。'),1.8,null);return;}   // already sitting under an awning: stay dry right there
     const sh=out?shelterFor(n):null;                                        // far from home: the bus shelter is closer
     const tr=out&&!sh?treeFor(n):null;                                      // no shelter in reach, but a tree is: the leaves keep most of it off
-    const way=!out&&!sh&&n.phase==='go'&&!n.o.kid&&ACT[n.want]&&!['work','sleep','lift','hang','catch','umbRet','washline','trash','clinic','visit','patrol','booth','dinner','date','party'].includes(g.id)?shelterFor(n,ACT[n.want].ap):null;   // on the way somewhere far (not to work): wait it out, then carry on
+    const way=!out&&!sh&&n.phase==='go'&&!n.o.kid&&ACT[n.want]&&!['work','sleep','lift','hang','catch','umbRet','hideSeek','washline','trash','clinic','visit','patrol','booth','dinner','date','party'].includes(g.id)?shelterFor(n,ACT[n.want].ap):null;   // on the way somewhere far (not to work): wait it out, then carry on
     if(way){react(n,'下雨了！先去公車亭躲一下！',1.3,'startle',()=>{if(n.goal===g&&freeAct(n,'shelter')){n.resume=g;n.shKeep=true;n.shHi=false;n.shAsk=false;n.shLift=false;stats.npcShelterWay=(stats.npcShelterWay||0)+1;setGoal(n,'shelter');}});return;}
     react(n,n.onRoof?'下雨了！快從頂樓爬下去！':sh?'下雨了！先去公車亭躲一下！':tr?'下雨了！先到樹下躲一下！':out?'下雨了！快回家':'下雨了！',1.3,'startle',()=>{if(out){n.cool[g.id]=1;n.resume=null;
       if(tr&&!storm&&freeAct(n,'treeWait')){n.shKeep=false;n.shHi=false;n.shAsk=false;n.shLift=false;stats.npcTree=(stats.npcTree||0)+1;setGoal(n,'treeWait');return;}
@@ -472,7 +474,7 @@ function updNPC(n,dt,t){
       else if(dP<.65&&n.wait<1+n.o.patience*3){n.wait+=dt;tyaw=Math.atan2(dpx,dpz);  // you are in the way: patient people wait longer
         if(n.wait>.5&&!n.said){n.said=true;notify(n,'blocked');}}
       else{if(dP>.9){n.wait=0;n.said=false;}
-        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry=(n.goal.id==='hang'&&dP>3.2?1.9:n.goal.id==='umbRet'&&dP>6?1.5:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1)*(n.dash?3.3:1),stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
+        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry=(n.goal.id==='hideSeek'?2.3:n.goal.id==='hang'&&dP>3.2?1.9:n.goal.id==='umbRet'&&dP>6?1.5:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1)*(n.dash?3.3:1),stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
         n.atCurb=carDanger(n,q);
         if(n.atCurb){label=n.waitWhy;tyaw=Math.atan2(dx,dz);}                  // a car is coming: wait at the kerb
         else{if(d<=stp){n.pos.x=q[0];n.pos.z=q[1];n.path.shift();}else{n.pos.x+=dx/d*stp;n.pos.z+=dz/d*stp;tyaw=Math.atan2(dx,dz);}
@@ -516,7 +518,7 @@ function updNPC(n,dt,t){
       else if(R.pose==='bend'){const k=Math.sin(Math.min(1,Math.max(0,(1.7-R.t)/1.7))*Math.PI);P.sx=1.05*k;P.hlx=P.hrx=-.5*k;P.klx=P.krx=.8*k;P.alx=P.arx=-1.0*k;P.elx=P.erx=-.2;P.nx=-.3*k;P.yo=-.14*k;}}   // bending down to pick something up, and straightening again
   }
   // now and then someone standing about or strolling gets their phone out and looks down at it for a while
-  n.phT=(n.phT==null?rnd(4,25):n.phT)-dt;const R0=n.react,phOk=n.hasPhone&&!R0&&!lie&&(name==='idle'||name==='walk')&&!(n.brolly&&rain>.25)&&!n.tbag.visible&&dP>2.6&&!(n.goal&&(n.goal.id==='hang'||n.goal.id==='lift'||n.goal.id==='catch'||n.goal.id==='umbRet'));
+  n.phT=(n.phT==null?rnd(4,25):n.phT)-dt;const R0=n.react,phOk=n.hasPhone&&!R0&&!lie&&(name==='idle'||name==='walk')&&!(n.brolly&&rain>.25)&&!n.tbag.visible&&dP>2.6&&!(n.goal&&(n.goal.id==='hang'||n.goal.id==='lift'||n.goal.id==='catch'||n.goal.id==='umbRet'||n.goal.id==='hideSeek'));
   if(n.phT<=0){n.phOn=phOk&&!n.phOn&&Math.random()<(name==='idle'?.65:.3);n.phT=n.phOn?rnd(6,14):rnd(9,28);}
   if(n.phOn&&!phOk)n.phOn=false;if(n.phOn){P.arx=-.5;P.erx=-1.8;P.arz=.14;P.nx=.42;P.ny=0;}
   if(n.phase==='at'&&!R0&&ACT[n.act]&&ACT[n.act].type==='sunsetpic'){P.arx=-1.45;P.erx=-.35;P.arz=.12;P.nx=.05;P.ny=0;n.phOn=true;}   // holding the phone up at eye level, taking the picture
@@ -540,7 +542,7 @@ function updNPC(n,dt,t){
   // name tag above the head
   n.head.getWorldPosition(hv);hv.y+=.3;hv.project(camera);
   const pr0=myRoom(),nr0=roomAt(n.pos.x,n.pos.z);               // no name tags through walls: indoors people only show to someone in the same house
-  const show=dP<16&&(!nr0||(pr0&&pr0.house===nr0.house))&&hv.z<1&&Math.abs(hv.x)<1.1&&Math.abs(hv.y)<1.1;n.tag.hidden=!show;
+  const show=dP<16&&(!nr0||(pr0&&pr0.house===nr0.house))&&hv.z<1&&Math.abs(hv.x)<1.1&&Math.abs(hv.y)<1.1&&!(seek&&seek.n===n);n.tag.hidden=!show;
   if(show){n.tag.style.left=((hv.x+1)/2*canvas.clientWidth)+'px';n.tag.style.top=((1-hv.y)/2*canvas.clientHeight)+'px';
     if(R&&R.say)label=R.say;else if(n.phase==='at'&&n.act===n.want){const pr=progress(n);if(pr>=0)label+=' '+Math.min(99,Math.round(pr*100))+'%';}
     const txt=n.o.name+' '+moodFace(n)+(label?' · '+label:'');if(txt!==n.tagText){n.tagText=txt;n.tag.textContent=txt;}}
@@ -612,7 +614,7 @@ function neighbourChat(){
         else{const L=[['哼，又是你。','彼此彼此。'],['你家的音樂昨天很吵。','你家的狗才吵！'],['借過。','路又不是你的。']][Math.floor(Math.random()*3)];REL[k]=Math.max(-3,r-.1);
           a.react={say:L[0],t:3,pose:'glare',at:b};b.react={say:L[1],t:3.2,pose:'glare',at:a};a.mood-=.06;b.mood-=.06;}
         break;}
-      {const busy=n=>!n.goal||!!n.carryStool||['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','catch','umbRet','patrol','rinse','rinseQ','rinseQ2','atm','atmQ'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
+      {const busy=n=>!n.goal||!!n.carryStool||['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','catch','umbRet','hideSeek','patrol','rinse','rinseQ','rinseQ2','atm','atmQ'].includes(n.goal.id)||weeklyNow(n)||n.o.kid!==(a===n?b:a).o.kid;   // two friends make a plan and go together
         const plan=!plain&&r>=1.5&&!busy(a)&&!busy(b)&&clock>9&&clock<20&&!rainOn&&dark<.5&&Math.random()<.4&&OUTINGS.filter(o=>(!o[2]||o[2]())).sort(()=>Math.random()-.5)
           .find(o=>utility(a,o[0])>-1&&utility(b,o[0])>-1&&freeAct(a,o[0])&&freeAct(b,o[0]));
         if(plan){const id=plan[0];if(!plain)REL[k]=Math.min(3,r+.2);stats.outings=(stats.outings||0)+1;
