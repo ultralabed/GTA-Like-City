@@ -163,6 +163,11 @@ function makePerson(o){
   const um=new THREE.Group(),cloth=new THREE.MeshStandardMaterial({color:o.top,roughness:.8,side:THREE.DoubleSide});
   const canopy=new THREE.Mesh(new THREE.ConeGeometry(.62,.2,10,1,true),cloth);canopy.position.set(.12,1.2,.05);canopy.castShadow=true;
   const stick=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.8,6),eye);stick.position.set(.12,.8,.05);um.add(canopy,stick);um.visible=false;body.add(um);n.um=um;
+  // an umbrella they borrowed from you, rolled up and carried at their side once the rain is over (your teal one, so you can tell who has it)
+  const umS=new THREE.Group(),teal=new THREE.MeshStandardMaterial({color:0x1f6a6e,roughness:.8});
+  const roll=new THREE.Mesh(new THREE.ConeGeometry(.038,.56,8),teal);roll.rotation.x=Math.PI;roll.position.y=-.34;
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.14,6),eye);grip.position.y=.01;const tip=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.08,5),eye);tip.position.y=-.65;
+  umS.add(roll,grip,tip);umS.position.set(.27,-.04,.05);umS.rotation.x=.22;umS.visible=false;body.add(umS);n.umS=umS;n.umCloth=cloth;n.umCol=o.top;
   return n;
 }
 // --- the little things that make a body look alive: breathing, blinking, hips and shoulders turning as you walk, eyes following someone close by ---

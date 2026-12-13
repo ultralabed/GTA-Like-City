@@ -5349,7 +5349,7 @@ const shadeAt=(x,z)=>treeShade(x,z)||coverShade(x,z);
 let shadeSaid=false;
 // you in the rain: with no umbrella, nothing over your head and no roof of a car or a room around you, you slowly get soaked (about 40 s);
 // under a bus stop or an awning, indoors, or in a car it stops; once the rain is over (and faster indoors) you dry off again
-let meWet=0,soakSaid=false,soakNpcSaid=false;
+let meWet=0,soakSaid=false,soakNpcSaid=false,treeBoltSaid=false,treeRainSaid=false;
 // stay soaked too long in autumn or winter and you catch a cold: you sneeze now and then and can't get your strength above three quarters,
 // until the clinic gives you medicine ($15) or a night's sleep (the next day) puts it right
 let soakLong=0,meCold=null,sneezeT=30;
@@ -5369,8 +5369,11 @@ function wetTint(m,w){const u=m.userData;if(!u.wa||!m.color.equals(u.wa))u.wb=m.
 let wetShown=0;
 function wetLook(){if(meWet===0&&wetShown===0)return;const Q=me.mats;for(const k of['top','bot','pale','deep','hair'])if(Q[k])wetTint(Q[k],meWet);wetShown=meWet;}
 function soakStep(dt){const out=!myRoom()&&!onBus&&!(ride&&ride.kind==='car')&&!aloft||(aloft&&onRoofTop);const cov=coverShade(pos.x,pos.z);
-  const exposed=rain>.5&&out&&!use.umbrella&&!cov;
-  if(exposed)meWet=Math.min(1,meWet+dt/40);else meWet=Math.max(0,meWet-dt/(myRoom()?50:rain>.5?240:120));
+  const exposed=rain>.5&&out&&!use.umbrella&&!cov,tree=exposed&&!ride&&!!treeShade(pos.x,pos.z);   // under a tree the leaves catch most of the drops: you get wet three times slower
+  if(tree&&storm&&!treeBoltSaid){treeBoltSaid=true;stats.treeBolt=(stats.treeBolt||0)+1;say('⚡ 打雷的時候不要躲在樹下！閃電喜歡打在高高的東西上，站在樹下很危險。快去公車亭、棚子下面，或進屋子裡。',true);}
+  else if(tree&&!storm&&!treeRainSaid){treeRainSaid=true;stats.treeRain=(stats.treeRain||0)+1;say(seasonIdx===3?'🌳 樹枝幫你擋掉大部分的雪，身上濕得比較慢（慢三倍）。':'🌳 樹葉幫你擋掉大部分的雨，淋濕的速度慢三倍。可是水珠還是會從葉子滴下來，要完全不濕得找屋頂。',true);}
+  if(rain<.05){treeBoltSaid=false;treeRainSaid=false;}
+  if(exposed)meWet=Math.min(1,meWet+dt/(tree?120:40));else meWet=Math.max(0,meWet-dt/(myRoom()?50:rain>.5?240:120));
   if(meWet>.5&&!soakSaid){soakSaid=true;stats.soaked=(stats.soaked||0)+1;let near=null,nd=60;                                   // point the way to the nearest roof you can stand under
     for(const C of COVERS){if(!C.m.parent||!C.m.parent.visible)continue;C.m.updateWorldMatrix(true,false);_cv.set((C.x0+C.x1)/2,0,(C.z0+C.z1)/2+.25);C.m.localToWorld(_cv);const d=Math.hypot(_cv.x-pos.x,_cv.z-pos.z);if(d<nd){nd=d;near={x:_cv.x,z:_cv.z,what:C.what};}}
     const mark=near&&!waypoint&&!quest&&!buddy&&!ride;if(mark){waypoint={x:near.x,z:near.z,name:'躲雨：'+near.what,shelterWp:true};wpBeam.position.set(near.x,20,near.z);wpBeam.visible=true;stats.soakWp=(stats.soakWp||0)+1;}
@@ -5738,10 +5741,10 @@ function liftAsk(n){n.liftDay=day;const D=[['公園',19.5,11.3],['夕陽商店',
   react(n,n.goal&&n.goal.id==='work'?'是你啊！公車一直不來，可以順路載我去'+d[0]+'嗎？我上班快遲到了。':'是你啊！可以順路載我去'+d[0]+'嗎？',3,'wave');
   say('🚗 '+n.o.name+'想搭你的便車去'+d[0]+'。把車停近一點讓對方上車，不想載就直接開走。');stats.liftAsk=(stats.liftAsk||0)+1;}
 // --- lending your umbrella: hand it to a neighbour stuck in the rain; they walk off under it and give it back the next time you meet once the rain is over ---
-function umbLend(n){bag.umbrella=false;use.umbrella=false;showItems();bag.umbLent=n.o.name;bag.umbLentDay=day;n.umbLoan=true;n.brolly=true;n.like=Math.min(5,n.like+1);n.mood=Math.min(1,n.mood+.15);stats.umbLend=(stats.umbLend||0)+1;closeTalk();
+function umbLend(n){n.umCloth.color.setHex(0x1f6a6e);bag.umbrella=false;use.umbrella=false;showItems();bag.umbLent=n.o.name;bag.umbLentDay=day;n.umbLoan=true;n.brolly=true;n.like=Math.min(5,n.like+1);n.mood=Math.min(1,n.mood+.15);stats.umbLend=(stats.umbLend||0)+1;closeTalk();
   n.react={say:'真的可以嗎？太謝謝你了！下次見面一定還你。',t:2.8,pose:'wave',after:()=>{if(n.goal&&n.goal.id==='shelter'){n.resume=null;endGoal(n,false);}}};
   say('☂️ 你把雨傘借給'+n.o.name+'了，對方可以撐著傘走了。你自己現在會淋雨！等'+(seasonIdx===3?'雪':'雨')+'停了再遇到，對方會把傘還你。');saveGame();}
-function umbBack(n,asked){bag.umbrella=true;bag.umbLent='';n.umbLoan=false;n.brolly=false;n.like=Math.min(5,n.like+.5);addRep(1);stats.umbBack=(stats.umbBack||0)+1;showItems();
+function umbBack(n,asked){n.umCloth.color.set(n.umCol);bag.umbrella=true;bag.umbLent='';n.umbLoan=false;n.brolly=false;n.like=Math.min(5,n.like+.5);addRep(1);stats.umbBack=(stats.umbBack||0)+1;showItems();
   if(asked==='came'){drinks++;stats.umbCameBack=(stats.umbCameBack||0)+1;react(n,'找到你了！你的傘還你。那天多虧有你，這罐飲料請你喝。',3,'wave');say('☂️ '+n.o.name+'特地走過來把雨傘還給你（按 2 撐開），還請你喝一罐飲料。對方更喜歡你了。');saveGame();return;}
   react(n,asked?'啊，對！你的傘，還給你。那天真的謝謝你。':'等一下！你的傘還你。那天多虧有你，不然我就淋成落湯雞了。',2.8,'wave');say('☂️ '+n.o.name+'把雨傘還給你了（按 2 撐開）。對方更喜歡你了。');saveGame();}
 // the borrower spots you once the rain is over and walks over with the umbrella (instead of waiting until you happen to bump into each other)
@@ -5752,7 +5755,7 @@ function umbCome(n,d){if(d>30||onBus||seat||aloft||ferris.on||bump.on||roomAt(po
   react(n,'啊，是你！等我一下，我把傘拿過去還你！',1.8,'wave',()=>{if(!n.umbLoan||rainOn||!n.goal||n.hidden||n.lie||UMB_BUSY.includes(n.goal.id))return;n.resume=n.goal;setGoal(n,'umbRet');});
   say('☂️ '+n.o.name+'看到你了，正要走過來還你雨傘。在原地等一下吧！',true);}
 function umbStep(){if(!bag.umbLent)return;const n=people.find(m=>m.o.name===bag.umbLent);if(!n){bag.umbrella=true;bag.umbLent='';return;}   // whoever has it moved away: it turns up again
-  if(!n.umbLoan){n.umbLoan=true;n.brolly=true;}                                  // after loading a saved game they are still carrying it
+  if(!n.umbLoan){n.umbLoan=true;n.brolly=true;n.umCloth.color.setHex(0x1f6a6e);}                                  // after loading a saved game they are still carrying it
   const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(rainOn||ride||n.hidden||n.react||n.lie||talkN===n)return;
   if(d>3){if(!(n.goal&&n.goal.id==='umbRet'))umbCome(n,d);return;}umbBack(n,n.goal&&n.goal.id==='umbRet'?'came':false);}
 // a wet-day lift: you stop your car by a bus shelter where a neighbour is waiting out the rain, and they ask you to drive them home
@@ -6795,6 +6798,11 @@ function makePerson(o){
   const um=new THREE.Group(),cloth=new THREE.MeshStandardMaterial({color:o.top,roughness:.8,side:THREE.DoubleSide});
   const canopy=new THREE.Mesh(new THREE.ConeGeometry(.62,.2,10,1,true),cloth);canopy.position.set(.12,1.2,.05);canopy.castShadow=true;
   const stick=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.8,6),eye);stick.position.set(.12,.8,.05);um.add(canopy,stick);um.visible=false;body.add(um);n.um=um;
+  // an umbrella they borrowed from you, rolled up and carried at their side once the rain is over (your teal one, so you can tell who has it)
+  const umS=new THREE.Group(),teal=new THREE.MeshStandardMaterial({color:0x1f6a6e,roughness:.8});
+  const roll=new THREE.Mesh(new THREE.ConeGeometry(.038,.56,8),teal);roll.rotation.x=Math.PI;roll.position.y=-.34;
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.14,6),eye);grip.position.y=.01;const tip=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.08,5),eye);tip.position.y=-.65;
+  umS.add(roll,grip,tip);umS.position.set(.27,-.04,.05);umS.rotation.x=.22;umS.visible=false;body.add(umS);n.umS=umS;n.umCloth=cloth;n.umCol=o.top;
   return n;
 }
 // --- the little things that make a body look alive: breathing, blinking, hips and shoulders turning as you walk, eyes following someone close by ---
@@ -7341,7 +7349,7 @@ function updNPC(n,dt,t){
     const R2=n.react,speak=(R2&&R2.say||talkN===n)&&Math.sin(t*13+n.stand*5)>0;
     const fc=speak?'o':R2&&(R2.pose==='glare'||R2.pose==='startle')?'u':R2&&R2.pose==='wave'?'h':n.mood<.3||n.like<=-2&&dP<5?'u':n.mood>.66||n.like>=3&&dP<5?'h':'n';
     liveBody(n,t,dt,name==='walk',lk,lie&&ACT[n.act]&&ACT[n.act].type==='sleep',fc);}
-  n.book.visible=name==='read';n.tbag.visible=!!n.goal&&n.goal.id==='trash'&&!lie;if(n.torch)n.torch.visible=!!n.goal&&n.goal.id==='powerCheck'&&!lie;n.scarf.visible=seasonIdx===3&&!roomAt(n.pos.x,n.pos.z);n.um.visible=n.brolly&&rain>.25&&!lie&&!roomAt(n.pos.x,n.pos.z);
+  n.book.visible=name==='read';n.tbag.visible=!!n.goal&&n.goal.id==='trash'&&!lie;if(n.torch)n.torch.visible=!!n.goal&&n.goal.id==='powerCheck'&&!lie;n.scarf.visible=seasonIdx===3&&!roomAt(n.pos.x,n.pos.z);n.um.visible=n.brolly&&rain>.25&&!lie&&!roomAt(n.pos.x,n.pos.z);n.umS.visible=!!n.umbLoan&&!n.um.visible&&!lie&&!n.riding&&!roomAt(n.pos.x,n.pos.z);
   n.root.position.set(n.pos.x,n.y+c.yo,n.pos.z);
   n.root.quaternion.slerp(lie?A.q:qT.setFromAxisAngle(up3,n.yaw),1-Math.exp(-dt*5));
   // name tag above the head
