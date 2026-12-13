@@ -798,7 +798,11 @@ function iceTreat(n){if(!n.goal||n.goal.id!=='iceVan'||!iceVan.on||iceVan.dwell<
 let myIceT=0,myIceRun=0;
 // the scoop you dropped: a blob on the ground. The dog smells it from 30 m and comes to lick it up; left alone it melts away
 let iceSplat=null;const splatM=new THREE.Mesh(scoopGeo,scoopMats[1]);splatM.visible=false;splatM.castShadow=true;scene.add(splatM);
-function iceSplatAt(x,z){iceSplat={x,z,t:0,lick:0,told:false};splatM.material=me.coneScoop?me.coneScoop.material:scoopMats[1];splatM.position.set(x,.03,z);splatM.scale.set(2.2,.35,2.2);splatM.visible=true;}
+function iceSplatAt(x,z,mat){iceSplat={x,z,t:0,lick:0,told:false};splatM.material=mat||(me.coneScoop?me.coneScoop.material:scoopMats[1]);splatM.position.set(x,.03,z);splatM.scale.set(2.2,.35,2.2);splatM.visible=true;}
+// tearing past someone who is eating an ice cream makes them jump, and the scoop lands on the ground. They remember who did it
+function npcIceDrop(n,moto){n.iceT=0;if(n.cone)n.cone.visible=false;iceSplatAt(n.pos.x+Math.sin(n.yaw)*.4,n.pos.z+Math.cos(n.yaw)*.4,n.coneScoop&&n.coneScoop.material);n.mood=Math.max(0,n.mood-.15);n.like=Math.max(-2,n.like-.4);
+  stats.npcIceDrop=(stats.npcIceDrop||0)+1;scared(n,'ice',moto);react(n,n.o.kid?'啊！我的冰淇淋！……掉了啦！':'哇！嚇我一跳……冰淇淋掉了啦！',3,null);
+  say('🍦 你'+(moto?'騎':'開')+'太快從'+n.o.name+'旁邊衝過去，'+n.o.name+'嚇了一跳，手上的冰淇淋掉到地上了（好感 -0.4）。下車走過去可以道歉。');}
 function iceSplatStep(dt){const S=iceSplat;if(!S)return;S.t+=dt;const d=pets[0],dd=d?Math.hypot(d.x-S.x,d.z-S.z):99,nearMe=Math.hypot(pos.x-S.x,pos.z-S.z)<30;
   if(dd<.9){S.lick+=dt;d.happy=1;if(!S.told){S.told=true;bark(d);if(nearMe)say('🐶 小黃聞到味道跑過來，開始舔地上的冰淇淋！',true);}}
   const k=Math.max(0,1-S.lick/3.5)*(S.t>40?Math.max(0,1-(S.t-40)/5):1);splatM.scale.set(2.2*k+.01,.35,2.2*k+.01);
