@@ -2102,6 +2102,14 @@ function carMesh(col,kind){                                              // a ca
 // which way a car is indicating: -1 left, 1 right, 2 both (hazards), 0 off. The lamps flash together about three times in two seconds.
 function carBlink(c,dir){if(!c.blL)return;const on=dir&&Math.floor(performance.now()/340)%2===0,L=on&&(dir===-1||dir===2),R=on&&(dir===1||dir===2);
   if(c.blOn!==(L?1:0)+(R?2:0)){c.blOn=(L?1:0)+(R?2:0);c.blL.color.setRGB(L?5:.29,L?2.1:.17,L?.1:.02);c.blR.color.setRGB(R?5:.29,R?2.1:.17,R?.1:.02);}}
+// your full beam in an oncoming driver's eyes: they flash their own lamps at you twice (the polite way to say "dip your lights"), at most once every 20 seconds per car
+let toldFlash=false;
+function beamFlash(c,fx,fz,dt){if(c.flashT>0){c.flashT-=dt;if(Math.floor(c.flashT*5)%2===0)c.headMat.color.setRGB(10,9.4,7.6);}
+  if(!highBeam||!ride||dark<=.25||!hasLamp(ride)||!c.g.visible||performance.now()<(c.flashCd||0))return;
+  const rx=Math.cos(ride.h),rz=-Math.sin(ride.h),dx=c.X-ride.x,dz=c.Z-ride.z,f=dx*rx+dz*rz;if(f<4||f>28||Math.abs(dx*rz-dz*rx)>f*.3+1)return;   // inside your beam
+  if(fx*rx+fz*rz>-.5)return;                                                                                                  // and facing you
+  c.flashCd=performance.now()+2e4;c.flashT=1.1;stats.beamFlash=(stats.beamFlash||0)+1;
+  if(!toldFlash){toldFlash=true;say('🚗 對面的車對你閃了幾下大燈，意思是「你的遠光燈太亮了，我看不到路」。按 L 切回近光燈。',true);}}
 function carLights(c,braking,off){const k=off?0:Math.max(0,Math.min(1,(dark-.2)/.4));   // off: a parked car with nobody in it
   c.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);c.tailMat.color.setRGB(.35+k*3+(braking?3:0),.02,.02);c.beam.material.opacity=k*.55;carWipe(c,c.route?c.on:c===ride||c===pcar&&pcar.on);}
 [0xc4553b,0x1f6a6e,0xe9e2d6,0x3b4a7a,0x7a2c5a,0x2a2c32].forEach((col,i)=>{
@@ -2453,7 +2461,7 @@ function updateCars(dt){
     c.g.position.set(c.X,0,c.Z);c.g.rotation.y=c.h+Math.max(-.45,Math.min(.45,(c.slew||0)*.16))*(c.v>.3?1:.4);spinWheels(c,c.v,dt,Math.max(-1,Math.min(1,turn*2)));
     const hx=Math.abs(fx)*c.hl+Math.abs(fz)*c.hw+.05,hz=Math.abs(fz)*c.hl+Math.abs(fx)*c.hw;
     c.box[0]=c.X-hx;c.box[1]=c.X+hx;c.box[2]=c.Z-hz;c.box[3]=c.Z+hz;
-    carLights(c,want<c.v-.5);
+    carLights(c,want<c.v-.5);beamFlash(c,fx,fz,dt);
     {let bd=0;const nx=c.route[c.wi+1];                                                                                         // indicate before and through a bend, when pulling in to stop, and flash both after a bump
       if(c.hold>0)bd=2;else if(c.passing&&(c.off||0)<3)bd=-1;else if(!c.passing&&(c.off||0)>.4)bd=1;else if(c.yo<0)bd=1;else if((c.off||0)<-.2)bd=-1;else if(c.truck&&c.dwell>0)bd=2;else if(c.dwellP>0)bd=2;else if((c.bus||c.taxi||c.van||c.valet)&&(c.dwell>0||(!c.served&&(c.stopX-c.x)*c.busDir<14&&(c.stopX-c.x)*c.busDir>-1)))bd=1;
       else if(nx&&tp){const sx2=nx[0]-tp[0],sz2=nx[1]-tp[1],L2=Math.hypot(sx2,sz2)||1,cr=(sx2*fz-sz2*fx)/L2;if(Math.abs(cr)>.2&&Math.hypot(tp[0]-c.x,tp[1]-c.z)<16)bd=cr>0?-1:1;}
