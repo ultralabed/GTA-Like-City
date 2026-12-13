@@ -211,6 +211,16 @@ function pigeonNear(){const c=PIG.spots[PIG.at];return PIG.state==='ground'&&pig
 function pigeonFeedAt(fx,fz,t){PIG.feed={x:fx,z:fz,t};crumbDots.position.set(fx,0,fz);crumbDots.visible=true;for(const b of crumbDots.children)b.visible=true;for(const q of pigeons)q.wait=Math.min(q.wait,rnd(0,.8));}
 ACT.chaseBirds={type:'chaseBirds',ap:[28,18.6],yaw:0,pose:'idle',label:'追鴿子',owner:-2701,room:null,house:null};   // a child charging into the flock to see them all go up
 ACT.feedBirds={type:'feedBirds',ap:[28,20.4],yaw:Math.PI,pose:'idle',label:'在餵鴿子 🕊',owner:-2700,room:null,house:null};   // one neighbour at a time stands by the flock scattering crumbs
+// sharing your crumbs with a child: they walk over (no running!) and feed the pigeons themselves, and do not charge at the flock that day
+ACT.kidFeed={type:'kidFeed',ap:[26.4,19.4],yaw:0,pose:'idle',label:'在餵鴿子 🕊',owner:-2702,room:null,house:null};
+function kidFeedSpot(n){const c=PIG.spots[PIG.at],S=PIG.stand[PIG.at],a0=Math.atan2(S[1]-c[1],S[0]-c[0]);let best=null,bd=1e9;   // a place beside the flock, on the child's own side, away from where a grown-up stands to feed
+  for(const da of[1.25,-1.25,2.4,-2.4]){const x=c[0]+Math.cos(a0+da)*1.9,z=c[1]+Math.sin(a0+da)*1.9;if(blocked(x,z)||roomAt(x,z))continue;const d=Math.hypot(x-n.pos.x,z-n.pos.z);if(d<bd){bd=d;best=[x,z];}}return best;}
+function kidCrumbOk(n){if(!n.o.kid||crumbs<=0||ride||onBus||n.kidFeedDay===day||n.sick||n.hidden||n.lie||kidGame||seek||hide||PIG.state!=='ground'||!pigeons[0].g.visible||!n.goal||UMB_BUSY.includes(n.goal.id)||roomAt(n.pos.x,n.pos.z))return false;
+  const c=PIG.spots[PIG.at];return Math.hypot(c[0]-n.pos.x,c[1]-n.pos.z)<40&&!!freeAct(n,'kidFeed');}
+function kidCrumbGive(n){if(!kidCrumbOk(n))return false;const sp=kidFeedSpot(n);if(!sp){showTalk(n,'鴿子旁邊現在沒有地方站，等一下再去。');return false;}
+  const c=PIG.spots[PIG.at];crumbs--;n.kidFeedDay=day;n.chaseDay=day;n.like=Math.min(5,n.like+.3);n.mood=Math.min(1,n.mood+.15);stats.kidCrumb=(stats.kidCrumb||0)+1;
+  ACT.kidFeed.ap=sp;ACT.kidFeed.yaw=Math.atan2(c[0]-sp[0],c[1]-sp[1]);if(!n.resume&&n.goal.id!=='chaseBirds')n.resume=n.goal;setGoal(n,'kidFeed');
+  showTalk(n,'哇，謝謝！我要去餵鴿子！……我知道，要慢慢走，不能跑。');saveGame();return true;}
 function crumbThrow(){if(ride||onBus||seat)return false;if(crumbs<=0){say('你身上沒有麵包屑。商店有賣（一袋 5 把，$8）。');return false;}if(!pigeonNear()){say('這附近沒有鴿子。白天到公園東邊的草地，或馬路對面的空地找找看。');return false;}
   if(PIG.feed){say('地上的麵包屑還沒吃完，等一下再撒。',true);return false;}
   const fx=pos.x-Math.sin(yaw)*1.5,fz=pos.z-Math.cos(yaw)*1.5;crumbs--;PIG.fedDay=day;pigeonFeedAt(fx,fz,12);stats.pigeonFed=(stats.pigeonFed||0)+1;
