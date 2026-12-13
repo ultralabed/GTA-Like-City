@@ -787,7 +787,10 @@ function vanSpots(c){const fx=Math.cos(c.h),fz=-Math.sin(c.h),mid=(WORLD.street.
 function vanCustomers(c){vanSpots(c);c.holdEnd=performance.now()/1000+45;let k=0;
   for(const n of people){if(k>=3)break;if(n.hidden||n.lie||n.guard||n.visitor||n.sick||n.iceDay===day||!n.goal||UMB_BUSY.includes(n.goal.id)||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-c.x,n.pos.z-c.z)>28||!(n.o.playful>.5||n.o.kid)||!freeAct(n,'iceVan'))continue;
     n.resume=n.goal;setGoal(n,'iceVan');k++;}return k;}
-function iceServe(n,treat){n.iceDay=day;n.need.food=Math.min(1,n.need.food+.25);n.mood=Math.min(1,n.mood+.12);stats.npcIce=(stats.npcIce||0)+1;tone(1318,.06,.1,'triangle');endGoal(n,true);
+const coneGeo=new THREE.ConeGeometry(.03,.1,9),scoopGeo=new THREE.SphereGeometry(.037,10,8),coneMat=new THREE.MeshStandardMaterial({color:0xd9a85e,roughness:.85}),scoopMats=[0xffc4dc,0xfff3e0,0x8a5a3c,0xc9efc4].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.55}));
+function coneFor(n){if(n.cone)return n.cone;const g=new THREE.Group(),c=new THREE.Mesh(coneGeo,coneMat),s=new THREE.Mesh(scoopGeo,scoopMats[(n.o.name.charCodeAt(0)+n.o.name.length)%4]);   // held in the left fist: the point towards the elbow, the scoop past the hand
+  c.position.y=.02;s.position.y=-.05;c.castShadow=s.castShadow=true;g.add(c,s);g.position.set(0,-.36,.03);g.visible=false;n.J.el.add(g);n.cone=g;n.coneScoop=s;return g;}
+function iceServe(n,treat){coneFor(n);n.iceT=26;n.iceDay=day;n.need.food=Math.min(1,n.need.food+.25);n.mood=Math.min(1,n.mood+.12);stats.npcIce=(stats.npcIce||0)+1;tone(1318,.06,.1,'triangle');endGoal(n,true);
   react(n,treat?'謝謝你！……好冰！好好吃！':n.o.playful>.7?'耶！冰淇淋！好冰好甜！':'嗯，天氣熱吃這個最好了。',3,'wave');}
 function iceTreat(n){if(!n.goal||n.goal.id!=='iceVan'||!iceVan.on||iceVan.dwell<=0){showTalk(n,'冰淇淋車開走了……');return false;}if(cash<10){showTalk(n,'沒關係啦……');say('冰淇淋一支 $10，你的錢不夠請客。'+cashOnlyHint(10));return false;}
   cash-=10;stCash=cash;n.like=Math.min(5,n.like+.6);stats.iceTreat=(stats.iceTreat||0)+1;sfxCoin();iceServe(n,true);showTalk(n,'真的嗎？謝謝你！');say('🍦 你請'+n.o.name+'吃了一支冰淇淋（$10）。'+n.o.name+'笑得好開心。');saveGame();return true;}

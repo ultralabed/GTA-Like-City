@@ -555,6 +555,9 @@ function updNPC(n,dt,t){
   if(n.carryStool&&n.carryStool.carry===n){P.alx=P.arx=-.7;P.elx=P.erx=-.5;P.alz=.04;P.arz=-.04;n.phOn=false;}   // both hands forward under the seat, holding the stool in front at the waist
   if(n.climbH>0&&!n.onRoof){const k=Math.sin(n.climbH/.3*Math.PI);P.alx=-2.55-k*.35;P.arx=-2.55+k*.35;P.elx=P.erx=-.55;P.alz=.12;P.arz=-.12;P.hlx=-.55-Math.max(0,k)*.6;P.hrx=-.55-Math.max(0,-k)*.6;P.klx=.7+Math.max(0,k)*.7;P.krx=.7+Math.max(0,-k)*.7;P.sx=.05;P.ny=0;n.phOn=false;}   // on the ladder: both hands up on the rails, hands and feet in turn, the same as you
   n.phone.visible=!!n.phOn;
+  if(n.iceT>0){n.iceT-=dt;const w=performance.now()/1000,lk=Math.sin(w*2.2);if(!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)){P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;if(lk>.6)P.nx=.14;}   // an ice cream in the left hand: up to the mouth for a lick, and the scoop gets smaller
+    if(n.cone){n.cone.visible=true;n.coneScoop.scale.setScalar(Math.max(.3,Math.min(1,n.iceT/20)));}}
+  else if(n.cone&&n.cone.visible)n.cone.visible=false;
   {const far=dP>13,want=far&&!lie&&!n.sit;if(n.blob&&(n.shadowFar!==far||n.blob.castShadow!==want)){n.shadowFar=far;n.blob.castShadow=want;for(const m of n.casters)m.castShadow=!far;}}   // swap between the real shadow and the far-away blob
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);
   const c=n.cur,J=n.J;
