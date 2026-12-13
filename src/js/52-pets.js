@@ -44,8 +44,8 @@ const cat=(function(){
   c.fishM=new THREE.Mesh(new THREE.BoxGeometry(.2,.03,.07),new THREE.MeshStandardMaterial({color:0xb9c4cc,roughness:.35,metalness:.4}));c.fishM.visible=false;scene.add(c.fishM);
   hit.userData={tip:'點一下：摸摸小橘（魚簍有魚會餵牠）',act:()=>{if(Math.hypot(c.x-pos.x,c.z-pos.z)>2.6){say('太遠了，慢慢走近一點才摸得到小橘。');return;}
     if(c.run){say('小橘正在跑，現在摸不到。');return;}
-    if(fishBag>=5&&c.fedDay!==day&&!c.homeNight&&!(c.eat>0)){const v=Math.min(fishBag,8);fishBag-=v;c.fedDay=day;c.eat=5;c.follow=0;c.trust=Math.min(5,c.trust+2);c.purr=5;c.path=[];c.mood='吃魚中 🐟';stats.catFed=(stats.catFed||0)+1;tone(95,.9,.12,'sawtooth',1.02);   // a fish from your basket: she eats it on the spot, trusts you a good deal more, then tags along for a while
-      say('🐟 你從魚簍拿出一條魚（值 $'+v+'）放在地上。小橘聞了聞，大口吃了起來！（信任 +2，一天餵一次）吃完牠會跟著你走一小段路。');return;}
+    if(fishBag>=5&&c.fedDay!==day&&!c.homeNight&&!(c.eat>0)){const v=Math.min(fishBag,8);fishBag-=v;c.fedDay=day;c.eat=5;c.follow=0;c.seenBy=null;c.trust=Math.min(5,c.trust+2);c.purr=5;c.path=[];c.mood='吃魚中 🐟';stats.catFed=(stats.catFed||0)+1;tone(95,.9,.12,'sawtooth',1.02);   // a fish from your basket: she eats it on the spot, trusts you a good deal more, then tags along for a while
+      say('🐟 你從魚簍拿出一條魚（值 $'+v+'）放在地上。小橘聞了聞，大口吃了起來！（信任 +2，一天餵一次）吃完牠會跟著你走一小段路。');saveGame();return;}
     c.trust=Math.min(5,c.trust+(crouch?2:1));c.purr=3;c.stay=Math.max(c.stay,6);tone(95,.9,.12,'sawtooth',1.02);
     say(c.trust<3?'小橘讓你摸了一下，尾巴豎起來。（再多摸幾次牠會更信任你）':'小橘呼嚕呼嚕地蹭你的腳。牠很喜歡你。');}};interact.push(hit);
   return c;})();
@@ -78,6 +78,8 @@ function catGo(c,i,run){c.at=i;c.run=!!run;c.path=findPath(c.x,c.z,CAT_AT[i][0],
 function catFed(c,d){if(!(c.eat>0)&&!(c.follow>0))return false;const dd=d?Math.hypot(d.x-c.x,d.z-c.z):99,pd=Math.hypot(pos.x-c.x,pos.z-c.z);
   if(c.eat>0){c.eat-=.5;c.path=[];c.run=false;c.purr=1;if(c.eat<=0){c.follow=30;c.mood='跟著你走 🐾';stats.catFollow=(stats.catFollow||0)+1;say('小橘吃完了，舔舔嘴巴，跟在你後面走。',true);}return true;}
   c.follow-=.5;if(dd<4.5||ride||onBus||rain>.4||pd>25||myRoom()||c.follow<=0){c.follow=0;c.path=[];c.stay=rnd(6,14);c.mood=dd<4.5?'被小黃嚇到了':'坐下來洗臉';return true;}
+  if(!c.seenBy&&pd<6){const n=people.find(m=>!m.hidden&&!m.react&&!m.lie&&!m.riding&&!m.guard&&m.goal&&m.goal.id!=='hang'&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-c.x,m.pos.z-c.z)<4);   // a neighbour notices the street cat trotting along behind you (once each time)
+    if(n){c.seenBy=n.o.name;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.08);stats.catSeen=(stats.catSeen||0)+1;react(n,n.o.kid?'哇！小橘跟著你走耶！牠好喜歡你！':'小橘居然跟著你？牠平常誰都不理的。',2.4,'wave');}}
   c.path=pd>1.7?(findPath(c.x,c.z,pos.x,pos.z)||[[pos.x,pos.z]]):[];return true;}
 function updateCat(dt,t){const c=cat,d=pets[0];c.think-=dt;c.purr-=dt;
   if(c.think<=0&&catFed(c,d))c.think=.5;
