@@ -7612,9 +7612,13 @@ const cat=(function(){
   const tail=new THREE.Group();tail.position.set(-.2,.3,0);g.add(tail);cur=tail;box(.04,.3,.04,fur,-.02,.14,0,{r:.015}).rotation.z=.35;cur=scene;
   const hit=new THREE.Mesh(new THREE.BoxGeometry(.6,.5,.35),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.28;g.add(hit);
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('tags').appendChild(tag);
-  const c={name:'小橘',g,legs,tail,tag,x:CAT_AT[0][0],z:CAT_AT[0][1],h:0,path:[],at:0,stay:rnd(10,25),think:0,ph:0,mood:CAT_AT[0][2],run:false,trust:0,purr:0};
-  hit.userData={tip:'點一下：摸摸小橘',act:()=>{if(Math.hypot(c.x-pos.x,c.z-pos.z)>2.6){say('太遠了，慢慢走近一點才摸得到小橘。');return;}
-    if(c.run){say('小橘正在跑，現在摸不到。');return;}c.trust=Math.min(5,c.trust+(crouch?2:1));c.purr=3;c.stay=Math.max(c.stay,6);tone(95,.9,.12,'sawtooth',1.02);
+  const c={name:'小橘',g,legs,tail,tag,x:CAT_AT[0][0],z:CAT_AT[0][1],h:0,path:[],at:0,stay:rnd(10,25),think:0,ph:0,mood:CAT_AT[0][2],run:false,trust:0,purr:0,eat:0,follow:0};
+  c.fishM=new THREE.Mesh(new THREE.BoxGeometry(.2,.03,.07),new THREE.MeshStandardMaterial({color:0xb9c4cc,roughness:.35,metalness:.4}));c.fishM.visible=false;scene.add(c.fishM);
+  hit.userData={tip:'點一下：摸摸小橘（魚簍有魚會餵牠）',act:()=>{if(Math.hypot(c.x-pos.x,c.z-pos.z)>2.6){say('太遠了，慢慢走近一點才摸得到小橘。');return;}
+    if(c.run){say('小橘正在跑，現在摸不到。');return;}
+    if(fishBag>=5&&c.fedDay!==day&&!c.homeNight&&!(c.eat>0)){const v=Math.min(fishBag,8);fishBag-=v;c.fedDay=day;c.eat=5;c.follow=0;c.trust=Math.min(5,c.trust+2);c.purr=5;c.path=[];c.mood='吃魚中 🐟';stats.catFed=(stats.catFed||0)+1;tone(95,.9,.12,'sawtooth',1.02);   // a fish from your basket: she eats it on the spot, trusts you a good deal more, then tags along for a while
+      say('🐟 你從魚簍拿出一條魚（值 $'+v+'）放在地上。小橘聞了聞，大口吃了起來！（信任 +2，一天餵一次）吃完牠會跟著你走一小段路。');return;}
+    c.trust=Math.min(5,c.trust+(crouch?2:1));c.purr=3;c.stay=Math.max(c.stay,6);tone(95,.9,.12,'sawtooth',1.02);
     say(c.trust<3?'小橘讓你摸了一下，尾巴豎起來。（再多摸幾次牠會更信任你）':'小橘呼嚕呼嚕地蹭你的腳。牠很喜歡你。');}};interact.push(hit);
   return c;})();
 // --- 咪咪, 春嬌's shy grey house cat. She only comes out when she has slipped out and got lost (a job for you): she hides somewhere,
@@ -7642,7 +7646,14 @@ function mimiStep(dt,t){const m=mimi,q=quest;if(!q||q.type!=='cat'){m.g.visible=
   if(m.path.length&&speed>0){const p0=m.path[0],dx=p0[0]-m.x,dz=p0[1]-m.z,L=Math.hypot(dx,dz),st=speed*dt;if(L<=st){m.x=p0[0];m.z=p0[1];m.path.shift();}else{m.x+=dx/L*st;m.z+=dz/L*st;m.h+=angDiff(Math.atan2(-dz,dx),m.h)*(1-Math.exp(-dt*10));}m.ph+=dt*speed*7;}
   const moving=m.path.length&&speed>0;m.g.position.set(m.x,moving?0:-.06,m.z);m.g.rotation.y=m.h;m.legs.forEach((L,i)=>{L.rotation.z=moving?Math.sin(m.ph+(i%3?Math.PI:0))*.7:(i<2?-.2:1.1);});m.tail.rotation.y=Math.sin(t*(m.state==='follow'?6:1.5))*.5;}
 function catGo(c,i,run){c.at=i;c.run=!!run;c.path=findPath(c.x,c.z,CAT_AT[i][0],CAT_AT[i][1])||[];c.mood=run?c.mood:'要去別的地方';}
+// fed: she eats for a few seconds, then walks along behind you for about half a minute (unless the dog, a car, the rain or a doorway puts her off)
+function catFed(c,d){if(!(c.eat>0)&&!(c.follow>0))return false;const dd=d?Math.hypot(d.x-c.x,d.z-c.z):99,pd=Math.hypot(pos.x-c.x,pos.z-c.z);
+  if(c.eat>0){c.eat-=.5;c.path=[];c.run=false;c.purr=1;if(c.eat<=0){c.follow=30;c.mood='跟著你走 🐾';stats.catFollow=(stats.catFollow||0)+1;say('小橘吃完了，舔舔嘴巴，跟在你後面走。',true);}return true;}
+  c.follow-=.5;if(dd<4.5||ride||onBus||rain>.4||pd>25||myRoom()||c.follow<=0){c.follow=0;c.path=[];c.stay=rnd(6,14);c.mood=dd<4.5?'被小黃嚇到了':'坐下來洗臉';return true;}
+  c.path=pd>1.7?(findPath(c.x,c.z,pos.x,pos.z)||[[pos.x,pos.z]]):[];return true;}
 function updateCat(dt,t){const c=cat,d=pets[0];c.think-=dt;c.purr-=dt;
+  if(c.think<=0&&catFed(c,d))c.think=.5;
+  if(c.fishM.visible=c.eat>0)c.fishM.position.set(c.x+Math.cos(c.h)*.34,.02,c.z-Math.sin(c.h)*.34);
   if(c.think<=0){c.think=.5;const dd=d?Math.hypot(d.x-c.x,d.z-c.z):99,pd=Math.hypot(pos.x-c.x,pos.z-c.z);
     const H=homeOwned&&houses.find(h=>h.lot.forSale);                       // she trusts you and you have a home: at night she comes in and sleeps on your sofa
     if(H&&c.trust>=4&&dark>.75&&!c.homeNight&&rain<.9){const k=Object.keys(ACT).find(k=>ACT[k].type==='tv'&&ACT[k].house===H.id&&ACT[k].an);
@@ -7660,11 +7671,11 @@ function updateCat(dt,t){const c=cat,d=pets[0];c.think-=dt;c.purr-=dt;
     else if(!c.path.length){c.run=false;if(c.mood.includes('跑')||c.mood==='要去別的地方')c.mood=CAT_AT[c.at][2];c.stay-=.5;
       if(rain>.4&&!CAT_AT[c.at][2].includes('公車亭')){catGo(c,Math.hypot(c.x+21,c.z-4.9)<Math.hypot(c.x-14.3,c.z-14.1)?1:2,true);c.mood='下雨了，去躲雨';}
       else if(c.stay<=0&&rain<.4&&c.purr<=0){c.stay=rnd(14,40);let i=Math.floor(Math.random()*CAT_AT.length);if(i===c.at)i=(i+1)%CAT_AT.length;if(dark>.8)i=5;catGo(c,i,false);}}}}
-  const sp=c.run?4.2:1.1;let moving=false;
+  const sp=c.follow>0?(Math.hypot(pos.x-c.x,pos.z-c.z)>5?3.8:2.3):c.run?4.2:1.1;let moving=false;if(c.follow>0&&Math.hypot(pos.x-c.x,pos.z-c.z)<1.4)c.path.length=0;
   if(c.path.length){const q=c.path[0],dx=q[0]-c.x,dz=q[1]-c.z,L=Math.hypot(dx,dz),st=sp*dt;const S=WORLD.street,cross=z=>z>S.z0&&z<S.z1;
     if(!c.run&&!cross(c.z)&&cross(q[1])&&cars.some(k=>k.on&&k.dir&&k.v>1&&(c.x-k.x)*k.dir>-2&&(c.x-k.x)*k.dir<k.v*3+4)){c.mood='等車子過';}
     else{if(L<=st){c.x=q[0];c.z=q[1];c.path.shift();}else{c.x+=dx/L*st;c.z+=dz/L*st;c.h+=angDiff(Math.atan2(-dz,dx),c.h)*(1-Math.exp(-dt*10));}moving=true;c.ph+=dt*sp*7;}}
-  const sit=moving?0:1;c.g.position.set(c.x,-.07*sit+(c.onSofa&&!moving?c.sofa[1]-.05:0),c.z);c.g.rotation.y=c.h;c.g.rotation.z=0;
+  const sit=moving?0:1;c.g.position.set(c.x,-.07*sit+(c.onSofa&&!moving?c.sofa[1]-.05:0),c.z);c.g.rotation.y=c.h;c.g.rotation.z=c.eat>0?-.16+Math.sin(t*9)*.05:0;   // head down, nibbling
   c.legs.forEach((L,i)=>{L.rotation.z=moving?Math.sin(c.ph+(i%3?Math.PI:0))*.7:(i<2?-.2:1.1);});c.tail.rotation.y=Math.sin(t*(c.purr>0?9:1.6))*.5;c.tail.rotation.z=c.purr>0?-.5:0;
   const pd=Math.hypot(c.x-pos.x,c.z-pos.z);c.g.visible=pd<60;
   pv3.set(c.x,.75,c.z).project(camera);const show=pd<12&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!myRoom();c.tag.hidden=!show;
