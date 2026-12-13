@@ -779,7 +779,18 @@ let iceCreams=0;
 const nearVan=()=>!ride&&!onBus&&iceVan.on&&iceVan.dwell>0&&Math.hypot(iceVan.x-pos.x,iceVan.z-pos.z)<5.5;
 function vanArrived(c){if(Math.hypot(c.x-pos.x,c.z-pos.z)<60)say('叮叮咚～冰淇淋車來了，停在公園旁邊！走過去可以買（$10）。它只停一下下。',true);
   for(const n of people){if(n.hidden||n.lie||n.react||n.guard||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-c.x,n.pos.z-c.z)>18)continue;
-    react(n,n.o.playful>.5?'冰淇淋車！我要吃！':'喔，冰淇淋車來了。',2,n.o.playful>.5?'wave':null);n.need.food=Math.min(1,n.need.food+.12);n.mood=Math.min(1,n.mood+.06);}}
+    react(n,n.o.playful>.5?'冰淇淋車！我要吃！':'喔，冰淇淋車來了。',2,n.o.playful>.5?'wave':null);n.need.food=Math.min(1,n.need.food+.12);n.mood=Math.min(1,n.mood+.06);}vanCustomers(c);}
+// neighbours buy from the van too: the ones who fancy an ice cream walk over and queue on the kerb. Children have no money: they stand and look (you can treat them)
+for(let i=0;i<3;i++)ACT['iceVan'+i]={type:'iceVan',ap:[22.3+i*1.3,14],yaw:Math.PI,pose:'idle',label:'排隊買冰淇淋 🍦',owner:-2710-i,room:null,house:null};
+function vanSpots(c){const fx=Math.cos(c.h),fz=-Math.sin(c.h),mid=(WORLD.street.z0+WORLD.street.z1)/2,sd=Math.abs(c.z+fx*2.5-mid)>=Math.abs(c.z-fx*2.5-mid)?1:-1;   // the kerb side is the side away from the middle of the road
+  [0,-1.3,1.3].forEach((q,i)=>{const A=ACT['iceVan'+i];A.ap=[c.x-fz*2.5*sd+fx*q,c.z+fx*2.5*sd+fz*q];A.yaw=Math.atan2(c.x+fx*q-A.ap[0],c.z+fz*q-A.ap[1]);});}
+function vanCustomers(c){vanSpots(c);c.holdEnd=performance.now()/1000+45;let k=0;
+  for(const n of people){if(k>=3)break;if(n.hidden||n.lie||n.guard||n.visitor||n.sick||n.iceDay===day||!n.goal||UMB_BUSY.includes(n.goal.id)||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-c.x,n.pos.z-c.z)>28||!(n.o.playful>.5||n.o.kid)||!freeAct(n,'iceVan'))continue;
+    n.resume=n.goal;setGoal(n,'iceVan');k++;}return k;}
+function iceServe(n,treat){n.iceDay=day;n.need.food=Math.min(1,n.need.food+.25);n.mood=Math.min(1,n.mood+.12);stats.npcIce=(stats.npcIce||0)+1;tone(1318,.06,.1,'triangle');endGoal(n,true);
+  react(n,treat?'謝謝你！……好冰！好好吃！':n.o.playful>.7?'耶！冰淇淋！好冰好甜！':'嗯，天氣熱吃這個最好了。',3,'wave');}
+function iceTreat(n){if(!n.goal||n.goal.id!=='iceVan'||!iceVan.on||iceVan.dwell<=0){showTalk(n,'冰淇淋車開走了……');return false;}if(cash<10){showTalk(n,'沒關係啦……');say('冰淇淋一支 $10，你的錢不夠請客。'+cashOnlyHint(10));return false;}
+  cash-=10;stCash=cash;n.like=Math.min(5,n.like+.6);stats.iceTreat=(stats.iceTreat||0)+1;sfxCoin();iceServe(n,true);showTalk(n,'真的嗎？謝謝你！');say('🍦 你請'+n.o.name+'吃了一支冰淇淋（$10）。'+n.o.name+'笑得好開心。');saveGame();return true;}
 function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買。');return;}if(cash<10){say('冰淇淋一支 $10，你的錢不夠。'+cashOnlyHint(10));return;}
   cash-=10;iceCreams++;stam=Math.min(1,stam+.35);sfxCoin();actKey='';say('你買了一支冰淇淋（$10），冰冰甜甜的。體力恢復了一些。'+(dark<.3&&rain<.1?'天氣熱，要快點吃，不然會融化！':''));}
 // --- the taxi: wave for it beside the main street, tell the driver where to, pay, and ride ---
