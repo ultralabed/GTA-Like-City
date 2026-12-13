@@ -70,6 +70,7 @@ const GOALS={                                                           // type 
   lift:{label:'等你開車載',type:'lift'},
   hang:{label:'跟你一起散步',type:'hang'},
   umbRet:{label:'去還你雨傘',type:'umbRet'},
+  treeWait:{label:'在樹下躲雨',type:'shade',need:'calm',gain:.03,dur:6},   // no bus shelter near: the next best thing (but never in a thunderstorm)
   drive:{label:'開車出去兜風',type:'exit',need:'fun',gain:1.2,dur:1.1,also:'calm'}   // weekends: people with a car of their own take it out for a spin
 };
 const inSpan=(sp,h)=>!!sp&&(sp[0]<sp[1]?(h>=sp[0]&&h<sp[1]):(h>=sp[0]||h<sp[1]));
@@ -102,7 +103,7 @@ function lateKid(n){n.lateNow=false;if(!n.o.kid||!n.goal||n.goal.id!=='work'||n.
 function utility(n,id){
   const g=GOALS[id];
   if(n.guard)return id==='booth'?((clock>=22||clock<6)?2:-1):id==='patrol'?1:-1;   // the patrol officer walks his round; at night he keeps watch at the booth                                   // the patrol officer only patrols (and comes after you: see brain)
-  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt'||id==='shelter'||id==='umbRet')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
+  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt'||id==='shelter'||id==='umbRet'||id==='treeWait')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
   if(id==='shade'){if(seasonIdx!==1||clock<11||clock>=15||rainOn||n.guard||n.sick||n.hidden||n.cool[id]>0||(n.o.name.charCodeAt(0)+day)%2||!freeAct(n,id))return -1;return 1.7;}   // summer, 11 to 3, dry: about half the street goes and cools off under a tree once
@@ -296,13 +297,14 @@ function brain(n,dt){
     if(!n.umbLoan){endGoal(n,true);return;}
     if(rainOn||ride||onBus||d>70||g.t>45){n.umbTryAt=performance.now()+12e4;stats.umbComeMiss=(stats.umbComeMiss||0)+1;endGoal(n,false);if(d<25&&!rainOn)react(n,'咦，走遠了……傘下次再還好了。',2,null);}   // you drove off, went too far, or it started raining again: another time
     return;}
-  if(g.id==='shelter'){                                                 // under the bus shelter: stay until it stops, and say hello if you duck in too
+  if(g.id==='shelter'||g.id==='treeWait'){const tw=g.id==='treeWait';      // under the bus shelter (or a tree): stay until it stops, and say hello if you duck in too
+    if(tw&&storm&&rainOn){stats.treeFlee=(stats.treeFlee||0)+1;n.resume=null;n.cool.treeWait=1;endGoal(n,false);react(n,seasonIdx===3?'雪越下越大了，還是快回家吧！':'打雷了！躲在樹下很危險，快跑回家！',1.8,'startle');return;}   // thunder: a tree is the last place to stand
     if(!rainOn){stats.shelterDone=(stats.shelterDone||0)+1;if(!n.shKeep)n.resume=null;n.shKeep=false;endGoal(n,true);if(doing)react(n,(seasonIdx===3?'雪':'雨')+'停了，可以走了。',1.6,null);return;}
     if(doing&&!n.shLift&&!n.o.kid&&!n.visitor&&n.like>=0&&n.home>=0&&houses[n.home].front&&ride&&ride.kind==='car'&&!quest&&!buddy&&Math.abs(ride.v)<.6&&Math.hypot(ride.x-n.pos.x,ride.z-n.pos.z)<7
       &&Math.hypot(houses[n.home].front.x-n.pos.x,houses[n.home].front.z-n.pos.z)>16){shelterLiftAsk(n);return;}   // you pull up by the shelter in your car: they ask for a lift home
     if(doing&&!n.shAsk&&use.umbrella&&!buddy&&!quest&&!n.visitor&&n.home>=0&&n.like>-2&&houses[n.home].front&&!onBus&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<6){n.shAsk=true;stats.shelterAsk=(stats.shelterAsk||0)+1;   // you walk by with an umbrella: they call out for a lift home under it
-      react(n,n.o.kid?'欸！你有傘耶！可以送我回家嗎？':'不好意思！你有傘，可以順路送我回家嗎？',2.6,'wave');if(!n.shAskSaid){n.shAskSaid=true;say('☂️ '+n.o.name+'在公車亭躲雨，看到你有傘。走過去跟對方說話，選「一起撐傘」就能送對方回家。',true);}return;}
-    if(doing&&!n.shHi&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<2.6&&coverShade(pos.x,pos.z)){n.shHi=true;stats.shelterHi=(stats.shelterHi||0)+1;react(n,seasonIdx===3?'你也來躲雪啊？這雪下得真大。':'你也來躲雨啊？這雨下得真大。',2,null);return;}}
+      react(n,n.o.kid?'欸！你有傘耶！可以送我回家嗎？':'不好意思！你有傘，可以順路送我回家嗎？',2.6,'wave');if(!n.shAskSaid){n.shAskSaid=true;say('☂️ '+n.o.name+(tw?'在樹下躲雨':'在公車亭躲雨')+'，看到你有傘。走過去跟對方說話，選「一起撐傘」就能送對方回家。',true);}return;}
+    if(doing&&!n.shHi&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<2.6&&(tw?treeShade(pos.x,pos.z):coverShade(pos.x,pos.z))){n.shHi=true;stats.shelterHi=(stats.shelterHi||0)+1;react(n,seasonIdx===3?'你也來躲雪啊？這雪下得真大。':'你也來躲雨啊？這雨下得真大。',2,null);return;}}
   let done=g.id==='work'?!onShift(n):g.id==='sleep'?n.need.energy>=.97:(g.elapsed>=G.dur||(G.kicks&&g.kicks>=G.kicks));
   if(done&&rainOn&&!n.brolly&&doing&&G.outside&&g.elapsed<G.dur+3&&coverShade(n.pos.x,n.pos.z)){                      // finished, but it is still pouring and they are dry where they are: sit a while longer
     if(!g.waitSaid){g.waitSaid=true;stats.npcWaitCover=(stats.npcWaitCover||0)+1;react(n,G.type==='eat'?'吃飽了，可是雨還沒停……再坐一下好了。':'雨還沒停……再等一下好了。',2,null);}return;}
@@ -321,6 +323,8 @@ function react(n,say,t,pose,after){if(seasonIdx===3&&say)say=say.replace('下雨
 function shelterFor(n,T){if(n.guard||n.onRoof)return null;const k=freeAct(n,'shelter');if(!k)return null;const A=ACT[k],d=Math.hypot(A.ap[0]-n.pos.x,A.ap[1]-n.pos.z);if(d>18)return null;
   if(T&&Math.hypot(T[0]-n.pos.x,T[1]-n.pos.z)<d+5)return null;                    // nearly where they were going anyway: run for it
   const F=n.home>=0&&houses[n.home]?houses[n.home].front:null;if(F&&Math.hypot(F.x-n.pos.x,F.z-n.pos.z)<d+5)return null;return k;}
+function treeFor(n){if(n.guard||n.onRoof||storm)return null;const k=freeAct(n,'treeWait');if(!k)return null;const A=ACT[k],d=Math.hypot(A.ap[0]-n.pos.x,A.ap[1]-n.pos.z);if(d>10)return null;   // a tree close by, and home a good deal further
+  const F=n.home>=0&&houses[n.home]?houses[n.home].front:null;if(F&&Math.hypot(F.x-n.pos.x,F.z-n.pos.z)<d+8)return null;return k;}
 function notify(n,type,b){
   if(n.hidden||!n.goal)return;
   if(talkN===n&&type!=='greet')closeTalk();
@@ -363,9 +367,11 @@ function notify(n,type,b){
     if(n.brolly){react(n,'下雨了，還好我有帶傘。',1.6,null);return;}        // people with an umbrella just open it and carry on
     if(n.phase==='at'&&!n.onRoof&&coverShade(n.pos.x,n.pos.z)){stats.npcStayCover=(stats.npcStayCover||0)+1;react(n,'下雨了！還好這裡有棚子，'+(GOALS[g.id].type==='eat'?'吃完再走。':'等一下再走。'),1.8,null);return;}   // already sitting under an awning: stay dry right there
     const sh=out?shelterFor(n):null;                                        // far from home: the bus shelter is closer
+    const tr=out&&!sh?treeFor(n):null;                                      // no shelter in reach, but a tree is: the leaves keep most of it off
     const way=!out&&!sh&&n.phase==='go'&&!n.o.kid&&ACT[n.want]&&!['work','sleep','lift','hang','catch','umbRet','washline','trash','clinic','visit','patrol','booth','dinner','date','party'].includes(g.id)?shelterFor(n,ACT[n.want].ap):null;   // on the way somewhere far (not to work): wait it out, then carry on
     if(way){react(n,'下雨了！先去公車亭躲一下！',1.3,'startle',()=>{if(n.goal===g&&freeAct(n,'shelter')){n.resume=g;n.shKeep=true;n.shHi=false;n.shAsk=false;n.shLift=false;stats.npcShelterWay=(stats.npcShelterWay||0)+1;setGoal(n,'shelter');}});return;}
-    react(n,n.onRoof?'下雨了！快從頂樓爬下去！':sh?'下雨了！先去公車亭躲一下！':out?'下雨了！快回家':'下雨了！',1.3,'startle',()=>{if(out){n.cool[g.id]=1;n.resume=null;
+    react(n,n.onRoof?'下雨了！快從頂樓爬下去！':sh?'下雨了！先去公車亭躲一下！':tr?'下雨了！先到樹下躲一下！':out?'下雨了！快回家':'下雨了！',1.3,'startle',()=>{if(out){n.cool[g.id]=1;n.resume=null;
+      if(tr&&!storm&&freeAct(n,'treeWait')){n.shKeep=false;n.shHi=false;n.shAsk=false;n.shLift=false;stats.npcTree=(stats.npcTree||0)+1;setGoal(n,'treeWait');return;}
       if(sh&&freeAct(n,'shelter')){n.shKeep=false;n.shHi=false;n.shAsk=false;n.shLift=false;stats.npcShelter=(stats.npcShelter||0)+1;setGoal(n,'shelter');}else endGoal(n,false);}});}
   else if(type==='tvOff'&&g.id==='tv'&&n.phase==='at'){
     n.tvOffs=(now-n.tvOffAt<90?n.tvOffs:0)+1;n.tvOffAt=now;

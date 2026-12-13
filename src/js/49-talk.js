@@ -1308,7 +1308,7 @@ function liftAsk(n){n.liftDay=day;const D=[['公園',19.5,11.3],['夕陽商店',
   say('🚗 '+n.o.name+'想搭你的便車去'+d[0]+'。把車停近一點讓對方上車，不想載就直接開走。');stats.liftAsk=(stats.liftAsk||0)+1;}
 // --- lending your umbrella: hand it to a neighbour stuck in the rain; they walk off under it and give it back the next time you meet once the rain is over ---
 function umbLend(n){n.umCloth.color.setHex(0x1f6a6e);bag.umbrella=false;use.umbrella=false;showItems();bag.umbLent=n.o.name;bag.umbLentDay=day;n.umbLoan=true;n.brolly=true;n.like=Math.min(5,n.like+1);n.mood=Math.min(1,n.mood+.15);stats.umbLend=(stats.umbLend||0)+1;closeTalk();
-  n.react={say:'真的可以嗎？太謝謝你了！下次見面一定還你。',t:2.8,pose:'wave',after:()=>{if(n.goal&&n.goal.id==='shelter'){n.resume=null;endGoal(n,false);}}};
+  n.react={say:'真的可以嗎？太謝謝你了！下次見面一定還你。',t:2.8,pose:'wave',after:()=>{if(n.goal&&(n.goal.id==='shelter'||n.goal.id==='treeWait')){n.resume=null;endGoal(n,false);}}};
   say('☂️ 你把雨傘借給'+n.o.name+'了，對方可以撐著傘走了。你自己現在會淋雨！等'+(seasonIdx===3?'雪':'雨')+'停了再遇到，對方會把傘還你。');saveGame();}
 function umbBack(n,asked){n.umCloth.color.set(n.umCol);bag.umbrella=true;bag.umbLent='';n.umbLoan=false;n.brolly=false;n.like=Math.min(5,n.like+.5);addRep(1);stats.umbBack=(stats.umbBack||0)+1;showItems();
   if(asked==='came'){drinks++;stats.umbCameBack=(stats.umbCameBack||0)+1;react(n,'找到你了！你的傘還你。那天多虧有你，這罐飲料請你喝。',3,'wave');say('☂️ '+n.o.name+'特地走過來把雨傘還給你（按 2 撐開），還請你喝一罐飲料。對方更喜歡你了。');saveGame();return;}
@@ -1326,7 +1326,7 @@ function umbStep(){if(!bag.umbLent)return;const n=people.find(m=>m.o.name===bag.
   if(d>3){if(!(n.goal&&n.goal.id==='umbRet'))umbCome(n,d);return;}umbBack(n,n.goal&&n.goal.id==='umbRet'?'came':false);}
 // a wet-day lift: you stop your car by a bus shelter where a neighbour is waiting out the rain, and they ask you to drive them home
 function shelterLiftAsk(n){n.shLift=true;const H=houses[n.home],F=H.front,d=[H.no+' 號（'+n.o.name+'家）',F.x+F.dx*5.5,F.z+F.dz*5.5];
-  quest={type:'ride',from:n,dest:d,reward:0,lift:true,rain:true,text:'下雨天，順路載'+n.o.name+'回家（把車停在對方旁邊 5 公尺內，對方就會上車）'};
+  quest={type:'ride',from:n,dest:d,reward:0,lift:true,rain:true,tree:!!n.goal&&n.goal.id==='treeWait',text:'下雨天，順路載'+n.o.name+'回家（把車停在對方旁邊 5 公尺內，對方就會上車）'};
   react(n,'是你啊！雨這麼大，可以順路載我回家嗎？',3,'wave');
   say('🚗 '+n.o.name+'在躲雨，想搭你的便車回家（'+H.no+' 號）。把車停近一點讓對方上車，不想載就直接開走。');stats.shelterLift=(stats.shelterLift||0)+1;}
 // how you drive with a neighbour in the car: too fast for a few seconds, or a bump, and they get scared (at most twice a ride); a calm ride gets a word of praise at the end
@@ -1988,7 +1988,7 @@ function shopMenu(line){
 // Park your car next to them and they get in; drive to the place and stop, and they get out and pay you.
 function rideQuest(){const q=quest;if(!q||q.type!=='ride')return;const n=q.from,car=ride&&ride.kind==='car'?ride:null;
   if(!q.in){if(q.lift&&(n.hidden||!car||Math.hypot(car.x-n.pos.x,car.z-n.pos.z)>25)){quest=null;if(!n.hidden)react(n,q.rain?'沒關係，我再躲一下好了。':'沒關係，我再等公車好了。',2.4);say(n.hidden?n.o.name+'坐公車走了。':q.rain?'你開走了，'+n.o.name+'繼續躲雨。':'你開走了，'+n.o.name+'繼續等公車。');
-      if(q.rain&&!n.hidden&&rainOn&&freeAct(n,'shelter')){n.resume=null;setGoal(n,'shelter');}return;}   // back under the roof to wait it out
+      if(q.rain&&!n.hidden&&rainOn&&freeAct(n,q.tree&&!storm?'treeWait':'shelter')){n.resume=null;setGoal(n,q.tree&&!storm?'treeWait':'shelter');}return;}   // back under the roof to wait it out
     if(n.hidden&&!n.riding){quest=null;say(n.o.name+'等不及先走了，任務取消。');return;}
     if(car&&Math.abs(car.v)<.6&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<(q.lift?5.5:3.6)){q.in=true;n.riding=true;n.hidden=true;n.root.visible=false;n.react=null;closeTalk();sfxDoor(car.x,car.z);
       q.text='載'+n.o.name+'去'+q.dest[0]+'（到了就停車）';say(n.o.name+'上車了：「麻煩你了，去'+q.dest[0]+'。」');}
