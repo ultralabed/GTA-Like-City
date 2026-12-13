@@ -5056,7 +5056,7 @@ function bagMenu(line){if(ride||onBus)return;const el=$('talk');el.hidden=false;
   const rows=['💵 錢 $'+cash];
   for(const k of Object.keys(ITEM))if(bag[k])rows.push((k==='phone'?'📱 ':k==='flashlight'?'🔦 ':k==='umbrella'?'☂️ ':k==='board'?'🛹 ':'🪁 ')+ITEM[k].name+(use[k]?'（正在用）':'')+'　按 '+ITEM[k].key);
   if(bag.rod)rows.push('🎣 釣竿');if(drinks)rows.push('🥤 飲料 × '+drinks);if(cans)rows.push('🥫 空罐 × '+cans+'（經過垃圾桶會丟掉）');if(bag.soup)rows.push('🍲 一碗熱湯（要送給感冒的鄰居）');if(food.egg)rows.push('🥚 茶葉蛋 × '+food.egg);{const ks=Object.keys(houseKeys).sort((a,b)=>a-b);if(ks.length)rows.push('🔑 備用鑰匙：'+ks.map(k=>k+'號').join('、'));}if(food.bento)rows.push('🍱 便當 × '+food.bento);if(food.dish)rows.push('🍲 自己煮的家常菜 × '+food.dish);
-  if(fishBag)rows.push('🐟 釣到的魚（拿去商店可以賣 $'+fishBag+'）');const ph=Object.keys(album).length;if(ph)rows.push('📷 相簿裡有 '+ph+' 張照片');if(shells)rows.push('🐚 撿過 '+shells+' 個貝殼（已經換成錢了）');
+  if(fishBag)rows.push('🐟 釣到的魚（拿去商店可以賣 $'+fishBag+(fishBag>=5?'；也可以餵小橘一條':'')+'）');if(dogTreats)rows.push('🦴 狗餅乾 × '+dogTreats+'（點小黃餵牠，一天最多 3 塊）');const ph=Object.keys(album).length;if(ph)rows.push('📷 相簿裡有 '+ph+' 張照片');if(shells)rows.push('🐚 撿過 '+shells+' 個貝殼（已經換成錢了）');
   p.textContent=line||rows.join('\n');p.style.whiteSpace='pre-line';p.style.fontSize='13px';
   if(cans&&!myRoom())add('🥫 把空罐丟在地上（亂丟垃圾）',()=>{el.hidden=true;dropCan();});
   if(drinks)add('🥤 喝一罐飲料（體力補滿）',()=>{drinkUp();bagMenu('咕嚕咕嚕，體力補滿了！還剩 '+drinks+' 罐。');});
