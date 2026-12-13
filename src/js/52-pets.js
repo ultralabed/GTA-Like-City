@@ -186,7 +186,51 @@ function updateGulls(dt,t){
     q.a+=q.w*dt;const x=q.cx+Math.cos(q.a)*q.r,z=q.cz+Math.sin(q.a)*q.r;q.g.position.set(x,q.y+Math.sin(t*.5+q.ph)*.8,z);q.g.rotation.y=-q.a-(q.w>0?Math.PI:0);
     const f=Math.sin(t*5+q.ph)*.55;q.lp.rotation.z=f;q.rp.rotation.z=-f;}
   if(show){gullCry-=dt;if(gullCry<=0){gullCry=rnd(7,18);const q=gulls[Math.floor(Math.random()*gulls.length)],v=.12*hear(q.g.position.x,q.g.position.z,45);tone(1500,.16,v,'sawtooth',.7);setTimeout(()=>tone(1350,.22,v,'sawtooth',.75),190);}}}
-function scareGulls(){if(gullAway<=0&&dark<.6)say('海鷗被嚇到，全部飛走了。過一會兒才會回來。',true);gullAway=40;}
+function scareGulls(){if(gullAway<=0&&dark<.6)say('海鷗被嚇到，全部飛走了。過一會兒才會回來。',true);gullAway=40;pigeonScare('bang');}
+// --- pigeons: a small flock pecks about on the ground by day. Anything quick or loud close by (you running, a car, the dog, a horn, thunder) sends them up; they wheel round and come down at their other place.
+// Someone small, slow and quiet does not frighten them: crouch and keep still and they waddle over to your feet.
+const PIG={spots:[[28,18.6],[22,4.6]],at:0,state:'ground',t:0,dur:7,from:null,to:null,near:0,sayAt:-99,coo:4,why:''};
+const pigeons=(function(){const out=[],body=new THREE.SphereGeometry(.085,7,5),head=new THREE.SphereGeometry(.045,6,5),wg=new THREE.PlaneGeometry(.24,.11);wg.translate(.12,0,0);
+  const cols=[0x8d939c,0x7c8590,0x9aa0a8,0x6f7781,0xb9bdc2,0x858c96,0x74707a],hm=new THREE.MeshLambertMaterial({color:0x4f6f6a}),bk=new THREE.MeshLambertMaterial({color:0xd9a441});
+  for(let i=0;i<7;i++){const g=new THREE.Group(),bm=new THREE.MeshLambertMaterial({color:cols[i]}),wm=new THREE.MeshLambertMaterial({color:cols[i],side:THREE.DoubleSide});
+    const b=new THREE.Mesh(body,bm);b.scale.set(.9,.8,1.5);b.position.y=.11;const tail=new THREE.Mesh(new THREE.BoxGeometry(.07,.015,.09),bm);tail.position.set(0,.12,-.15);
+    const neck=new THREE.Group();neck.position.set(0,.15,.09);const h=new THREE.Mesh(head,hm);h.position.set(0,.06,.02);const beak=new THREE.Mesh(new THREE.BoxGeometry(.015,.012,.04),bk);beak.position.set(0,.055,.07);neck.add(h,beak);
+    const lp=new THREE.Group(),rp=new THREE.Group(),L=new THREE.Mesh(wg,wm),R=new THREE.Mesh(wg,wm);L.rotation.x=R.rotation.x=-Math.PI/2;R.scale.x=-1;lp.add(L);rp.add(R);lp.position.set(.05,.15,0);rp.position.set(-.05,.15,0);lp.visible=rp.visible=false;
+    g.add(b,tail,neck,lp,rp);g.visible=false;scene.add(g);const a=i*.9,r=.4+(i%3)*.45;
+    out.push({g,neck,lp,rp,x:PIG.spots[0][0]+Math.cos(a)*r,z:PIG.spots[0][1]+Math.sin(a)*r,y:0,tx:0,tz:0,wait:i*.4,h:a,ph:i*1.3,ox:Math.cos(a)*r,oz:Math.sin(a)*r,sx:0,sz:0});}
+  for(const q of out){q.tx=q.x;q.tz=q.z;}return out;})();
+function pigeonScare(why){if(PIG.state!=='ground'||!pigeons[0].g.visible)return false;const c=PIG.spots[PIG.at],o=PIG.spots[1-PIG.at],now=performance.now()/1000;
+  PIG.state='fly';PIG.t=0;PIG.from=c;PIG.to=o;PIG.near=0;PIG.why=why;stats.pigeonScare=(stats.pigeonScare||0)+1;for(const q of pigeons){q.sx=q.x;q.sz=q.z;}
+  const v=.3*hear(c[0],c[1],30);noise(.5,900,1.2,v);setTimeout(()=>noise(.4,1200,1.5,v*.7),140);
+  if(Math.hypot(c[0]-pos.x,c[1]-pos.z)<22&&now-PIG.sayAt>20){PIG.sayAt=now;say(why==='you'?'🕊 鴿子被你嚇得全部飛起來了！蹲下來（'+KEY.crouch+'）慢慢靠近，牠們就不怕。':why==='car'?'🕊 車子一靠近，鴿子全部飛走了，換個地方再下來。':why==='dog'?'🕊 小黃一衝過去，鴿子全部飛起來了！':why==='cat'?'🕊 小橘偷偷靠近，鴿子嚇得飛走了。':why==='honk'?'🕊 喇叭一響，鴿子全部嚇飛了。':'🕊 鴿子被嚇到，全部飛起來了。',true);}
+  return true;}
+function pigeonNoise(x,z,rad){const c=PIG.spots[PIG.at];if(Math.hypot(c[0]-x,c[1]-z)<rad)pigeonScare('honk');}
+function updatePigeons(dt,t){const c=PIG.spots[PIG.at],dP=Math.hypot(c[0]-pos.x,c[1]-pos.z),show=dark<.6&&rain<.4&&dP<90;
+  if(!show){if(pigeons[0].g.visible)for(const q of pigeons)q.g.visible=false;if(PIG.state==='fly'){PIG.state='ground';PIG.at=1-PIG.at;const n=PIG.spots[PIG.at];for(const q of pigeons){q.x=q.tx=n[0]+q.ox;q.z=q.tz=n[1]+q.oz;q.y=0;}}return;}
+  if(PIG.state==='fly'){PIG.t+=dt;const s0=Math.min(1,PIG.t/PIG.dur),s=s0*s0*(3-2*s0),F=PIG.from,T=PIG.to,dx=T[0]-F[0],dz=T[1]-F[1],L=Math.hypot(dx,dz)||1,px=-dz/L,pz=dx/L;
+    for(let i=0;i<pigeons.length;i++){const q=pigeons[i],k=Math.sin(Math.PI*s),sw=Math.sin(2*Math.PI*s+q.ph*.3)*(3+i*.35)*k;
+      const nx=q.sx+(T[0]+q.ox-q.sx)*s+px*sw,nz=q.sz+(T[1]+q.oz-q.sz)*s+pz*sw,ny=k*(5.5+(i%4)*.7)+Math.min(1,PIG.t*2)*.25*(1-s0);
+      if(Math.hypot(nx-q.x,nz-q.z)>.002)q.h=Math.atan2(nx-q.x,nz-q.z);q.x=nx;q.z=nz;q.y=ny;q.g.visible=true;q.g.position.set(nx,ny,nz);q.g.rotation.y=q.h;q.neck.rotation.x=0;q.lp.visible=q.rp.visible=true;const f=Math.sin(t*19+q.ph)*.9;q.lp.rotation.z=f;q.rp.rotation.z=-f;}
+    if(s0>=1){PIG.state='ground';PIG.at=1-PIG.at;for(const q of pigeons){q.y=0;q.tx=q.x;q.tz=q.z;q.wait=rnd(.3,2);q.lp.visible=q.rp.visible=false;}}
+    return;}
+  // on the ground: what would send them up?
+  const sp=Math.hypot(vel.x,vel.z),d0=pets[0];let why='';
+  if(ride){if(dP<7&&Math.abs(ride.v)>2)why='car';}else if(!onBus&&(dP<1.1&&sp>.6||dP<3.4&&sp>2.4&&!crouch||dP<2.2&&jumpY>.05))why='you';
+  if(!why&&d0&&Math.hypot(d0.x-c[0],d0.z-c[1])<2.6)why='dog';
+  if(!why&&typeof cat==='object'&&cat&&Math.hypot(cat.x-c[0],cat.z-c[1])<2.2)why='cat';
+  if(!why)for(const n of people){if(n.hidden||n.lie)continue;const d=Math.hypot(n.pos.x-c[0],n.pos.z-c[1]);if(d<.9||(d<2.4&&Math.hypot(n.vx||0,n.vz||0)>2.6)){why='npc';break;}}
+  if(why&&pigeonScare(why))return;
+  // curious: you are crouched and still close by
+  const curious=crouch&&!ride&&sp<.3&&dP<4.2;PIG.near=curious?PIG.near+dt:0;
+  if(curious&&PIG.near>5&&!PIG.friend&&pigeons.filter(q=>Math.hypot(q.x-pos.x,q.z-pos.z)<1.1).length>=3){PIG.friend=true;stats.pigeonFriend=(stats.pigeonFriend||0)+1;say('🕊 你蹲著不動，鴿子一隻一隻走到你腳邊，咕咕咕地啄來啄去。');}
+  if(!curious)PIG.friend=false;
+  for(let i=0;i<pigeons.length;i++){const q=pigeons[i];q.g.visible=true;q.wait-=dt;const dx=q.tx-q.x,dz=q.tz-q.z,d=Math.hypot(dx,dz);
+    if(d>.04){const st=Math.min(d,(curious?.5:.35)*dt);q.x+=dx/d*st;q.z+=dz/d*st;q.h=Math.atan2(dx,dz);q.neck.rotation.x=Math.sin(t*14+q.ph)*.18;q.wait=Math.max(q.wait,rnd(.8,3));}   // walking: the head bobs
+    else{q.neck.rotation.x=Math.max(0,Math.sin(t*6+q.ph))*1.1;                                       // pecking at the ground
+      if(q.wait<=0){const a=rnd(0,6.28),r=curious&&PIG.near>1.5?rnd(.45,.95):rnd(.2,1.4),bx=curious&&PIG.near>1.5?pos.x:c[0],bz=curious&&PIG.near>1.5?pos.z:c[1];q.tx=bx+Math.cos(a)*r;q.tz=bz+Math.sin(a)*r;q.wait=rnd(.8,3);}}
+    q.g.position.set(q.x,0,q.z);q.g.rotation.y=q.h;}
+  PIG.coo-=dt;if(PIG.coo<=0){PIG.coo=rnd(5,12);const v=.08*hear(c[0],c[1],14);tone(300,.18,v,'sine',1.25);setTimeout(()=>tone(280,.26,v,'sine',.85),200);}}
+
 const pv3=new THREE.Vector3();
 function updatePets(dt,t){
   for(const d of pets){
