@@ -896,8 +896,8 @@ $('bReset').onclick=()=>{noSave=true;try{localStorage.removeItem(SAVE_KEY);}catc
 function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+rep+'　體力 '+Math.round(stam*100)+(heat?'　'+'★'.repeat(heat):'');
   if(heat&&performance.now()-heatAt>45000){heat--;heatAt=performance.now();}              // 45 quiet seconds take one star away
   if(++saveNo%40===0)saveGame();                                                          // the game saves itself every 10 seconds or so
-  const q=$('quest');q.hidden=!quest&&!seaJob&&!drone.on&&!airJob&&!glide.on&&!ferris.on&&!bump.on&&!power.out&&!gateDuty.on;if(!quest&&seaJob)q.textContent=seaJobText();else if(!quest&&drone.on)q.textContent=droneText()+(airJob?'｜'+airText():'');else if(!quest&&airJob)q.textContent=airText()+'（放出空拍機去拍）';if(quest)q.textContent=quest.type==='race'?quest.text:quest.type==='seek'?'🙈 '+quest.text:'任務：'+quest.text+'（做完給 $'+quest.reward+'）';if(power.out&&!quest&&!seaJob&&!drone.on&&!airJob)q.textContent=powerText();if(gateDuty.on&&!quest)q.textContent=gateText();if(glide.on)q.textContent=glideText();if(ferris.on)q.textContent=ferrisText();if(bump.on)q.textContent=bumpText();
-  rideQuest();owedStep();umbStep();grudgeStep();lookStep();farWaveStep();lostStep();picAskStep();speedPassStep();parcelQuest();moveQuest();paperQuest();askFavor();storyQuest();dogQuest();dogWalkStep();seekStep();waterQuest();trackStats();
+  const q=$('quest');q.hidden=!quest&&!seaJob&&!drone.on&&!airJob&&!glide.on&&!ferris.on&&!bump.on&&!power.out&&!gateDuty.on;if(!quest&&seaJob)q.textContent=seaJobText();else if(!quest&&drone.on)q.textContent=droneText()+(airJob?'｜'+airText():'');else if(!quest&&airJob)q.textContent=airText()+'（放出空拍機去拍）';if(quest)q.textContent=quest.type==='race'?quest.text:(quest.type==='seek'||quest.type==='hide')?'🙈 '+quest.text:'任務：'+quest.text+'（做完給 $'+quest.reward+'）';if(power.out&&!quest&&!seaJob&&!drone.on&&!airJob)q.textContent=powerText();if(gateDuty.on&&!quest)q.textContent=gateText();if(glide.on)q.textContent=glideText();if(ferris.on)q.textContent=ferrisText();if(bump.on)q.textContent=bumpText();
+  rideQuest();owedStep();umbStep();grudgeStep();lookStep();farWaveStep();lostStep();picAskStep();speedPassStep();parcelQuest();moveQuest();paperQuest();askFavor();storyQuest();dogQuest();dogWalkStep();seekStep();hideStep();waterQuest();trackStats();
   $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'')+(camAhead()?'　📸 測速 40'+(Math.abs(ride.v)*3.6>42?' 慢一點！':''):'');
   if(ride){const sz=ride.S.tank&&szHours()&&inSchoolZone(ride.x,ride.z),lim=!ride.S.tank||ride.S.water||!onAnyRoad(ride.x,ride.z)||(quest&&quest.type==='race')?0:sz?20:40,kmh=Math.abs(ride.v)*3.6,over=lim>0&&kmh>lim+2;   // over the limit: the speedometer turns red and says what the limit is
     if(over||sz)$('speed').textContent+='　限速 '+lim+(over?' ⬇':'');$('speed').classList.toggle('over',over);}
@@ -1060,7 +1060,7 @@ let seek=null;
 ACT.hideSeek={type:'hideSeek',ap:[0,10],yaw:0,pose:'pickup',label:'躲起來了 🙈',owner:-2600,room:null,house:null,shared:true};
 const SEEK_AT=[['公車亭後面',-21.6,3.6],['商店後面的牆角',33.4,23.8],['公園的長椅後面',20.4,18.2],['沙灘的漂流木旁邊',-9,-8.4],['販賣機旁邊',-6.3,3.6],['小吃攤旁邊',24.6,15.4]];
 const seekEye=document.createElement('div');seekEye.hidden=true;seekEye.style.cssText='position:fixed;inset:0;z-index:40;background:#0b0d14;color:#fff;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:700;pointer-events:none;text-align:center';document.body.appendChild(seekEye);
-function seekOk(n){return !!n.o.kid&&!quest&&!seek&&n.seekDay!==day&&dark<.5&&rain<.3&&!ride&&!onBus&&!n.hidden&&!n.lie&&!roomAt(n.pos.x,n.pos.z)&&!roomAt(pos.x,pos.z)&&n.like>-1&&n.goal&&!UMB_BUSY.includes(n.goal.id);}
+function seekOk(n){return !!n.o.kid&&!quest&&!seek&&!hide&&n.seekDay!==day&&dark<.5&&rain<.3&&!ride&&!onBus&&!n.hidden&&!n.lie&&!roomAt(n.pos.x,n.pos.z)&&!roomAt(pos.x,pos.z)&&n.like>-1&&n.goal&&!UMB_BUSY.includes(n.goal.id);}
 function seekSpots(n){const L=SEEK_AT.map(q=>[q[0],q[1],q[2]]);for(const k in ACT){const A=ACT[k];if(A.type==='shade'&&!A.decorOff)L.push(['樹下',A.ap[0],A.ap[1]]);}
   return L.filter(q=>{const d=Math.hypot(q[1]-n.pos.x,q[2]-n.pos.z);return d>9&&d<42&&Math.hypot(q[1]-pos.x,q[2]-pos.z)>8&&!roomAt(q[1],q[2])&&!blocked(q[1],q[2]);});}
 function seekStart(n,pick){const L=seekSpots(n);if(!L.length){showTalk(n,'這附近沒有地方可以躲…… 換個地方再玩好不好？');return false;}
@@ -1082,6 +1082,50 @@ function seekStep(){const S=seek;if(!S)return;const n=S.n,now=performance.now()/
   if(S.hints<2&&S.t>(S.hints?75:40)){S.hints++;const f=-Math.sin(yaw)*dx-Math.cos(yaw)*dz,r=Math.cos(yaw)*dx-Math.sin(yaw)*dz,dir=Math.abs(f)>Math.abs(r)?(f>0?'前面':'後面'):(r>0?'右邊':'左邊');S.dir=dir;
     say('💡 提示：風把笑聲吹過來，好像是從你的'+dir+'傳來的（大約 '+Math.round(d/5)*5+' 公尺）。');}
   if(S.t>110){stats.seekLost=(stats.seekLost||0)+1;n.like=Math.min(5,n.like+.2);const where=S.sp[0];seekEnd();react(n,'你找不到我！我贏了！',2.6,'wave');say('⏰ 時間到！'+n.o.name+'從'+where+'跑出來：「你找不到我！我贏了！」');}}
+// --- hide and seek the other way round: the child counts to ten with covered eyes while YOU hide, then looks behind one hiding place after another for 80 seconds.
+// You stay hidden as long as something solid is between you and the child (a house, a kiosk, a parked car; when you crouch, even a fence or a post will do). Running close by gives you away by the sound.
+let hide=null;
+ACT.seekYou={type:'seekYou',ap:[0,10],yaw:0,pose:'pickup',label:'在找你 👀',owner:-2601,room:null,house:null,shared:true};
+function sightClear(ax,az,bx,bz,low){const d=Math.hypot(bx-ax,bz-az),N=Math.max(1,Math.ceil(d/.3));
+  for(let i=1;i<N;i++){const k=i/N,x=ax+(bx-ax)*k,z=az+(bz-az)*k;if(roomAt(x,z))return false;
+    for(const c of colliders)if(x>c[0]&&x<c[1]&&z>c[2]&&z<c[3]&&(low||Math.min(c[1]-c[0],c[3]-c[2])>=.9))return false;
+    for(const r of rides)if(r!==ride&&(low||r.kind!=='moto')&&Math.hypot(x-r.x,z-r.z)<1)return false;}
+  return true;}
+function hideOk(n){return !!n.o.kid&&!quest&&!seek&&!hide&&n.hideDay!==day&&dark<.5&&rain<.3&&!ride&&!onBus&&!n.hidden&&!n.lie&&!roomAt(n.pos.x,n.pos.z)&&!roomAt(pos.x,pos.z)&&n.like>-1&&n.goal&&!UMB_BUSY.includes(n.goal.id);}
+function hideSpots(S){const L=SEEK_AT.map(q=>[q[0],q[1],q[2]]);for(const k in ACT){const A=ACT[k];if(A.type==='shade'&&!A.decorOff)L.push(['樹下',A.ap[0],A.ap[1]]);}
+  return L.filter(q=>Math.hypot(q[1]-S.x0,q[2]-S.z0)<45&&!roomAt(q[1],q[2]));}
+function hideFoul(S){return ride||onBus?'坐車跑掉不算啦！':roomAt(pos.x,pos.z)?'躲在屋子裡不算啦！':onRoofTop||aloft?'爬那麼高不算啦！':Math.hypot(pos.x-S.x0,pos.z-S.z0)>45?'你跑太遠了啦！':'';}
+function hideStart(n){const now=performance.now()/1000;n.hideDay=day;ACT.seekYou.ap=[n.pos.x,n.pos.z];ACT.seekYou.pose='pickup';
+  hide={n,state:'count',end:now+12,t:0,last:now,x0:n.pos.x,z0:n.pos.z,seen:[],lookT:0,walkT:0,heardAt:0,closeAt:0,at:null,going:false};stats.hideGames=(stats.hideGames||0)+1;closeTalk();
+  quest={type:'hide',from:n,reward:0,text:'捉迷藏：快去躲！'+n.o.name+'在數 1'};say('🙈 換你躲！'+n.o.name+'遮住眼睛數到 10。躲到房子、攤子或車子後面；蹲下來（'+KEY.crouch+'）更不容易被看到。');
+  react(n,'好！我數到 10，你快去躲！',.9,'wave',()=>{if(!hide||hide.n!==n||hide.going)return;hide.going=true;n.resume=n.goal;setGoal(n,'seekYou');});return true;}
+function hideEnd(){const n=hide.n;hide=null;if(quest&&quest.type==='hide')quest=null;ACT.seekYou.pose='pickup';if(n.goal&&n.goal.id==='seekYou')endGoal(n,true);}
+function hideNext(S){const n=S.n;let L=hideSpots(S).filter(q=>!S.seen.includes(q[1]+','+q[2]));if(!L.length){S.seen=[];L=hideSpots(S);}if(!L.length)return false;
+  let b=null,bs=1e9;for(const q of L){const s=Math.hypot(q[1]-n.pos.x,q[2]-n.pos.z)+.5*Math.hypot(q[1]-pos.x,q[2]-pos.z);if(s<bs){bs=s;b=q;}}   // the nearest place not looked at yet, with a child's hunch for where you went
+  S.seen.push(b[1]+','+b[2]);S.at=b;S.lookT=0;S.walkT=0;ACT.seekYou.ap=[b[1],b[2]];ACT.seekYou.pose='idle';n.act=n.want='seekYou';begin(n);return true;}
+function hideStep(){const S=hide;if(!S)return;const n=S.n,now=performance.now()/1000,dt=Math.min(2,now-S.last);S.last=now;       // real seconds, like the other way round
+  if(!quest||quest.type!=='hide'||n.hidden||n.lie||(S.going&&(!n.goal||n.goal.id!=='seekYou'))){hideEnd();say(n.o.name+'不玩了，跑去做別的事了。');return;}
+  if(rain>.5||dark>.8){const why=rain>.5?'下雨了':'天黑了';hideEnd();react(n,why+'，不玩了啦！你出來吧！',2.2,'wave');say('🙈 '+why+'，捉迷藏結束。');return;}
+  const d=Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z);
+  if(S.state==='count'){const left=S.end-now;if(!S.ext)quest.text='捉迷藏：快去躲！'+n.o.name+'在數 '+Math.min(10,Math.max(1,Math.ceil(10-left*10/12)));
+    if(left>0)return;
+    if(!S.going){S.going=true;n.react=null;n.resume=n.goal;setGoal(n,'seekYou');}
+    if(!S.ext&&(n.act!=='seekYou'||n.phase!=='at')){S.ext=true;S.end=now+5;return;}                    // still getting down from the swing, say: give them a moment
+    S.state='seek';S.t=0;quest.text='捉迷藏：別被'+n.o.name+'找到（還要躲 80 秒）';react(n,'10！躲好了沒？我來找你了！',1.2,'wave');
+    say('👀 '+n.o.name+'數完了，開始找你。有東西擋在中間就看不到你；蹲著更安全，跑步的聲音會被聽到。');return;}
+  S.t+=dt;const foul=hideFoul(S);
+  if(foul){stats.hideFoul=(stats.hideFoul||0)+1;hideEnd();react(n,foul,2.4,'glare');say('🙈 '+n.o.name+'：「'+foul+'」這一場不算。');return;}
+  const low=crouch,sp=Math.hypot(vel.x,vel.z);
+  if(d<1.6||(d<(low?5:10)&&sightClear(n.pos.x,n.pos.z,pos.x,pos.z,low))){const secs=Math.round(S.t);stats.hideFound=(stats.hideFound||0)+1;n.like=Math.min(5,n.like+.3);n.mood=Math.min(1,n.mood+.2);sfxCoin();hideEnd();
+    react(n,secs<4?'你根本沒躲嘛！找到了！':'找到你了！哈哈！',2.6,'wave');say(secs<4?'👀 '+n.o.name+'一睜開眼睛就看到你了。下次要躲到東西後面喔。':'👀 被'+n.o.name+'找到了！你躲了 '+secs+' 秒。');return;}
+  if(S.t>80){stats.hideWon=(stats.hideWon||0)+1;n.like=Math.min(5,n.like+.5);n.mood=Math.min(1,n.mood+.1);sfxCoin();hideEnd();react(n,'我找不到你…… 你贏了！出來啦！',2.8,'wave');say('🏆 80 秒到了，'+n.o.name+'找不到你，你贏了！');return;}
+  quest.text='捉迷藏：別被'+n.o.name+'找到（還要躲 '+Math.max(0,Math.ceil(80-S.t))+' 秒）';
+  if(sp>2.6&&!low&&d<9&&now-S.heardAt>8){S.heardAt=now;stats.hideHeard=(stats.hideHeard||0)+1;S.at=['有聲音的地方',pos.x,pos.z];S.lookT=0;S.walkT=0;ACT.seekYou.ap=[pos.x,pos.z];ACT.seekYou.pose='idle';n.act=n.want='seekYou';begin(n);
+    react(n,'我聽到腳步聲了！',1.2,'startle');say('👂 糟糕，'+n.o.name+'聽到你跑步的聲音，往這邊過來了！（用走的或蹲著就沒有聲音）');return;}
+  if(d<6&&now-S.closeAt>12){S.closeAt=now;stats.hideClose=(stats.hideClose||0)+1;say('🤫 噓…… '+n.o.name+'就在旁邊（'+Math.round(d)+' 公尺），還沒看到你！');}
+  if(!S.at){hideNext(S);return;}
+  if(n.phase==='at'&&n.act==='seekYou'){S.lookT+=dt;if(S.lookT>2.5){speak(n,'不在'+S.at[0]+'……');hideNext(S);}}
+  else{S.walkT+=dt;if(S.walkT>60)hideNext(S);}}                                                        // cannot get there: try the next place
 // --- watering a neighbour's plants: stand beside each pot for a moment ---
 function waterQuest(){const q=quest;if(!q||q.type!=='water')return;const now=performance.now()/1000,dt=Math.min(.6,now-(q.last||now));q.last=now;
   const A=q.plants[q.done],near=!ride&&Math.hypot(pos.x-A.ap[0],pos.z-A.ap[1])<1.5;
@@ -1374,7 +1418,7 @@ function umbBack(n,asked){n.umCloth.color.set(n.umCol);bag.umbrella=true;bag.umb
   if(asked==='came'){drinks++;stats.umbCameBack=(stats.umbCameBack||0)+1;react(n,'找到你了！你的傘還你。那天多虧有你，這罐飲料請你喝。',3,'wave');say('☂️ '+n.o.name+'特地走過來把雨傘還給你（按 2 撐開），還請你喝一罐飲料。對方更喜歡你了。');saveGame();return;}
   react(n,asked?'啊，對！你的傘，還給你。那天真的謝謝你。':'等一下！你的傘還你。那天多虧有你，不然我就淋成落湯雞了。',2.8,'wave');say('☂️ '+n.o.name+'把雨傘還給你了（按 2 撐開）。對方更喜歡你了。');saveGame();}
 // the borrower spots you once the rain is over and walks over with the umbrella (instead of waiting until you happen to bump into each other)
-const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
+const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','seekYou','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
 function umbCome(n,d){if(d>30||onBus||seat||aloft||ferris.on||bump.on||roomAt(pos.x,pos.z)||performance.now()<(n.umbTryAt||0))return;
   if(!n.goal||n.guard||n.visitor||n.riding||n.onRoof||n.climbH>0||n.carryStool||n.sick>0||onShift(n)||UMB_BUSY.includes(n.goal.id)||(roomAt(n.pos.x,n.pos.z)&&d>14))return;
   n.umbTryAt=performance.now()+6e4;stats.umbCome=(stats.umbCome||0)+1;
@@ -1607,7 +1651,7 @@ function showTalk(n,line,opts){
   else if(quest&&quest.type==='cat'&&quest.from===n)add('咪咪在哪裡？',()=>showTalk(n,quest.got?'她不是跟著你嗎？帶她到我家門口就好。':'有人說看到她在'+quest.at[0]+'。記得蹲下來慢慢靠近喔，她很膽小。'));
   else if(quest&&quest.type==='walk'&&quest.from===n)add('小黃要帶去哪裡？',()=>showTalk(n,quest.i<quest.stops.length?'牠喜歡去'+quest.stops.map(q=>q[2]).join('、')+'聞一聞。現在該去'+quest.stops[quest.i][2]+'。':'都走完了？那把牠帶到我旁邊就好。'));
   else if(quest&&quest.type==='dog'&&quest.from===n)add('小黃在哪裡？',()=>showTalk(n,quest.got?'牠不是跟著你嗎？帶牠過來就好。':'有人說看到牠在'+quest.at[0]+'。'));
-  else if(seekOk(n)){add('🙈 來玩捉迷藏！你躲我找',()=>seekStart(n));add('你在玩什麼？',()=>{n.like=Math.min(5,n.like+.1);showTalk(n,'我在外面玩！等一下要不要一起玩捉迷藏？');});}
+  else if(seekOk(n)||hideOk(n)){if(seekOk(n))add('🙈 來玩捉迷藏！你躲我找',()=>seekStart(n));if(hideOk(n))add('🙈 捉迷藏：換我躲，你來找我',()=>hideStart(n));add('你在玩什麼？',()=>{n.like=Math.min(5,n.like+.1);showTalk(n,'我在外面玩！等一下要不要一起玩捉迷藏？');});}
   else if(n.o.kid)add('你在玩什麼？',()=>{n.like=Math.min(5,n.like+.1);showTalk(n,n.goal.id==='ball'?'我在踢球！你看我踢多遠！':n.goal.id==='hoops'?'我在投籃，可是籃框好高喔。':n.goal.id==='kite'?'放風箏！風好大，快飛起來了！':n.goal.id==='tv'?'我在看卡通。':n.goal.id==='work'?'我要去上學了，會遲到啦！':n.goal.id==='snack'?'我在吃點心，媽媽說吃完才能出去玩。':'我在想等一下要玩什麼。');});
   else if(!quest)add('需要幫忙嗎？',()=>{if(n.mood<.35||n.like<=-2){showTalk(n,'現在不用，謝謝。');return;}const q=offer(n);
     showTalk(n,q.ask,[['好，我幫你',()=>{quest=q;if(q.start)q.start();showTalk(n,'謝謝！做完我給你 $'+q.reward+'。');}],['下次吧',()=>showTalk(n,'沒關係。')]]);});
