@@ -28,7 +28,15 @@ const pets=[];
 // --- the lead: while 小黃's owner walks him, a thin line runs from the owner's hand to his collar; people out walking stop to say hello to him ---
 const leash=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3)),new THREE.LineBasicMaterial({color:0xc0392b}));leash.frustumCulled=false;leash.visible=false;scene.add(leash);
 let dogHiAt=0;
-function leashStep(){const d=pets[0],o=d&&d.owner;const on=!!o&&!o.hidden&&o.goal&&o.goal.id==='walkdog'&&!roomAt(o.pos.x,o.pos.z)&&Math.hypot(o.pos.x-d.x,o.pos.z-d.z)<3.2;leash.visible=on;if(!on)return;
+function leashStep(){const d=pets[0],o=d&&d.owner;
+  if(d&&d.walk){const pd=Math.hypot(pos.x-d.x,pos.z-d.z),mine=!ride&&!onBus&&pd<4.5;leash.visible=mine;if(!mine)return;                 // you are walking him: the lead runs from your hand
+    const A=leash.geometry.attributes.position,hx=pos.x-Math.sin(yaw)*.25+Math.cos(yaw)*.2,hz=pos.z-Math.cos(yaw)*.25-Math.sin(yaw)*.2,cx=d.x+Math.cos(d.h)*.3,cz=d.z-Math.sin(d.h)*.3;
+    A.setXYZ(0,hx,.86,hz);A.setXYZ(1,(hx+cx)/2,.5,(hz+cz)/2);A.setXYZ(2,cx,.52,cz);A.needsUpdate=true;
+    const now=performance.now()/1000;if(now<dogHiAt)return;dogHiAt=now+8;
+    const m=people.find(q=>q!==o&&!q.hidden&&!q.react&&!q.lie&&!q.guard&&!roomAt(q.pos.x,q.pos.z)&&Math.hypot(q.pos.x-d.x,q.pos.z-d.z)<2.4&&!(q.dogHi>now-120));
+    if(m){m.dogHi=now;m.like=Math.min(5,m.like+.1);stats.dogWalkHi=(stats.dogWalkHi||0)+1;d.happy=1.5;bark(d);react(m,m.o.kid?'小黃！小黃！你帶牠出來玩嗎？':['你幫'+(o?o.o.name:'鄰居')+'帶小黃散步啊？真好心。','小黃今天換人牽啊？哈囉！','小黃跟你很熟嘛。'][Math.floor(Math.random()*3)],2,'wave');}
+    return;}
+  const on=!!o&&!o.hidden&&o.goal&&o.goal.id==='walkdog'&&!roomAt(o.pos.x,o.pos.z)&&Math.hypot(o.pos.x-d.x,o.pos.z-d.z)<3.2;leash.visible=on;if(!on)return;
   const A=leash.geometry.attributes.position,hx=o.pos.x+Math.cos(o.yaw)*.22,hz=o.pos.z-Math.sin(o.yaw)*.22,cx=d.x+Math.cos(d.h)*.3,cz=d.z-Math.sin(d.h)*.3;
   A.setXYZ(0,hx,.86,hz);A.setXYZ(1,(hx+cx)/2,.5,(hz+cz)/2);A.setXYZ(2,cx,.52,cz);A.needsUpdate=true;
   const now=performance.now()/1000;if(now<dogHiAt)return;dogHiAt=now+8;
@@ -187,7 +195,9 @@ function updatePets(dt,t){
       if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.7||ride||b===held){b.held=b===held;b.kickBy=d.name;d.carry=null;d.happy=2;d.rest=3;bark(d);say('小黃把'+b.name+'撿回來給你了！');}}
     if(d.think<=0){d.think=.6;let tx=d.home[0],tz=d.home[1],near=.4;d.mood=night?'睡覺 💤':'在門口等';d.tgt=null;
       if(d.lost){tx=d.lost[0];tz=d.lost[1];near=.5;d.mood='迷路了，嗚…';}                    // ran off and cannot find the way home (a job for you)
-      else if(d.lead){tx=pos.x;tz=pos.z;near=1.5;d.mood='跟著你回家';}
+      else if(d.walk&&(ride||onBus)){tx=d.x;tz=d.z;d.mood='坐著等你下車';}                    // out on the lead with you: he will not chase a car
+      else if(d.walk&&d.goTo){tx=d.goTo[0];tz=d.goTo[1];near=.5;d.mood='聞聞'+d.goTo[2]+' 🐾';}
+      else if(d.lead){tx=pos.x;tz=pos.z;near=1.5;d.mood=d.walk?'跟你去散步':'跟著你回家';}
       else if(d.carry){tx=pos.x;tz=pos.z;near=1.4;d.mood='把球撿回來給你';d.near=near;d.path=findPath(d.x,d.z,tx,tz)||[];}
       else
       if(!night){
@@ -200,7 +210,7 @@ function updatePets(dt,t){
       }
       d.near=near;const dist=Math.hypot(tx-d.x,tz-d.z);
       d.path=dist>near?(findPath(d.x,d.z,tx,tz)||[]):[];}
-    const run=d.tgt?3.4:1.7;let moving=false;
+    const run=d.tgt?3.4:d.walk&&Math.hypot(pos.x-d.x,pos.z-d.z)>3.5?3:1.7;let moving=false;
     if(d.path.length){const q=d.path[0],dx=q[0]-d.x,dz=q[1]-d.z,L=Math.hypot(dx,dz),st=run*dt;
       const crossing=z=>z>S.z0&&z<S.z1;                                   // he waits at the kerb for cars, like the people do
       if(!crossing(d.z)&&crossing(q[1])&&cars.some(c=>c.on&&c.dir&&c.v>1&&(d.x-c.x)*c.dir>-2&&(d.x-c.x)*c.dir<c.v*3+4)){d.mood='等車子過';}
