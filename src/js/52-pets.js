@@ -265,6 +265,7 @@ function updatePets(dt,t){
       else if(d.walk&&d.goTo){tx=d.goTo[0];tz=d.goTo[1];near=.5;d.mood='聞聞'+d.goTo[2]+' 🐾';}
       else if(d.lead){tx=pos.x;tz=pos.z;near=1.5;d.mood=d.walk?'跟你去散步':'跟著你回家';}
       else if(d.carry){tx=pos.x;tz=pos.z;near=1.4;d.mood='把球撿回來給你';d.near=near;d.path=findPath(d.x,d.z,tx,tz)||[];}
+      else if(iceSplat&&!d.walk&&!night&&!roomAt(iceSplat.x,iceSplat.z)&&Math.hypot(iceSplat.x-d.x,iceSplat.z-d.z)<30){tx=iceSplat.x;tz=iceSplat.z;near=.4;d.mood='聞到冰淇淋了！🍦';}   // a dropped scoop: nothing else matters
       else
       if(!night){
         let ball=null,bd=9;if(d.rest<=0)for(const b of bodies){if(b.held||roomAt(b.p.x,b.p.z)||b.m>3)continue;const q=Math.hypot(b.p.x-d.x,b.p.z-d.z),sp=Math.hypot(b.v.x,b.v.z);if(q<bd&&(sp>.5||q<3.5)){bd=q;ball=b;}}
