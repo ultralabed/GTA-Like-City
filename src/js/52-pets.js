@@ -204,11 +204,12 @@ const pigeons=(function(){const out=[],body=new THREE.SphereGeometry(.085,7,5),h
 function pigeonScare(why){if(PIG.state!=='ground'||!pigeons[0].g.visible)return false;const c=PIG.spots[PIG.at],o=PIG.spots[1-PIG.at],now=performance.now()/1000;
   PIG.state='fly';PIG.t=0;PIG.from=c;PIG.to=o;PIG.near=0;PIG.why=why;PIG.feed=null;crumbDots.visible=false;stats.pigeonScare=(stats.pigeonScare||0)+1;for(const q of pigeons){q.sx=q.x;q.sz=q.z;}
   const v=.3*hear(c[0],c[1],30);noise(.5,900,1.2,v);setTimeout(()=>noise(.4,1200,1.5,v*.7),140);
-  if(Math.hypot(c[0]-pos.x,c[1]-pos.z)<22&&now-PIG.sayAt>20){PIG.sayAt=now;say(why==='you'?'🕊 鴿子被你嚇得全部飛起來了！蹲下來（'+KEY.crouch+'）慢慢靠近，牠們就不怕。':why==='car'?'🕊 車子一靠近，鴿子全部飛走了，換個地方再下來。':why==='dog'?'🕊 小黃一衝過去，鴿子全部飛起來了！':why==='cat'?'🕊 小橘偷偷靠近，鴿子嚇得飛走了。':why==='honk'?'🕊 喇叭一響，鴿子全部嚇飛了。':'🕊 鴿子被嚇到，全部飛起來了。',true);}
+  if(Math.hypot(c[0]-pos.x,c[1]-pos.z)<22&&now-PIG.sayAt>20){PIG.sayAt=now;say(why==='you'?'🕊 鴿子被你嚇得全部飛起來了！蹲下來（'+KEY.crouch+'）慢慢靠近，牠們就不怕。':why==='car'?'🕊 車子一靠近，鴿子全部飛走了，換個地方再下來。':why==='dog'?'🕊 小黃一衝過去，鴿子全部飛起來了！':why==='cat'?'🕊 小橘偷偷靠近，鴿子嚇得飛走了。':why==='honk'?'🕊 喇叭一響，鴿子全部嚇飛了。':why==='kid'&&PIG.who?'🕊 '+PIG.who.o.name+'衝進鴿群，鴿子全部飛起來了！':'🕊 鴿子被嚇到，全部飛起來了。',true);}
   return true;}
 function pigeonNoise(x,z,rad){const c=PIG.spots[PIG.at];if(Math.hypot(c[0]-x,c[1]-z)<rad)pigeonScare('honk');}
 function pigeonNear(){const c=PIG.spots[PIG.at];return PIG.state==='ground'&&pigeons[0].g.visible&&Math.hypot(c[0]-pos.x,c[1]-pos.z)<7;}
 function pigeonFeedAt(fx,fz,t){PIG.feed={x:fx,z:fz,t};crumbDots.position.set(fx,0,fz);crumbDots.visible=true;for(const b of crumbDots.children)b.visible=true;for(const q of pigeons)q.wait=Math.min(q.wait,rnd(0,.8));}
+ACT.chaseBirds={type:'chaseBirds',ap:[28,18.6],yaw:0,pose:'idle',label:'追鴿子',owner:-2701,room:null,house:null};   // a child charging into the flock to see them all go up
 ACT.feedBirds={type:'feedBirds',ap:[28,20.4],yaw:Math.PI,pose:'idle',label:'在餵鴿子 🕊',owner:-2700,room:null,house:null};   // one neighbour at a time stands by the flock scattering crumbs
 function crumbThrow(){if(ride||onBus||seat)return false;if(crumbs<=0){say('你身上沒有麵包屑。商店有賣（一袋 5 把，$8）。');return false;}if(!pigeonNear()){say('這附近沒有鴿子。白天到公園東邊的草地，或馬路對面的空地找找看。');return false;}
   if(PIG.feed){say('地上的麵包屑還沒吃完，等一下再撒。',true);return false;}
@@ -227,7 +228,7 @@ function updatePigeons(dt,t){const c=PIG.spots[PIG.at],dP=Math.hypot(c[0]-pos.x,
   if(ride){if(dP<7&&Math.abs(ride.v)>2)why='car';}else if(!onBus&&(dP<1.1&&sp>.6||dP<(PIG.fedDay===day?2.2:3.4)&&sp>2.4&&!crouch||dP<2.2&&jumpY>.05))why='you';
   if(!why&&d0&&Math.hypot(d0.x-c[0],d0.z-c[1])<2.6)why='dog';
   if(!why&&typeof cat==='object'&&cat&&Math.hypot(cat.x-c[0],cat.z-c[1])<2.2)why='cat';
-  if(!why)for(const n of people){if(n.hidden||n.lie)continue;const d=Math.hypot(n.pos.x-c[0],n.pos.z-c[1]);if(d<.9||(d<2.4&&Math.hypot(n.vx||0,n.vz||0)>2.6)){why='npc';break;}}
+  if(!why)for(const n of people){if(n.hidden||n.lie)continue;const d=Math.hypot(n.pos.x-c[0],n.pos.z-c[1]);if(d<.9||(d<2.4&&Math.hypot(n.vx||0,n.vz||0)>2.6)){why=n.goal&&n.goal.id==='chaseBirds'?'kid':'npc';PIG.who=n;break;}}
   if(why&&pigeonScare(why))return;
   // curious: you are crouched and still close by
   const curious=crouch&&!ride&&sp<.3&&dP<4.2;PIG.near=curious?PIG.near+dt:0;

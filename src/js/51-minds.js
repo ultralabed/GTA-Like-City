@@ -70,6 +70,7 @@ const GOALS={                                                           // type 
   lift:{label:'等你開車載',type:'lift'},
   hang:{label:'跟你一起散步',type:'hang'},
   umbRet:{label:'去還你雨傘',type:'umbRet'},
+  chaseBirds:{label:'跑去追鴿子',type:'chaseBirds',need:'fun',gain:.5,dur:.05,outside:true},   // children cannot see a flock of pigeons without running at it
   feedBirds:{label:'去餵鴿子',type:'feedBirds',need:'calm',gain:.45,dur:.3,outside:true},   // some neighbours like to take a pocketful of crumbs to the pigeons
   seekYou:{label:'在找你 👀',type:'seekYou'},                          // hide and seek the other way round: goes from one hiding place to the next looking for you
   hideSeek:{label:'躲起來了 🙈',type:'hideSeek'},                    // hide and seek with you: runs to a hiding place and keeps still until found
@@ -109,6 +110,7 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt'||id==='shelter'||id==='umbRet'||id==='treeWait'||id==='hideSeek'||id==='seekYou')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
+  if(id==='chaseBirds'){const c=PIG.spots[PIG.at];if(!n.o.kid||n.sick||n.hidden||rainOn||dark>.4||n.cool[id]>0||n.chaseDay===day||PIG.state!=='ground'||kidGame||seek||hide||Math.hypot(c[0]-n.pos.x,c[1]-n.pos.z)>40||roomAt(n.pos.x,n.pos.z)||!freeAct(n,id))return -1;ACT.chaseBirds.ap=[c[0],c[1]];return 1.4;}
   if(id==='feedBirds'){if(n.o.kid||n.guard||n.visitor||n.sick||n.hidden||rainOn||dark>.4||clock<8||clock>=17.5||n.cool[id]>0||n.birdDay===day||PIG.state!=='ground'||(PIG.npcDay===day&&PIG.npcN>=2)||(n.o.name.charCodeAt(0)+n.o.name.length+day)%3||!freeAct(n,id))return -1;
     const S=PIG.stand[PIG.at],c=PIG.spots[PIG.at];ACT.feedBirds.ap=[S[0],S[1]];ACT.feedBirds.yaw=Math.atan2(c[0]-S[0],c[1]-S[1]);return 1.5;}   // about a third of the grown-ups on any one day
   if(id==='shade'){if(seasonIdx!==1||clock<11||clock>=15||rainOn||n.guard||n.sick||n.hidden||n.cool[id]>0||(n.o.name.charCodeAt(0)+day)%2||!freeAct(n,id))return -1;return 1.7;}   // summer, 11 to 3, dry: about half the street goes and cools off under a tree once
@@ -300,8 +302,9 @@ function brain(n,dt){
   if(g.id==='parcel'&&g.elapsed>=G.dur){parcelTaken(n);endGoal(n,true);return;}
   if(g.id==='seekYou'){if(!(hide&&hide.n===n)&&!(kidGame&&kidGame.a===n))endGoal(n,true);return;}                       // hideStep runs this one
   if(g.id==='hideSeek'){if(!(seek&&seek.n===n)&&!(kidGame&&kidGame.b===n))endGoal(n,true);return;}                     // the game itself is seekStep's job
+  if(g.id==='chaseBirds'){if(PIG.state!=='ground'||dark>.6){const did=PIG.state==='fly'&&PIG.who===n;n.chaseDay=day;n.cool.chaseBirds=2;endGoal(n,true);if(did){stats.kidChase=(stats.kidChase||0)+1;react(n,'哈哈哈！全部飛起來了！',2.4,'wave');}return;}}
   if(g.id==='feedBirds'){const c=PIG.spots[PIG.at],A=ACT.feedBirds;                         // the pigeons have gone (or it is their bedtime): nothing to feed
-    if(PIG.state!=='ground'||dark>.6||Math.hypot(A.ap[0]-c[0],A.ap[1]-c[1])>3.5){n.cool.feedBirds=1;n.birdDay=day;endGoal(n,false);react(n,'咦，鴿子都飛走了。下次再來吧。',2.2,null);return;}
+    if(PIG.state!=='ground'||dark>.6||Math.hypot(A.ap[0]-c[0],A.ap[1]-c[1])>3.5){n.cool.feedBirds=1;n.birdDay=day;endGoal(n,false);react(n,PIG.why==='kid'&&PIG.who&&PIG.state==='fly'?'唉呀，'+PIG.who.o.name+'，別嚇牠們啦！':'咦，鴿子都飛走了。下次再來吧。',2.2,null);return;}
     if(doing){if(n.birdDay!==day){n.birdDay=day;if(PIG.npcDay!==day){PIG.npcDay=day;PIG.npcN=0;}PIG.npcN++;}if(!PIG.feed&&pigeons[0].g.visible){pigeonFeedAt(n.pos.x+(c[0]-n.pos.x)*.6,n.pos.z+(c[1]-n.pos.z)*.6,9);stats.npcFedBirds=(stats.npcFedBirds||0)+1;speak(n,stats.npcFedBirds%2?'來，吃吧吃吧。':'咕咕咕，慢慢吃。');}}}
   if(g.id==='umbRet'){g.t=(g.t||0)+dt;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);   // walking over to give your umbrella back (the handing over itself is umbStep's job, once they are beside you)
     if(!n.umbLoan){endGoal(n,true);return;}
@@ -483,7 +486,7 @@ function updNPC(n,dt,t){
       else if(dP<.65&&n.wait<1+n.o.patience*3){n.wait+=dt;tyaw=Math.atan2(dpx,dpz);  // you are in the way: patient people wait longer
         if(n.wait>.5&&!n.said){n.said=true;notify(n,'blocked');}}
       else{if(dP>.9){n.wait=0;n.said=false;}
-        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry=(n.goal.id==='hideSeek'?2.3:n.goal.id==='seekYou'?1.7:n.goal.id==='hang'&&dP>3.2?1.9:n.goal.id==='umbRet'&&dP>6?1.5:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1)*(n.dash?3.3:1),stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
+        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry=(n.goal.id==='hideSeek'?2.3:n.goal.id==='chaseBirds'?2.2:n.goal.id==='seekYou'?1.7:n.goal.id==='hang'&&dP>3.2?1.9:n.goal.id==='umbRet'&&dP>6?1.5:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1)*(n.dash?3.3:1),stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
         n.atCurb=carDanger(n,q);
         if(n.atCurb){label=n.waitWhy;tyaw=Math.atan2(dx,dz);}                  // a car is coming: wait at the kerb
         else{if(d<=stp){n.pos.x=q[0];n.pos.z=q[1];n.path.shift();}else{n.pos.x+=dx/d*stp;n.pos.z+=dz/d*stp;tyaw=Math.atan2(dx,dz);}
