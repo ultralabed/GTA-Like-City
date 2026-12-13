@@ -794,8 +794,14 @@ function iceServe(n,treat){coneFor(n);n.iceT=26;n.iceDay=day;n.need.food=Math.mi
   react(n,treat?'謝謝你！……好冰！好好吃！':n.o.playful>.7?'耶！冰淇淋！好冰好甜！':'嗯，天氣熱吃這個最好了。',3,'wave');}
 function iceTreat(n){if(!n.goal||n.goal.id!=='iceVan'||!iceVan.on||iceVan.dwell<=0){showTalk(n,'冰淇淋車開走了……');return false;}if(cash<10){showTalk(n,'沒關係啦……');say('冰淇淋一支 $10，你的錢不夠請客。'+cashOnlyHint(10));return false;}
   cash-=10;stCash=cash;n.like=Math.min(5,n.like+.6);stats.iceTreat=(stats.iceTreat||0)+1;sfxCoin();iceServe(n,true);showTalk(n,'真的嗎？謝謝你！');say('🍦 你請'+n.o.name+'吃了一支冰淇淋（$10）。'+n.o.name+'笑得好開心。');saveGame();return true;}
+// your own cone: it lasts as long as theirs does. Run or jump with it and the scoop falls off
+let myIceT=0,myIceRun=0;
+function myIceStep(dt){if(myIceT<=0)return;myIceT-=dt;const fast=!ride&&!onBus&&Math.hypot(vel.x,vel.z)>3;myIceRun=fast?myIceRun+dt:0;
+  const why=!ride&&!onBus&&waterDepth()>1?'掉進水裡':!ride&&!onBus&&jumpV>2?'一跳':myIceRun>1.2?'跑太快':'';
+  if(why){myIceT=0;stats.iceDrop=(stats.iceDrop||0)+1;sfxBump();say(why==='掉進水裡'?'💧 冰淇淋泡到水，整支都化掉了……':'啪！你'+why+'，冰淇淋球掉到地上了……拿著冰淇淋要慢慢走。');return;}
+  if(myIceT<=0){stats.iceEaten=(stats.iceEaten||0)+1;say('你把冰淇淋吃完了，連餅乾都吃掉了。',true);}}
 function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買。');return;}if(cash<10){say('冰淇淋一支 $10，你的錢不夠。'+cashOnlyHint(10));return;}
-  cash-=10;iceCreams++;stam=Math.min(1,stam+.35);sfxCoin();actKey='';say('你買了一支冰淇淋（$10），冰冰甜甜的。體力恢復了一些。'+(dark<.3&&rain<.1?'天氣熱，要快點吃，不然會融化！':''));}
+  cash-=10;iceCreams++;stam=Math.min(1,stam+.35);sfxCoin();actKey='';coneFor(me);myIceT=26;myIceRun=0;say('你買了一支冰淇淋（$10），冰冰甜甜的，拿在左手慢慢吃。體力恢復了一些。拿著它不要跑、不要跳，球會掉。'+(dark<.3&&rain<.1?'天氣熱，要快點吃，不然會融化！':''));}
 // --- the taxi: wave for it beside the main street, tell the driver where to, pay, and ride ---
 const TAXI_TO=[['公園',19.5],['夕陽商店',36.5],['街的西邊',-30],['1 號門口',0],['西邊的公車站',-21.8],['第二條馬路口',42.5]];
 const sideHailSpot=()=>pos.x>JX0-3.6&&pos.x<JX1+3.6&&pos.z>ST.z1+8&&pos.z<WORLD.east.z1-3;   // the pavement of the side street, past the junction
