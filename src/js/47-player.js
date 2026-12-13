@@ -622,8 +622,8 @@ function rideStep(dt,f,s){
   if(cabin&&r.rig){const car=r.kind==='car',Q=r.rigQ,ex=car?(r.seatX||0)+.2:Q.x+Math.sin(Q.sx)*.59+(r.kind==='boat'?.17:r.kind==='bike'?.13:.06),ey=car?r.rig.root.position.y+.74:Q.y+Math.cos(Q.sx)*.59+.1,ez=car?-.36:0;hand.visible=false;r.g.updateMatrixWorld(true);      // sitting in the driver's seat, looking down the bonnet (and a little into each bend)
     cabLook+=(-st*Math.min(1,Math.abs(r.v)/3)-cabLook)*(1-Math.exp(-dt*5));camera.position.copy(r.g.localToWorld(camGoal.set(ex,ey,ez)));if(performance.now()-cab.at>1600){const k=Math.exp(-dt*3.5);cab.yaw*=k;cab.pitch*=k;}const a=cab.yaw-cabLook*.36,pt=(car?-.19:r.kind==='boat'?-.14:r.kind==='bike'?-.8:-.5)+cab.pitch,cp=Math.cos(pt);
     camera.lookAt(r.g.localToWorld(camGoal.set(ex+cp*Math.cos(a)*6,ey+Math.sin(pt)*6,ez-cp*Math.sin(a)*6)));}
-  else{camGoal.set(r.x-fx*S.back,S.up,r.z-fz*S.back);camera.position.lerp(camGoal,1-Math.exp(-dt*5));
-  camera.lookAt(r.x+fx*2.5,1.1+(r.air?r.air.y*.7:0),r.z+fz*2.5);}
+  else{const cb=chaseBack(r,fx,fz,S.back),ck=1-cb/S.back;camGoal.set(r.x-fx*cb,S.up+ck*1.9,r.z-fz*cb);camera.position.lerp(camGoal,1-Math.exp(-dt*5));
+  const la=2.5-ck*1.6;camera.lookAt(r.x+fx*la,1.1+(r.air?r.air.y*.7:0),r.z+fz*la);}
   yaw=Math.atan2(-fx,-fz);
 }
 // --- fishing: stand at the water's edge, cast, wait for a bite, then pull in time ---
@@ -722,6 +722,12 @@ let tipDay=-1,tipToday=0;
 // --- taking the bus: get on while it waits at a stop, ring the bell (or wait for the next stop) to get off ---
 // --- headlights: after dark your car's (or motorbike's) lamps really light the road ahead. It is the same one lamp as the flashlight, moved to the front of the car,
 //     so the picture costs nothing extra. L switches to full beam: nearly twice as far, but it dazzles anyone on foot in front of you ---
+// the camera behind your vehicle must not end up inside a building (parked nose-out by your own front wall, it used to sit in your bedroom):
+// walk back from the vehicle and stop short of the first house or big solid block; the closer it has to stay, the higher it goes, looking down over you
+function chaseBack(r,fx,fz,back){if(r.S.water||r.air)return back;const N=8;
+  for(let i=1;i<=N+1;i++){const d=back*i/N,x=r.x-fx*d,z=r.z-fz*d;
+    if(roomAt(x,z)||colliders.some(c=>c[1]-c[0]>2&&c[3]-c[2]>2&&x>c[0]&&x<c[1]&&z>c[2]&&z<c[3]))return Math.max(.15,back*(i-2)/N);}
+  return back;}
 let highBeam=false,toldHead=false,toldDazzle=false;
 const hasLamp=r=>!!r&&(r.kind==='car'||!!r.g.userData.lamp);
 function headStep(){const r=ride,on=hasLamp(r)&&dark>.25;
