@@ -16,7 +16,13 @@ const pets=[];
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('tags').appendChild(tag);
   const d={name:'小黃',g,head,legs,tail,tag,x:f.x+f.dx*1.4+1.6,z:f.z+f.dz*1.4,h:0,vx:0,vz:0,home:[f.x+f.dx*1.4+1.6,f.z+f.dz*1.4],owner:people.find(n=>n.home===H.id),
     path:[],think:0,ph:0,mood:'',chase:0,rest:0,happy:0,tgt:null,lie:0};
-  hit.userData={tip:'點一下：摸摸小黃',act:()=>{if(Math.hypot(d.x-pos.x,d.z-pos.z)>3){say('太遠了，走近一點才摸得到小黃。');return;}d.happy=2.5;bark(d);say('小黃搖尾巴：「汪！」');}};interact.push(hit);
+  hit.userData={tip:'點一下：摸摸小黃（有狗餅乾會餵牠）',act:()=>{if(Math.hypot(d.x-pos.x,d.z-pos.z)>3){say('太遠了，走近一點才摸得到小黃。');return;}
+    if(dogTreats>0&&!(d.spin>0)){if(d.treatDay!==day){d.treatDay=day;d.treatN=0;}                       // a dog biscuit from the shop: a happy spin, and the owner is pleased the first time each day. Three a day at most
+      if(d.treatN>=3){d.happy=2.5;bark(d);say('小黃今天已經吃了 3 塊餅乾，不能再吃了（吃太多會肚子痛）。摸摸牠就好。');return;}
+      dogTreats--;d.treatN++;d.spin=1;d.happy=5;d.rest=Math.max(d.rest,3);bark(d);stats.dogTreat=(stats.dogTreat||0)+1;const o=d.owner;
+      if(d.treatN===1&&o&&!o.hidden&&!o.lie&&!o.react&&Math.hypot(o.pos.x-d.x,o.pos.z-d.z)<12){o.like=Math.min(5,o.like+.3);o.mood=Math.min(1,o.mood+.1);stats.dogTreatThanks=(stats.dogTreatThanks||0)+1;react(o,'你還帶餅乾給小黃？牠最喜歡這個了，謝謝你！',2.6,'wave');}
+      say('🦴 你給小黃一塊狗餅乾（還剩 '+dogTreats+' 塊）。小黃開心得原地轉了一圈！');saveGame();return;}
+    d.happy=2.5;bark(d);say('小黃搖尾巴：「汪！」');}};interact.push(hit);
   pets.push(d);
 })();
 // --- the lead: while 小黃's owner walks him, a thin line runs from the owner's hand to his collar; people out walking stop to say hello to him ---
@@ -32,6 +38,7 @@ function leashStep(){const d=pets[0],o=d&&d.owner;const on=!!o&&!o.hidden&&o.goa
 function bark(d){const v=.25*hear(d.x,d.z,25);tone(520,.09,v,'square',.7);setTimeout(()=>tone(440,.11,v,'square',.6),120);}
 // --- 小橘, the street cat. Her list: get out of the rain, keep away from the dog, then nap in the sun or wander to another favourite place ---
 const CAT_AT=[[19.9,17.2,'在長椅旁邊曬太陽'],[-21,4.9,'窩在公車亭下面'],[14.3,14.1,'窩在公車亭下面'],[35.6,14.8,'在商店門口等魚'],[6,-8.2,'在沙灘上看海鷗'],[-6.3,3.6,'在販賣機旁邊打盹'],[24.6,15.4,'在小吃攤旁邊聞香味'],[-29.5,29.8,'在後巷的牆邊睡午覺']];
+let dogTreats=0;   // dog biscuits in your pocket (three to a bag at the shop)
 const cat=(function(){
   const g=new THREE.Group();dyn.add(g);cur=g;const fur=new THREE.MeshStandardMaterial({color:0xe08a3c,roughness:.9}),wh=new THREE.MeshStandardMaterial({color:0xf4ece0,roughness:.9});
   box(.4,.17,.16,fur,0,.25,0,{r:.07});box(.17,.15,.15,fur,.24,.34,0,{r:.06});box(.07,.06,.09,wh,.33,.31,0,{r:.02});
@@ -175,7 +182,7 @@ function scareGulls(){if(gullAway<=0&&dark<.6)say('海鷗被嚇到，全部飛�
 const pv3=new THREE.Vector3();
 function updatePets(dt,t){
   for(const d of pets){
-    const night=dark>.8,S=WORLD.street;d.think-=dt;d.rest-=dt;d.happy-=dt;
+    const night=dark>.8,S=WORLD.street;d.think-=dt;d.rest-=dt;d.happy-=dt;if(d.spin>0)d.spin=Math.max(0,d.spin-dt*1.1);
     if(d.carry){const b=d.carry;b.p.set(d.x+Math.cos(d.h)*.45,.5,d.z-Math.sin(d.h)*.45);b.v.set(0,0,0);b.mesh.position.copy(b.p);
       if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.7||ride||b===held){b.held=b===held;b.kickBy=d.name;d.carry=null;d.happy=2;d.rest=3;bark(d);say('小黃把'+b.name+'撿回來給你了！');}}
     if(d.think<=0){d.think=.6;let tx=d.home[0],tz=d.home[1],near=.4;d.mood=night?'睡覺 💤':'在門口等';d.tgt=null;
@@ -204,7 +211,7 @@ function updatePets(dt,t){
       if(q<.55&&b.p.y<.6&&b.kickBy==='你'&&performance.now()/1000-b.kickAt<40&&!ride){d.carry=b;b.held=true;d.tgt=null;d.think=0;bark(d);}   // you threw it: he brings it back
       else if(q<.55&&b.p.y<.6){const kx=Math.cos(d.h),kz=-Math.sin(d.h);b.v.x+=kx*3;b.v.z+=kz*3;b.v.y+=1.5;b.kickBy=d.name;d.tgt=null;d.think=.9;if(Math.random()<.5)bark(d);}}   // nose-bumps the ball onward
     const lie=night&&!moving?1:0;d.lie+=(lie-d.lie)*(1-Math.exp(-dt*4));
-    d.g.position.set(d.x,-.2*d.lie+(moving?Math.abs(Math.sin(d.ph))*.03:0)+(d.happy>0?Math.abs(Math.sin(t*10))*.08:0),d.z);d.g.rotation.y=d.h;
+    d.g.position.set(d.x,-.2*d.lie+(moving?Math.abs(Math.sin(d.ph))*.03:0)+(d.happy>0?Math.abs(Math.sin(t*10))*.08:0),d.z);d.g.rotation.y=d.h+(d.spin>0?(1-d.spin)*Math.PI*2:0);
     d.legs.forEach((L,i)=>{L.rotation.z=moving?Math.sin(d.ph+(i%3?Math.PI:0))*.6:d.lie*1.2*(i<2?-1:1);});
     d.tail.rotation.y=Math.sin(t*(d.happy>0||d.mood==='想跟你玩'?14:3))*(d.happy>0?.9:.35);d.head.rotation.z=d.lie*-.4;
     const dp=Math.hypot(d.x-pos.x,d.z-pos.z);d.g.visible=dp<60;
