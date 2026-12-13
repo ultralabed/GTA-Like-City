@@ -1570,15 +1570,37 @@ function kidCastleStep(dt){const n=kidBuilder();let K=kidCastle;
   if(K.s===0)K.by=n.o.name;K.t+=dt;if(K.t>=3.2)kidCastleUp(n,false);}
 const kidCastleSave=()=>kidCastle?{s:kidCastle.s,d:kidCastle.d,by:kidCastle.by,sh:kidCastle.sh||0}:null;
 function kidCastleLoad(o){kidCastle=null;if(o&&o.d===day&&o.s>0&&typeof o.by==='string')kidCastle={x:KID_SAND[0],z:KID_SAND[1]-.85,s:Math.min(4,o.s),d:o.d,sh:Math.min(3,o.sh||0),melt:0,t:0,by:o.by.slice(0,8)};kidCastleShow();}
-const KEY={tire:'F',serve:'F',call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',beam:'L',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J',sand:'6',courier:'7',dup:'空白',ddn:'C',glide:'9',trick:'空白',wheel:'F',bumpcar:'F',power:'F',boost:'J',gate:'F'};
+const KEY={helmet:'0',tire:'F',serve:'F',call:'Y',climb:'L',scope:'O',crouch:'C',fish:'G',horn:'H',beam:'L',run:'Shift',nap:'Z',radio:'R',jump:'空白',pick:'E',drop:'E',throw:'點畫面',sit:'Q',stand:'Q',in:'F',out:'F',bus:'F',off:'F',taxi:'T',ice:'F',fuel:'C',paint:'N',race:'B',fare:'K',tune:'U',hb:'空白',wave:'X',dance:'J',sand:'6',courier:'7',dup:'空白',ddn:'C',glide:'9',trick:'空白',wheel:'F',bumpcar:'F',power:'F',boost:'J',gate:'F'};
 const RADIO=['drive','dusk','day','shop','beach','news',''];let radioIdx=0;                // the car radio: pick your own tune, or silence
 function nextRadio(){radioIdx=(radioIdx+1)%RADIO.length;wantSince=-9;newsAt=0;say('收音機：'+(RADIO[radioIdx]==='news'?'夕陽街新聞台（會播報天氣、活動和街上發生的事）':RADIO[radioIdx]?TRACKS[RADIO[radioIdx]].name:'關掉'));}
 let runLock=false;                                                          // the Run button: stays on until you press it again
 function toggleRun(){runLock=!runLock;say(runLock?'跑步：開。體力用完會自動變回走路。':'跑步：關。');}
 // hazard lights on your own car: both indicators flash, in the car or after you get out; stopped in the road with them on, the parking warden waits twice as long
 let hazard=false;
+// --- the crash helmet: it hangs on the motorbike. Put it on (0) before riding off: the patrolman reminds you the first time he sees you without it and
+//     fines you after that; people on foot tell you too. With it on, he gives you a nod once a day ---
+let helmetOn=false,toldHelmet=false,helmetWarnDay=-1,helmetGoodDay=-1,helmetCopAt=0,helmetSayAt=0;
+const helmetMat=new THREE.MeshStandardMaterial({color:0x2a8fb0,roughness:.3,metalness:.35}),helmetCap=new THREE.SphereGeometry(.127,20,10,0,Math.PI*2,0,Math.PI*.44),helmetBack=new THREE.SphereGeometry(.127,16,8,Math.PI/2+.95,Math.PI*2-1.9,Math.PI*.44,Math.PI*.3);
+function helmetFor(r){const p=r.rig;if(!p||!p.head)return null;if(p.helmet)return p.helmet;const hg=new THREE.Group();hg.position.set(0,.118,-.004);   // open-face: a cap over the skull, a band round the back and ears, a short peak over the eyes
+  const a=new THREE.Mesh(helmetCap,helmetMat),b=new THREE.Mesh(helmetBack,helmetMat),pk=new THREE.Mesh(new THREE.BoxGeometry(.15,.012,.05),M.black);a.castShadow=true;pk.position.set(0,.03,.135);pk.rotation.x=.25;hg.add(a,b,pk);
+  for(const k of[-1,1]){const st=new THREE.Mesh(new THREE.BoxGeometry(.008,.1,.016),M.black);st.position.set(k*.098,-.095,.03);hg.add(st);}hg.visible=false;p.head.add(hg);p.helmet=hg;return hg;}
+function helmetShow(){for(const r of rides){if(r.kind!=='moto')continue;const h=helmetFor(r),on=helmetOn&&ride===r;if(!h||h.visible===on)continue;h.visible=on;const p=r.rig;if(on)p.hairG.forEach(g=>{g.visible=false;});else p.hairG.forEach((g,k)=>{g.visible=k===hairIdx;});}}
+function helmetToggle(){if(!ride||ride.kind!=='moto')return false;helmetOn=!helmetOn;helmetShow();tone(helmetOn?880:520,.05,.1,'square');if(helmetOn)stats.helmets=(stats.helmets||0)+1;
+  say(helmetOn?'🪖 安全帽戴好了，扣帶「喀」一聲扣上。':'你把安全帽脫下來，掛回機車上。');showItems();return true;}
+function helmetStep(){const r=ride;if(!r||r.kind!=='moto'){if(helmetOn){helmetOn=false;helmetShow();}return;}
+  if(!toldHelmet){toldHelmet=true;say('🪖 騎機車要戴安全帽：按 0 戴上。沒戴被巡邏員看到，第一次只提醒，之後每次罰 $15。');}
+  if(Math.abs(r.v)<2)return;const now=performance.now()/1000,near=(n,d)=>!n.hidden&&!n.lie&&!n.react&&!n.riding&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<d;
+  const g=people.find(n=>n.guard&&near(n,14));
+  if(g&&helmetOn){if(helmetGoodDay!==day){helmetGoodDay=day;g.like=Math.min(5,g.like+.2);stats.helmetGood=(stats.helmetGood||0)+1;react(g,'有戴安全帽，很好！騎慢一點喔。',2.4,'wave');}return;}
+  if(helmetOn)return;
+  if(g&&now>helmetCopAt){helmetCopAt=now+90;
+    if(helmetWarnDay!==day){helmetWarnDay=day;stats.helmetWarn=(stats.helmetWarn||0)+1;react(g,'騎機車要戴安全帽！這次先提醒你，下次就開單了。',3);say('👮 '+g.o.name+'看到你騎機車沒戴安全帽：今天第一次，只有口頭提醒。按 0 戴上吧。');}
+    else{const f=Math.min(cash,15);cash-=f;stCash=cash;stats.helmetFine=(stats.helmetFine||0)+1;sfxBump();react(g,'又沒戴安全帽！這次要開單了。',3);say('📝 騎機車沒戴安全帽，'+g.o.name+'開了一張罰單'+(f?'（$'+f+'）':'（你沒錢，這次先記著）')+'。按 0 戴上安全帽。');}
+    return;}
+  if(now<helmetSayAt)return;const n=people.find(n=>!n.guard&&n.helmetDay!==day&&near(n,5));if(!n)return;
+  helmetSayAt=now+25;n.helmetDay=day;stats.helmetTold=(stats.helmetTold||0)+1;react(n,n.o.kid?'老師說騎機車要戴安全帽！':['騎車要戴安全帽啦，很危險！','你的安全帽呢？摔車會受傷喔。','沒戴安全帽？巡邏員看到會開單喔。'][Math.floor(Math.random()*3)],2.4);}
 function hazardToggle(){hazard=!hazard;stats.hazards=(stats.hazards||0)+(hazard?1:0);tone(hazard?660:440,.08,.08,'square');say(hazard?'⚠️ 雙黃燈打開了：兩邊的方向燈一起閃，告訴大家「我要暫時停一下」。停在路上的話，開罰單前會多等一倍時間。':'雙黃燈關掉了。',true);}
-const ACTS={hazard:[()=>hazard?'關雙黃燈':'雙黃燈',()=>hazardToggle()],tire:['換備胎',()=>tireStart()],gate:['當導護志工',()=>gateStart()],boost:['接救車線（$35）',()=>jumpStart()],power:['修電箱',()=>powerFixStart()],bumpcar:['開碰碰車（$5）',()=>bumpStart()],wheel:['坐摩天輪（$3）',()=>ferrisBoard()],trick:['翻滾',()=>{if(ride&&ride.air&&ride.jet&&!ride.air.spin&&ride.air.y>1)ride.air.spin=.001;}],glide:['滑翔翼',glideStart],serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],beam:[()=>highBeam?'切近光燈':'切遠光燈',()=>beamToggle()],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],courier:['接海上快遞',startCourier],dup:['空拍機升高',()=>droneLift(1)],ddn:['空拍機降低',()=>droneLift(-1)],off:['',leaveBus]};
+const ACTS={helmet:[()=>helmetOn?'脫安全帽':'戴安全帽',()=>helmetToggle()],hazard:[()=>hazard?'關雙黃燈':'雙黃燈',()=>hazardToggle()],tire:['換備胎',()=>tireStart()],gate:['當導護志工',()=>gateStart()],boost:['接救車線（$35）',()=>jumpStart()],power:['修電箱',()=>powerFixStart()],bumpcar:['開碰碰車（$5）',()=>bumpStart()],wheel:['坐摩天輪（$3）',()=>ferrisBoard()],trick:['翻滾',()=>{if(ride&&ride.air&&ride.jet&&!ride.air.spin&&ride.air.y>1)ride.air.spin=.001;}],glide:['滑翔翼',glideStart],serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],beam:[()=>highBeam?'切近光燈':'切遠光燈',()=>beamToggle()],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],courier:['接海上快遞',startCourier],dup:['空拍機升高',()=>droneLift(1)],ddn:['空拍機降低',()=>droneLift(-1)],off:['',leaveBus]};
 let actKey='x';
 function mkBtn(text,key,fn,on){const b=document.createElement('button');b.type='button';b.textContent=text;if(on!=null)b.setAttribute('aria-pressed',on);
   if(!isTouch&&key){const k=document.createElement('kbd');k.textContent=key;b.appendChild(k);}
@@ -1593,7 +1615,7 @@ function updateActs(){
   else if(onBus)list.push('off');
   else if(climb)list.push('climb','jump');                                  // hanging on a ladder: nothing else to do with your hands full
   else if(aloft){list.push('climb');if(aloft===true)list.push('scope','glide');else if(nearFolk(4).length)list.push('wave');}                                                   // up the lighthouse there is only the way down and the telescope
-  else if(ride){if(ride.air&&ride.jet)list.push('trick');list.push('out','horn');if(hasLamp(ride)&&dark>.25)list.push('beam');if(ride===rides[0])list.push('hazard');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(nearBroke())list.push('boost');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
+  else if(ride){if(ride.air&&ride.jet)list.push('trick');list.push('out','horn');if(hasLamp(ride)&&dark>.25)list.push('beam');if(ride.kind==='moto')list.push('helmet');if(ride===rides[0])list.push('hazard');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(nearBroke())list.push('boost');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
   else{if(nearFlat())list.push('tire');if(power.out&&nearPower())list.push('power');if(gateNear()&&(gateOpen()||gateDuty.on))list.push('gate');if(nearFerris())list.push('wheel');if(nearBump())list.push('bumpcar');if(nearVan())list.push('ice');if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
     if(seat)list.push('stand');else{if(nearSeat())list.push('sit');if(nearBed())list.push('nap');}
     if(decorHeld)list.push('drop');else if(held)list.push('throw','drop');else if(it||nb)list.push('pick');
@@ -1642,6 +1664,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;
   else if(e.code==='KeyB'){if(atFlag())startRace();}
   else if(e.code==='KeyL'){if(!beamToggle())climbTower();}
   else if(e.code==='KeyY')phoneMenu();
+  else if(e.code==='Digit0')helmetToggle();
   else if(e.code==='KeyI')bagMenu();
   else if(e.code==='KeyO')toggleScope();
   else if(e.code==='KeyU'){if(atPump()&&ride.kind==='car')tuneMenu();}
