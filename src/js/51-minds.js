@@ -71,7 +71,7 @@ const GOALS={                                                           // type 
   hang:{label:'跟你一起散步',type:'hang'},
   umbRet:{label:'去還你雨傘',type:'umbRet'},
   chaseBirds:{label:'跑去追鴿子',type:'chaseBirds',need:'fun',gain:.5,dur:.05,outside:true},   // children cannot see a flock of pigeons without running at it
-  kidFeed:{label:'拿著麵包屑去餵鴿子',type:'kidFeed',need:'fun',gain:.5,dur:.3,outside:true},   // a child you shared your crumbs with
+  kidFeed:{label:'拿著麵包屑去餵鴿子',type:'kidFeed',need:'fun',gain:.5,dur:.7,outside:true},   // a child you shared your crumbs with
   feedBirds:{label:'去餵鴿子',type:'feedBirds',need:'calm',gain:.45,dur:.3,outside:true},   // some neighbours like to take a pocketful of crumbs to the pigeons
   seekYou:{label:'在找你 👀',type:'seekYou'},                          // hide and seek the other way round: goes from one hiding place to the next looking for you
   hideSeek:{label:'躲起來了 🙈',type:'hideSeek'},                    // hide and seek with you: runs to a hiding place and keeps still until found
@@ -112,7 +112,7 @@ function utility(n,id){
   if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
   if(id==='kidFeed')return -1;   // only when you hand them the crumbs
-  if(id==='chaseBirds'){const c=PIG.spots[PIG.at];if(!n.o.kid||n.sick||n.hidden||rainOn||dark>.4||n.cool[id]>0||n.chaseDay===day||PIG.state!=='ground'||kidGame||seek||hide||Math.hypot(c[0]-n.pos.x,c[1]-n.pos.z)>40||roomAt(n.pos.x,n.pos.z)||!freeAct(n,id))return -1;ACT.chaseBirds.ap=[c[0],c[1]];return 2.6;}
+  if(id==='chaseBirds'){const c=PIG.spots[PIG.at];if(!n.o.kid||n.sick||n.hidden||rainOn||dark>.4||n.cool[id]>0||n.chaseDay===day||PIG.state!=='ground'||kidGame||seek||hide||people.some(m=>m.goal&&m.goal.id==='kidFeed')||Math.hypot(c[0]-n.pos.x,c[1]-n.pos.z)>40||roomAt(n.pos.x,n.pos.z)||!freeAct(n,id))return -1;ACT.chaseBirds.ap=[c[0],c[1]];return 2.6;}   // not while a friend is feeding them
   if(id==='feedBirds'){if(n.o.kid||n.guard||n.visitor||n.sick||n.hidden||rainOn||dark>.4||clock<8||clock>=17.5||n.cool[id]>0||n.birdDay===day||PIG.state!=='ground'||(PIG.npcDay===day&&PIG.npcN>=2)||(n.o.name.charCodeAt(0)+n.o.name.length+day)%3||!freeAct(n,id))return -1;
     const S=PIG.stand[PIG.at],c=PIG.spots[PIG.at];ACT.feedBirds.ap=[S[0],S[1]];ACT.feedBirds.yaw=Math.atan2(c[0]-S[0],c[1]-S[1]);return 1.5;}   // about a third of the grown-ups on any one day
   if(id==='shade'){if(seasonIdx!==1||clock<11||clock>=15||rainOn||n.guard||n.sick||n.hidden||n.cool[id]>0||(n.o.name.charCodeAt(0)+day)%2||!freeAct(n,id))return -1;return 1.7;}   // summer, 11 to 3, dry: about half the street goes and cools off under a tree once
@@ -308,11 +308,14 @@ function brain(n,dt){
   if(g.id==='feedBirds'){const c=PIG.spots[PIG.at],A=ACT.feedBirds;                         // the pigeons have gone (or it is their bedtime): nothing to feed
     if(PIG.state!=='ground'||dark>.6||Math.hypot(A.ap[0]-c[0],A.ap[1]-c[1])>3.5){n.cool.feedBirds=1;n.birdDay=day;endGoal(n,false);react(n,PIG.why==='kid'&&PIG.who&&PIG.state==='fly'?'唉呀，'+PIG.who.o.name+'，別嚇牠們啦！':'咦，鴿子都飛走了。下次再來吧。',2.2,null);return;}
     if(doing){if(n.birdDay!==day){n.birdDay=day;if(PIG.npcDay!==day){PIG.npcDay=day;PIG.npcN=0;}PIG.npcN++;}if(!PIG.feed&&pigeons[0].g.visible){pigeonFeedAt(n.pos.x+(c[0]-n.pos.x)*.6,n.pos.z+(c[1]-n.pos.z)*.6,9);stats.npcFedBirds=(stats.npcFedBirds||0)+1;speak(n,stats.npcFedBirds%2?'來，吃吧吃吧。':'咕咕咕，慢慢吃。');}}}
-  if(g.id==='kidFeed'){const c=PIG.spots[PIG.at],A=ACT.kidFeed;                          // the pigeons went up before the crumbs were eaten: who did that?
+  if(g.id==='kidFeed'){const c=PIG.spots[PIG.at],A=ACT[n.want]||ACT.kidFeed;                          // the pigeons went up before the crumbs were eaten: who did that?
     if(PIG.state!=='ground'||dark>.6||Math.hypot(A.ap[0]-c[0],A.ap[1]-c[1])>3.5){const who=PIG.state==='fly'?PIG.why:'';n.cool.kidFeed=1;endGoal(n,false);
       react(n,who==='you'?'啊！你把牠們嚇跑了啦！':who==='kid'&&PIG.who&&PIG.who!==n?PIG.who.o.name+'！不要嚇牠們啦！':'啊，鴿子飛走了……',2.4,null);return;}
-    if(doing){if(!g.fed){if(!PIG.feed){g.fed=1;pigeonFeedAt(n.pos.x+(c[0]-n.pos.x)*.6,n.pos.z+(c[1]-n.pos.z)*.6,10);stats.kidFed=(stats.kidFed||0)+1;speak(n,'鴿子鴿子，來吃飯囉！');}}
-      else if(!PIG.feed){n.like=Math.min(5,n.like+.2);n.need.fun=Math.min(1,n.need.fun+.3);endGoal(n,true);react(n,'牠們吃光光了！好好玩！',2.4,'wave');say('🕊 '+n.o.name+'餵完鴿子了，笑得好開心。');return;}}}
+    if(doing){if(!g.fed){{g.fed=.01;pigeonFeedAt(n.pos.x+(c[0]-n.pos.x)*.6,n.pos.z+(c[1]-n.pos.z)*.6,10);stats.kidFed=(stats.kidFed||0)+1;speak(n,'鴿子鴿子，來吃飯囉！');
+          const ad=people.find(m=>m.goal&&m.goal.id==='feedBirds'&&m.phase==='at'&&!m.react);if(ad){stats.kidFedPraise=(stats.kidFedPraise||0)+1;react(ad,'餵得很好喔，'+n.o.name+'。慢慢來，牠們就不怕你。',2.8,'wave');}   // the grown-up feeding beside them approves
+          const k2=people.find(m=>m!==n&&m.o.kid&&!m.hidden&&!m.lie&&!m.react&&m.kidFeedDay!==day&&m.wantCrumbDay!==day&&m.goal&&m.goal.id!=='kidFeed'&&!UMB_BUSY.includes(m.goal.id)&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-n.pos.x,m.pos.z-n.pos.z)<25);   // the other child sees and wants a go too
+          if(k2){k2.wantCrumbDay=day;stats.kidWantCrumb=(stats.kidWantCrumb||0)+1;react(k2,'我也想餵鴿子！',2.6,'wave');if(Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<30)say('🍞 '+k2.o.name+'看到'+n.o.name+'在餵鴿子，也想餵。'+(crumbs>0?'你還有 '+crumbs+' 把，可以去分一把。':'可惜你的麵包屑用完了。'));}}}
+      else if((g.fed+=dt)>10.5||!PIG.feed){n.like=Math.min(5,n.like+.2);n.need.fun=Math.min(1,n.need.fun+.3);endGoal(n,true);react(n,'牠們吃光光了！好好玩！',2.4,'wave');say('🕊 '+n.o.name+'餵完鴿子了，笑得好開心。');return;}}}
   if(g.id==='umbRet'){g.t=(g.t||0)+dt;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);   // walking over to give your umbrella back (the handing over itself is umbStep's job, once they are beside you)
     if(!n.umbLoan){endGoal(n,true);return;}
     if(rainOn||ride||onBus||d>70||g.t>45){n.umbTryAt=performance.now()+12e4;stats.umbComeMiss=(stats.umbComeMiss||0)+1;endGoal(n,false);if(d<25&&!rainOn)react(n,'咦，走遠了……傘下次再還好了。',2,null);}   // you drove off, went too far, or it started raining again: another time
