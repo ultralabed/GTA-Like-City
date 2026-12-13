@@ -1030,10 +1030,14 @@ function dogWalkOk(n){const d=pets[0];return !!d&&d.owner===n&&!quest&&dogWalkDa
 function dogWalkStart(n){const d=pets[0],k=day%WALK_STOPS.length,stops=[0,1,2].map(i=>WALK_STOPS[(k+i*2)%WALK_STOPS.length]);dogWalkDay=day;
   quest={type:'walk',from:n,stops,i:0,sniff:0,reward:25,text:'帶小黃散步：先去'+stops[0][2]+'（1/3）'};d.lead=true;d.walk=true;d.goTo=null;d.think=0;d.happy=2.5;bark(d);stats.dogWalkStart=(stats.dogWalkStart||0)+1;closeTalk();
   say('🐕 你牽起小黃的繩子。帶牠去 3 個牠愛聞的地方：先去'+stops[0][2]+'（小雷達的橘點）。走慢一點，牠的腿很短；牠也不敢坐車。');saveGame();}
-function dogWalkEnd(d){d.lead=false;d.walk=false;d.goTo=null;d.think=0;}
+function dogWalkEnd(d){d.lead=false;d.walk=false;d.goTo=null;d.pull=null;d.think=0;}
 function dogWalkStep(){const q=quest,d=pets[0];if(!q||q.type!=='walk'){if(d&&d.walk)dogWalkEnd(d);return;}
   const n=q.from,now=performance.now()/1000,dt=Math.min(.6,now-(q.last||now)),pd=Math.hypot(pos.x-d.x,pos.z-d.z),N=q.stops.length,riding=!!ride||onBus;q.last=now;
   if(riding){if(!q.toldRide){q.toldRide=true;say('🐕 小黃不敢坐車，坐在原地等你。下來用走的，牠才會跟。');}}else q.toldRide=false;
+  {const c=cat,cd=Math.hypot(c.x-d.x,c.z-d.z);                                                                       // the cat: he spots her, strains at the lead and barks; she bolts to another of her places
+    if(!riding&&cd<6&&pd<6&&!(q.catAt>now)&&!c.homeNight&&!roomAt(c.x,c.z)){q.catAt=now+45;d.pull=[c.x,c.z,now+3];d.think=0;d.happy=2.5;bark(d);setTimeout(()=>bark(d),350);stats.dogPull=(stats.dogPull||0)+1;
+      c.follow=0;catGo(c,(c.at+1+Math.floor(Math.random()*(CAT_AT.length-1)))%CAT_AT.length,true);
+      say('🐕 小黃看到小橘，用力拉著繩子想追過去：「汪！汪！」小橘一溜煙跑掉了。抓緊繩子，等牠冷靜下來。');}}
   if(!riding&&pd>10){if(!q.toldFar){q.toldFar=true;stats.dogWalkFar=(stats.dogWalkFar||0)+1;say('🐕 小黃跟不上了（在你後面 '+Math.round(pd)+' 公尺）！停下來等牠一下。');}}else if(pd<4)q.toldFar=false;
   if(q.i===0&&(rain>.5||dark>.8)){dogWalkEnd(d);quest=null;dogWalkDay=-1;stats.dogWalkOff=(stats.dogWalkOff||0)+1;                       // nothing walked yet: no pay, he trots home by himself, ask again later
     say((rain>.5?'🌧️ 下雨了':'🌙 天黑了')+'，還沒開始走小黃就想回家了。牠自己跑回去，這次沒有酬勞；改天再帶牠。');return;}

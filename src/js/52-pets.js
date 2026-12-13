@@ -196,6 +196,7 @@ function updatePets(dt,t){
     if(d.think<=0){d.think=.6;let tx=d.home[0],tz=d.home[1],near=.4;d.mood=night?'睡覺 💤':'在門口等';d.tgt=null;
       if(d.lost){tx=d.lost[0];tz=d.lost[1];near=.5;d.mood='迷路了，嗚…';}                    // ran off and cannot find the way home (a job for you)
       else if(d.walk&&(ride||onBus)){tx=d.x;tz=d.z;d.mood='坐著等你下車';}                    // out on the lead with you: he will not chase a car
+      else if(d.walk&&d.pull&&performance.now()/1000<d.pull[2]){const far=Math.hypot(pos.x-d.x,pos.z-d.z)>3;tx=far?d.x:d.pull[0];tz=far?d.z:d.pull[1];near=.5;d.mood='想追小橘！汪！';}   // straining after the cat, as far as the lead lets him
       else if(d.walk&&d.goTo){tx=d.goTo[0];tz=d.goTo[1];near=.5;d.mood='聞聞'+d.goTo[2]+' 🐾';}
       else if(d.lead){tx=pos.x;tz=pos.z;near=1.5;d.mood=d.walk?'跟你去散步':'跟著你回家';}
       else if(d.carry){tx=pos.x;tz=pos.z;near=1.4;d.mood='把球撿回來給你';d.near=near;d.path=findPath(d.x,d.z,tx,tz)||[];}
