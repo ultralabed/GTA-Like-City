@@ -295,8 +295,8 @@ function brain(n,dt){
   if(g.id==='atmQ'&&doing&&!bankBusy()&&freeAct(n,'atm')){n.cool.atmQ=.6;n.resume=null;setGoal(n,'atm');return;}   // the machine is free: step up to it
   if(g.id==='washline'&&g.elapsed>=G.dur){washlineDone(n);endGoal(n,true);return;}
   if(g.id==='parcel'&&g.elapsed>=G.dur){parcelTaken(n);endGoal(n,true);return;}
-  if(g.id==='seekYou'){if(!hide||hide.n!==n)endGoal(n,true);return;}                       // hideStep runs this one
-  if(g.id==='hideSeek'){if(!seek||seek.n!==n)endGoal(n,true);return;}                     // the game itself is seekStep's job
+  if(g.id==='seekYou'){if(!(hide&&hide.n===n)&&!(kidGame&&kidGame.a===n))endGoal(n,true);return;}                       // hideStep runs this one
+  if(g.id==='hideSeek'){if(!(seek&&seek.n===n)&&!(kidGame&&kidGame.b===n))endGoal(n,true);return;}                     // the game itself is seekStep's job
   if(g.id==='umbRet'){g.t=(g.t||0)+dt;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);   // walking over to give your umbrella back (the handing over itself is umbStep's job, once they are beside you)
     if(!n.umbLoan){endGoal(n,true);return;}
     if(rainOn||ride||onBus||d>70||g.t>45){n.umbTryAt=performance.now()+12e4;stats.umbComeMiss=(stats.umbComeMiss||0)+1;endGoal(n,false);if(d<25&&!rainOn)react(n,'咦，走遠了……傘下次再還好了。',2,null);}   // you drove off, went too far, or it started raining again: another time
