@@ -71,7 +71,7 @@ const GOALS={                                                           // type 
   hang:{label:'跟你一起散步',type:'hang'},
   umbRet:{label:'去還你雨傘',type:'umbRet'},
   chaseBirds:{label:'跑去追鴿子',type:'chaseBirds',need:'fun',gain:.5,dur:.05,outside:true},   // children cannot see a flock of pigeons without running at it
-  iceVan:{label:'去冰淇淋車買冰',type:'iceVan',need:'food',gain:.3,dur:2.5,outside:true},iceWait:{label:'等冰淇淋外送',type:'iceWait',need:'food',gain:.05,dur:9,outside:true},claw:{label:'去夾娃娃',type:'claw',need:'fun',gain:.5,dur:1.2,outside:true},kioskLot:{label:'去便利亭抽小熊',type:'kioskLot',need:'fun',gain:.4,dur:.8,outside:true},   // the van's tune: the ones who fancy one go over and queue
+  iceVan:{label:'去冰淇淋車買冰',type:'iceVan',need:'food',gain:.3,dur:2.5,outside:true},iceWait:{label:'等冰淇淋外送',type:'iceWait',need:'food',gain:.05,dur:9,outside:true},claw:{label:'去夾娃娃',type:'claw',need:'fun',gain:.5,dur:1.2,outside:true},kioskLot:{label:'去便利亭抽小熊',type:'kioskLot',need:'fun',gain:.4,dur:.8,outside:true},findBear:{label:'回去找小熊',type:'findBear',need:'fun',gain:0,dur:1.5,outside:true},   // the van's tune: the ones who fancy one go over and queue
   kidFeed:{label:'拿著麵包屑去餵鴿子',type:'kidFeed',need:'fun',gain:.5,dur:.7,outside:true},   // a child you shared your crumbs with
   feedBirds:{label:'去餵鴿子',type:'feedBirds',need:'calm',gain:.45,dur:.3,outside:true},   // some neighbours like to take a pocketful of crumbs to the pigeons
   seekYou:{label:'在找你 👀',type:'seekYou'},                          // hide and seek the other way round: goes from one hiding place to the next looking for you
@@ -116,6 +116,7 @@ function utility(n,id){
   if(id==='chaseBirds'){const c=PIG.spots[PIG.at];if(!n.o.kid||n.sick||n.hidden||rainOn||dark>.4||n.cool[id]>0||n.chaseDay===day||PIG.state!=='ground'||kidGame||seek||hide||n.iceT>0||people.some(m=>m.goal&&m.goal.id==='kidFeed')||Math.hypot(c[0]-n.pos.x,c[1]-n.pos.z)>40||roomAt(n.pos.x,n.pos.z)||!freeAct(n,id))return -1;ACT.chaseBirds.ap=[c[0],c[1]];return 2.6;}   // not while a friend is feeding them
   if(id==='feedBirds'){if(n.o.kid||n.guard||n.visitor||n.sick||n.hidden||rainOn||dark>.4||clock<8||clock>=17.5||n.cool[id]>0||n.birdDay===day||PIG.state!=='ground'||(PIG.npcDay===day&&PIG.npcN>=2)||(n.o.name.charCodeAt(0)+n.o.name.length+day)%3||!freeAct(n,id))return -1;
     const S=PIG.stand[PIG.at],c=PIG.spots[PIG.at];ACT.feedBirds.ap=[S[0],S[1]];ACT.feedBirds.yaw=Math.atan2(c[0]-S[0],c[1]-S[1]);return 1.5;}   // about a third of the grown-ups on any one day
+  if(id==='findBear')return -1;   // only when their bear is lost (see lostBearStep)
   if(id==='kioskLot'){if(!n.o.kid||n.visitor||n.sick||n.hidden||rainOn||clock<14||clock>=19||kioskBears<=0||kioskLotDay===day||n.plushDay===day||n.plushT>0||n.cool[id]>0||Math.hypot(n.pos.x-KIOSK.x,n.pos.z-KIOSK.z)>90||!freeAct(n,id))return -1;return 1.7;}   // bears on the kiosk's prize ledge: a child goes to draw one
   if(id==='claw'){if(n.visitor||n.sick||n.hidden||rainOn||clock<10||clock>=21||n.cool[id]>0||n.clawDay===day||claw.phase!=='idle'||nearClaw()||!(n.o.kid||n.o.playful>.6)||(n.o.name.charCodeAt(0)+day)%2||Math.hypot(n.pos.x-CLAW.x,n.pos.z-CLAW.z)>75||!freeAct(n,id))return -1;return n.o.kid?1.8:1.4;}   // children and playful grown-ups, about half of them on any one day, one go each
   if(id==='shade'){if(seasonIdx!==1||clock<11||clock>=15||rainOn||n.guard||n.sick||n.hidden||n.cool[id]>0||(n.o.name.charCodeAt(0)+day)%2||!freeAct(n,id))return -1;return 1.7;}   // summer, 11 to 3, dry: about half the street goes and cools off under a tree once
@@ -314,6 +315,8 @@ function brain(n,dt){
   if(g.id==='iceWait'){if(!(quest&&quest.type==='iceRun'&&quest.from===n)){endGoal(n,false);return;}             // waiting where the driver said for the cone you are carrying over
     g.elapsed=0;if(doing){const d=Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z);ACT.iceWait.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);
       if(!g.saw&&d<7&&myIceT>0){g.saw=1;stats.iceWaitWave=(stats.iceWaitWave||0)+1;react(n,n.o.kid?'這裡這裡！是我的冰淇淋！':'這裡！我在這裡！',2.5,'wave');}}}
+  if(g.id==='findBear'){if(!lostBear||lostBear.n!==n){const you=lostBearHeld&&lostBearHeld.n===n;endGoal(n,false);if(you)react(n,'咦……不在這裡。是不是被誰撿走了？',2.8,null);return;}   // it was picked up (by them, it is in their arms; by you, they wonder where it went)
+    g.elapsed=0;if(doing){g.look=(g.look||0)+dt;if(g.look>12){n.cool.findBear=9;endGoal(n,false);}}}
   if(g.id==='kioskLot'){if(kioskBears<=0||kioskLotDay===day){n.cool.kioskLot=4;endGoal(n,false);if(doing||Math.hypot(n.pos.x-KIOSK.x,n.pos.z-KIOSK.z)<12)react(n,'咦，小熊被抽走了……下次再來。',2.4,null);return;}   // someone else won it first
     if(doing){kioskLotDraw(n);endGoal(n,true);return;}}
   if(g.id==='claw'){const c=claw;                                                      // a go on the claw machine
