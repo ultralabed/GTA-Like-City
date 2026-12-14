@@ -777,7 +777,7 @@ function busStep(dt){const c=onBus;if(!c.on){onBus=null;return;}
 // --- the ice-cream van ---
 let iceCreams=0;
 const nearVan=()=>!ride&&!onBus&&iceVan.on&&iceVan.dwell>0&&Math.hypot(iceVan.x-pos.x,iceVan.z-pos.z)<5.5;
-function vanArrived(c){if(Math.hypot(c.x-pos.x,c.z-pos.z)<60)say('叮叮咚～冰淇淋車來了，停在公園旁邊！走過去可以買（$10）。它只停一下下。',true);
+function vanArrived(c){c.runDone=false;if(Math.hypot(c.x-pos.x,c.z-pos.z)<60)say('叮叮咚～冰淇淋車來了，停在公園旁邊！走過去可以買（$10），也可以幫老闆送外送賺跑腿費。它只停一下下。',true);
   for(const n of people){if(n.hidden||n.lie||n.react||n.guard||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-c.x,n.pos.z-c.z)>18)continue;
     react(n,n.o.playful>.5?'冰淇淋車！我要吃！':'喔，冰淇淋車來了。',2,n.o.playful>.5?'wave':null);n.need.food=Math.min(1,n.need.food+.12);n.mood=Math.min(1,n.mood+.06);}vanCustomers(c);}
 // neighbours buy from the van too: the ones who fancy an ice cream walk over and queue on the kerb. Children have no money: they stand and look (you can treat them)
@@ -808,17 +808,32 @@ function iceSplatStep(dt){const S=iceSplat;if(!S)return;S.t+=dt;const d=pets[0],
   const k=Math.max(0,1-S.lick/3.5)*(S.t>40?Math.max(0,1-(S.t-40)/5):1);splatM.scale.set(2.2*k+.01,.35,2.2*k+.01);
   if(S.lick>=3.5||S.t>=45){const dog=S.lick>=3.5;iceSplat=null;splatM.visible=false;if(dog){stats.dogIce=(stats.dogIce||0)+1;d.happy=3;if(nearMe)say('🐶 小黃把地上的冰淇淋舔得乾乾淨淨，尾巴搖個不停。');}}}
 function myIceStep(dt){iceSplatStep(dt);if(myIceT<=0)return;myIceT-=dt;const fast=!ride&&!onBus&&Math.hypot(vel.x,vel.z)>3;myIceRun=fast?myIceRun+dt:0;
-  const why=!ride&&!onBus&&waterDepth()>1?'掉進水裡':!ride&&!onBus&&jumpV>2?'一跳':myIceRun>1.2?'跑太快':'';
-  if(why){myIceT=0;stats.iceDrop=(stats.iceDrop||0)+1;sfxBump();if(why!=='掉進水裡')iceSplatAt(pos.x-Math.sin(yaw)*.5,pos.z-Math.cos(yaw)*.5);say(why==='掉進水裡'?'💧 冰淇淋泡到水，整支都化掉了……':'啪！你'+why+'，冰淇淋球掉到地上了……拿著冰淇淋要慢慢走。');return;}
-  if(myIceT<=0){stats.iceEaten=(stats.iceEaten||0)+1;say('你把冰淇淋吃完了，連餅乾都吃掉了。',true);return;}
+  const job=quest&&quest.type==='iceRun'?quest:null,why=!ride&&!onBus&&waterDepth()>1?'掉進水裡':!ride&&!onBus&&jumpV>2?'一跳':myIceRun>1.2?'跑太快':job&&ride&&Math.abs(ride.v)>4?(ride.kind==='moto'||ride.kind==='bike'?'騎':'開')+'太快，車子一晃':'';
+  if(why){myIceT=0;stats.iceDrop=(stats.iceDrop||0)+1;sfxBump();if(why!=='掉進水裡')iceSplatAt(pos.x-Math.sin(yaw)*.5,pos.z-Math.cos(yaw)*.5);say(why==='掉進水裡'?'💧 冰淇淋泡到水，整支都化掉了……':'啪！你'+why+'，冰淇淋球掉到地上了……拿著冰淇淋要慢慢走。');if(job)iceRunFail('掉了');return;}
+  if(job&&iceRunStep(job))return;
+  if(myIceT<=0){if(job){iceRunFail('化了');return;}stats.iceEaten=(stats.iceEaten||0)+1;say('你把冰淇淋吃完了，連餅乾都吃掉了。',true);return;}
   if((myIceLook-=dt)<=0){myIceLook=.7;const n=iceEnvyKid();if(n){n.iceEnvyDay=day;stats.iceEnvy=(stats.iceEnvy||0)+1;react(n,'哇，你有冰淇淋！好好喔～',3.5,'wave');say('👀 '+n.o.name+'一直看著你的冰淇淋。跟'+n.o.name+'說話，可以分一口。',true);}}}
 // a child close by who has no ice cream notices yours (once a day each); you can let anyone you talk to have a bite
 let myIceLook=0;
-function iceEnvyKid(){if(ride||onBus||myIceT<3)return null;for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.sick||n.react||n.iceT>0||n.iceEnvyDay===day||n.iceBiteDay===day||!n.goal||n.goal.id==='hideSeek'||n.goal.id==='iceVan'||n.goal.id==='sleep')continue;
+function iceEnvyKid(){if(ride||onBus||myIceT<3||(quest&&quest.type==='iceRun'))return null;for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.sick||n.react||n.iceT>0||n.iceEnvyDay===day||n.iceBiteDay===day||!n.goal||n.goal.id==='hideSeek'||n.goal.id==='iceVan'||n.goal.id==='sleep')continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<4.5&&!!roomAt(n.pos.x,n.pos.z)===!!roomAt(pos.x,pos.z))return n;}return null;}
-function iceBiteOk(n){return myIceT>3&&!ride&&!onBus&&!n.guard&&!n.sick&&!(n.iceT>0)&&n.iceBiteDay!==day&&!n.scaredBy;}
+function iceBiteOk(n){return myIceT>3&&!(quest&&quest.type==='iceRun')&&!ride&&!onBus&&!n.guard&&!n.sick&&!(n.iceT>0)&&n.iceBiteDay!==day&&!n.scaredBy;}
 function iceBite(n){if(!iceBiteOk(n))return false;myIceT=Math.max(2,myIceT-8);n.iceBiteDay=day;n.like=Math.min(5,n.like+.4);n.mood=Math.min(1,n.mood+.1);n.need.food=Math.min(1,n.need.food+.08);stats.iceBite=(stats.iceBite||0)+1;tone(1318,.06,.1,'triangle');
   showTalk(n,n.o.kid?'哇！謝謝！好冰好甜喔！':'哈哈，那我不客氣囉。嗯，好吃！');say('🍦 你分了一口冰淇淋給'+n.o.name+'。你的冰淇淋球變小了一點。');saveGame();return true;}
+// --- the ice-cream run: the driver hands you a cone for a neighbour who is too far away to come. Walk it over before it melts ---
+function iceRunWho(){let best=null,bd=0;for(const n of people){if(n.hidden||n.lie||n.guard||n.visitor||n.sick||n.riding||n.iceDay===day||n.iceT>0||n.scaredBy||!n.goal||UMB_BUSY.includes(n.goal.id)||n.goal.id==='sleep'||n.goal.id==='work'||roomAt(n.pos.x,n.pos.z))continue;
+    const d=Math.hypot(n.pos.x-iceVan.x,n.pos.z-iceVan.z);if(d<14||d>70)continue;if(!best||d<bd){best=n;bd=d;}}return best;}
+function iceRunStart(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能接外送。');return false;}if(quest){say('你現在有別的任務，先做完。');return false;}if(myIceT>0){say('老闆：「你手上那支先吃完，才有手拿外送的。」');return false;}
+  if(iceVan.runDone){say('老闆：「這一趟的外送剛剛送過了，下次我來再麻煩你。」');return false;}const n=iceRunWho();if(!n){say('老闆：「現在沒有人叫外送，謝謝你啦。」');return false;}
+  const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z),T=Math.round(35+d*1.3);iceVan.runDone=true;coneFor(me);myIceT=T;myIceRun=0;actKey='';sfxBell();stats.iceRunStart=(stats.iceRunStart||0)+1;
+  quest={type:'iceRun',from:n,reward:Math.round(12+d*.5),T,warned:false,text:'送冰淇淋給'+n.o.name};
+  say('🍦 老闆：「幫我把這支送給'+n.o.name+'，對方走不過來。」大約 '+T+' 秒後會化掉。慢慢走，不要跑、不要跳；看地圖上的橘色圈圈找人，走到旁邊跟對方說話。跑腿費 $'+quest.reward+'。');return true;}
+function iceRunStep(q){const n=q.from,left=Math.ceil(myIceT);q.text='送冰淇淋給'+n.o.name+'：還有 '+left+' 秒會化掉（不要跑、不要跳）';
+  if(n.hidden||n.lie||n.sick||n.iceT>0){quest=null;myIceT=Math.min(myIceT,26);stats.iceRunGift=(stats.iceRunGift||0)+1;say('📱 老闆打來：「'+n.o.name+'現在不方便，那支就請你吃吧！」冰淇淋變成你的了。');return true;}
+  if(!q.warned&&left<=12){q.warned=true;say('💧 冰淇淋開始滴了！剩下大約 '+left+' 秒。',true);}return false;}
+function iceRunFail(how){const q=quest;quest=null;stats.iceRunFail=(stats.iceRunFail||0)+1;setTimeout(()=>say(how==='化了'?'💧 冰淇淋在路上化光了，沒送到'+q.from.o.name+'手上。老闆說沒關係，下次走直一點的路。':'這一趟沒送成。老闆說沒關係，下次小心拿。',true),how==='化了'?0:1600);}
+function iceRunGive(n){const q=quest;if(!q||q.type!=='iceRun'||q.from!==n||myIceT<=0)return false;quest=null;const tip=myIceT>20?5:0;myIceT=0;cash+=q.reward+tip;stCash=cash;addRep(1);n.like=Math.min(5,n.like+.5);stats.iceRun=(stats.iceRun||0)+1;sfxCoin();
+  iceServe(n,true);showTalk(n,n.o.kid?'哇！是冰淇淋！謝謝你送來！':'喔！送來了，還沒化耶，謝謝你！');say('🍦 送到了！老闆給你跑腿費 $'+q.reward+(tip?'；冰淇淋還很漂亮，'+n.o.name+'多給你 $5 小費':'')+'。');saveGame();return true;}
 function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買。');return;}if(cash<10){say('冰淇淋一支 $10，你的錢不夠。'+cashOnlyHint(10));return;}
   cash-=10;iceCreams++;stam=Math.min(1,stam+.35);sfxCoin();actKey='';coneFor(me);myIceT=26;myIceRun=0;say('你買了一支冰淇淋（$10），冰冰甜甜的，拿在左手慢慢吃。體力恢復了一些。拿著它不要跑、不要跳，球會掉。'+(dark<.3&&rain<.1?'天氣熱，要快點吃，不然會融化！':''));}
 // --- the taxi: wave for it beside the main street, tell the driver where to, pay, and ride ---
@@ -1648,7 +1663,7 @@ function helmetStep(){const r=ride;if(!r||r.kind!=='moto'){if(helmetOn){helmetOn
 function motoBump(v){if(v<5)return;if(helmetOn){stats.helmetSaved=(stats.helmetSaved||0)+1;stam=Math.max(0,stam-.04);setTimeout(()=>say('🪖 還好有戴安全帽，頭沒事，只是嚇了一跳。',true),1200);}
   else{stats.motoOuch=(stats.motoOuch||0)+1;stam=Math.max(0,stam-.25);setTimeout(()=>say('😵 頭也撞了一下，暈暈的（體力 −25）。下次記得按 0 戴安全帽。',true),1200);}}   // a moment later, so the crash message itself is not covered up
 function hazardToggle(){hazard=!hazard;stats.hazards=(stats.hazards||0)+(hazard?1:0);tone(hazard?660:440,.08,.08,'square');say(hazard?'⚠️ 雙黃燈打開了：兩邊的方向燈一起閃，告訴大家「我要暫時停一下」。停在路上的話，開罰單前會多等一倍時間。':'雙黃燈關掉了。',true);}
-const ACTS={crumb:['撒麵包屑',()=>crumbThrow()],helmet:[()=>helmetOn?'脫安全帽':'戴安全帽',()=>helmetToggle()],hazard:[()=>hazard?'關雙黃燈':'雙黃燈',()=>hazardToggle()],tire:['換備胎',()=>tireStart()],gate:['當導護志工',()=>gateStart()],boost:['接救車線（$35）',()=>jumpStart()],power:['修電箱',()=>powerFixStart()],bumpcar:['開碰碰車（$5）',()=>bumpStart()],wheel:['坐摩天輪（$3）',()=>ferrisBoard()],trick:['翻滾',()=>{if(ride&&ride.air&&ride.jet&&!ride.air.spin&&ride.air.y>1)ride.air.spin=.001;}],glide:['滑翔翼',glideStart],serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],beam:[()=>highBeam?'切近光燈':'切遠光燈',()=>beamToggle()],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],courier:['接海上快遞',startCourier],dup:['空拍機升高',()=>droneLift(1)],ddn:['空拍機降低',()=>droneLift(-1)],off:['',leaveBus]};
+const ACTS={crumb:['撒麵包屑',()=>crumbThrow()],helmet:[()=>helmetOn?'脫安全帽':'戴安全帽',()=>helmetToggle()],hazard:[()=>hazard?'關雙黃燈':'雙黃燈',()=>hazardToggle()],tire:['換備胎',()=>tireStart()],gate:['當導護志工',()=>gateStart()],boost:['接救車線（$35）',()=>jumpStart()],power:['修電箱',()=>powerFixStart()],bumpcar:['開碰碰車（$5）',()=>bumpStart()],wheel:['坐摩天輪（$3）',()=>ferrisBoard()],trick:['翻滾',()=>{if(ride&&ride.air&&ride.jet&&!ride.air.spin&&ride.air.y>1)ride.air.spin=.001;}],glide:['滑翔翼',glideStart],serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],beam:[()=>highBeam?'切近光燈':'切遠光燈',()=>beamToggle()],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],ice:['買冰淇淋 $10',buyIce],iceRun:['幫老闆送冰淇淋（賺跑腿費）',iceRunStart],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],courier:['接海上快遞',startCourier],dup:['空拍機升高',()=>droneLift(1)],ddn:['空拍機降低',()=>droneLift(-1)],off:['',leaveBus]};
 let actKey='x';
 function mkBtn(text,key,fn,on){const b=document.createElement('button');b.type='button';b.textContent=text;if(on!=null)b.setAttribute('aria-pressed',on);
   if(!isTouch&&key){const k=document.createElement('kbd');k.textContent=key;b.appendChild(k);}
@@ -1664,7 +1679,7 @@ function updateActs(){
   else if(climb)list.push('climb','jump');                                  // hanging on a ladder: nothing else to do with your hands full
   else if(aloft){list.push('climb');if(aloft===true)list.push('scope','glide');else if(nearFolk(4).length)list.push('wave');}                                                   // up the lighthouse there is only the way down and the telescope
   else if(ride){if(ride.air&&ride.jet)list.push('trick');list.push('out','horn');if(hasLamp(ride)&&dark>.25)list.push('beam');if(ride.kind==='moto')list.push('helmet');if(ride===rides[0])list.push('hazard');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atPump()&&ride.kind==='car')list.push('paint','tune');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(nearBroke())list.push('boost');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');}
-  else{if(crumbs>0&&!seat&&pigeonNear())list.push('crumb');if(nearFlat())list.push('tire');if(power.out&&nearPower())list.push('power');if(gateNear()&&(gateOpen()||gateDuty.on))list.push('gate');if(nearFerris())list.push('wheel');if(nearBump())list.push('bumpcar');if(nearVan())list.push('ice');if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
+  else{if(crumbs>0&&!seat&&pigeonNear())list.push('crumb');if(nearFlat())list.push('tire');if(power.out&&nearPower())list.push('power');if(gateNear()&&(gateOpen()||gateDuty.on))list.push('gate');if(nearFerris())list.push('wheel');if(nearBump())list.push('bumpcar');if(nearVan()){list.push('ice');if(!quest&&!iceVan.runDone&&myIceT<=0)list.push('iceRun');}if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
     if(seat)list.push('stand');else{if(nearSeat())list.push('sit');if(nearBed())list.push('nap');}
     if(decorHeld)list.push('drop');else if(held)list.push('throw','drop');else if(it||nb)list.push('pick');
     if(!seat&&waterDepth()<.5)list.push('jump');
