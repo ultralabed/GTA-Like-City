@@ -256,10 +256,13 @@ const kioskLedge=(function(){const K=KIOSK,g=new THREE.Group();g.add(new THREE.M
   g.position.set(K.x-.2,.8,K.z-1.15);g.visible=false;scene.add(g);return{g,bears};})();
 function kioskLedgeShow(){kioskLedge.g.visible=kioskBears>0;kioskLedge.bears.forEach((b,i)=>b.visible=i<kioskBears);}
 function kioskLotStep(dt){if(kioskBears<=0||kioskLotDay===day||clock<14||clock>19||rain>.3)return;if((kioskLotT-=dt)>0)return;kioskLotT=1;
-  for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.sick||n.react||n.riding||n.plushT>0||n.plushDay===day||!n.goal||n.goal.id==='hideSeek'||n.goal.id==='sleep'||roomAt(n.pos.x,n.pos.z))continue;
+  for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.sick||n.react||n.riding||n.plushT>0||n.plushDay===day||!n.goal||n.goal.id==='hideSeek'||n.goal.id==='sleep'||n.goal.id==='kioskLot'||roomAt(n.pos.x,n.pos.z))continue;   // one walking over on purpose draws when they get to the window
     if(Math.hypot(n.pos.x-KIOSK.x,n.pos.z-KIOSK.z+1)>10)continue;
-    kioskBears--;kioskLotDay=day;n.plushDay=day;stats.kioskLot=(stats.kioskLot||0)+1;kioskLedgeShow();plushHold(n,null,70);react(n,'哇！我抽到小熊了！店員說是別人送來的耶！',3.4,'wave');
-    if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)<16)say('🎟️ '+n.o.name+'在便利亭抽獎，抽中了一隻你賣給小林的小熊！'+(kioskBears?'櫃台上還有 '+kioskBears+' 隻。':'櫃台上的小熊都被抽完了。'),true);saveGame();return;}}
+    kioskLotDraw(n);return;}}
+function kioskLotDraw(n){kioskBears--;kioskLotDay=day;n.plushDay=day;stats.kioskLot=(stats.kioskLot||0)+1;kioskLedgeShow();plushHold(n,null,70);react(n,'哇！我抽到小熊了！店員說是別人送來的耶！',3.4,'wave');
+  if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)<16)say('🎟️ '+n.o.name+'在便利亭抽獎，抽中了一隻你賣給小林的小熊！'+(kioskBears?'窗口下面還有 '+kioskBears+' 隻。':'窗口下面的小熊都被抽完了。'),true);saveGame();}
+// a child who knows there are bears on the ledge walks over on purpose in the afternoon (see the 'kioskLot' goal)
+ACT.kioskLot={type:'kioskLot',ap:[KIOSK.x+.5,KIOSK.z-1.9],yaw:0,pose:'idle',label:'在便利亭抽獎 🎟️',owner:-2731,room:null,house:null};
 let myPlushOut=false,plushLook=0;
 function plushOut(on){if(on&&plush<=0)return false;myPlushOut=on;plushFor(me,2);actKey='';if(on){stats.plushOut=(stats.plushOut||0)+1;say('🧸 你把一隻小熊娃娃拿出來抱著。附近的小朋友可能會注意到。');}else say('你把小熊收回背包。');return true;}
 function plushLookStep(dt){handBear.visible=myPlushOut&&plush>0&&!third&&!ride&&!onBus&&!climb&&waterDepth()<.8;if(!myPlushOut)return;if(plush<=0||ride||onBus){myPlushOut=false;return;}if((plushLook-=dt)>0)return;plushLook=.8;
@@ -1527,7 +1530,7 @@ function umbBack(n,asked){n.umCloth.color.set(n.umCol);bag.umbrella=true;bag.umb
   if(asked==='came'){drinks++;stats.umbCameBack=(stats.umbCameBack||0)+1;react(n,'找到你了！你的傘還你。那天多虧有你，這罐飲料請你喝。',3,'wave');say('☂️ '+n.o.name+'特地走過來把雨傘還給你（按 2 撐開），還請你喝一罐飲料。對方更喜歡你了。');saveGame();return;}
   react(n,asked?'啊，對！你的傘，還給你。那天真的謝謝你。':'等一下！你的傘還你。那天多虧有你，不然我就淋成落湯雞了。',2.8,'wave');say('☂️ '+n.o.name+'把雨傘還給你了（按 2 撐開）。對方更喜歡你了。');saveGame();}
 // the borrower spots you once the rain is over and walks over with the umbrella (instead of waiting until you happen to bump into each other)
-const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','seekYou','kidFeed','iceVan','iceWait','claw','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
+const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','seekYou','kidFeed','iceVan','iceWait','claw','kioskLot','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
 function umbCome(n,d){if(d>30||onBus||seat||aloft||ferris.on||bump.on||roomAt(pos.x,pos.z)||performance.now()<(n.umbTryAt||0))return;
   if(!n.goal||n.guard||n.visitor||n.riding||n.onRoof||n.climbH>0||n.carryStool||n.sick>0||onShift(n)||UMB_BUSY.includes(n.goal.id)||(roomAt(n.pos.x,n.pos.z)&&d>14))return;
   n.umbTryAt=performance.now()+6e4;stats.umbCome=(stats.umbCome||0)+1;
