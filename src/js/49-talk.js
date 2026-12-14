@@ -261,6 +261,25 @@ function kioskLotStep(dt){if(kioskBears<=0||kioskLotDay===day||clock<14||clock>1
     kioskLotDraw(n);return;}}
 function kioskLotDraw(n){kioskBears--;kioskLotDay=day;n.plushDay=day;stats.kioskLot=(stats.kioskLot||0)+1;kioskLedgeShow();plushHold(n,null,70);react(n,'哇！我抽到小熊了！店員說是別人送來的耶！',3.4,'wave');
   if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)<16)say('🎟️ '+n.o.name+'在便利亭抽獎，抽中了一隻你賣給小林的小熊！'+(kioskBears?'窗口下面還有 '+kioskBears+' 隻。':'窗口下面的小熊都被抽完了。'),true);saveGame();}
+// --- a dropped bear: a child walking about with a bear can drop it without noticing (once a day each, only one bear on the ground at a time,
+//     and only near you). A few seconds later they notice and are upset. Walk over it to pick it up, then talk to them to give it back.
+//     If they happen to walk past it themselves they pick it up. A bear left on the ground is gone the next day ---
+let lostBear=null,lostBearHeld=null,lostBearT=0;
+const bearCi=n=>n.toy?Math.max(0,plushMats.indexOf(n.toy.children[0].material)):0;
+function lostBearDrop(n){const ci=bearCi(n),g=plushMesh(ci);g.position.set(n.pos.x,.07,n.pos.z);g.rotation.set(0,Math.random()*6,1.35);scene.add(g);
+  n.plushT=0;if(n.toy)n.toy.visible=false;n.bearDropDay=day;lostBear={n,g,x:n.pos.x,z:n.pos.z,t:0,ci,day,said:0};stats.bearDropped=(stats.bearDropped||0)+1;
+  if(Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<25)say('🧸 '+n.o.name+'走著走著，手上的小熊掉在地上了，對方好像沒發現。',true);}
+function lostBearGone(){if(lostBear){scene.remove(lostBear.g);lostBear=null;}}
+function lostBearStep(dt){const L=lostBear;
+  if(!L){if((lostBearT-=dt)>0)return;lostBearT=.5;if(ride||onBus)return;
+    for(const n of people)if(n.o.kid&&n.plushT>8&&n.phase==='go'&&!n.hidden&&!n.riding&&n.bearDropDay!==day&&lostBearHeld?.n!==n&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<35&&Math.random()<.5/45){lostBearDrop(n);return;}
+    return;}
+  if(L.day!==day){lostBearGone();return;}L.t+=dt;const n=L.n;
+  if(!L.said&&L.t>4){L.said=1;n.mood=Math.max(0,n.mood-.05);if(!n.react)react(n,'咦？我的小熊呢？我的小熊不見了……',3.2,null);if(Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<25)say('😢 '+n.o.name+'發現小熊不見了，很難過。小熊掉在地上，你可以去撿起來還給對方。',true);}
+  if(L.t>6&&!n.hidden&&Math.hypot(n.pos.x-L.x,n.pos.z-L.z)<1.4){lostBearGone();plushHold(n,L.ci,45);react(n,'啊！找到了！原來掉在這裡！',2.6,'wave');return;}   // they walked right past it: found it
+  if(!ride&&!onBus&&!aloft&&Math.hypot(pos.x-L.x,pos.z-L.z)<1.3){lostBearGone();lostBearHeld={n,ci:L.ci};sfxCoin();actKey='';say('🧸 你撿起一隻小熊娃娃。這是'+n.o.name+'掉的！走過去跟'+n.o.name+'說話，就可以還給對方。');}}
+function lostBearGive(n){const H=lostBearHeld;if(!H||H.n!==n)return false;lostBearHeld=null;plushHold(n,H.ci,60);n.like=Math.min(5,n.like+(n.o.kid?.8:.4));n.mood=Math.min(1,n.mood+.25);
+  stats.bearReturn=(stats.bearReturn||0)+1;sfxCoin();actKey='';showTalk(n,'我的小熊！我還以為不見了！謝謝你幫我撿回來！');say('🧸 你把小熊還給了'+n.o.name+'。對方緊緊抱著它，好開心。');return true;}
 // a child who knows there are bears on the ledge walks over on purpose in the afternoon (see the 'kioskLot' goal)
 ACT.kioskLot={type:'kioskLot',ap:[KIOSK.x+.5,KIOSK.z-1.9],yaw:0,pose:'idle',label:'在便利亭抽獎 🎟️',owner:-2731,room:null,house:null};
 let myPlushOut=false,plushLook=0;
@@ -456,7 +475,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['cab',()=>fares>=3,'小黃司機：載了 3 位客人',40],['tower',()=>stats.tower>=1,'登高望遠：爬上燈塔頂',40],['boss',()=>stallOwned,'小老闆：買下公園的小吃攤',0],['boss2',()=>(stats.stallCash||0)>=300,'生意興隆：從攤子收了 $300',60],
   ['bus',()=>busTrips>=1,'搭過公車了',5],['taxi',()=>taxiTrips>=1,'搭過計程車了',5],['taxi10',()=>taxiTrips>=10,'計程車常客：坐了 10 次計程車（司機都認得你了）',10],['lift5',()=>(stats.lifts||0)>=5,'好心司機：順路載了 5 次等公車的鄰居',20],['careful3',()=>(stats.careful||0)>=3,'禮貌駕駛：有 3 天開車經過路人都放慢、被道謝',15],['fish',()=>fishCount>=5,'釣魚達人：釣到 5 次',30],['hoop',()=>baskets>=3,'神射手：投進 3 球',30],
   ['stars',()=>Object.keys(starGot).length>=5,'小小探險家：找到 5 顆星星',30],
-  ['aptRoof',()=>(stats.aptRoof||0)>=1,'鎮上最高的地方：爬上夕陽公寓的頂樓',15],['pigeon',()=>(stats.pigeonFriend||0)>=1,'鴿子的朋友：蹲著不動，讓鴿子走到你腳邊',10],['pigeonFed',()=>(stats.pigeonFed||0)>=5,'鴿子餐廳：餵鴿子吃了 5 把麵包屑',15],['seekA',()=>(stats.seekFound||0)>=3,'眼睛很利：捉迷藏找到小朋友 3 次',15],['hideA',()=>(stats.hideWon||0)>=2,'躲貓貓大王：捉迷藏躲滿 80 秒沒被找到 2 次',20],['claw',()=>(stats.clawWins||0)>=1,'夾到了！：在夾娃娃機夾到第一隻娃娃',5],['plushGift',()=>(stats.plushGift||0)>=3,'娃娃大放送：送出 3 隻娃娃',15],['iceRun',()=>(stats.iceRun||0)>=3,'冰淇淋外送員：幫老闆送到 3 支冰淇淋',15],['iceBite',()=>(stats.iceBite||0)>=1,'好東西要分享：分一口冰淇淋給鄰居',5],['iceTreat',()=>(stats.iceTreat||0)>=1,'請客：請小朋友吃冰淇淋',5],['kidFeed',()=>(stats.kidFed||0)>=1,'小小餵鳥員：分麵包屑給小朋友，看小朋友自己餵鴿子',10],['roofHero',()=>(stats.roofBalls||0)>=2,'屋頂救球員：把卡在學校屋頂上的球還給小朋友 2 次',20],['roofCatchA',()=>(stats.roofCatch||0)>=1,'好球！：小朋友接住你從學校屋頂丟下來的球',10],['taxiSide',()=>(stats.taxiSide||0)>=1,'右轉進巷子：坐計程車去支線街',5],
+  ['aptRoof',()=>(stats.aptRoof||0)>=1,'鎮上最高的地方：爬上夕陽公寓的頂樓',15],['pigeon',()=>(stats.pigeonFriend||0)>=1,'鴿子的朋友：蹲著不動，讓鴿子走到你腳邊',10],['pigeonFed',()=>(stats.pigeonFed||0)>=5,'鴿子餐廳：餵鴿子吃了 5 把麵包屑',15],['seekA',()=>(stats.seekFound||0)>=3,'眼睛很利：捉迷藏找到小朋友 3 次',15],['hideA',()=>(stats.hideWon||0)>=2,'躲貓貓大王：捉迷藏躲滿 80 秒沒被找到 2 次',20],['claw',()=>(stats.clawWins||0)>=1,'夾到了！：在夾娃娃機夾到第一隻娃娃',5],['plushGift',()=>(stats.plushGift||0)>=3,'娃娃大放送：送出 3 隻娃娃',15],['bearBack',()=>(stats.bearReturn||0)>=1,'失物招領：把小朋友弄丟的小熊撿起來還給對方',10],['iceRun',()=>(stats.iceRun||0)>=3,'冰淇淋外送員：幫老闆送到 3 支冰淇淋',15],['iceBite',()=>(stats.iceBite||0)>=1,'好東西要分享：分一口冰淇淋給鄰居',5],['iceTreat',()=>(stats.iceTreat||0)>=1,'請客：請小朋友吃冰淇淋',5],['kidFeed',()=>(stats.kidFed||0)>=1,'小小餵鳥員：分麵包屑給小朋友，看小朋友自己餵鴿子',10],['roofHero',()=>(stats.roofBalls||0)>=2,'屋頂救球員：把卡在學校屋頂上的球還給小朋友 2 次',20],['roofCatchA',()=>(stats.roofCatch||0)>=1,'好球！：小朋友接住你從學校屋頂丟下來的球',10],['taxiSide',()=>(stats.taxiSide||0)>=1,'右轉進巷子：坐計程車去支線街',5],
   ['style',()=>(stats.clothes||0)>=1,'愛漂亮：在商店買了第一套新衣服',10],['style5',()=>(stats.clothes||0)>=5,'衣櫃滿滿：把商店的 5 套新衣服都買回家',80],['hair',()=>(stats.hair||0)>=6,'換個造型：在鏡子前換了 6 次髮型',10],
   ['swim',()=>!!stats.swimIsle,'游泳健將：不靠船，自己游到燈塔島',60],['clean',()=>(stats.litter||0)>=15,'環保小尖兵：撿了 15 個垃圾丟進垃圾桶',50],['push',()=>(stats.pushed||0)>=1,'路上的好幫手：幫拋錨的車推一把',15],['swingJ',()=>(stats.swingBest||0)>=4,'小飛人：從鞦韆上跳出 4 公尺遠',30],['wallet',()=>(stats.walletBack||0)>=1,'拾金不昧：把撿到的錢包還給失主',20],['soup',()=>(stats.soup||0)>=1,'暖心鄰居：送熱湯給感冒的鄰居',20],['honest',()=>(stats.crashPaid||0)>=1,'負責任的駕駛：撞到別人的車後，有停下來道歉',10],['valet',()=>(stats.valet||0)>=1,'一通電話車就來：請修車廠把車開過來',5],
   ['fish5',()=>Object.keys(fishGot).length>=5,'釣魚圖鑑收集一半（5 種）',40],
@@ -1775,6 +1794,7 @@ function showTalk(n,line,opts){
   if(n.goal&&n.goal.id==='iceVan'&&n.o.kid&&n.phase==='at'&&iceVan.on&&iceVan.dwell>0)add('🍦 我請你吃冰淇淋（$10）',()=>iceTreat(n));
   if(kidCrumbOk(n))add('🍞 分你一把麵包屑，去餵鴿子吧（要慢慢走）',()=>kidCrumbGive(n));
   if(iceBiteOk(n))add('🍦 分你吃一口冰淇淋',()=>iceBite(n));
+  if(lostBearHeld&&lostBearHeld.n===n)add('🧸 這是你掉的小熊，還給你',()=>lostBearGive(n));
   if(plush>0&&n.plushDay!==day&&!n.guard)add('🧸 送你一隻娃娃（你有 '+plush+' 隻）',()=>plushGive(n));
   if(quest&&quest.type==='iceRun'&&quest.from===n&&myIceT>0)add('🍦 冰淇淋車老闆請我送這支給你',()=>iceRunGive(n));
   {const P=parked.find(q=>q.owner===n&&!q.away);if(P)add('可以載我一程嗎？',()=>liftMenu(n,P));}
