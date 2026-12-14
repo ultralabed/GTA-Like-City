@@ -4805,6 +4805,7 @@ function kioskMenu(line){if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)>4.5){say('�
   buy('一罐飲料',22,()=>{drinks++;actKey='';kioskMenu('小林：「飲料給你，要冰的喔。」（放進背包）');});
   buy('茶葉蛋',10,()=>{food.egg++;kioskMenu('小林幫你把茶葉蛋裝進小袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送給肚子餓的人）');});
   buy('微波便當',30,()=>{food.bento++;kioskMenu('小林幫你把便當微波熱了，裝進袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送人）');});
+  if(plush>0)add('🧸 把一隻娃娃賣給小林（$5）',()=>{if(plush<=0){kioskMenu('你身上沒有娃娃了。');return;}plush--;if(plush<=0)myPlushOut=false;cash+=5;stCash=cash;stats.plushSold=(stats.plushSold||0)+1;sfxCoin();actKey='';saveGame();kioskMenu((stats.plushSold===1?'小林：「喔，夾娃娃機的小熊！我們收，放在櫃台給小朋友抽獎用。」':'小林：「謝謝，又一隻。」')+'（+$5，背包還有 '+plush+' 隻）');});
   if(food.egg||food.bento)add('🍽️ 在門口把便利亭買的食物吃掉',()=>{const k=food.bento?'bento':'egg';eatFood(k);kioskMenu(k==='bento'?'你坐在便利亭門口把便當吃光了。（體力補滿）':'你剝了一顆茶葉蛋，香香的。（體力恢復一點）');});
   buy('熱咖啡',16,()=>{stam=1;buzzUntil=performance.now()+90000;kioskMenu('一杯熱咖啡。接下來 90 秒跑步不太會累。');});
   if(!bag.umbrella)buy('一把透明雨傘',25,()=>{bag.umbrella=true;actKey='';showItems&&showItems();kioskMenu('小林：「最近天氣怪怪的，帶把傘比較安心。」（按 2 拿出來）');});
