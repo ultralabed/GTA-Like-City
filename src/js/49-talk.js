@@ -230,12 +230,18 @@ function clawStep(dt){const c=claw,C=CLAW;c.light.intensity=dark>.3?.9:0;
     else if(c.phase==='drop'){c.y=Math.min(1,c.t/.7);if(c.t>=.7){const dx=Math.abs(C.x+c.x-T.position.x);T.rotation.z=0;c.got=c.sure||dx<.06?T:null;c.near=!c.got&&dx<.13;if(c.sure)c.x=T.position.x-C.x;c.phase='lift';c.t=0;if(!c.npc||Math.hypot(pos.x-C.x,pos.z-C.z)<14)tone(c.got?660:300,.06,.12,'square');}}
     else{c.y=Math.max(0,1-c.t/.8);if(c.got)c.got.position.set(C.x+c.x,.975+(1-c.y)*.46,C.z);else if(c.near)T.position.y=.975+Math.max(0,Math.sin(Math.min(1,c.t/.5)*Math.PI))*.12;
       if(c.t>=.8){c.phase='idle';const H=T.userData.home;T.position.set(H[0],H[1],H[2]);
-        if(c.npc){c.npcDone={n:c.npc,res:c.got?'win':c.near?'near':'miss'};c.npc=null;c.got=null;actKey='';}
+        if(c.npc){if(c.got)plushHold(c.npc,c.target,60);c.npcDone={n:c.npc,res:c.got?'win':c.near?'near':'miss'};c.npc=null;c.got=null;actKey='';}
         else if(c.got){plush++;c.miss=0;stats.clawWins=(stats.clawWins||0)+1;sfxCoin();say('🧸 夾到了！娃娃掉進出口，你把它收進背包（現在有 '+plush+' 隻）。跟鄰居說話可以送給對方。');}
         else{c.miss++;stats.clawMiss=(stats.clawMiss||0)+1;sfxBump();say((c.near?'差一點點！娃娃被夾起來又滑掉了。':'爪子抓空了。')+(c.miss>=4?'機器上貼著一張紙：「保夾」——下一次一定夾得到。':'（連續 '+c.miss+' 次沒夾到；連續 4 次沒夾到，下一次保證夾到。）'));}
         c.got=null;actKey='';saveGame();}}}
   const L=.1+c.y*.48;c.rig.position.x=C.x+c.x;c.rod.scale.y=L;c.rod.position.y=-L/2;c.head.position.y=-L;}
-function plushGive(n){if(plush<=0||n.plushDay===day)return false;const wish=n.clawLostDay===day;if(wish){n.clawLostDay=-1;stats.plushWish=(stats.plushWish||0)+1;}plush--;n.plushDay=day;n.like=Math.min(5,n.like+(n.o.kid?1.2:.5)+(wish?.3:0));n.mood=Math.min(1,n.mood+.2);stats.plushGift=(stats.plushGift||0)+1;sfxCoin();actKey='';
+const plushCols=[0xf2c14e,0x7bc96f,0x8ab6f2,0xf29ac0,0xffffff],plushMats=plushCols.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9})),plushGeo=[new THREE.SphereGeometry(.075,12,9),new THREE.SphereGeometry(.055,12,9),new THREE.SphereGeometry(.021,8,6),new THREE.SphereGeometry(.008,6,5)];
+function plushFor(n,ci){const m=plushMats[(ci==null?n.o.name.charCodeAt(0)+day:ci)%5];if(n.toy){n.toy.children.forEach(k=>{if(!k.userData.eye)k.material=m;});return n.toy;}
+  const g=new THREE.Group(),bd=new THREE.Mesh(plushGeo[0],m),hd=new THREE.Mesh(plushGeo[1],m);hd.position.y=.1;bd.castShadow=true;g.add(bd,hd);
+  for(const k of[-1,1]){const e=new THREE.Mesh(plushGeo[2],m);e.position.set(k*.04,.15,0);g.add(e);const eye=new THREE.Mesh(plushGeo[3],M.black);eye.userData.eye=1;eye.position.set(k*.02,.11,.05);g.add(eye);}
+  g.position.set(.02,-.3,.09);g.rotation.x=1.2;g.visible=false;n.J.er.add(g);n.toy=g;return g;}
+function plushHold(n,ci,t){plushFor(n,ci);n.plushT=t||45;}
+function plushGive(n){if(plush<=0||n.plushDay===day)return false;const wish=n.clawLostDay===day;if(wish){n.clawLostDay=-1;stats.plushWish=(stats.plushWish||0)+1;}plush--;n.plushDay=day;n.like=Math.min(5,n.like+(n.o.kid?1.2:.5)+(wish?.3:0));n.mood=Math.min(1,n.mood+.2);stats.plushGift=(stats.plushGift||0)+1;sfxCoin();actKey='';plushHold(n,null,60);
   showTalk(n,wish?(n.o.kid?'哇！你怎麼知道我剛剛沒夾到！謝謝你！！':'哈哈，我剛剛才沒夾到，你就送我一隻。謝啦！'):n.o.kid?'哇！好可愛！我要抱著它睡覺！謝謝你！':'送我的？好可愛，謝謝你。我要放在窗邊。');say('🧸 你送了一隻娃娃給'+n.o.name+'。'+(plush?'背包裡還有 '+plush+' 隻。':''));saveGame();return true;}
 function kioskMenu(line){if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)>4.5){say('走近一點，到便利亭門口再買。');return;}
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🏪 夕陽便利亭（24 小時）';const p=document.createElement('p');el.append(h,p);

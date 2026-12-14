@@ -572,6 +572,8 @@ function updNPC(n,dt,t){
   if(n.iceT>0){n.iceT-=dt;const w=performance.now()/1000,lk=Math.sin(w*2.2);if(!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)){P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;if(lk>.6)P.nx=.14;}   // an ice cream in the left hand: up to the mouth for a lick, and the scoop gets smaller
     if(n.cone){n.cone.visible=true;n.coneScoop.scale.setScalar(Math.max(.3,Math.min(1,n.iceT/20)));}}
   else if(n.cone&&n.cone.visible)n.cone.visible=false;
+  if(n.plushT>0){n.plushT-=dt;const hug=!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)&&!n.hidden;if(hug){P.arx=-.75;P.erx=-1.75;}if(n.toy)n.toy.visible=hug;}   // a toy bear hugged in the right arm
+  else if(n.toy&&n.toy.visible)n.toy.visible=false;
   {const far=dP>13,want=far&&!lie&&!n.sit;if(n.blob&&(n.shadowFar!==far||n.blob.castShadow!==want)){n.shadowFar=far;n.blob.castShadow=want;for(const m of n.casters)m.castShadow=!far;}}   // swap between the real shadow and the far-away blob
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);
   const c=n.cur,J=n.J;
