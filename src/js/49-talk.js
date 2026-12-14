@@ -1449,7 +1449,7 @@ function umbBack(n,asked){n.umCloth.color.set(n.umCol);bag.umbrella=true;bag.umb
   if(asked==='came'){drinks++;stats.umbCameBack=(stats.umbCameBack||0)+1;react(n,'找到你了！你的傘還你。那天多虧有你，這罐飲料請你喝。',3,'wave');say('☂️ '+n.o.name+'特地走過來把雨傘還給你（按 2 撐開），還請你喝一罐飲料。對方更喜歡你了。');saveGame();return;}
   react(n,asked?'啊，對！你的傘，還給你。那天真的謝謝你。':'等一下！你的傘還你。那天多虧有你，不然我就淋成落湯雞了。',2.8,'wave');say('☂️ '+n.o.name+'把雨傘還給你了（按 2 撐開）。對方更喜歡你了。');saveGame();}
 // the borrower spots you once the rain is over and walks over with the umbrella (instead of waiting until you happen to bump into each other)
-const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','seekYou','kidFeed','iceVan','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
+const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','seekYou','kidFeed','iceVan','iceWait','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
 function umbCome(n,d){if(d>30||onBus||seat||aloft||ferris.on||bump.on||roomAt(pos.x,pos.z)||performance.now()<(n.umbTryAt||0))return;
   if(!n.goal||n.guard||n.visitor||n.riding||n.onRoof||n.climbH>0||n.carryStool||n.sick>0||onShift(n)||UMB_BUSY.includes(n.goal.id)||(roomAt(n.pos.x,n.pos.z)&&d>14))return;
   n.umbTryAt=performance.now()+6e4;stats.umbCome=(stats.umbCome||0)+1;

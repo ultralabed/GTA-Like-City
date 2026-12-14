@@ -71,7 +71,7 @@ const GOALS={                                                           // type 
   hang:{label:'跟你一起散步',type:'hang'},
   umbRet:{label:'去還你雨傘',type:'umbRet'},
   chaseBirds:{label:'跑去追鴿子',type:'chaseBirds',need:'fun',gain:.5,dur:.05,outside:true},   // children cannot see a flock of pigeons without running at it
-  iceVan:{label:'去冰淇淋車買冰',type:'iceVan',need:'food',gain:.3,dur:2.5,outside:true},   // the van's tune: the ones who fancy one go over and queue
+  iceVan:{label:'去冰淇淋車買冰',type:'iceVan',need:'food',gain:.3,dur:2.5,outside:true},iceWait:{label:'等冰淇淋外送',type:'iceWait',need:'food',gain:.05,dur:9,outside:true},   // the van's tune: the ones who fancy one go over and queue
   kidFeed:{label:'拿著麵包屑去餵鴿子',type:'kidFeed',need:'fun',gain:.5,dur:.7,outside:true},   // a child you shared your crumbs with
   feedBirds:{label:'去餵鴿子',type:'feedBirds',need:'calm',gain:.45,dur:.3,outside:true},   // some neighbours like to take a pocketful of crumbs to the pigeons
   seekYou:{label:'在找你 👀',type:'seekYou'},                          // hide and seek the other way round: goes from one hiding place to the next looking for you
@@ -112,7 +112,7 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt'||id==='shelter'||id==='umbRet'||id==='treeWait'||id==='hideSeek'||id==='seekYou')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
-  if(id==='kidFeed'||id==='iceVan')return -1;   // only when you hand them the crumbs
+  if(id==='kidFeed'||id==='iceVan'||id==='iceWait')return -1;   // only when you hand them the crumbs
   if(id==='chaseBirds'){const c=PIG.spots[PIG.at];if(!n.o.kid||n.sick||n.hidden||rainOn||dark>.4||n.cool[id]>0||n.chaseDay===day||PIG.state!=='ground'||kidGame||seek||hide||n.iceT>0||people.some(m=>m.goal&&m.goal.id==='kidFeed')||Math.hypot(c[0]-n.pos.x,c[1]-n.pos.z)>40||roomAt(n.pos.x,n.pos.z)||!freeAct(n,id))return -1;ACT.chaseBirds.ap=[c[0],c[1]];return 2.6;}   // not while a friend is feeding them
   if(id==='feedBirds'){if(n.o.kid||n.guard||n.visitor||n.sick||n.hidden||rainOn||dark>.4||clock<8||clock>=17.5||n.cool[id]>0||n.birdDay===day||PIG.state!=='ground'||(PIG.npcDay===day&&PIG.npcN>=2)||(n.o.name.charCodeAt(0)+n.o.name.length+day)%3||!freeAct(n,id))return -1;
     const S=PIG.stand[PIG.at],c=PIG.spots[PIG.at];ACT.feedBirds.ap=[S[0],S[1]];ACT.feedBirds.yaw=Math.atan2(c[0]-S[0],c[1]-S[1]);return 1.5;}   // about a third of the grown-ups on any one day
@@ -309,6 +309,9 @@ function brain(n,dt){
   if(g.id==='feedBirds'){const c=PIG.spots[PIG.at],A=ACT.feedBirds;                         // the pigeons have gone (or it is their bedtime): nothing to feed
     if(PIG.state!=='ground'||dark>.6||Math.hypot(A.ap[0]-c[0],A.ap[1]-c[1])>3.5){n.cool.feedBirds=1;n.birdDay=day;endGoal(n,false);react(n,PIG.why==='kid'&&PIG.who&&PIG.state==='fly'?'唉呀，'+PIG.who.o.name+'，別嚇牠們啦！':'咦，鴿子都飛走了。下次再來吧。',2.2,null);return;}
     if(doing){if(n.birdDay!==day){n.birdDay=day;if(PIG.npcDay!==day){PIG.npcDay=day;PIG.npcN=0;}PIG.npcN++;}if(!PIG.feed&&pigeons[0].g.visible){pigeonFeedAt(n.pos.x+(c[0]-n.pos.x)*.6,n.pos.z+(c[1]-n.pos.z)*.6,9);stats.npcFedBirds=(stats.npcFedBirds||0)+1;speak(n,stats.npcFedBirds%2?'來，吃吧吃吧。':'咕咕咕，慢慢吃。');}}}
+  if(g.id==='iceWait'){if(!(quest&&quest.type==='iceRun'&&quest.from===n)){endGoal(n,false);return;}             // waiting where the driver said for the cone you are carrying over
+    g.elapsed=0;if(doing){const d=Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z);ACT.iceWait.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);
+      if(!g.saw&&d<7&&myIceT>0){g.saw=1;stats.iceWaitWave=(stats.iceWaitWave||0)+1;react(n,n.o.kid?'這裡這裡！是我的冰淇淋！':'這裡！我在這裡！',2.5,'wave');}}}
   if(g.id==='iceVan'){const c=iceVan;                                                  // queueing at the ice-cream van
     if(!c.on||c.dwell<=0){n.cool.iceVan=1;n.mood=Math.max(0,n.mood-.05);stats.npcIceMiss=(stats.npcIceMiss||0)+1;endGoal(n,false);react(n,n.o.kid?'啊……冰淇淋車開走了。下次再吃好了。':'唉，慢了一步，車子開走了。',2.4,null);return;}
     if(performance.now()/1000<(c.holdEnd||0))c.dwell=Math.max(c.dwell,2);              // the driver waits a little for people on their way over

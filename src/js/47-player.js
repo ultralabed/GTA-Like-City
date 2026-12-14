@@ -781,6 +781,7 @@ function vanArrived(c){c.runDone=false;if(Math.hypot(c.x-pos.x,c.z-pos.z)<60)say
   for(const n of people){if(n.hidden||n.lie||n.react||n.guard||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-c.x,n.pos.z-c.z)>18)continue;
     react(n,n.o.playful>.5?'冰淇淋車！我要吃！':'喔，冰淇淋車來了。',2,n.o.playful>.5?'wave':null);n.need.food=Math.min(1,n.need.food+.12);n.mood=Math.min(1,n.mood+.06);}vanCustomers(c);}
 // neighbours buy from the van too: the ones who fancy an ice cream walk over and queue on the kerb. Children have no money: they stand and look (you can treat them)
+ACT.iceWait={type:'iceWait',ap:[0,0],yaw:0,pose:'idle',label:'在等冰淇淋外送 🍦',owner:-2720,room:null,house:null};   // moved to wherever the customer is told to wait
 for(let i=0;i<3;i++)ACT['iceVan'+i]={type:'iceVan',ap:[22.3+i*1.3,14],yaw:Math.PI,pose:'idle',label:'排隊買冰淇淋 🍦',owner:-2710-i,room:null,house:null};
 function vanSpots(c){const fx=Math.cos(c.h),fz=-Math.sin(c.h),mid=(WORLD.street.z0+WORLD.street.z1)/2,sd=Math.abs(c.z+fx*2.5-mid)>=Math.abs(c.z-fx*2.5-mid)?1:-1;   // the kerb side is the side away from the middle of the road
   [0,-1.3,1.3].forEach((q,i)=>{const A=ACT['iceVan'+i];A.ap=[c.x-fz*2.5*sd+fx*q,c.z+fx*2.5*sd+fz*q];A.yaw=Math.atan2(c.x+fx*q-A.ap[0],c.z+fz*q-A.ap[1]);});}
@@ -821,17 +822,18 @@ function iceBiteOk(n){return myIceT>3&&!(quest&&quest.type==='iceRun')&&!ride&&!
 function iceBite(n){if(!iceBiteOk(n))return false;myIceT=Math.max(2,myIceT-8);n.iceBiteDay=day;n.like=Math.min(5,n.like+.4);n.mood=Math.min(1,n.mood+.1);n.need.food=Math.min(1,n.need.food+.08);stats.iceBite=(stats.iceBite||0)+1;tone(1318,.06,.1,'triangle');
   showTalk(n,n.o.kid?'哇！謝謝！好冰好甜喔！':'哈哈，那我不客氣囉。嗯，好吃！');say('🍦 你分了一口冰淇淋給'+n.o.name+'。你的冰淇淋球變小了一點。');saveGame();return true;}
 // --- the ice-cream run: the driver hands you a cone for a neighbour who is too far away to come. Walk it over before it melts ---
-function iceRunWho(){let best=null,bd=0;for(const n of people){if(n.hidden||n.lie||n.guard||n.visitor||n.sick||n.riding||n.iceDay===day||n.iceT>0||n.scaredBy||!n.goal||UMB_BUSY.includes(n.goal.id)||n.goal.id==='sleep'||n.goal.id==='work'||roomAt(n.pos.x,n.pos.z))continue;
-    const d=Math.hypot(n.pos.x-iceVan.x,n.pos.z-iceVan.z);if(d<14||d>70)continue;if(!best||d<bd){best=n;bd=d;}}return best;}
+function iceRunWho(){let best=null,bd=0;for(const n of people){if(n.hidden||n.lie||n.guard||n.visitor||n.sick||n.riding||n.iceDay===day||n.iceT>0||n.scaredBy||!n.goal||UMB_BUSY.includes(n.goal.id)||n.goal.id==='sleep'||n.goal.id==='work')continue;
+    const s=iceWaitSpot(n);if(!s)continue;const d=Math.hypot(s[0]-iceVan.x,s[1]-iceVan.z);if(d<14||d>70)continue;if(!best||d<bd){best=n;bd=d;}}return best;}
+function iceWaitSpot(n){if(!roomAt(n.pos.x,n.pos.z))return[n.pos.x,n.pos.z];const F=n.home>=0&&houses[n.home]&&houses[n.home].front;return F?[F.x+F.dx*1.2,F.z+F.dz*1.2]:null;}
 function iceRunStart(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能接外送。');return false;}if(quest){say('你現在有別的任務，先做完。');return false;}if(myIceT>0){say('老闆：「你手上那支先吃完，才有手拿外送的。」');return false;}
   if(iceVan.runDone){say('老闆：「這一趟的外送剛剛送過了，下次我來再麻煩你。」');return false;}const n=iceRunWho();if(!n){say('老闆：「現在沒有人叫外送，謝謝你啦。」');return false;}
-  const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z),T=Math.round(35+d*1.3);iceVan.runDone=true;coneFor(me);myIceT=T;myIceRun=0;actKey='';sfxBell();stats.iceRunStart=(stats.iceRunStart||0)+1;
+  const s=iceWaitSpot(n),indoors=!!roomAt(n.pos.x,n.pos.z),d=Math.hypot(s[0]-pos.x,s[1]-pos.z),T=Math.round(35+d*1.3);ACT.iceWait.ap=s;ACT.iceWait.yaw=Math.atan2(pos.x-s[0],pos.z-s[1]);n.resume=null;setGoal(n,'iceWait');iceVan.runDone=true;coneFor(me);myIceT=T;myIceRun=0;actKey='';sfxBell();stats.iceRunStart=(stats.iceRunStart||0)+1;
   quest={type:'iceRun',from:n,reward:Math.round(12+d*.5),T,warned:false,text:'送冰淇淋給'+n.o.name};
-  say('🍦 老闆：「幫我把這支送給'+n.o.name+'，對方走不過來。」大約 '+T+' 秒後會化掉。慢慢走，不要跑、不要跳；看地圖上的橘色圈圈找人，走到旁邊跟對方說話。跑腿費 $'+quest.reward+'。');return true;}
+  say('🍦 老闆：「幫我把這支送給'+n.o.name+'，對方'+(indoors?'會在自己家門口等你':'在外面等你')+'。」大約 '+T+' 秒後會化掉。慢慢走，不要跑、不要跳；看地圖上的橘色圈圈找人，走到旁邊跟對方說話。跑腿費 $'+quest.reward+'。');return true;}
 function iceRunStep(q){const n=q.from,left=Math.ceil(myIceT);q.text='送冰淇淋給'+n.o.name+'：還有 '+left+' 秒會化掉（不要跑、不要跳）';
   if(n.hidden||n.lie||n.sick||n.iceT>0){quest=null;myIceT=Math.min(myIceT,26);stats.iceRunGift=(stats.iceRunGift||0)+1;say('📱 老闆打來：「'+n.o.name+'現在不方便，那支就請你吃吧！」冰淇淋變成你的了。');return true;}
   if(!q.warned&&left<=12){q.warned=true;say('💧 冰淇淋開始滴了！剩下大約 '+left+' 秒。',true);}return false;}
-function iceRunFail(how){const q=quest;quest=null;stats.iceRunFail=(stats.iceRunFail||0)+1;setTimeout(()=>say(how==='化了'?'💧 冰淇淋在路上化光了，沒送到'+q.from.o.name+'手上。老闆說沒關係，下次走直一點的路。':'這一趟沒送成。老闆說沒關係，下次小心拿。',true),how==='化了'?0:1600);}
+function iceRunFail(how){const q=quest,n=q.from;quest=null;stats.iceRunFail=(stats.iceRunFail||0)+1;if(n.goal&&n.goal.id==='iceWait'){endGoal(n,false);n.mood=Math.max(0,n.mood-.05);if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<12)react(n,n.o.kid?'啊……我的冰淇淋……':'哎呀，可惜了。沒關係啦。',2.6,null);}setTimeout(()=>say(how==='化了'?'💧 冰淇淋在路上化光了，沒送到'+q.from.o.name+'手上。老闆說沒關係，下次走直一點的路。':'這一趟沒送成。老闆說沒關係，下次小心拿。',true),how==='化了'?0:1600);}
 function iceRunGive(n){const q=quest;if(!q||q.type!=='iceRun'||q.from!==n||myIceT<=0)return false;quest=null;const tip=myIceT>20?5:0;myIceT=0;cash+=q.reward+tip;stCash=cash;addRep(1);n.like=Math.min(5,n.like+.5);stats.iceRun=(stats.iceRun||0)+1;sfxCoin();
   iceServe(n,true);showTalk(n,n.o.kid?'哇！是冰淇淋！謝謝你送來！':'喔！送來了，還沒化耶，謝謝你！');say('🍦 送到了！老闆給你跑腿費 $'+q.reward+(tip?'；冰淇淋還很漂亮，'+n.o.name+'多給你 $5 小費':'')+'。');saveGame();return true;}
 function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買。');return;}if(cash<10){say('冰淇淋一支 $10，你的錢不夠。'+cashOnlyHint(10));return;}
