@@ -119,6 +119,7 @@ function thirdCam(dt,t){
   if(emote==='wave'){P.arx=-2.7;P.arz=-.25+Math.sin(t*11)*.35;P.erx=-.35;}
   if(me.cone){const eat=myIceT>0&&!swim&&!climb;me.cone.visible=eat;if(eat){const lk=Math.sin(t*2.2);me.coneScoop.scale.setScalar(Math.max(.3,Math.min(1,myIceT/20)));   // your ice cream: up to the mouth in third person; lower, in front of the chest, when you look through your own eyes
       if(fp){P.alx=-.8+lk*.06;P.elx=-1.3;P.alz=-.12;}else{P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;}}}
+  if(me.toy){const hug=myPlushOut&&!swim&&!climb&&!ride;me.toy.visible=hug&&!fp;if(hug&&!fp){P.arx=-.75;P.erx=-1.75;}}   // a toy bear from the claw machine held in the right arm
   const ck=held||fp||!on?null:carryKind();for(const k in carryG)carryG[k].visible=k===ck;
   if(held){P.alx=P.arx=-1.15;P.elx=P.erx=-.7;}else if(ck){P.alx=P.arx=-.75;P.elx=P.erx=-.75;P.alz=-.2;P.arz=.2;}else if(use.umbrella){P.arx=-1.5;P.erx=-1.1;}else if(use.flashlight){P.arx=-1.2;P.erx=-.3;}
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>me.cur[k]+=(P[k]-me.cur[k])*kp);

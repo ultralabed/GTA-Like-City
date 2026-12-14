@@ -241,7 +241,12 @@ function plushFor(n,ci){const m=plushMats[(ci==null?n.o.name.charCodeAt(0)+day:c
   for(const k of[-1,1]){const e=new THREE.Mesh(plushGeo[2],m);e.position.set(k*.04,.15,0);g.add(e);const eye=new THREE.Mesh(plushGeo[3],M.black);eye.userData.eye=1;eye.position.set(k*.02,.11,.05);g.add(eye);}
   g.position.set(.02,-.3,.09);g.rotation.x=1.2;g.visible=false;n.J.er.add(g);n.toy=g;return g;}
 function plushHold(n,ci,t){plushFor(n,ci);n.plushT=t||45;}
-function plushGive(n){if(plush<=0||n.plushDay===day)return false;const wish=n.clawLostDay===day;if(wish){n.clawLostDay=-1;stats.plushWish=(stats.plushWish||0)+1;}plush--;n.plushDay=day;n.like=Math.min(5,n.like+(n.o.kid?1.2:.5)+(wish?.3:0));n.mood=Math.min(1,n.mood+.2);stats.plushGift=(stats.plushGift||0)+1;sfxCoin();actKey='';plushHold(n,null,60);
+let myPlushOut=false,plushLook=0;
+function plushOut(on){if(on&&plush<=0)return false;myPlushOut=on;plushFor(me,2);actKey='';if(on){stats.plushOut=(stats.plushOut||0)+1;say('🧸 你把一隻小熊娃娃拿出來抱著。附近的小朋友可能會注意到。');}else say('你把小熊收回背包。');return true;}
+function plushLookStep(dt){if(!myPlushOut)return;if(plush<=0||ride||onBus){myPlushOut=false;return;}if((plushLook-=dt)>0)return;plushLook=.8;
+  for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.sick||n.react||n.plushT>0||n.plushSeeDay===day||n.plushDay===day||!n.goal||n.goal.id==='hideSeek'||n.goal.id==='sleep')continue;
+    if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<4.5&&!!roomAt(n.pos.x,n.pos.z)===!!roomAt(pos.x,pos.z)){n.plushSeeDay=day;stats.plushSeen=(stats.plushSeen||0)+1;react(n,'哇，好可愛的小熊！你在哪裡拿到的？',3.2,'wave');say('👀 '+n.o.name+'一直看著你的小熊。跟'+n.o.name+'說話，可以送給對方。',true);return;}}}
+function plushGive(n){if(plush<=0||n.plushDay===day)return false;const wish=n.clawLostDay===day;if(wish){n.clawLostDay=-1;stats.plushWish=(stats.plushWish||0)+1;}plush--;n.plushDay=day;n.like=Math.min(5,n.like+(n.o.kid?1.2:.5)+(wish?.3:0));n.mood=Math.min(1,n.mood+.2);stats.plushGift=(stats.plushGift||0)+1;sfxCoin();actKey='';plushHold(n,myPlushOut?2:null,60);if(plush<=0)myPlushOut=false;
   showTalk(n,wish?(n.o.kid?'哇！你怎麼知道我剛剛沒夾到！謝謝你！！':'哈哈，我剛剛才沒夾到，你就送我一隻。謝啦！'):n.o.kid?'哇！好可愛！我要抱著它睡覺！謝謝你！':'送我的？好可愛，謝謝你。我要放在窗邊。');say('🧸 你送了一隻娃娃給'+n.o.name+'。'+(plush?'背包裡還有 '+plush+' 隻。':''));saveGame();return true;}
 function kioskMenu(line){if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)>4.5){say('走近一點，到便利亭門口再買。');return;}
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🏪 夕陽便利亭（24 小時）';const p=document.createElement('p');el.append(h,p);
@@ -658,6 +663,7 @@ function bagMenu(line){if(ride||onBus)return;const el=$('talk');el.hidden=false;
   if(bag.rod)rows.push('🎣 釣竿');if(drinks)rows.push('🥤 飲料 × '+drinks);if(plush)rows.push('🧸 夾到的娃娃 × '+plush+'（跟鄰居說話可以送給對方）');if(cans)rows.push('🥫 空罐 × '+cans+'（經過垃圾桶會丟掉）');if(bag.soup)rows.push('🍲 一碗熱湯（要送給感冒的鄰居）');if(food.egg)rows.push('🥚 茶葉蛋 × '+food.egg);{const ks=Object.keys(houseKeys).sort((a,b)=>a-b);if(ks.length)rows.push('🔑 備用鑰匙：'+ks.map(k=>k+'號').join('、'));}if(food.bento)rows.push('🍱 便當 × '+food.bento);if(food.dish)rows.push('🍲 自己煮的家常菜 × '+food.dish);
   if(fishBag)rows.push('🐟 釣到的魚（拿去商店可以賣 $'+fishBag+(fishBag>=5?'；也可以餵小橘一條':'')+'）');if(dogTreats)rows.push('🦴 狗餅乾 × '+dogTreats+'（點小黃餵牠，一天最多 3 塊）');if(crumbs)rows.push('🍞 麵包屑 × '+crumbs+'（走到鴿子旁邊按 B 撒給牠們吃）');const ph=Object.keys(album).length;if(ph)rows.push('📷 相簿裡有 '+ph+' 張照片');if(shells)rows.push('🐚 撿過 '+shells+' 個貝殼（已經換成錢了）');
   p.textContent=line||rows.join('\n');p.style.whiteSpace='pre-line';p.style.fontSize='13px';
+  if(plush>0)add(myPlushOut?'🧸 把小熊收回背包':'🧸 拿出一隻小熊抱著',()=>{el.hidden=true;plushOut(!myPlushOut);});
   if(cans&&!myRoom())add('🥫 把空罐丟在地上（亂丟垃圾）',()=>{el.hidden=true;dropCan();});
   if(drinks)add('🥤 喝一罐飲料（體力補滿）',()=>{drinkUp();bagMenu('咕嚕咕嚕，體力補滿了！還剩 '+drinks+' 罐。');});
   if(food.dish)add('🍲 吃自己煮的菜（體力補滿，60 秒跑步不累）',()=>{eatFood('dish');bagMenu('自己煮的最好吃了！'+(food.dish?'還剩 '+food.dish+' 盤。':''));});
