@@ -215,24 +215,28 @@ const claw=(function(){const pc=cur;cur=scene;const C=CLAW,body=new THREE.MeshSt
   const hit=new THREE.Mesh(new THREE.BoxGeometry(.95,2,.85),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(C.x,1,C.z);hit.userData={tip:'點一下：夾娃娃機（一次 $10）',act:()=>clawPress()};scene.add(hit);interact.push(hit);
   cur=pc;return{rig,rod,head,toys,light,phase:'idle',x:0,dir:1,t:0,y:0,miss:0,target:0,got:null,near:false,sure:false};})();
 function nearClaw(){return!ride&&!onBus&&!seat&&Math.hypot(pos.x-CLAW.x,pos.z-(CLAW.z-1.1))<1.5;}
-function clawPress(){const c=claw;if(c.phase==='move'){c.phase='drop';c.t=0;tone(520,.05,.1,'square');return true;}
+function clawPress(){const c=claw;if(c.npc){say(c.npc.o.name+'正在夾娃娃，等對方玩完再換你。');return false;}if(c.phase==='move'){c.phase='drop';c.t=0;tone(520,.05,.1,'square');return true;}
   if(c.phase!=='idle')return false;if(ride||onBus||Math.hypot(pos.x-CLAW.x,pos.z-CLAW.z)>3.2){say('走近一點，站到夾娃娃機前面再玩。');return false;}
   if(cash<10){say('夾娃娃一次 $10，你的錢不夠。'+cashOnlyHint(10));return false;}
   cash-=10;stCash=cash;sfxCoin();stats.clawPlays=(stats.clawPlays||0)+1;c.phase='move';c.t=0;c.x=-.34;c.dir=1;c.y=0;c.got=null;c.sure=c.miss>=4;c.target=Math.floor(Math.random()*c.toys.length);actKey='';
   say('🕹️ 投了 $10。爪子在左右移動——等它到「一直抖的那隻娃娃」正上方，按 '+KEY.claw+'（或再點一下機器）放下爪子。'+(c.sure?'（保夾：這一次一定夾得到！）':''));return true;}
+ACT.clawPlay={type:'claw',ap:[CLAW.x,CLAW.z-1.05],yaw:0,pose:'idle',label:'在夾娃娃 🕹️',owner:-2730,room:null,house:null};
+function clawNpcStart(n){const c=claw;if(c.phase!=='idle')return false;c.phase='move';c.t=0;c.x=-.34;c.dir=1;c.y=0;c.got=null;c.sure=false;c.npc=n;c.npcDone=null;c.target=Math.floor(Math.random()*c.toys.length);c.npcAt=1.2+Math.random()*2.5;c.npcWin=Math.random()<(n.o.kid?.3:.4);stats.npcClawPlays=(stats.npcClawPlays||0)+1;return true;}
 function clawStep(dt){const c=claw,C=CLAW;c.light.intensity=dark>.3?.9:0;
   if(c.phase!=='idle'){c.t+=dt;const T=c.toys[c.target];
     if(c.phase==='move'){c.x+=c.dir*.55*dt;if(c.x>.34){c.x=.34;c.dir=-1;}else if(c.x<-.34){c.x=-.34;c.dir=1;}T.rotation.z=.25*Math.sin(c.t*14);
-      if(c.t>10||Math.hypot(pos.x-C.x,pos.z-C.z)>5){c.phase='drop';c.t=0;}}                 // you took too long (or walked off): it goes down by itself
-    else if(c.phase==='drop'){c.y=Math.min(1,c.t/.7);if(c.t>=.7){const dx=Math.abs(C.x+c.x-T.position.x);T.rotation.z=0;c.got=c.sure||dx<.06?T:null;c.near=!c.got&&dx<.13;if(c.sure)c.x=T.position.x-C.x;c.phase='lift';c.t=0;tone(c.got?660:300,.06,.12,'square');}}
+      if(c.npc){const dx=Math.abs(C.x+c.x-T.position.x);if(c.t>9||(c.t>c.npcAt&&(c.npcWin?dx<.03:dx>.08&&dx<.2))){c.phase='drop';c.t=0;}}   // a neighbour playing: they let go when they think it is lined up
+      else if(c.t>10||Math.hypot(pos.x-C.x,pos.z-C.z)>5){c.phase='drop';c.t=0;}}                 // you took too long (or walked off): it goes down by itself
+    else if(c.phase==='drop'){c.y=Math.min(1,c.t/.7);if(c.t>=.7){const dx=Math.abs(C.x+c.x-T.position.x);T.rotation.z=0;c.got=c.sure||dx<.06?T:null;c.near=!c.got&&dx<.13;if(c.sure)c.x=T.position.x-C.x;c.phase='lift';c.t=0;if(!c.npc||Math.hypot(pos.x-C.x,pos.z-C.z)<14)tone(c.got?660:300,.06,.12,'square');}}
     else{c.y=Math.max(0,1-c.t/.8);if(c.got)c.got.position.set(C.x+c.x,.975+(1-c.y)*.46,C.z);else if(c.near)T.position.y=.975+Math.max(0,Math.sin(Math.min(1,c.t/.5)*Math.PI))*.12;
       if(c.t>=.8){c.phase='idle';const H=T.userData.home;T.position.set(H[0],H[1],H[2]);
-        if(c.got){plush++;c.miss=0;stats.clawWins=(stats.clawWins||0)+1;sfxCoin();say('🧸 夾到了！娃娃掉進出口，你把它收進背包（現在有 '+plush+' 隻）。跟鄰居說話可以送給對方。');}
+        if(c.npc){c.npcDone={n:c.npc,res:c.got?'win':c.near?'near':'miss'};c.npc=null;c.got=null;actKey='';}
+        else if(c.got){plush++;c.miss=0;stats.clawWins=(stats.clawWins||0)+1;sfxCoin();say('🧸 夾到了！娃娃掉進出口，你把它收進背包（現在有 '+plush+' 隻）。跟鄰居說話可以送給對方。');}
         else{c.miss++;stats.clawMiss=(stats.clawMiss||0)+1;sfxBump();say((c.near?'差一點點！娃娃被夾起來又滑掉了。':'爪子抓空了。')+(c.miss>=4?'機器上貼著一張紙：「保夾」——下一次一定夾得到。':'（連續 '+c.miss+' 次沒夾到；連續 4 次沒夾到，下一次保證夾到。）'));}
         c.got=null;actKey='';saveGame();}}}
   const L=.1+c.y*.48;c.rig.position.x=C.x+c.x;c.rod.scale.y=L;c.rod.position.y=-L/2;c.head.position.y=-L;}
-function plushGive(n){if(plush<=0||n.plushDay===day)return false;plush--;n.plushDay=day;n.like=Math.min(5,n.like+(n.o.kid?1.2:.5));n.mood=Math.min(1,n.mood+.2);stats.plushGift=(stats.plushGift||0)+1;sfxCoin();actKey='';
-  showTalk(n,n.o.kid?'哇！好可愛！我要抱著它睡覺！謝謝你！':'送我的？好可愛，謝謝你。我要放在窗邊。');say('🧸 你送了一隻娃娃給'+n.o.name+'。'+(plush?'背包裡還有 '+plush+' 隻。':''));saveGame();return true;}
+function plushGive(n){if(plush<=0||n.plushDay===day)return false;const wish=n.clawLostDay===day;if(wish){n.clawLostDay=-1;stats.plushWish=(stats.plushWish||0)+1;}plush--;n.plushDay=day;n.like=Math.min(5,n.like+(n.o.kid?1.2:.5)+(wish?.3:0));n.mood=Math.min(1,n.mood+.2);stats.plushGift=(stats.plushGift||0)+1;sfxCoin();actKey='';
+  showTalk(n,wish?(n.o.kid?'哇！你怎麼知道我剛剛沒夾到！謝謝你！！':'哈哈，我剛剛才沒夾到，你就送我一隻。謝啦！'):n.o.kid?'哇！好可愛！我要抱著它睡覺！謝謝你！':'送我的？好可愛，謝謝你。我要放在窗邊。');say('🧸 你送了一隻娃娃給'+n.o.name+'。'+(plush?'背包裡還有 '+plush+' 隻。':''));saveGame();return true;}
 function kioskMenu(line){if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)>4.5){say('走近一點，到便利亭門口再買。');return;}
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🏪 夕陽便利亭（24 小時）';const p=document.createElement('p');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
@@ -1489,7 +1493,7 @@ function umbBack(n,asked){n.umCloth.color.set(n.umCol);bag.umbrella=true;bag.umb
   if(asked==='came'){drinks++;stats.umbCameBack=(stats.umbCameBack||0)+1;react(n,'找到你了！你的傘還你。那天多虧有你，這罐飲料請你喝。',3,'wave');say('☂️ '+n.o.name+'特地走過來把雨傘還給你（按 2 撐開），還請你喝一罐飲料。對方更喜歡你了。');saveGame();return;}
   react(n,asked?'啊，對！你的傘，還給你。那天真的謝謝你。':'等一下！你的傘還你。那天多虧有你，不然我就淋成落湯雞了。',2.8,'wave');say('☂️ '+n.o.name+'把雨傘還給你了（按 2 撐開）。對方更喜歡你了。');saveGame();}
 // the borrower spots you once the rain is over and walks over with the umbrella (instead of waiting until you happen to bump into each other)
-const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','seekYou','kidFeed','iceVan','iceWait','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
+const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','seekYou','kidFeed','iceVan','iceWait','claw','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
 function umbCome(n,d){if(d>30||onBus||seat||aloft||ferris.on||bump.on||roomAt(pos.x,pos.z)||performance.now()<(n.umbTryAt||0))return;
   if(!n.goal||n.guard||n.visitor||n.riding||n.onRoof||n.climbH>0||n.carryStool||n.sick>0||onShift(n)||UMB_BUSY.includes(n.goal.id)||(roomAt(n.pos.x,n.pos.z)&&d>14))return;
   n.umbTryAt=performance.now()+6e4;stats.umbCome=(stats.umbCome||0)+1;
