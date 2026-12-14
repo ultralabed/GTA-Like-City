@@ -564,7 +564,7 @@ function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下
 // the horn (a bell on the bicycle): people in front of you hear it, say something, and step aside if they can
 let hornAt=0,redAt=-99;
 function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(now-hornAt<.6)return;hornAt=now;
-  if(r.kind==='bike'){tone(1760,.25,.2,'triangle');setTimeout(()=>tone(1760,.3,.18,'triangle'),160);}else sfxHonk(r.x,r.z);pigeonNoise(r.x,r.z,r.kind==='bike'?5:16);
+  if(r.kind==='bike'){tone(1760,.25,.2,'triangle');setTimeout(()=>tone(1760,.3,.18,'triangle'),160);}else sfxHonk(r.x,r.z);pigeonNoise(r.x,r.z,r.kind==='bike'?5:16);if(r.kind!=='bike'){const n=people.find(n=>n.iceT>0&&!n.hidden&&!n.lie&&!n.guard&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<5);if(n)npcIceDrop(n,r.kind==='moto',true);}   // a blast of the horn right beside someone with an ice cream
   if(farWave&&now<farWave.until&&(r.kind==='bike'||clock>=6&&clock<22)){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;   // a friendly toot back at a friend who waved
     say(r.kind==='bike'?'🔔 你按了按車鈴跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。':r.kind==='moto'?'📯 你按了一下機車喇叭「嗶嗶」，跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。':'📯 你輕輕按了喇叭跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。');}}
   else if(farWave&&now<farWave.until&&r.kind!=='bike')say('🌙 這麼晚了，按喇叭會吵到睡覺的人。要跟'+farWave.n.o.name+'打招呼，按 X 揮手就好。');
@@ -800,9 +800,9 @@ let myIceT=0,myIceRun=0;
 let iceSplat=null;const splatM=new THREE.Mesh(scoopGeo,scoopMats[1]);splatM.visible=false;splatM.castShadow=true;scene.add(splatM);
 function iceSplatAt(x,z,mat){iceSplat={x,z,t:0,lick:0,told:false};splatM.material=mat||(me.coneScoop?me.coneScoop.material:scoopMats[1]);splatM.position.set(x,.03,z);splatM.scale.set(2.2,.35,2.2);splatM.visible=true;}
 // tearing past someone who is eating an ice cream makes them jump, and the scoop lands on the ground. They remember who did it
-function npcIceDrop(n,moto){n.iceT=0;if(n.cone)n.cone.visible=false;iceSplatAt(n.pos.x+Math.sin(n.yaw)*.4,n.pos.z+Math.cos(n.yaw)*.4,n.coneScoop&&n.coneScoop.material);n.mood=Math.max(0,n.mood-.15);n.like=Math.max(-2,n.like-.4);
-  stats.npcIceDrop=(stats.npcIceDrop||0)+1;scared(n,'ice',moto);react(n,n.o.kid?'啊！我的冰淇淋！……掉了啦！':'哇！嚇我一跳……冰淇淋掉了啦！',3,null);
-  say('🍦 你'+(moto?'騎':'開')+'太快從'+n.o.name+'旁邊衝過去，'+n.o.name+'嚇了一跳，手上的冰淇淋掉到地上了（好感 -0.4）。下車走過去可以道歉。');}
+function npcIceDrop(n,moto,honk){n.iceT=0;if(n.cone)n.cone.visible=false;iceSplatAt(n.pos.x+Math.sin(n.yaw)*.4,n.pos.z+Math.cos(n.yaw)*.4,n.coneScoop&&n.coneScoop.material);n.mood=Math.max(0,n.mood-.15);n.like=Math.max(-2,n.like-.4);
+  stats.npcIceDrop=(stats.npcIceDrop||0)+1;scared(n,honk?'honk':'ice',moto);react(n,n.o.kid?'啊！我的冰淇淋！……掉了啦！':'哇！嚇我一跳……冰淇淋掉了啦！',3,null);
+  say(honk?'📯 你在'+n.o.name+'旁邊按喇叭，'+n.o.name+'嚇了一跳，手上的冰淇淋掉到地上了（好感 -0.4）。下車走過去可以道歉。':'🍦 你'+(moto?'騎':'開')+'太快從'+n.o.name+'旁邊衝過去，'+n.o.name+'嚇了一跳，手上的冰淇淋掉到地上了（好感 -0.4）。下車走過去可以道歉。');}
 function iceSplatStep(dt){const S=iceSplat;if(!S)return;S.t+=dt;const d=pets[0],dd=d?Math.hypot(d.x-S.x,d.z-S.z):99,nearMe=Math.hypot(pos.x-S.x,pos.z-S.z)<30;
   if(dd<.9){S.lick+=dt;d.happy=1;if(!S.told){S.told=true;bark(d);if(nearMe)say('🐶 小黃聞到味道跑過來，開始舔地上的冰淇淋！',true);}}
   const k=Math.max(0,1-S.lick/3.5)*(S.t>40?Math.max(0,1-(S.t-40)/5):1);splatM.scale.set(2.2*k+.01,.35,2.2*k+.01);
