@@ -810,7 +810,15 @@ function iceSplatStep(dt){const S=iceSplat;if(!S)return;S.t+=dt;const d=pets[0],
 function myIceStep(dt){iceSplatStep(dt);if(myIceT<=0)return;myIceT-=dt;const fast=!ride&&!onBus&&Math.hypot(vel.x,vel.z)>3;myIceRun=fast?myIceRun+dt:0;
   const why=!ride&&!onBus&&waterDepth()>1?'掉進水裡':!ride&&!onBus&&jumpV>2?'一跳':myIceRun>1.2?'跑太快':'';
   if(why){myIceT=0;stats.iceDrop=(stats.iceDrop||0)+1;sfxBump();if(why!=='掉進水裡')iceSplatAt(pos.x-Math.sin(yaw)*.5,pos.z-Math.cos(yaw)*.5);say(why==='掉進水裡'?'💧 冰淇淋泡到水，整支都化掉了……':'啪！你'+why+'，冰淇淋球掉到地上了……拿著冰淇淋要慢慢走。');return;}
-  if(myIceT<=0){stats.iceEaten=(stats.iceEaten||0)+1;say('你把冰淇淋吃完了，連餅乾都吃掉了。',true);}}
+  if(myIceT<=0){stats.iceEaten=(stats.iceEaten||0)+1;say('你把冰淇淋吃完了，連餅乾都吃掉了。',true);return;}
+  if((myIceLook-=dt)<=0){myIceLook=.7;const n=iceEnvyKid();if(n){n.iceEnvyDay=day;stats.iceEnvy=(stats.iceEnvy||0)+1;react(n,'哇，你有冰淇淋！好好喔～',3.5,'wave');say('👀 '+n.o.name+'一直看著你的冰淇淋。跟'+n.o.name+'說話，可以分一口。',true);}}}
+// a child close by who has no ice cream notices yours (once a day each); you can let anyone you talk to have a bite
+let myIceLook=0;
+function iceEnvyKid(){if(ride||onBus||myIceT<3)return null;for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.sick||n.react||n.iceT>0||n.iceEnvyDay===day||n.iceBiteDay===day||!n.goal||n.goal.id==='hideSeek'||n.goal.id==='iceVan'||n.goal.id==='sleep')continue;
+    if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<4.5&&!!roomAt(n.pos.x,n.pos.z)===!!roomAt(pos.x,pos.z))return n;}return null;}
+function iceBiteOk(n){return myIceT>3&&!ride&&!onBus&&!n.guard&&!n.sick&&!(n.iceT>0)&&n.iceBiteDay!==day&&!n.scaredBy;}
+function iceBite(n){if(!iceBiteOk(n))return false;myIceT=Math.max(2,myIceT-8);n.iceBiteDay=day;n.like=Math.min(5,n.like+.4);n.mood=Math.min(1,n.mood+.1);n.need.food=Math.min(1,n.need.food+.08);stats.iceBite=(stats.iceBite||0)+1;tone(1318,.06,.1,'triangle');
+  showTalk(n,n.o.kid?'哇！謝謝！好冰好甜喔！':'哈哈，那我不客氣囉。嗯，好吃！');say('🍦 你分了一口冰淇淋給'+n.o.name+'。你的冰淇淋球變小了一點。');saveGame();return true;}
 function buyIce(){if(!nearVan()){say('冰淇淋車停在旁邊的時候才能買。');return;}if(cash<10){say('冰淇淋一支 $10，你的錢不夠。'+cashOnlyHint(10));return;}
   cash-=10;iceCreams++;stam=Math.min(1,stam+.35);sfxCoin();actKey='';coneFor(me);myIceT=26;myIceRun=0;say('你買了一支冰淇淋（$10），冰冰甜甜的，拿在左手慢慢吃。體力恢復了一些。拿著它不要跑、不要跳，球會掉。'+(dark<.3&&rain<.1?'天氣熱，要快點吃，不然會融化！':''));}
 // --- the taxi: wave for it beside the main street, tell the driver where to, pay, and ride ---
