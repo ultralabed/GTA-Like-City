@@ -288,6 +288,7 @@ function lostBearStep(dt){const L=lostBear;
   if(!ride&&!onBus&&!aloft&&Math.hypot(pos.x-L.x,pos.z-L.z)<1.3){lostBearGone();lostBearHeld={n,ci:L.ci};sfxCoin();actKey='';say('🧸 你撿起一隻小熊娃娃。這是'+n.o.name+'掉的！走過去跟'+n.o.name+'說話，就可以還給對方。');}}
 function lostBearGive(n){const H=lostBearHeld;if(!H||H.n!==n)return false;lostBearHeld=null;plushHold(n,H.ci,60);n.like=Math.min(5,n.like+(n.o.kid?.8:.4));n.mood=Math.min(1,n.mood+.25);
   stats.bearReturn=(stats.bearReturn||0)+1;sfxCoin();actKey='';showTalk(n,'我的小熊！我還以為不見了！謝謝你幫我撿回來！');say('🧸 你把小熊還給了'+n.o.name+'。對方緊緊抱著它，好開心。');return true;}
+ACT.snsVisit={type:'snsVisit',ap:[0,0],yaw:0,pose:'idle',label:'來看照片裡的地方 📱',owner:-2734,room:null,house:null};
 ACT.findBear={type:'findBear',ap:[0,0],yaw:0,pose:'idle',label:'在找不見的小熊 😢',owner:-2732,room:null,house:null};ACT.findBear2={...ACT.findBear,owner:-2733};   // two spots by the one bear on the ground, in case the last child to look is still standing on the first
 // a child who knows there are bears on the ledge walks over on purpose in the afternoon (see the 'kioskLot' goal)
 ACT.kioskLot={type:'kioskLot',ap:[KIOSK.x+.5,KIOSK.z-1.9],yaw:0,pose:'idle',label:'在便利亭抽獎 🎟️',owner:-2731,room:null,house:null};
@@ -780,6 +781,14 @@ let lastShot=null,snsLive=null;const sns={f:0,posts:0,likes:0,seen:{}};
 const SNS_PTS={'日落':3,'煙火':4,'彩虹':4,'轉動的摩天輪':2,'夜市的燈籠':2,'小橘（貓）':3,'小黃（狗）':3,'燈塔':2,'碼頭':1,'有人開的碰碰車':2,'籃球架':1,'夕陽商店':1};
 const SNS_SAY={'日落':['好美的夕陽！','這是碼頭那邊嗎？好想去。'],'煙火':['煙火拍得好清楚！','我也在海邊看！'],'彩虹':['彩虹耶！快許願！'],'小橘（貓）':['小橘好可愛！','這隻貓我每天都看到～'],'小黃（狗）':['小黃又在搖尾巴了～','好想摸摸小黃！'],
   '轉動的摩天輪':['摩天輪轉起來好漂亮。'],'夜市的燈籠':['夜市！今天要去吃烤玉米。'],'燈塔':['燈塔好遠，你開船去的嗎？']};
+// places a photo can send someone to: where to stand, and what they say when they get there
+const SNS_SPOT={'日落':[()=>[20.2,-20.5],'哇，跟照片裡的夕陽一模一樣！'],'碼頭':[()=>[20.2,-19.5],'原來碼頭這麼長，照片拍得真好。'],'籃球架':[()=>[19.2,21.4],'看到你的照片，我也想來投幾球。'],
+  '夜市的燈籠':[()=>marketOn?[27.3,-5.6]:null,'燈籠真的好漂亮！'],'小橘（貓）':[()=>[cat.x+.9,cat.z+.6],'小橘！我是看了照片來找你的～']};
+function snsSend(s){const S=SNS_SPOT[s.subj];if(!S)return null;const at=S[0]();if(!at)return null;
+  const m=snsAwake().filter(n=>n.like>=1&&!n.hidden&&!n.riding&&!n.lie&&!n.react&&!UMB_BUSY.includes(n.goal.id)&&!(n.cool.snsVisit>0)&&n!==buddy&&Math.hypot(n.pos.x-at[0],n.pos.z-at[1])<90).sort((a,b)=>b.like-a.like)[0];
+  if(!m)return null;ACT.snsVisit.ap=at;m.snsLine=S[1];m.resume=null;setGoal(m,'snsVisit');stats.snsSent=(stats.snsSent||0)+1;return m;}
+function snsArrive(n){stats.snsVisit=(stats.snsVisit||0)+1;react(n,n.snsLine||'哇，真的跟照片一樣！',2.8,'wave');
+  if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<30)say('📱 '+n.o.name+'看了你在夕陽圈貼的照片，自己走來這裡：「'+(n.snsLine||'哇，真的跟照片一樣！')+'」');}
 function snsScore(s){let k=1+(SNS_PTS[s.subj]||0)+Math.min(3,s.posed.length)*1.5+(s.sun&&s.subj!=='日落'?2:0);if(s.subj&&sns.seen[s.subj]===day)k=Math.max(1,k-2);return k;}
 function snsAwake(){return people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.like>-1.5&&!n.lie&&n.goal.id!=='sleep');}
 function snsPost(){const s=lastShot;if(snsLive)return'上一篇還在跑（'+snsLive.likes+' 個讚），等大家看完再貼下一篇。';if(!s||s.posted)return'夕陽圈：沒有新照片可以貼。先按 P 打開相機拍一張，再回來貼。';
@@ -795,8 +804,8 @@ function snsStep(dt){const L=snsLive;if(!L)return;L.t+=dt;
   while(L.likes<L.want&&L.t>=L.next){L.likes++;L.next+=1+Math.random()*2.5;}
   if(L.cm.length&&L.t>=L.cmAt){const [m,txt,bad]=L.cm.shift();L.said++;L.cmAt=L.t+7+Math.random()*4;say('💬 夕陽圈：'+m.o.name+'在你的照片下面留言：「'+txt+'」'+(bad?'（對方有點不高興）':''));}
   if(L.t>=Math.max(30,L.cmAt-4)&&!L.cm.length&&L.likes>=L.want){const add=Math.round(L.likes/3);sns.f+=add;sns.likes+=L.likes;snsLive=null;
-    if(L.likes>=8)stats.snsHit=(stats.snsHit||0)+1;
-    say(L.likes?'📱 夕陽圈：你的照片拿到 '+L.likes+' 個讚、'+L.said+' 則留言'+(add?'，追蹤你的人多了 '+add+' 個（現在 '+sns.f+' 人）':'')+'。':'📱 夕陽圈：這篇沒有人按讚……大家可能都睡了，白天再貼試試看。');}}
+    if(L.likes>=8)stats.snsHit=(stats.snsHit||0)+1;const go=L.likes>=3?snsSend(L.s):null;
+    say(L.likes?'📱 夕陽圈：你的照片拿到 '+L.likes+' 個讚、'+L.said+' 則留言'+(add?'，追蹤你的人多了 '+add+' 個（現在 '+sns.f+' 人）':'')+'。'+(go?go.o.name+'留言說：「看了你的照片，我也想去看看！」':''):'📱 夕陽圈：這篇沒有人按讚……大家可能都睡了，白天再貼試試看。');}}
 function buddyLine(n){const z=pos.z,x=pos.x;
   if(Math.hypot(x-FERRIS.x,z-FERRIS.z)<16)return ferrisOpen()?(n.ferrisDay===day?'剛剛的摩天輪好好玩。':'是摩天輪耶！我們一起去坐好不好？'):'摩天輪現在沒開，下次早點來坐。';
   if(onPier(x,z))return'站在碼頭上，好像走在海上一樣。';if(z<-6)return['海風好舒服。','你看，海鷗！','沙子跑進鞋子裡了，哈哈。'][Math.floor(Math.random()*3)];
@@ -1605,7 +1614,7 @@ function umbBack(n,asked){n.umCloth.color.set(n.umCol);bag.umbrella=true;bag.umb
   if(asked==='came'){drinks++;stats.umbCameBack=(stats.umbCameBack||0)+1;react(n,'找到你了！你的傘還你。那天多虧有你，這罐飲料請你喝。',3,'wave');say('☂️ '+n.o.name+'特地走過來把雨傘還給你（按 2 撐開），還請你喝一罐飲料。對方更喜歡你了。');saveGame();return;}
   react(n,asked?'啊，對！你的傘，還給你。那天真的謝謝你。':'等一下！你的傘還你。那天多虧有你，不然我就淋成落湯雞了。',2.8,'wave');say('☂️ '+n.o.name+'把雨傘還給你了（按 2 撐開）。對方更喜歡你了。');saveGame();}
 // the borrower spots you once the rain is over and walks over with the umbrella (instead of waiting until you happen to bump into each other)
-const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','seekYou','kidFeed','iceVan','iceWait','claw','kioskLot','findBear','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
+const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','seekYou','kidFeed','iceVan','iceWait','claw','kioskLot','findBear','snsVisit','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
 function umbCome(n,d){if(d>30||onBus||seat||aloft||ferris.on||bump.on||roomAt(pos.x,pos.z)||performance.now()<(n.umbTryAt||0))return;
   if(!n.goal||n.guard||n.visitor||n.riding||n.onRoof||n.climbH>0||n.carryStool||n.sick>0||onShift(n)||UMB_BUSY.includes(n.goal.id)||(roomAt(n.pos.x,n.pos.z)&&d>14))return;
   n.umbTryAt=performance.now()+6e4;stats.umbCome=(stats.umbCome||0)+1;
