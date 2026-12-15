@@ -576,6 +576,18 @@ function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(no
     m.resume=null;setGoal(m,'window');m.lie=false;m.mood=Math.max(0,m.mood-.1);m.like=Math.max(-5,m.like-.15);k++;stats.hornWoke=(stats.hornWoke||0)+1;
     react(m,m.o.kid?'嗚……誰在按喇叭，我被吵醒了……':'三更半夜按什麼喇叭啦！大家都在睡覺耶！',2.6,'glare');}
     if(k)say('你半夜按喇叭，把附近 '+k+' 個在睡覺的人吵醒了（他們有點不高興）。');}}
+// drifting: turning hard on the handbrake at speed builds a chain of points (faster and harder over = more); it ends 1.2 s after you straighten up, or at once if you hit something.
+// Children nearby cheer a good one; grown-ups close by think it is dangerous. Your best chain is kept in the stats.
+const drift={on:false,pts:0,idle:0,shown:0,t:0};
+function driftStep(dt,r,act,hit,st){if(act){if(!drift.on){drift.on=true;drift.pts=0;drift.t=0;drift.shown=0;}drift.idle=0;drift.t+=dt;drift.pts+=Math.abs(r.v)*Math.abs(st)*dt*4;
+    drift.shown-=dt;if(drift.shown<=0){drift.shown=.4;say('🔥 甩尾 '+Math.round(drift.pts)+' 分'+(drift.t>2?'　連續 '+drift.t.toFixed(1)+' 秒！':''));}return;}
+  if(!drift.on)return;if(hit){drift.on=false;if(drift.pts>=10)say('💥 撞到了！這次的甩尾 '+Math.round(drift.pts)+' 分不算。');stats.driftCrash=(stats.driftCrash||0)+1;return;}
+  drift.idle+=dt;if(drift.idle<1.2)return;drift.on=false;driftEnd(r,Math.round(drift.pts));}
+function driftEnd(r,p){if(p<20)return;const best=stats.driftBest||0,rec=p>best;stats.drifts=(stats.drifts||0)+1;if(rec)stats.driftBest=p;
+  let fan=null,grump=null;if(p>=40)for(const m of people){if(m.hidden||m.lie||m.react||m.riding||m.guard)continue;const d=Math.hypot(m.pos.x-r.x,m.pos.z-r.z);
+    if(m.o.kid&&d<25&&!fan){fan=m;react(m,p>=80?'哇——！好帥的甩尾！再一次！':'哇！車子轉圈圈耶！',2.6,'wave');}
+    else if(!m.o.kid&&d<15&&!grump){grump=m;m.like=Math.max(-5,m.like-.05);react(m,'在街上甩尾很危險耶！要玩去空地玩啦。',2.6,'glare');}}
+  say('🔥 甩尾結束：'+p+' 分'+(rec?(best?'，新紀錄！（之前最好 '+best+' 分）':'，這是你的第一個甩尾紀錄！'):'（最好紀錄 '+best+' 分）')+(fan?'　'+fan.o.name+'在旁邊拍手叫好。':'')+(grump?'　'+grump.o.name+'皺著眉頭看你。':''));}
 let toldWet=false,toldSlip=false;
 function rideStep(dt,f,s){
   const r=ride,S=r.S;let a=Math.max(-1,Math.min(1,f));
@@ -595,6 +607,7 @@ function rideStep(dt,f,s){
   const nh=r.h+st*Math.max(-1,Math.min(1,r.v/4))*S.turn*(hb?1.9:1)*(1-slip)*dt,nx=r.x+Math.cos(nh)*r.v*dt,nz=r.z-Math.sin(nh)*r.v*dt;
   let hit=r.v?rideHit(r,nx,nz,nh):false;if(!hit&&S.water&&rampSide(r,nx,nz,nh))hit=true;r.bumped-=dt;   // the jump ramp is solid from the sides and the back: you can only run up it from the west
   if(!hit){r.x=nx;r.z=nz;r.h=nh;}
+  driftStep(dt,r,hb&&Math.abs(st)>.3&&Math.abs(r.v)>5&&!hit&&r.g.position.y<.05,hit,st);
   const hardStop=!hb&&!S.water&&a*r.v<0&&Math.abs(r.v)>6;if(hardStop){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1600+Math.random()*400,3,.09);}}   // the tyres squeal
   if(r===rides[0]&&!hit)safeAdd(Math.abs(r.v)*dt);
   if(!S.water){const car=r.kind==='car';skidMark(r,!hit&&(hb||hardStop)&&r.g.position.y<.05,r.x,r.z,r.h,-S.len*.55,car?[.72,-.72]:[0],car?.24:.14);}   // a hard stop or the handbrake leaves black rubber on the road
