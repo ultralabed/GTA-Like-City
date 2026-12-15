@@ -3243,6 +3243,12 @@ function driftStep(dt,r,act,hit,st){if(act){if(!drift.on){drift.on=true;drift.pt
   if(!drift.on)return;if(hit){drift.on=false;if(drift.pts>=10)say('💥 撞到了！這次的甩尾 '+Math.round(drift.pts)+' 分不算。');stats.driftCrash=(stats.driftCrash||0)+1;return;}
   drift.idle+=dt;if(drift.idle<1.2)return;drift.on=false;driftEnd(r,Math.round(drift.pts));}
 function driftEnd(r,p){if(p<20)return;const best=stats.driftBest||0,rec=p>best;stats.drifts=(stats.drifts||0)+1;if(rec)stats.driftBest=p;
+  const g=people.find(m=>m.guard&&!m.hidden&&!m.lie&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<20);   // the patrol officer saw it: a warning the first time each day, after that a star
+  if(g){if(g.driftWarnDay!==day){g.driftWarnDay=day;stats.driftWarn=(stats.driftWarn||0)+1;react(g,'喂！不要在街上甩尾，很危險！這次先警告，下次就記你一筆。',3,'glare');
+      say('👮 '+g.o.name+'看到你在街上甩尾（'+p+' 分），這次只是口頭警告。今天再被看到就會加一顆星。');}
+    else{rep=Math.max(-9,rep-1);heat=Math.min(3,heat+1);heatAt=performance.now();heatWhy='drift';stats.driftHeat=(stats.driftHeat||0)+1;react(g,'又在甩尾！跟你說過了，這次要記一筆。',3,'glare');
+      say('👮 '+g.o.name+'又看到你在街上甩尾！名聲 -1 '+'★'.repeat(heat)+(heat>=2?'（兩顆星以上，巡邏車會來追你）':''));}
+    return;}
   let fan=null,grump=null;if(p>=40)for(const m of people){if(m.hidden||m.lie||m.react||m.riding||m.guard)continue;const d=Math.hypot(m.pos.x-r.x,m.pos.z-r.z);
     if(m.o.kid&&d<25&&!fan){fan=m;react(m,p>=80?'哇——！好帥的甩尾！再一次！':'哇！車子轉圈圈耶！',2.6,'wave');}
     else if(!m.o.kid&&d<15&&!grump){grump=m;m.like=Math.max(-5,m.like-.05);react(m,'在街上甩尾很危險耶！要玩去空地玩啦。',2.6,'glare');}}
