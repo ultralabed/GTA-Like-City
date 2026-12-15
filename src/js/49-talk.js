@@ -293,7 +293,16 @@ ACT.findBear={type:'findBear',ap:[0,0],yaw:0,pose:'idle',label:'在找不見的�
 ACT.kioskLot={type:'kioskLot',ap:[KIOSK.x+.5,KIOSK.z-1.9],yaw:0,pose:'idle',label:'在便利亭抽獎 🎟️',owner:-2731,room:null,house:null};
 let myPlushOut=false,plushLook=0;
 function plushOut(on){if(on&&plush<=0)return false;myPlushOut=on;plushFor(me,2);actKey='';if(on){stats.plushOut=(stats.plushOut||0)+1;say('🧸 你把一隻小熊娃娃拿出來抱著。附近的小朋友可能會注意到。');}else say('你把小熊收回背包。');return true;}
-function plushLookStep(dt){handBear.visible=myPlushOut&&plush>0&&!third&&!ride&&!onBus&&!climb&&waterDepth()<.8;if(!myPlushOut)return;if(plush<=0||ride||onBus){myPlushOut=false;return;}if((plushLook-=dt)>0)return;plushLook=.8;
+let bearMeetT=0;
+function bearMeetStep(dt){if((bearMeetT-=dt)>0)return;bearMeetT=1;   // two children both hugging a bear meet: they show each other (once a day for each pair)
+  const K=people.filter(n=>n.o.kid&&n.plushT>3&&!n.hidden&&!n.lie&&!n.react&&!n.riding);
+  for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){const a=K[i],b=K[j];if(Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z)>3||!!roomAt(a.pos.x,a.pos.z)!==!!roomAt(b.pos.x,b.pos.z))continue;
+    const key=[a.o.name,b.o.name].sort().join('+');if(bearMeets[key]===day)continue;bearMeets[key]=day;stats.bearMeet=(stats.bearMeet||0)+1;
+    const col=n=>['黃色','綠色','藍色','粉紅色','白色'][bearCi(n)];
+    react(a,'你看！我也有小熊！我的是'+col(a)+'的！',3,'wave');react(b,bearCi(a)===bearCi(b)?'哇，我們的一模一樣耶！':'我的是'+col(b)+'的！我們讓小熊做朋友！',3,'wave');a.mood=Math.min(1,a.mood+.05);b.mood=Math.min(1,b.mood+.05);
+    if(Math.hypot(pos.x-a.pos.x,pos.z-a.pos.z)<15)say('🧸 '+a.o.name+'和'+b.o.name+'抱著小熊碰到了，互相給對方看自己的小熊。',true);return;}}
+const bearMeets={};
+function plushLookStep(dt){bearMeetStep(dt);handBear.visible=myPlushOut&&plush>0&&!third&&!ride&&!onBus&&!climb&&waterDepth()<.8;if(!myPlushOut)return;if(plush<=0||ride||onBus){myPlushOut=false;return;}if((plushLook-=dt)>0)return;plushLook=.8;
   for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.sick||n.react||n.plushT>0||n.plushSeeDay===day||n.plushDay===day||!n.goal||n.goal.id==='hideSeek'||n.goal.id==='sleep')continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<4.5&&!!roomAt(n.pos.x,n.pos.z)===!!roomAt(pos.x,pos.z)){n.plushSeeDay=day;stats.plushSeen=(stats.plushSeen||0)+1;react(n,'哇，好可愛的小熊！你在哪裡拿到的？',3.2,'wave');say('👀 '+n.o.name+'一直看著你的小熊。跟'+n.o.name+'說話，可以送給對方。',true);return;}}
   for(const n of people){if(n.o.kid||n.guard||n.visitor||n.hidden||n.lie||n.sick||n.react||n.riding||n.plushSeeDay===day||!(n.o.playful>.4)||!n.goal||n.goal.id==='sleep'||n.goal.id==='work')continue;   // a grown-up who likes a bit of fun smiles at it (once a day)
@@ -308,7 +317,7 @@ function kioskMenu(line){const drive=nearDrive();if(ride&&ride.kind==='car'&&!dr
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const night=clock>=22||clock<6;p.textContent=line||(night&&(clock>=22||clock<2)&&!(kioskCheap.night===(clock>=22?day:day-1)&&kioskCheap.left<=0)?'💡 晚上 10 點以後便當打折。':'')+(drive?'🚗 小林從窗口探出頭：「歡迎光臨，得來速嗎？要什麼直接說，我拿給你。'+(night?'開夜車要小心喔。':''):'店員小林：「歡迎光臨！'+(night?'這麼晚還沒睡啊？':''))+(kioskBears?'窗口下面的小熊是抽獎用的，下午小朋友來就會抽。':'')+'」你有 $'+cash+'。';p.textContent+=' 〔集點卡 '+'●'.repeat(kioskStamps)+'○'.repeat(5-kioskStamps)+'：買一次蓋一個章，集滿 5 個送一罐飲料〕';
   const buy=(name,c,fn)=>add(name+' $'+c,()=>{if(cardShort(c)){kioskMenu('小林：「不好意思，'+name+'要 $'+c+'喔。」');return;}cash-=c;stCash=cash;sfxCoin();stats.kiosk=(stats.kiosk||0)+1;if(drive)stats.driveThru=(stats.driveThru||0)+1;kioskStamps++;fn();
-    if(kioskStamps>=5){kioskStamps=0;drinks++;stats.kioskStampFull=(stats.kioskStampFull||0)+1;sfxBell();const P=el.querySelector('p');if(P)P.textContent+=' 🎉 集點卡集滿 5 點了！小林送你一罐飲料。（放進背包，集點卡換一張新的）';}saveGame();});
+    if(kioskStamps>=5){kioskStamps=0;drinks++;stats.kioskStampFull=(stats.kioskStampFull||0)+1;sfxBell();const P=el.querySelector('p');if(P)P.textContent=P.textContent.replace(/〔集點卡 [●○]+/,'〔集點卡 ○○○○○')+' 🎉 集點卡集滿 5 點了！小林送你一罐飲料。（放進背包，換了一張新的集點卡）';}saveGame();});
   buy('一罐飲料',22,()=>{drinks++;actKey='';kioskMenu('小林：「飲料給你，要冰的喔。」（放進背包）');});
   buy('茶葉蛋',10,()=>{food.egg++;kioskMenu('小林幫你把茶葉蛋裝進小袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送給肚子餓的人）');});
   const nk=clock>=22?day:clock<2?day-1:null;if(nk!==null&&kioskCheap.night!==nk){kioskCheap.night=nk;kioskCheap.left=2;}   // late at night the day's last boxed meals go cheap: two a night, 10 pm to 2 am
