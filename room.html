@@ -2930,6 +2930,7 @@ function wpRoute(to){const P=[pos.x,pos.z],T=to||[waypoint.x,waypoint.z],S=WORLD
   let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
   return D<22||L>D*1.7||T[1]<WORLD.shore?{pts:[P,T],L:D}:{pts,L};}
 function waypointStep(){if(!waypoint)return;wpBeam.material.opacity=.5+.14*Math.sin(performance.now()/300);
+  if(waypoint.gone&&(waypoint.gk=(waypoint.gk||0)+1)%20===0&&waypoint.gone[0]()){const g=waypoint.gone[1],t=typeof g==='function'?g():g;waypoint=null;wpBeam.visible=false;stats.wayGone=(stats.wayGone||0)+1;say('📍 '+t);return;}   // the person or the job the marker was for is gone
   if(Math.hypot(waypoint.x-pos.x,waypoint.z-pos.z)<(ride?7:4.5)){const n=waypoint.name;waypoint=null;wpBeam.visible=false;sfxCoin();stats.way=(stats.way||0)+1;say('📍 到了：'+n+'。');}}
 $('mapc').addEventListener('pointerdown',e=>{const c=$('mapc'),b=c.getBoundingClientRect(),x=BB.x0+(e.clientX-b.left)/b.width*(BB.x1-BB.x0),z=BB.z0+(e.clientY-b.top)/b.height*(BB.z1-BB.z0);e.stopPropagation();e.preventDefault();
   if(waypoint&&Math.hypot(waypoint.x-x,waypoint.z-z)<8)setWaypoint(null);else setWaypoint(x,z);});
@@ -5227,7 +5228,7 @@ let buddyCome=false,buddyUmb=false,buddyKid=false,buddyGuide=null;   // buddyKid
    // buddyUmb: you are walking them home under your umbrella
 function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.home>=0&&n.like>=2);}   // children have no phone
 // the phone's to-do list: what you could go and do right now, worked out from the state of the game
-function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),shop=SH&&SH.front?[SH.front.x,SH.front.z,'夕陽商店門口']:null,pump=[PUMP.x,PUMP.z+1.6,'加油機'],add=(t,at)=>L.push({t,at:at||null});
+function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),shop=SH&&SH.front?[SH.front.x,SH.front.z,'夕陽商店門口']:null,pump=[PUMP.x,PUMP.z+1.6,'加油機'],add=(t,at,gone)=>L.push({t,at:at||null,gone:gone||null});
   if(quest)add('▶ 正在做：'+quest.text);
   if(hire&&hire.job){const D=BIKE_DOCKS[hire.job.to];add('🚲 打工：把橘色的街角單車騎到'+D.name+'停好（$'+hire.job.pay+'，已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘）',[D.x,D.z,'街角單車'+D.name]);}
   else if(hire){const r=hireBike(),D=BIKE_DOCKS.filter(d=>d.n<DOCK_CAP).sort((a,b)=>Math.hypot(a.x-r.x,a.z-r.z)-Math.hypot(b.x-r.x,b.z-r.z))[0];add('🚲 你租的街角單車：已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘（$'+hireFee()+'）。'+(D?'最近有空位的是'+D.name+'，騎過去停好、下車就還了':'每一站都滿了，等一下再還'),D?[D.x,D.z,'街角單車'+D.name]:null);}
@@ -5236,8 +5237,8 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(insUntil-day===1)L.push({t:'🛡️ 汽車保險明天到期：到加油機旁邊的「車子改裝」續保（$'+insPrice()+' / 7 天）',at:[PUMP.x,PUMP.z,'加油機']});
   if(tire.flat)L.unshift({t:'🛞 你的車爆胎了：下車站在車旁邊按 F 換備胎（大約 5 秒）',at:[rides[0].x,rides[0].z,'爆胎的車']});
   if(tow.on)L.unshift({t:'🚛 你的車被拖吊了：拿手機打給修車廠，付 $'+(insured()?30:90)+' 把車領回來（要站在大馬路旁邊）'});
-  if(!quest&&!rides[0].away){const w=liftWaiters()[0];if(w)add('🚏 '+w.o.name+'正在公車站等車：開你的車停到公車站旁邊（7 公尺內、停好），可以順路載對方一程',[w.pos.x,w.pos.z,w.o.name+'等車的公車站']);}
-  const SR=sns.req;if(SR&&SR.day===day&&!SR.done){const at=snsReqAt(SR.subj);add('💌 幫'+SR.who+'拍一張「'+SR.subj+'」：按 P 拍照，再打開手機的夕陽圈貼出來（今天之內，謝禮 $'+SNS_REQ_PAY+'）',at);}
+  if(!quest&&!rides[0].away){const w=liftWaiters()[0];if(w)add('🚏 '+w.o.name+'正在公車站等車：開你的車停到公車站旁邊（7 公尺內、停好），可以順路載對方一程',[w.pos.x,w.pos.z,w.o.name+'等車的公車站'],[()=>!liftWaiters().includes(w)&&!(quest&&quest.from===w),w.o.name+'已經不在公車站等了（可能坐上公車了），導航取消。']);}
+  const SR=sns.req;if(SR&&SR.day===day&&!SR.done){const at=snsReqAt(SR.subj);add('💌 幫'+SR.who+'拍一張「'+SR.subj+'」：按 P 拍照，再打開手機的夕陽圈貼出來（今天之內，謝禮 $'+SNS_REQ_PAY+'）',at,[()=>sns.req!==SR||!!SR.done||SR.day!==day,()=>SR.done?'照片已經送到'+SR.who+'那裡了，導航關掉。':'這張照片已經不用拍了，導航取消。']);}
   if(power.out)L.unshift({t:'⚡ 停電了！綠色電箱在 3 號前面的人行道上：走過去按 F，站 3 秒就修好（$30、名聲 +1）',at:[POWER.x,POWER.z+.9,'電箱']});
   if(!stats.ferris&&ferrisOpen())add('🎡 街的最西邊有一座摩天輪：走到台階按 F，$3 坐一圈，可以從最高的地方看整條街'+(buddy?'（帶著朋友一起坐，對方會更喜歡你）':''),[FERRIS.bx,FERRIS.bz,'摩天輪']);
   if(!stats.bumpRides&&bumpOpen())add('🚗 海濱草地最西邊有碰碰車場：走到入口按 F，$5 開一分鐘，撞滿 15 下有獎券',[BUMP.gx,BUMP.gz,'碰碰車場']);
@@ -5299,7 +5300,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   return L;}
 function todoMenu(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📋 現在可以做什麼（點有 📍 的那一行，會幫你帶路）';el.appendChild(h);
   for(const it of todoList()){const p=document.createElement('p');p.textContent=it.t+(it.at?' 📍':'');p.style.fontSize='13px';p.style.lineHeight='1.35';
-    if(it.at){p.style.cursor='pointer';p.style.textDecoration='underline dotted';p.onclick=()=>{el.hidden=true;setWaypoint(it.at[0],it.at[1],it.at[2]);canvas.focus({preventScroll:true});};}el.appendChild(p);}
+    if(it.at){p.style.cursor='pointer';p.style.textDecoration='underline dotted';p.onclick=()=>{el.hidden=true;setWaypoint(it.at[0],it.at[1],it.at[2]);if(it.gone&&waypoint)waypoint.gone=it.gone;canvas.focus({preventScroll:true});};}el.appendChild(p);}
   const b=document.createElement('button');b.type='button';b.textContent='好';b.onclick=()=>{el.hidden=true;canvas.focus({preventScroll:true});};el.appendChild(b);stats.todo=(stats.todo||0)+1;}
 // --- the backpack: everything you are carrying, on one page. Use a thing from here, or give something to the person standing next to you ---
 function giveFish(n){if(fishBag<5)return false;const v=Math.min(fishBag,12);fishBag-=v;n.like=Math.min(5,n.like+1.2);n.mood=Math.min(1,n.mood+.15);n.need.food=Math.min(1,n.need.food+.2);addRep(1);
