@@ -5512,6 +5512,9 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
   if(rep>=6)L.push('好人好事：有一位鄰居名聲很好（+'+rep+'），大家都說這位鄰居很熱心。有困難的時候，街坊會主動幫忙。');else if(rep<=-3)L.push('居民反映：最近有人在街上不太守規矩，請多注意。');
   if(snowCover>.5)L.push('外面積雪了，公園有人堆了雪人。開車請小心。');
   if(carDirt>.7)L.push('生活小提醒：車子髒了載客會被嫌，加油站洗車只要 $8。');
+  if(stats.driftHeat||stats.driftWarn)L.push('交通安全：巡邏員'+(stats.driftHeat?'已經為了街上甩尾記了 '+stats.driftHeat+' 筆':'最近口頭警告過在街上甩尾的駕駛')+'。想練車請去沒人的地方，馬路上有小朋友。');
+  else if((stats.driftBest||0)>=40)L.push('街頭傳聞：有人在大馬路上甩尾，最高拿到 '+stats.driftBest+' 分，小朋友都看得目瞪口呆。');
+  {const top=sns.feed.reduce((b,q)=>!b||q.likes>b.likes?q:b,null);if(top&&top.likes>=5)L.push('夕陽圈熱門：一張「'+(top.subj||'隨手拍').replace(/（.*）/,'')+'」的照片拿到 '+top.likes+' 個讚'+(top.cm.length?'，'+top.cm[0][0]+'留言說「'+top.cm[0][1]+'」':'')+'。這位攝影師現在有 '+sns.f+' 個人追蹤。');}
   return L;}
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
