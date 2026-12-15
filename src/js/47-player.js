@@ -583,7 +583,15 @@ function driftStep(dt,r,act,hit,st){if(act){if(!drift.on){drift.on=true;drift.pt
     drift.shown-=dt;if(drift.shown<=0){drift.shown=.4;say('🔥 甩尾 '+Math.round(drift.pts)+' 分'+(drift.t>2?'　連續 '+drift.t.toFixed(1)+' 秒！':''));}return;}
   if(!drift.on)return;if(hit){drift.on=false;if(drift.pts>=10)say('💥 撞到了！這次的甩尾 '+Math.round(drift.pts)+' 分不算。');stats.driftCrash=(stats.driftCrash||0)+1;return;}
   drift.idle+=dt;if(drift.idle<1.2)return;drift.on=false;driftEnd(r,Math.round(drift.pts),drift.seen);}
-function driftEnd(r,p,saw){if(p<20)return;const best=stats.driftBest||0,rec=p>best;stats.drifts=(stats.drifts||0)+1;if(rec)stats.driftBest=p;
+// someone riding with you when you drift: children and playful people love it (once per trip, a little more liked); everyone else gets a fright,
+// which counts like driving too fast with them in the car (twice and a neighbour you are giving a lift asks to get out; a paying passenger pays less)
+function driftPax(p){const q=quest;if(!q||q.type!=='ride'||!q.in||!q.from)return null;const n=q.from,now=performance.now()/1000;if(now<(q.driftAt||0))return null;q.driftAt=now+6;
+  if(n.o.kid||(n.o.playful||0)>.6){if(!q.driftFun){q.driftFun=1;n.like=Math.min(5,n.like+.2);}stats.paxDriftFun=(stats.paxDriftFun||0)+1;say('😆 '+n.o.name+'：「'+(p>=60?'哇哈哈哈！好刺激！再一次再一次！':'哇～車子在滑耶！好好玩！')+'」');return'fun';}
+  q.scared=(q.scared||0)+1;q.scareAt=now+6;q.smoothT=0;stats.paxDriftScared=(stats.paxDriftScared||0)+1;
+  if(q.lift){if(q.scared>1){q.wantOut=true;q.text='停車讓'+n.o.name+'下車（對方被嚇到了）';}say('😨 '+n.o.name+'：「'+(q.scared>1?'又甩尾！拜託停車，讓我在這裡下車！':'哇啊！你幹嘛甩尾啦，我緊緊抓著扶手……')+'」');}
+  else{const was=q.reward;q.reward=Math.max(1,Math.round(q.reward*.7));say('😨 '+n.o.name+'：「欸欸欸！我是付錢坐車的，不是來坐雲霄飛車的！」（車資從 $'+was+' 變成 $'+q.reward+'）');}
+  return'scared';}
+function driftEnd(r,p,saw){if(p<20)return;const best=stats.driftBest||0,rec=p>best;stats.drifts=(stats.drifts||0)+1;if(rec)stats.driftBest=p;driftPax(p);
   const g=(saw&&!saw.hidden&&!saw.lie?saw:null)||people.find(m=>m.guard&&!m.hidden&&!m.lie&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<20);   // the patrol officer saw it: a warning the first time each day, after that a star
   if(g){if(g.driftWarnDay!==day){g.driftWarnDay=day;stats.driftWarn=(stats.driftWarn||0)+1;react(g,'喂！不要在街上甩尾，很危險！這次先警告，下次就記你一筆。',3,'glare');
       say('👮 '+g.o.name+'看到你在街上甩尾（'+p+' 分），這次只是口頭警告。今天再被看到就會加一顆星。');}
