@@ -5089,7 +5089,7 @@ let waves=0;
 const DAILY=[['fish','釣到 2 條魚',()=>fishCount,2],['walk','走路 400 公尺',()=>stats.walk,400],['drive','開車或騎車 800 公尺',()=>stats.drive,800],['hoop','投進 2 球',()=>baskets,2],
   ['job','完成 2 個任務',()=>stats.jobs,2],['bus','搭 1 次公車或計程車',()=>busTrips+taxiTrips,1],['cab','開車載 1 位客人',()=>fares,1],['wave','跟 4 個人揮手打招呼',()=>waves,4],['shell','在沙灘撿 3 個貝殼',()=>shells,3],['earn','賺到 $100',()=>stats.earned,100],
   ['swim','在深水游泳 60 公尺',()=>stats.swim||0,60],['litter','撿 3 個垃圾丟進垃圾桶',()=>stats.litter||0,3],['way','用導航標記走到 1 個地方',()=>stats.way||0,1],
-  ['drift','開車甩尾 2 次（每次 20 分以上）',()=>stats.drifts||0,2],['snsPost','在夕陽圈貼 1 張照片',()=>sns.posts,1],['snsLike','夕陽圈收到 6 個讚',()=>sns.likes,6]];
+  ['drift','開車甩尾 2 次（每次 20 分以上）',()=>stats.drifts||0,2],['snsPost','在夕陽圈貼 1 張照片',()=>sns.posts,1],['lift','開車順路載一位鄰居',()=>stats.lifts||0,1],['radio','載人時放對方最喜歡的電台',()=>(stats.radioSwitch||0)+(stats.radioFav||0),1],['snsLike','夕陽圈收到 6 個讚',()=>sns.likes,6]];
 let daily={day:-1,list:[]};
 function dailyStep(){
   if(daily.day!==day){const oldSnap=daily.snap;const pool=DAILY.slice().sort(()=>Math.random()-.5).slice(0,3);daily={day,list:pool.map(D=>({id:D[0],base:D[2](),done:false}))};
@@ -5572,6 +5572,8 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
   if(stats.driftHeat||stats.driftWarn)L.push('交通安全：巡邏員'+(stats.driftHeat?'已經為了街上甩尾記了 '+stats.driftHeat+' 筆':'最近口頭警告過在街上甩尾的駕駛')+'。想練車請去沒人的地方，馬路上有小朋友。');
   else if((stats.driftBest||0)>=40)L.push('街頭傳聞：有人在大馬路上甩尾，最高拿到 '+stats.driftBest+' 分，小朋友都看得目瞪口呆。');
   {const top=sns.feed.reduce((b,q)=>!b||q.likes>b.likes?q:b,null);if(top&&top.likes>=5)L.push('夕陽圈熱門：一張「'+(top.subj||'隨手拍').replace(/（.*）/,'')+'」的照片拿到 '+top.likes+' 個讚'+(top.cm.length?'，'+top.cm[0][0]+'留言說「'+top.cm[0][1]+'」':'')+'。這位攝影師現在有 '+sns.f+' 個人追蹤。');}
+  {const R=sns.req;if(R&&R.done&&day-R.day<=1)L.push('暖心小故事：'+R.who+'沒空出門，在夕陽圈請大家幫忙拍「'+R.subj.replace(/（.*）/,'')+'」，結果真的有熱心的鄰居拍好送來了。');}
+  if((stats.radioHum||0)>=1)L.push('點歌時間：聽說有人搭朋友的車，聽到喜歡的歌就忍不住跟著哼。開車載人的時候，記得問問對方想聽哪一台喔。');
   return L;}
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
