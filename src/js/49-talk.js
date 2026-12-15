@@ -663,6 +663,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(insUntil-day===1)L.push({t:'🛡️ 汽車保險明天到期：到加油機旁邊的「車子改裝」續保（$'+insPrice()+' / 7 天）',at:[PUMP.x,PUMP.z,'加油機']});
   if(tire.flat)L.unshift({t:'🛞 你的車爆胎了：下車站在車旁邊按 F 換備胎（大約 5 秒）',at:[rides[0].x,rides[0].z,'爆胎的車']});
   if(tow.on)L.unshift({t:'🚛 你的車被拖吊了：拿手機打給修車廠，付 $'+(insured()?30:90)+' 把車領回來（要站在大馬路旁邊）'});
+  if(!quest&&!rides[0].away){const w=liftWaiters()[0];if(w)add('🚏 '+w.o.name+'正在公車站等車：開你的車停到公車站旁邊（7 公尺內、停好），可以順路載對方一程',[w.pos.x,w.pos.z,w.o.name+'等車的公車站']);}
   const SR=sns.req;if(SR&&SR.day===day&&!SR.done){const at=snsReqAt(SR.subj);add('💌 幫'+SR.who+'拍一張「'+SR.subj+'」：按 P 拍照，再打開手機的夕陽圈貼出來（今天之內，謝禮 $'+SNS_REQ_PAY+'）',at);}
   if(power.out)L.unshift({t:'⚡ 停電了！綠色電箱在 3 號前面的人行道上：走過去按 F，站 3 秒就修好（$30、名聲 +1）',at:[POWER.x,POWER.z+.9,'電箱']});
   if(!stats.ferris&&ferrisOpen())add('🎡 街的最西邊有一座摩天輪：走到台階按 F，$3 坐一圈，可以從最高的地方看整條街'+(buddy?'（帶著朋友一起坐，對方會更喜歡你）':''),[FERRIS.bx,FERRIS.bz,'摩天輪']);
@@ -1671,6 +1672,8 @@ function homeMenu(H,line){const el=$('talk');el.hidden=false;el.textContent='';t
   add('算了',closeTalk);}
 function buyHome(H){if(Math.hypot(H.front.x-pos.x,H.front.z-pos.z)>4){say('走近一點才看得到門上的出售牌。');return;}homeMenu(H);}
 // --- a lift for a neighbour: stop your car by a bus stop where someone you know is waiting, and they ask to come along (no money, but they like you for it) ---
+// neighbours waiting at a bus stop right now who would accept a lift from you (nearest first)
+function liftWaiters(){return people.filter(n=>{const A=ACT[n.act];return A&&A.bus&&n.phase==='at'&&!n.hidden&&!n.o.kid&&!n.guard&&n.liftDay!==day&&n.like>=0&&taxi.fare!==n;}).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z));}
 function liftAsk(n){n.liftDay=day;const D=[['公園',19.5,11.3],['夕陽商店',36.5,11.3],['街的西邊',-30,7.8],['街的東邊',41,11.3]].filter(d=>Math.hypot(d[1]-n.pos.x,d[2]-n.pos.z)>16);if(!D.length)return;
   const d=D[(day+n.o.name.length)%D.length];quest={type:'ride',from:n,dest:d,reward:0,lift:true,text:'順路載'+n.o.name+'去'+d[0]+'（把車停在對方旁邊 5 公尺內，對方就會上車）'};
   react(n,n.goal&&n.goal.id==='work'?'是你啊！公車一直不來，可以順路載我去'+d[0]+'嗎？我上班快遲到了。':'是你啊！可以順路載我去'+d[0]+'嗎？',3,'wave');
