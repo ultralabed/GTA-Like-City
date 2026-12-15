@@ -784,7 +784,10 @@ const SNS_SAY={'日落':['好美的夕陽！','這是碼頭那邊嗎？好想去
   '轉動的摩天輪':['摩天輪轉起來好漂亮。'],'夜市的燈籠':['夜市！今天要去吃烤玉米。'],'燈塔':['燈塔好遠，你開船去的嗎？']};
 // places a photo can send someone to: where to stand, and what they say when they get there
 const SNS_SPOT={'日落':[()=>[20.2,-20.5],'哇，跟照片裡的夕陽一模一樣！'],'碼頭':[()=>[20.2,-19.5],'原來碼頭這麼長，照片拍得真好。'],'籃球架':[()=>[19.2,21.4],'看到你的照片，我也想來投幾球。'],
-  '夜市的燈籠':[()=>marketOn?[27.3,-5.6]:null,'燈籠真的好漂亮！'],'小橘（貓）':[()=>[cat.x+.9,cat.z+.6],'小橘！我是看了照片來找你的～']};
+  '夜市的燈籠':[()=>marketOn?[27.3,-5.6]:null,'燈籠真的好漂亮！'],'小橘（貓）':[()=>[cat.x+.9,cat.z+.6],'小橘！我是看了照片來找你的～'],
+  '轉動的摩天輪':[()=>[FERRIS.bx+1.4,FERRIS.bz-1.6],'從照片看就好想坐坐看摩天輪！'],'有人開的碰碰車':[()=>[BUMP.gx+1,BUMP.gz-1.2],'碰碰車！照片裡大家笑得好開心。'],
+  '小黃（狗）':[()=>pets[0]?[pets[0].x+.9,pets[0].z+.6]:null,'小黃～我在照片上看過你！'],
+  '夕陽商店':[()=>{const H=houses.find(h=>h.lot.tpl==='shop'),f=H&&H.front;return f?[f.x+f.dx*1.6,f.z+f.dz*1.6]:null;},'原來夕陽商店長這樣，進去逛逛吧。']};
 function snsSend(s){const S=SNS_SPOT[s.subj];if(!S)return null;const at=S[0]();if(!at)return null;
   const m=snsAwake().filter(n=>n.like>=1&&!n.hidden&&!n.riding&&!n.lie&&!n.react&&!UMB_BUSY.includes(n.goal.id)&&!(n.cool.snsVisit>0)&&n!==buddy&&Math.hypot(n.pos.x-at[0],n.pos.z-at[1])<90).sort((a,b)=>b.like-a.like)[0];
   if(!m)return null;ACT.snsVisit.ap=at;m.snsLine=S[1];m.resume=null;setGoal(m,'snsVisit');stats.snsSent=(stats.snsSent||0)+1;return m;}
