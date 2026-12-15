@@ -3246,12 +3246,12 @@ function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(no
 // drifting: turning hard on the handbrake at speed builds a chain of points (faster and harder over = more); it ends 1.2 s after you straighten up, or at once if you hit something.
 // Children nearby cheer a good one; grown-ups close by think it is dangerous. Your best chain is kept in the stats.
 const drift={on:false,pts:0,idle:0,shown:0,t:0};
-function driftStep(dt,r,act,hit,st){if(act){if(!drift.on){drift.on=true;drift.pts=0;drift.t=0;drift.shown=0;}drift.idle=0;drift.t+=dt;drift.pts+=Math.abs(r.v)*Math.abs(st)*dt*4;
+function driftStep(dt,r,act,hit,st){if(act){if(!drift.on){drift.on=true;drift.pts=0;drift.t=0;drift.shown=0;drift.seen=null;}drift.idle=0;if(!drift.seen)drift.seen=people.find(m=>m.guard&&!m.hidden&&!m.lie&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<20)||null;drift.t+=dt;drift.pts+=Math.abs(r.v)*Math.abs(st)*dt*4;
     drift.shown-=dt;if(drift.shown<=0){drift.shown=.4;say('🔥 甩尾 '+Math.round(drift.pts)+' 分'+(drift.t>2?'　連續 '+drift.t.toFixed(1)+' 秒！':''));}return;}
   if(!drift.on)return;if(hit){drift.on=false;if(drift.pts>=10)say('💥 撞到了！這次的甩尾 '+Math.round(drift.pts)+' 分不算。');stats.driftCrash=(stats.driftCrash||0)+1;return;}
-  drift.idle+=dt;if(drift.idle<1.2)return;drift.on=false;driftEnd(r,Math.round(drift.pts));}
-function driftEnd(r,p){if(p<20)return;const best=stats.driftBest||0,rec=p>best;stats.drifts=(stats.drifts||0)+1;if(rec)stats.driftBest=p;
-  const g=people.find(m=>m.guard&&!m.hidden&&!m.lie&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<20);   // the patrol officer saw it: a warning the first time each day, after that a star
+  drift.idle+=dt;if(drift.idle<1.2)return;drift.on=false;driftEnd(r,Math.round(drift.pts),drift.seen);}
+function driftEnd(r,p,saw){if(p<20)return;const best=stats.driftBest||0,rec=p>best;stats.drifts=(stats.drifts||0)+1;if(rec)stats.driftBest=p;
+  const g=(saw&&!saw.hidden&&!saw.lie?saw:null)||people.find(m=>m.guard&&!m.hidden&&!m.lie&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<20);   // the patrol officer saw it: a warning the first time each day, after that a star
   if(g){if(g.driftWarnDay!==day){g.driftWarnDay=day;stats.driftWarn=(stats.driftWarn||0)+1;react(g,'喂！不要在街上甩尾，很危險！這次先警告，下次就記你一筆。',3,'glare');
       say('👮 '+g.o.name+'看到你在街上甩尾（'+p+' 分），這次只是口頭警告。今天再被看到就會加一顆星。');}
     else{rep=Math.max(-9,rep-1);heat=Math.min(3,heat+1);heatAt=performance.now();heatWhy='drift';stats.driftHeat=(stats.driftHeat||0)+1;react(g,'又在甩尾！跟你說過了，這次要記一筆。',3,'glare');
