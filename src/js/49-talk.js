@@ -248,7 +248,7 @@ function plushMesh(ci){const m=plushMats[ci%5],g=new THREE.Group(),bd=new THREE.
 const handBear=plushMesh(2);handBear.position.set(-.24,-.27,-.5);handBear.rotation.set(-.45,.45,0);handBear.scale.setScalar(.8);handBear.visible=false;hand.add(handBear);
 // --- bears you sell to 小林 sit on a little ledge under the kiosk window as lottery prizes. Once a day in the afternoon a child near the kiosk
 //     draws a ticket and wins one (it is the same bear: it goes from the ledge into the child's arms) ---
-let kioskBears=0,kioskLotDay=-1,kioskLotT=0;
+let kioskBears=0,kioskLotDay=-1,kioskLotT=0;const kioskCheap={night:null,left:0};
 const kioskLedge=(function(){const K=KIOSK,g=new THREE.Group();g.add(new THREE.Mesh(new THREE.BoxGeometry(1.7,.05,.22),new THREE.MeshStandardMaterial({color:0xd9c7a3,roughness:.7})));
   const sc=cv(128,40),c=sc.getContext('2d');c.fillStyle='#fff6d8';c.fillRect(0,0,128,40);c.fillStyle='#c0392b';c.font='bold 22px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🎟️ 抽獎',64,21);
   const card=new THREE.Mesh(new THREE.PlaneGeometry(.36,.11),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc)}));card.position.set(.68,.08,-.11);card.rotation.y=Math.PI;g.add(card);
@@ -306,11 +306,13 @@ function kioskMenu(line){const drive=nearDrive();if(ride&&ride.kind==='car'&&!dr
   if(!drive&&Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)>4.5){say('走近一點，到便利亭門口再買。');return;}
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🏪 夕陽便利亭（24 小時）';const p=document.createElement('p');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
-  const night=clock>=22||clock<6;p.textContent=line||(drive?'🚗 小林從窗口探出頭：「歡迎光臨，得來速嗎？要什麼直接說，我拿給你。'+(night?'開夜車要小心喔。':''):'店員小林：「歡迎光臨！'+(night?'這麼晚還沒睡啊？':''))+(kioskBears?'窗口下面的小熊是抽獎用的，下午小朋友來就會抽。':'')+'」你有 $'+cash+'。';
+  const night=clock>=22||clock<6;p.textContent=line||(night&&(clock>=22||clock<2)&&!(kioskCheap.night===(clock>=22?day:day-1)&&kioskCheap.left<=0)?'💡 晚上 10 點以後便當打折。':'')+(drive?'🚗 小林從窗口探出頭：「歡迎光臨，得來速嗎？要什麼直接說，我拿給你。'+(night?'開夜車要小心喔。':''):'店員小林：「歡迎光臨！'+(night?'這麼晚還沒睡啊？':''))+(kioskBears?'窗口下面的小熊是抽獎用的，下午小朋友來就會抽。':'')+'」你有 $'+cash+'。';
   const buy=(name,c,fn)=>add(name+' $'+c,()=>{if(cardShort(c)){kioskMenu('小林：「不好意思，'+name+'要 $'+c+'喔。」');return;}cash-=c;stCash=cash;sfxCoin();stats.kiosk=(stats.kiosk||0)+1;if(drive)stats.driveThru=(stats.driveThru||0)+1;fn();});
   buy('一罐飲料',22,()=>{drinks++;actKey='';kioskMenu('小林：「飲料給你，要冰的喔。」（放進背包）');});
   buy('茶葉蛋',10,()=>{food.egg++;kioskMenu('小林幫你把茶葉蛋裝進小袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送給肚子餓的人）');});
-  buy('微波便當',30,()=>{food.bento++;kioskMenu('小林幫你把便當微波熱了，裝進袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送人）');});
+  const nk=clock>=22?day:clock<2?day-1:null;if(nk!==null&&kioskCheap.night!==nk){kioskCheap.night=nk;kioskCheap.left=2;}   // late at night the day's last boxed meals go cheap: two a night, 10 pm to 2 am
+  if(nk!==null&&kioskCheap.left>0)buy('🏷️ 微波便當（晚上打折，剩 '+kioskCheap.left+' 個）',18,()=>{food.bento++;kioskCheap.left--;stats.kioskCheap=(stats.kioskCheap||0)+1;kioskMenu('小林撕了一張打折貼紙貼上去：「今天最後幾個了，算你便宜。」便當熱好了，裝進袋子。（放進背包）');});
+  else buy('微波便當',30,()=>{food.bento++;kioskMenu('小林幫你把便當微波熱了，裝進袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送人）');});
   if(plush>0)add('🧸 把一隻娃娃賣給小林（$5）',()=>{if(plush<=0){kioskMenu('你身上沒有娃娃了。');return;}plush--;if(plush<=0)myPlushOut=false;cash+=5;stCash=cash;stats.plushSold=(stats.plushSold||0)+1;kioskBears++;kioskLedgeShow();sfxCoin();actKey='';saveGame();kioskMenu((stats.plushSold===1?'小林：「喔，夾娃娃機的小熊！我們收，放在窗口下面給小朋友抽獎用。」':'小林：「謝謝，又一隻。我擺到窗口下面。」')+'（+$5，背包還有 '+plush+' 隻）');});
   if(!drive&&(food.egg||food.bento))add('🍽️ 在門口把便利亭買的食物吃掉',()=>{const k=food.bento?'bento':'egg';eatFood(k);kioskMenu(k==='bento'?'你坐在便利亭門口把便當吃光了。（體力補滿）':'你剝了一顆茶葉蛋，香香的。（體力恢復一點）');});
   buy('熱咖啡',16,()=>{stam=1;buzzUntil=performance.now()+90000;kioskMenu('一杯熱咖啡。接下來 90 秒跑步不太會累。');});
