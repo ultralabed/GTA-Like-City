@@ -159,9 +159,12 @@ parked.forEach(P=>{P.col.P=P;});   // so a bump into this box knows whose car it
 function shooAside(P,G,ppl,ax,away,dt){P.shooT=(P.shooT||0)+dt;   // a neighbour in the way: after a moment a light toot, they say sorry and step aside
   if(P.shooT>1.5&&!P.shooed){P.shooed=true;sfxHonk(G.position.x,G.position.z);for(const m of ppl)if(!m.react)react(m,m.o.kid?'啊，有車車！我讓開～':'喔，抱歉抱歉！我讓一下。',1.6,null);stats.npcShoo=(stats.npcShoo||0)+1;}
   if(P.shooed)for(const m of ppl)m.pos[ax]+=away(m)*1.6*dt;}
+const DT_BUY=[['一杯熱咖啡',.06],['一瓶冰紅茶',.05],['兩顆茶葉蛋',.05],['一個微波便當',.08]];
+function driveThruNpc(n,P){const b=DT_BUY[Math.floor(Math.random()*DT_BUY.length)];n.mood=Math.min(1,n.mood+b[1]);P.dtBuy=b[0];stats.npcDriveThru=(stats.npcDriveThru||0)+1;sfxHonk(P.c.g.position.x,P.c.g.position.z);
+  if(Math.hypot(KIOSK.x-pos.x,KIOSK.z-pos.z)<28)say('🚗 '+n.o.name+'回家路上，在便利亭的得來速停一下，買了'+b[0]+'。小林從窗口探出頭：「'+(n.like>=2?'回來啦！':'謝謝光臨，')+'開車小心喔～」',true);}
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
-    if(away&&!P.away){P.away=true;P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
+    if(away&&!P.away){P.away=true;P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';P.dtHold=null;P.dtSaid=false;if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(P.dent){P.dent=false;setTimeout(()=>dentShow(P,false),4000);n.mood=Math.max(0,n.mood-.1);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'走到車子旁邊：「咦，我的車怎麼凹了一塊？是誰撞的啦……」',true);}
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。有自己的車，不用等公車。',true);}
     if(!away&&P.away){P.away=false;P.t=9;P.back=0;P.ra=null;P.rv=9;P.yel=P.ystop=null;P.atRed=false;P.backWait=0;P.youBack=0;P.askedBack=false;P.shooT=0;P.shooed=false;P.tooted=false;P.c.g.visible=true;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
@@ -198,6 +201,9 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
         if(P.lv<.2&&P.blockPpl.length&&!P.blockYou)shooAside(P,G,P.blockPpl,axB,()=>Math.sign(mB-lane)||1,dt);else if(P.lv>2){P.shooT=0;P.shooed=false;}   // a neighbour standing in the lane: a light toot, a sorry, and they step back onto the pavement
         // in the road in front of them: after a moment a toot and a word
         setP(mA+dir*P.ls,gB+(lane-gB)*Math.min(1,dt*6));spinWheels(P.c,P.lv+(P.lv>.1?.5:0),dt,k<1?-1:0);if(P.ls>(S?45:62)){G.visible=false;P.t=9;P.braking=false;}}}
+    if(!P.away&&P.back!=null&&S){if(P.dtHold==null)P.dtHold=P.dtDay!==day&&clock>=7&&clock<22&&!rainOn&&Math.random()<.6?5.5:0;   // on the way home a neighbour may stop by the kiosk's drive-thru first
+      if(P.dtHold>0){if(P.ra==null)P.ra=mA-dir*Math.min(40,mA-16);setP(P.ra,lane);G.position.y=0;setY(base+sg*Math.PI/2);G.visible=true;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);P.rv=0;
+        if(!P.dtSaid){P.dtSaid=true;P.dtDay=day;driveThruNpc(n,P);}P.dtHold-=dt;continue;}}
     if(!P.away&&P.back!=null){const u0=P.back;let stop=false,you=false;   // on the way home it stops for whatever is in front of it, and for anyone walking behind it while it backs in
       if(u0<5){const inFront=(x,z)=>{const l=L(x,z),a=(l[0]-gA)*dir;return a>0&&a<7&&Math.abs(l[1]-lane)<1.7;};
         you=!!ride&&!ride.S.water&&inFront(ride.x,ride.z)||!ride&&inFront(pos.x,pos.z);const ppl=people.filter(m=>!m.hidden&&m!==n&&inFront(m.pos.x,m.pos.z));stop=you||cars.some(o=>o.on&&inFront(o.x,o.z))||ppl.length>0;if(ppl.length&&!you)shooAside(P,G,ppl,axB,()=>Math.sign(mB-lane)||1,dt);}
