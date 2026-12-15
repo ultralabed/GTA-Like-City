@@ -235,14 +235,16 @@ function washStep(dt,t){for(const P of parked){const n=P.owner;if(!n||!n.o)conti
     if(!P.bucket)continue;P.bucket.visible=on;P.foamK=Math.max(0,Math.min(1,(P.foamK||0)+(on?dt*.5:-dt*.25)));
     P.foam.forEach((f,i)=>{f.visible=P.foamK>.05&&!P.away;f.scale.setScalar(P.foamK*(.8+.3*Math.sin(t*3+i)));});
     if(on){P.splashT=(P.splashT||0)-dt;if(P.splashT<=0&&Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<12){P.splashT=1.4;noise(.35,1800,1.2,.03);}}}}
-// one taxi: it only comes when you wave for it, stops beside you, and takes you along the main street
-{const m=carMesh(0x2fb89a);m.g.visible=false;m.rider.visible=true;const sign=new THREE.Mesh(new THREE.BoxGeometry(.4,.3,.95),new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,.85,.05)}));sign.position.set(-.15,1.62,0);m.g.add(sign);
-  const pax=new THREE.Group(),px=m.seatX-.62,mk=(geo,col,x,y,z)=>{const q=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.8}));q.position.set(x,y,z);pax.add(q);return q;};   // a neighbour riding in the back, behind the empty front seat (coloured like them when they get in)
+// a simple passenger (body, head, hair) on the right-hand seat at px along the car; hidden until someone gets in, then coloured like them
+function paxMesh(m,px){const pax=new THREE.Group(),mk=(geo,col,x,y,z)=>{const q=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.8}));q.position.set(x,y,z);pax.add(q);return q;};
   pax.userData.top=mk(new THREE.BoxGeometry(.22,.4,.38),0x888888,px,1.0,.36).material;
   pax.userData.skin=mk(new THREE.SphereGeometry(.1,12,9),0xd9a77c,px+.03,1.17,.36).material;
   const hair=mk(new THREE.SphereGeometry(.108,12,8,0,Math.PI*2,0,1.3),0x2a1a14,px+.015,1.19,.36);hair.rotation.z=.35;pax.userData.hair=hair.material;
   pax.userData.long=mk(new THREE.BoxGeometry(.06,.22,.2),0x2a1a14,px-.08,1.08,.36);pax.userData.long.material=hair.material;
-  pax.visible=false;m.g.add(pax);m.pax=pax;
+  pax.visible=false;m.g.add(pax);m.pax=pax;return pax;}
+// one taxi: it only comes when you wave for it, stops beside you, and takes you along the main street
+{const m=carMesh(0x2fb89a);m.g.visible=false;m.rider.visible=true;const sign=new THREE.Mesh(new THREE.BoxGeometry(.4,.3,.95),new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,.85,.05)}));sign.position.set(-.15,1.62,0);m.g.add(sign);
+  paxMesh(m,m.seatX-.62);   // a neighbour riding in the back, behind the empty front seat (coloured like them when they get in)
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;tag.textContent='叭叭！';$('tags').appendChild(tag);
   cars.push(Object.assign(m,{sign,dir:0,z:0,x:0,h:0,v:0,on:false,t:1e9,wait:0,honk:0,tag,box:[0,0,0,0],hl:2.1,hw:.92,taxi:true,busDir:1,stopX:0,served:true,dwell:0,dest:null}));}
 const taxi=cars[cars.length-1];

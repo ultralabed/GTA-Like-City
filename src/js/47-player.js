@@ -479,7 +479,12 @@ function bikeMesh(moto){
 const rides=WORLD.rides.map(o=>{const m=o.kind==='car'?carMesh(0xf2c23d):o.kind==='boat'?boatMesh():bikeMesh(o.kind==='moto');          // your car is the yellow one
   m.g.rotation.order='YXZ';m.g.position.set(o.x,0,o.z);m.g.rotation.y=o.h;
   if(o.kind==='car'){cur=scene;const along=Math.abs(Math.cos(o.h))>.5;flat(along?5.6:2.8,along?2.8:5.6,M.concrete,o.x,-.011,o.z,1.4);}   // a parking pad under it
+  if(o.kind==='car')paxMesh(m,m.seatX+.15);   // the front passenger seat, for whoever you give a lift to
   return Object.assign(m,{kind:o.kind,S:SPEC[o.kind],x:o.x,z:o.z,h:o.h,v:0,bumped:0,fuel:o.kind==='car'?.5:.7});});
+// the neighbour (or paying passenger) you are driving sits beside you where you can see them; when a drift thrills them their arms go up, when it scares them they shrink down
+function ridePax(r){const P=r.pax;if(!P)return;const q=quest,n=q&&q.type==='ride'&&q.in&&ride===r&&q.from||null;P.visible=!!n;if(!n){P.userData.n=null;return;}
+  const U=P.userData;if(U.n!==n){U.n=n;U.top.color.setHex(n.o.top);U.skin.color.setHex(n.o.skin);U.hair.color.setHex(n.o.hair);U.long.visible=!!n.o.long;stats.paxSeen=(stats.paxSeen||0)+1;}
+  const t=performance.now()/1000,fx=(q.paxFx||0)>t?q.paxFxK:'';P.position.y=(n.o.kid?-.12:0)+(fx==='fun'?.05*Math.abs(Math.sin(t*12)):fx==='scared'?-.07:0);P.rotation.x=fx==='scared'?-.06:0;}
 // the street-corner hire bike (orange): there is one, and it is only out on the street while you have it rented
 {const m=bikeMesh(false),orange=new THREE.MeshStandardMaterial({color:0xff8a1f,roughness:.4,metalness:.3});m.g.traverse(q=>{if(q.isMesh&&q.material.color&&q.material.color.getHex()===0xff5fa8)q.material=orange;});
   m.g.position.set(0,0,400);m.g.visible=false;rides.push(Object.assign(m,{kind:'bike',S:SPEC.bike,x:0,z:400,h:0,v:0,bumped:0,fuel:.7,away:true,share:true}));}
@@ -585,9 +590,9 @@ function driftStep(dt,r,act,hit,st){if(act){if(!drift.on){drift.on=true;drift.pt
   drift.idle+=dt;if(drift.idle<1.2)return;drift.on=false;driftEnd(r,Math.round(drift.pts),drift.seen);}
 // someone riding with you when you drift: children and playful people love it (once per trip, a little more liked); everyone else gets a fright,
 // which counts like driving too fast with them in the car (twice and a neighbour you are giving a lift asks to get out; a paying passenger pays less)
-function driftPax(p){const q=quest;if(!q||q.type!=='ride'||!q.in||!q.from)return null;const n=q.from,now=performance.now()/1000;if(now<(q.driftAt||0))return null;q.driftAt=now+6;
-  if(n.o.kid||(n.o.playful||0)>.6){if(!q.driftFun){q.driftFun=1;n.like=Math.min(5,n.like+.2);}stats.paxDriftFun=(stats.paxDriftFun||0)+1;say('😆 '+n.o.name+'：「'+(p>=60?'哇哈哈哈！好刺激！再一次再一次！':'哇～車子在滑耶！好好玩！')+'」');return'fun';}
-  q.scared=(q.scared||0)+1;q.scareAt=now+6;q.smoothT=0;stats.paxDriftScared=(stats.paxDriftScared||0)+1;
+function driftPax(p){const q=quest;if(!q||q.type!=='ride'||!q.in||!q.from)return null;const n=q.from,now=performance.now()/1000;if(now<(q.driftAt||0))return null;q.driftAt=now+6;q.paxFx=now+2.5;
+  if(n.o.kid||(n.o.playful||0)>.6){if(!q.driftFun){q.driftFun=1;n.like=Math.min(5,n.like+.2);}stats.paxDriftFun=(stats.paxDriftFun||0)+1;q.paxFxK='fun';say('😆 '+n.o.name+'：「'+(p>=60?'哇哈哈哈！好刺激！再一次再一次！':'哇～車子在滑耶！好好玩！')+'」');return'fun';}
+  q.paxFxK='scared';q.scared=(q.scared||0)+1;q.scareAt=now+6;q.smoothT=0;stats.paxDriftScared=(stats.paxDriftScared||0)+1;
   if(q.lift){if(q.scared>1){q.wantOut=true;q.text='停車讓'+n.o.name+'下車（對方被嚇到了）';}say('😨 '+n.o.name+'：「'+(q.scared>1?'又甩尾！拜託停車，讓我在這裡下車！':'哇啊！你幹嘛甩尾啦，我緊緊抓著扶手……')+'」');}
   else{const was=q.reward;q.reward=Math.max(1,Math.round(q.reward*.7));say('😨 '+n.o.name+'：「欸欸欸！我是付錢坐車的，不是來坐雲霄飛車的！」（車資從 $'+was+' 變成 $'+q.reward+'）');}
   return'scared';}
@@ -1115,7 +1120,7 @@ function safeBreak(why){if(safeM<=0)return;const had=safeM;safeM=0;stats.safeBro
 
 // four body styles for your own car. Each one is good at something: the hatchback sips fuel, the pickup earns more on deliveries, the van earns more carrying people.
 const CAR_SHOP={sedan:['轎車',100,'什麼都還可以'],hatch:['掀背車',180,'省油：一箱油多跑 25%'],pickup:['貨卡',320,'送貨多賺四成'],van:['廂型車',320,'載客多賺三成'],sport:['跑車',900,'極速多 25%、加速多 35%，可是比較耗油（一箱少跑兩成）']};
-function setCarKind(k){if(!CAR_SHOP[k])k='sedan';const r=rides[0],old=r.g,m=carMesh(PAINTS[paintIdx][0],k);m.g.position.copy(old.position);m.g.rotation.copy(old.rotation);scene.remove(old);
+function setCarKind(k){if(!CAR_SHOP[k])k='sedan';const r=rides[0],old=r.g,m=carMesh(PAINTS[paintIdx][0],k);paxMesh(m,m.seatX+.15);m.g.position.copy(old.position);m.g.rotation.copy(old.rotation);scene.remove(old);
   Object.assign(r,m);carKind=k;r.rider.visible=ride===r;rigRide(r);wear(outfit);setHair(hairIdx,hairCol);applyTune();showDirt();}
                                      // carDmg: 0 = as new, 1 = a wreck that barely moves
 function applyTune(){const r=rides[0],B=SPEC.car,k=1-.45*carDmg;const sp=carKind==='sport';r.S=Object.assign({},B,{max:B.max*(1+.16*carUp.eng)*k*(sp?1.25:1),acc:B.acc*(1+.2*carUp.eng)*k*(sp?1.35:1),tank:B.tank*(1+.6*carUp.eco)*(carKind==='hatch'?1.25:sp?.8:1)});
@@ -1216,7 +1221,7 @@ function playerStep(dt,f,s){
   if(jumpY>fl||jumpV>0){jumpV-=g*dt;jumpY+=jumpV*dt;const top=dropFrom!=null?99:myRoom()?RH-1.78:7;
     if(jumpY>top){jumpY=top;jumpV=Math.min(0,jumpV);}if(jumpY<=fl){jumpY=fl;jumpV=0;if(dropFrom!=null){const h=dropFrom;dropFrom=null;dropLand(h);}}}
   else if(jumpY<fl)jumpY=fl;
-  for(const r of rides)if(r.kind==='car'){carLights(r,ride===r&&f<-.1);
+  for(const r of rides)if(r.kind==='car'){carLights(r,ride===r&&f<-.1);ridePax(r);
     if(ride===r){const now=performance.now(),tn=Math.abs(r.st||0)>.5&&Math.abs(r.v)>.8&&Math.abs(r.v)<10;if(tn){r.blDir=r.st>0?-1:1;r.blAt=now;}       // your own indicators come on by themselves in a slow turn, and stay on a moment after
       carBlink(r,crash||(hazard&&r===rides[0])?2:now-(r.blAt||-1e9)<900?r.blDir:0);}else carBlink(r,hazard&&r===rides[0]&&!r.away?2:0);}
   if(climb&&ladderStep(dt,f))return true;
