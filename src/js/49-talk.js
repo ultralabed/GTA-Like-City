@@ -248,7 +248,7 @@ function plushMesh(ci){const m=plushMats[ci%5],g=new THREE.Group(),bd=new THREE.
 const handBear=plushMesh(2);handBear.position.set(-.24,-.27,-.5);handBear.rotation.set(-.45,.45,0);handBear.scale.setScalar(.8);handBear.visible=false;hand.add(handBear);
 // --- bears you sell to 小林 sit on a little ledge under the kiosk window as lottery prizes. Once a day in the afternoon a child near the kiosk
 //     draws a ticket and wins one (it is the same bear: it goes from the ledge into the child's arms) ---
-let kioskBears=0,kioskLotDay=-1,kioskLotT=0;const kioskCheap={night:null,left:0};let kioskStamps=0;   // the kiosk's stamp card: one stamp a purchase, five for a free drink
+let kioskBears=0,kioskLotDay=-1,kioskLotT=0,kioskLotWho='';const kioskCheap={night:null,left:0};let kioskStamps=0;   // the kiosk's stamp card: one stamp a purchase, five for a free drink
 const kioskLedge=(function(){const K=KIOSK,g=new THREE.Group();g.add(new THREE.Mesh(new THREE.BoxGeometry(1.7,.05,.22),new THREE.MeshStandardMaterial({color:0xd9c7a3,roughness:.7})));
   const sc=cv(128,40),c=sc.getContext('2d');c.fillStyle='#fff6d8';c.fillRect(0,0,128,40);c.fillStyle='#c0392b';c.font='bold 22px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🎟️ 抽獎',64,21);
   const card=new THREE.Mesh(new THREE.PlaneGeometry(.36,.11),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc)}));card.position.set(.68,.08,-.11);card.rotation.y=Math.PI;g.add(card);
@@ -259,7 +259,7 @@ function kioskLotStep(dt){if(kioskBears<=0||kioskLotDay===day||clock<14||clock>1
   for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.sick||n.react||n.riding||n.plushT>0||n.plushDay===day||!n.goal||n.goal.id==='hideSeek'||n.goal.id==='sleep'||n.goal.id==='kioskLot'||roomAt(n.pos.x,n.pos.z))continue;   // one walking over on purpose draws when they get to the window
     if(Math.hypot(n.pos.x-KIOSK.x,n.pos.z-KIOSK.z+1)>10)continue;
     kioskLotDraw(n);return;}}
-function kioskLotDraw(n){kioskBears--;kioskLotDay=day;n.plushDay=day;stats.kioskLot=(stats.kioskLot||0)+1;kioskLedgeShow();plushHold(n,null,70);react(n,'哇！我抽到小熊了！店員說是別人送來的耶！',3.4,'wave');
+function kioskLotDraw(n){kioskBears--;kioskLotDay=day;kioskLotWho=n.o.name;n.plushDay=day;stats.kioskLot=(stats.kioskLot||0)+1;kioskLedgeShow();plushHold(n,null,70);react(n,'哇！我抽到小熊了！店員說是別人送來的耶！',3.4,'wave');
   if(Math.hypot(pos.x-KIOSK.x,pos.z-KIOSK.z)<16)say('🎟️ '+n.o.name+'在便利亭抽獎，抽中了一隻你賣給小林的小熊！'+(kioskBears?'窗口下面還有 '+kioskBears+' 隻。':'窗口下面的小熊都被抽完了。'),true);saveGame();}
 // --- a dropped bear: a child walking about with a bear can drop it without noticing (once a day each, only one bear on the ground at a time,
 //     and only near you). A few seconds later they notice and are upset. Walk over it to pick it up, then talk to them to give it back.
@@ -880,6 +880,10 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
   L.push(d===5||d===6||d===0?(clock<18?'今天晚上 6 點到 10 點，海邊碼頭旁有夜市，賣烤玉米和珍珠奶茶。':clock<22?'夜市現在開著！在海邊碼頭旁邊。':'今天的夜市收攤了。'):'夜市在週五、週六、週日晚上才有，今天沒有。');
   L.push(clock<18.5?'清潔隊提醒：今天傍晚 6 點半垃圾車會來，請把垃圾拿到大馬路的路邊。':'今天的垃圾車已經來過了，明天傍晚再來。');
   L.push('交通：街上限速 40，請靠右行駛；路邊常有一位騎腳踏車的阿姨，請禮讓。');
+  if(lostBear&&lostBear.day===day)L.push('尋物啟事：'+lostBear.n.o.name+'的小熊娃娃掉在街上了，看到的話請幫忙撿起來還給對方。');   // the kiosk and the claw machine's goings-on
+  if(kioskLotDay===day&&kioskLotWho)L.push('社區快訊：今天便利亭的小熊抽獎，被'+kioskLotWho+'抽走了！'+(kioskBears?'窗口下面還有 '+kioskBears+' 隻。':''));
+  else if(kioskBears>0)L.push('社區快訊：夕陽便利亭窗口下面有 '+kioskBears+' 隻小熊，下午 2 點到 7 點，小朋友可以免費抽一隻。');
+  if(clock>=20||clock<2)L.push('便利亭：晚上 10 點到半夜 2 點，微波便當打折（一個晚上只有 2 個）。');
   if(heat>0)L.push('快訊：巡邏員正在找一位違規的駕駛，身上有 '+heat+' 顆星。請這位駕駛把車停好。');
   if(stats.tickets)L.push('路況：巡邏車到現在開出了 '+stats.tickets+' 張罰單。開車請守規矩。');
   if(stallOwned)L.push('地方新聞：公園小吃攤換了新老闆，到現在鄰居來吃了 '+stallSold+' 份，生意不錯。');else if(homeOwned)L.push('地方新聞：聽說公園小吃攤的老闆想退休，正在找人接手。');
