@@ -279,6 +279,12 @@ function lostBearStep(dt){const L=lostBear;
   if(L.said&&!L.search&&L.t>25&&!n.hidden&&!n.lie&&!n.sick&&n.goal&&!['sleep','work','hideSeek','seekYou','clinic'].includes(n.goal.id)&&!roomAt(n.pos.x,n.pos.z)){   // nobody brought it back: they go and look for it themselves
     L.search=1;stats.bearSearch=(stats.bearSearch||0)+1;ACT.findBear.ap=[L.x+.5,L.z+.3];ACT.findBear2.ap=[L.x-.5,L.z+.3];n.resume=null;setGoal(n,'findBear');react(n,'我要回去找我的小熊……',2.4,null);}
   if(L.t>6&&!n.hidden&&Math.hypot(n.pos.x-L.x,n.pos.z-L.z)<1.4){lostBearGone();plushHold(n,L.ci,45);react(n,'啊！找到了！原來掉在這裡！',2.6,'wave');return;}   // they walked right past it: found it
+  if(L.t>6&&(lostBearT-=dt)<=0){lostBearT=.4;   // a grown-up walking past picks it up: straight back to the child if they are near, otherwise to the kiosk's prize ledge
+    for(const m of people){if(m.o.kid||m.guard||m.visitor||m.hidden||m.lie||m.sick||m.riding||m.react||roomAt(m.pos.x,m.pos.z)||Math.hypot(m.pos.x-L.x,m.pos.z-L.z)>1.3)continue;
+      const dk=Math.hypot(m.pos.x-n.pos.x,m.pos.z-n.pos.z),near=dk<20&&!n.hidden&&!roomAt(n.pos.x,n.pos.z),you=Math.hypot(pos.x-L.x,pos.z-L.z)<25;lostBearGone();stats.bearHelped=(stats.bearHelped||0)+1;
+      if(near){plushHold(n,L.ci,50);react(m,n.o.name+'，你的小熊掉了喔！拿去。',2.8,'wave');react(n,'謝謝！我都沒發現！',2.6,'wave');if(n.goal&&n.goal.id==='findBear')endGoal(n,true);if(you)say('🧸 '+m.o.name+'撿起小熊，還給了'+n.o.name+'。');}
+      else{kioskBears++;kioskLedgeShow();react(m,'誰的小熊掉了？我拿去便利亭放好了。',2.8,null);if(you)say('🧸 '+m.o.name+'撿起小熊，拿去便利亭了。它會坐在窗口下面，給小朋友抽獎。');}
+      return;}}
   if(!ride&&!onBus&&!aloft&&Math.hypot(pos.x-L.x,pos.z-L.z)<1.3){lostBearGone();lostBearHeld={n,ci:L.ci};sfxCoin();actKey='';say('🧸 你撿起一隻小熊娃娃。這是'+n.o.name+'掉的！走過去跟'+n.o.name+'說話，就可以還給對方。');}}
 function lostBearGive(n){const H=lostBearHeld;if(!H||H.n!==n)return false;lostBearHeld=null;plushHold(n,H.ci,60);n.like=Math.min(5,n.like+(n.o.kid?.8:.4));n.mood=Math.min(1,n.mood+.25);
   stats.bearReturn=(stats.bearReturn||0)+1;sfxCoin();actKey='';showTalk(n,'我的小熊！我還以為不見了！謝謝你幫我撿回來！');say('🧸 你把小熊還給了'+n.o.name+'。對方緊緊抱著它，好開心。');return true;}
