@@ -315,7 +315,7 @@ function brain(n,dt){
   if(g.id==='iceWait'){if(!(quest&&quest.type==='iceRun'&&quest.from===n)){endGoal(n,false);return;}             // waiting where the driver said for the cone you are carrying over
     g.elapsed=0;if(doing){const d=Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z);ACT.iceWait.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);
       if(!g.saw&&d<7&&myIceT>0){g.saw=1;stats.iceWaitWave=(stats.iceWaitWave||0)+1;react(n,n.o.kid?'這裡這裡！是我的冰淇淋！':'這裡！我在這裡！',2.5,'wave');}}}
-  if(g.id==='snsVisit'){g.elapsed=0;if(doing){g.look=(g.look||0)+dt;if(!g.wow){g.wow=1;snsArrive(n);}if(g.look>9){n.cool.snsVisit=6;endGoal(n,true);}}else{g.walk=(g.walk||0)+dt;if(g.walk>150)endGoal(n,false);}}   // walked over to see what was in your photo; gives up if the walk takes too long
+  if(g.id==='snsVisit'){g.elapsed=0;if(doing){g.look=(g.look||0)+dt;if(!g.wow){g.wow=1;snsArrive(n);}if(g.look>9){n.cool.snsVisit=6;endGoal(n,true);snsThen(n);}}else{g.walk=(g.walk||0)+dt;if(g.walk>150)endGoal(n,false);}}   // walked over to see what was in your photo; gives up if the walk takes too long
   if(g.id==='findBear'){if(!lostBear||lostBear.n!==n){const you=lostBearHeld&&lostBearHeld.n===n;endGoal(n,false);if(you)react(n,'咦……不在這裡。是不是被誰撿走了？',2.8,null);return;}   // it was picked up (by them, it is in their arms; by you, they wonder where it went)
     g.elapsed=0;if(doing){g.look=(g.look||0)+dt;if(g.look>12){n.cool.findBear=9;endGoal(n,false);}}}
   if(g.id==='kioskLot'){if(kioskBears<=0||kioskLotDay===day){n.cool.kioskLot=4;endGoal(n,false);if(doing||Math.hypot(n.pos.x-KIOSK.x,n.pos.z-KIOSK.z)<12)react(n,'咦，小熊被抽走了……下次再來。',2.4,null);return;}   // someone else won it first
