@@ -1688,7 +1688,7 @@ function phoneCall(n,d){const el=$('talk');el.hidden=false;el.textContent='';tal
   const h=document.createElement('strong');h.textContent='📱 '+n.o.name+' 來電中……';const p=document.createElement('p');p.textContent='手機在響！是'+n.o.name+'打來的。';el.append(h,p);
   const add=(t,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   add('📞 接聽',()=>phoneAnswer(tok,true));add('🔕 拒接',()=>phoneAnswer(tok,false));
-  const ring=k=>{if(plCall!==tok||k>=4)return;sfxBell();setTimeout(()=>ring(k+1),2600);};ring(0);
+  const ring=k=>{if(plCall!==tok||k>=4)return;sfxRing();setTimeout(()=>{if(plCall===tok)sfxRing();},800);setTimeout(()=>ring(k+1),2600);};ring(0);
   setTimeout(()=>{if(plCall!==tok)return;plCall=null;const s=$('talk').querySelector('strong');if(s&&s.textContent.includes(' 來電中'))$('talk').hidden=true;stats.phoneMissed=(stats.phoneMissed||0)+1;plBack={n,d,until:performance.now()+9e4};actKey='';say('📵 未接來電：'+n.o.name+'。（對方會自己等公車；90 秒內可以按右邊的「回撥」打回去）');},12000);}
 function phoneAnswer(tok,yes){if(plCall!==tok)return null;plCall=null;closeTalk();const n=tok.n,d=tok.d;
   if(!yes){stats.phoneDecline=(stats.phoneDecline||0)+1;plBack={n,d,until:performance.now()+9e4};actKey='';say('🔕 你按了拒接。'+n.o.name+'傳訊息：「沒關係，在忙吧？我再等公車就好～」（90 秒內改變主意，可以按「回撥」）');return'no';}
@@ -2417,7 +2417,8 @@ function dtPax(q,n,car){if(q.dtDone||q.dtMiss||n.o.kid||n.like<0)return null;con
 function dtTreat(){const q=quest;if(!q||q.type!=='ride'||!q.in||!q.dtAsked||q.dtDone||q.dtMiss)return false;const n=q.from;q.dtDone=1;drinks++;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.05);stats.paxTreat=(stats.paxTreat||0)+1;sfxCoin();actKey='';saveGame();
   kioskMenu(n.o.name+'從副駕駛座把錢遞給小林：「兩罐飲料，一罐給司機！謝謝你載我～」（飲料放進背包，你一毛錢都沒花）');return true;}
 function rideQuest(){const q=quest;if(!q||q.type!=='ride')return;const n=q.from,car=ride&&ride.kind==='car'?ride:null;
-  if(!q.in&&q.phone){if(n.hidden&&!n.riding){quest=null;if(waypoint&&/等你的/.test(waypoint.name)){waypoint=null;wpBeam.visible=false;}stats.phoneLiftBus=(stats.phoneLiftBus||0)+1;say('📱 '+n.o.name+'傳訊息給你：「公車來了，我先搭公車囉！還是謝謝你～」');return;}
+  if(!q.in&&q.phone){if(car&&!q.waved&&!n.hidden&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<22){q.waved=1;stats.phoneWave=(stats.phoneWave||0)+1;react(n,'在這裡！在這裡～',2.6,'wave');}   // they spot your car coming and wave you over
+    if(n.hidden&&!n.riding){quest=null;if(waypoint&&/等你的/.test(waypoint.name)){waypoint=null;wpBeam.visible=false;}stats.phoneLiftBus=(stats.phoneLiftBus||0)+1;say('📱 '+n.o.name+'傳訊息給你：「公車來了，我先搭公車囉！還是謝謝你～」');return;}
     if(car&&Math.abs(car.v)<.6&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<5.5){q.in=true;n.riding=true;n.hidden=true;n.root.visible=false;n.react=null;closeTalk();sfxDoor(car.x,car.z);if(waypoint&&/等你的/.test(waypoint.name)){waypoint=null;wpBeam.visible=false;}
       n.like=Math.min(5,n.like+.2);stats.phoneLiftPick=(stats.phoneLiftPick||0)+1;q.text='載'+n.o.name+'去'+q.dest[0]+'（到了就停車）';say(n.o.name+'上車了：「你真的來了！謝謝你特地來接我～去'+q.dest[0]+'。」');}
     return;}
