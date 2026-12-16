@@ -273,7 +273,7 @@ function brain(n,dt){
     if(n.docDay!==day&&clinicOpen()&&!n.inClinic&&!n.hidden){n.docDay=day;n.resume=null;setGoal(n,'clinic');if(n.goal&&n.goal.id==='clinic'){stats.clinicGo=(stats.clinicGo||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)react(n,'哈啾！……我還是去診所給醫生看一下好了。',2.4,null);}return;}   // once a day, while the clinic is open
     if(n.docSay&&!n.hidden&&n.phase==='go'){n.docSay=false;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)react(n,'看過醫生了，拿了藥。回家睡一覺就會好。',2.4,null);}
     if(g.id!=='sleep'){n.resume=null;setGoal(n,'sleep');}return;}
-  if(quest&&quest.type==='ride'&&quest.from===n&&!quest.in){if(g.id!=='lift'){n.resume=null;setGoal(n,'lift');}return;}   // asked you for a lift: walk to your car and wait
+  if(quest&&quest.type==='ride'&&quest.from===n&&!quest.in&&!(quest.phone&&!quest.near)){if(g.id!=='lift'){n.resume=null;setGoal(n,'lift');}return;}   // asked you for a lift: walk to your car and wait (a friend who phoned you stays at the bus stop until your car is close)
   if(g.id==='lift'){endGoal(n,false);return;}
   if(g.id==='hang'){if(buddy!==n)endGoal(n,false);return;}
   if(g.id==='ferrisPal'){if(ferris.pal!==n)endGoal(n,false);return;}

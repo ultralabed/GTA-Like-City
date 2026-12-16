@@ -2417,7 +2417,8 @@ function dtPax(q,n,car){if(q.dtDone||q.dtMiss||n.o.kid||n.like<0)return null;con
 function dtTreat(){const q=quest;if(!q||q.type!=='ride'||!q.in||!q.dtAsked||q.dtDone||q.dtMiss)return false;const n=q.from;q.dtDone=1;drinks++;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.05);stats.paxTreat=(stats.paxTreat||0)+1;sfxCoin();actKey='';saveGame();
   kioskMenu(n.o.name+'從副駕駛座把錢遞給小林：「兩罐飲料，一罐給司機！謝謝你載我～」（飲料放進背包，你一毛錢都沒花）');return true;}
 function rideQuest(){const q=quest;if(!q||q.type!=='ride')return;const n=q.from,car=ride&&ride.kind==='car'?ride:null;
-  if(!q.in&&q.phone){if(car&&!q.waved&&!n.hidden&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<22){q.waved=1;stats.phoneWave=(stats.phoneWave||0)+1;react(n,'在這裡！在這裡～',2.6,'wave');}   // they spot your car coming and wave you over
+  if(!q.in&&q.phone){if(car&&!q.near&&Math.abs(car.v)<3&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<14)q.near=1;   // close enough: now they walk over to the car
+    if(car&&!q.waved&&!n.hidden&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<22){q.waved=1;stats.phoneWave=(stats.phoneWave||0)+1;react(n,'在這裡！在這裡～',2.6,'wave');}   // they spot your car coming and wave you over
     if(n.hidden&&!n.riding){quest=null;if(waypoint&&/等你的/.test(waypoint.name)){waypoint=null;wpBeam.visible=false;}stats.phoneLiftBus=(stats.phoneLiftBus||0)+1;say('📱 '+n.o.name+'傳訊息給你：「公車來了，我先搭公車囉！還是謝謝你～」');return;}
     if(car&&Math.abs(car.v)<.6&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<5.5){q.in=true;n.riding=true;n.hidden=true;n.root.visible=false;n.react=null;closeTalk();sfxDoor(car.x,car.z);if(waypoint&&/等你的/.test(waypoint.name)){waypoint=null;wpBeam.visible=false;}
       n.like=Math.min(5,n.like+.2);stats.phoneLiftPick=(stats.phoneLiftPick||0)+1;q.text='載'+n.o.name+'去'+q.dest[0]+'（到了就停車）';say(n.o.name+'上車了：「你真的來了！謝謝你特地來接我～去'+q.dest[0]+'。」');}
