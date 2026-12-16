@@ -547,7 +547,7 @@ function updNPC(n,dt,t){
       if(n.goal.id==='visit'&&sickWho){n.sawSick=day;sickVisits++;sickWho.sick=Math.max(.6,sickWho.sick-1.5);sickWho.mood=Math.min(1,sickWho.mood+.12);react(n,['聽說你感冒了，來看看你。多休息喔！','帶了水果給你，放在桌上。快點好起來！','有沒有好一點？多喝熱水。'][sickVisits%3],2.8,null);
         if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14)say('🤒 '+n.o.name+'來探望感冒的'+sickWho.o.name+'了。');}}
     if(A.bus)label=taxi.fare===n?'等計程車':'等公車';
-    if(A.bus&&A.bus!==2&&n.phase==='at'&&n.settle>40&&!n.o.kid&&n.goal&&n.goal.id==='work'&&n.taxiDay!==day&&!busAt(A.bus))npcHail(n,A);   // the bus is very late and work is waiting: wave down the taxi instead
+    if(A.bus&&A.bus!==2&&n.phase==='at'&&n.settle>40&&!n.o.kid&&n.goal&&n.goal.id==='work'&&n.taxiDay!==day&&!busAt(A.bus)&&!(quest&&quest.from===n))npcHail(n,A);   // the bus is very late and work is waiting: wave down the taxi instead (not while you are on your way to pick them up)
     if(A.bus&&n.phase==='at'&&!n.o.kid&&!n.guard&&n.liftDay!==day&&n.like>=0&&taxi.fare!==n&&ride&&ride.kind==='car'&&!quest&&Math.abs(ride.v)<.6&&Math.hypot(ride.x-n.pos.x,ride.z-n.pos.z)<7)liftAsk(n);   // you pull up by the stop in your car: a neighbour asks for a lift
     if(n.phase==='at'&&A.hide&&(!A.bus||busAt(A.bus)||n.o.kid&&n.settle>25)){n.hidden=true;n.root.visible=false;n.tag.hidden=true;return;}   // gets on when the bus has stopped
   }

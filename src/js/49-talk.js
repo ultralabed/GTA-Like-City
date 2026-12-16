@@ -1690,7 +1690,7 @@ function phoneCall(n,d){const el=$('talk');el.hidden=false;el.textContent='';tal
   add('📞 接聽',()=>phoneAnswer(tok,true));add('🔕 拒接',()=>phoneAnswer(tok,false));
   const ring=k=>{if(plCall!==tok||k>=4)return;sfxRing();setTimeout(()=>{if(plCall===tok)sfxRing();},800);setTimeout(()=>ring(k+1),2600);};ring(0);
   setTimeout(()=>{if(plCall!==tok)return;plCall=null;const s=$('talk').querySelector('strong');if(s&&s.textContent.includes(' 來電中'))$('talk').hidden=true;stats.phoneMissed=(stats.phoneMissed||0)+1;plBack={n,d,until:performance.now()+9e4};actKey='';say('📵 未接來電：'+n.o.name+'。（對方會自己等公車；90 秒內可以按右邊的「回撥」打回去）');},12000);}
-function phoneAnswer(tok,yes){if(plCall!==tok)return null;plCall=null;closeTalk();const n=tok.n,d=tok.d;
+function phoneAnswer(tok,yes){if(!tok||plCall!==tok)return null;plCall=null;closeTalk();const n=tok.n,d=tok.d;
   if(!yes){stats.phoneDecline=(stats.phoneDecline||0)+1;plBack={n,d,until:performance.now()+9e4};actKey='';say('🔕 你按了拒接。'+n.o.name+'傳訊息：「沒關係，在忙吧？我再等公車就好～」（90 秒內改變主意，可以按「回撥」）');return'no';}
   const A=ACT[n.act];if(quest||!A||!A.bus||n.hidden){say('📱 '+n.o.name+'：「啊，公車剛好來了！我先上車囉，謝謝你～」');return'gone';}
   return phoneAccept(n,d);}
