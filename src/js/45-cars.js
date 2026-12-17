@@ -171,7 +171,7 @@ function dtPath(T,lane,ra){const zc=ST.z1-1.1,K=KIOSK.x;
 function dtBlocked(x,z){return rides.some(r=>r!==ride&&!r.away&&!(r.S&&r.S.water)&&Math.hypot(r.x-x,r.z-z)<3.4)||!!ride&&Math.hypot(ride.x-x,ride.z-z)<3.6||!ride&&onAnyRoad(pos.x,pos.z)&&Math.hypot(pos.x-x,pos.z-z)<2.6;}   // you (or a car you left) in its path: it waits
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
-    if(away&&!P.away){P.away=true;P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';P.dtHold=null;P.dtSaid=false;if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
+    if(away&&!P.away){P.away=true;P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';P.dtHold=null;P.dtSaid=false;P.dtQ=false;if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(P.dent){P.dent=false;setTimeout(()=>dentShow(P,false),4000);n.mood=Math.max(0,n.mood-.1);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'走到車子旁邊：「咦，我的車怎麼凹了一塊？是誰撞的啦……」',true);}
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。有自己的車，不用等公車。',true);}
     if(!away&&P.away){P.away=false;P.t=9;P.back=0;P.ra=null;P.rv=9;P.yel=P.ystop=null;P.atRed=false;P.backWait=0;P.youBack=0;P.askedBack=false;P.shooT=0;P.shooed=false;P.tooted=false;P.c.g.visible=true;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
@@ -212,6 +212,7 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
       if(P.dtHold>0){if(P.ra==null)P.ra=mA-dir*Math.min(40,mA-16);const T=P.dtHold,w=dtPath(T,lane,P.ra);G.position.set(w[0],0,w[1]);G.rotation.y=w[2];G.visible=true;spinWheels(P.c,w[3],dt,0);P.c.rider.visible=true;carLights(P.c,w[3]<2,false);P.rv=0;P.dtAt=T>9.5?'in':T>4?'win':'out';
         P.col[0]=w[0]-2.2;P.col[1]=w[0]+2.2;P.col[2]=w[1]-2.2;P.col[3]=w[1]+2.2;P.col.mv=true;   // solid where it is, so you bump into it rather than through it
         if(T<=9.5&&!P.dtSaid){P.dtSaid=true;P.dtDay=day;driveThruNpc(n,P);}
+        if(T>4&&T<=9.5&&!P.dtQ&&ride&&ride.kind==='car'&&Math.abs(ride.v)<1.5&&ride.x>w[0]-13&&ride.x<w[0]-3.5&&Math.abs(ride.z-w[1])<2.4)dtQueue(n,P);   // you queue behind them in your car
         const nx=dtPath(T-dt,lane,P.ra);if(T>4&&T<=9.5||!dtBlocked(nx[0],nx[1])){P.dtHold-=dt;P.dtWait=0;}else P.dtWait=(P.dtWait||0)+dt;   // in your way: it waits (and after a while gives up and slips past)
         if(P.dtWait>6){P.dtHold-=dt;}
         if(P.dtHold<=0)setY(base+sg*Math.PI/2);continue;}}
