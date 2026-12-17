@@ -162,16 +162,22 @@ function shooAside(P,G,ppl,ax,away,dt){P.shooT=(P.shooT||0)+dt;   // a neighbour
 const DT_BUY=[['一杯熱咖啡',.06],['一瓶冰紅茶',.05],['兩顆茶葉蛋',.05],['一個微波便當',.08]];
 function driveThruNpc(n,P){const b=DT_BUY[Math.floor(Math.random()*DT_BUY.length)];n.mood=Math.min(1,n.mood+b[1]);P.dtBuy=b[0];stats.npcDtBuy=b[0];stats.npcDtWho=n.o.name;stats.npcDriveThru=(stats.npcDriveThru||0)+1;sfxHonk(P.c.g.position.x,P.c.g.position.z);
   if(Math.hypot(KIOSK.x-pos.x,KIOSK.z-pos.z)<28)say('🚗 '+n.o.name+'回家路上，在便利亭的得來速停一下，買了'+b[0]+'。小林從窗口探出頭：「'+(n.like>=2?'回來啦！':'謝謝光臨，')+'開車小心喔～」',true);}
-// the drive-thru on the way home: pull in along the kerb lane, stop at the kiosk window, then a U-turn across the street and left into the side street (T counts down from 12.5 s)
+// the drive-thru on the way home (after dtIn below has brought it to the window): stop at the kiosk window, then a U-turn across the street and left into the side street (T counts down from 12.5 s)
 function dtPath(T,lane,ra){const zc=ST.z1-1.1,K=KIOSK.x;
-  if(T>9.5){const u=Math.max(0,1-(T-9.5)/3);return[38+(K-38)*(1-(1-u)*(1-u)),zc,0,(K-38)*2*(1-u)/3];}   // eases to a stop
   if(T>4)return[K,zc,0,0];
   const u=Math.min(1,1-T/4),e=u*u*(3-2*u),q=1-e,P0=[K,zc],P1=[K+7,zc],P2=[lane,ST.z0],P3=[lane,ra],B=i=>q*q*q*P0[i]+3*q*q*e*P1[i]+3*q*e*e*P2[i]+e*e*e*P3[i],D=i=>3*q*q*(P1[i]-P0[i])+6*q*e*(P2[i]-P1[i])+3*e*e*(P3[i]-P2[i]);
   const dx=D(0),dz=D(1);return[B(0),B(1),Math.atan2(-dz,dx),Math.min(8,Math.hypot(dx,dz)*6*u*(1-u)/4+1)];}
+// the drive in: from the far west end of the main street (where all eastbound traffic comes from) along the kerb lane, stopping for red lights, the car in front and you, easing to a stop at the window
+function dtIn(P,dt){const zc=ST.z1-1.1,K=KIOSK.x;if(P.dtX==null){P.dtX=-105;P.dtV=9;P.dtStuck=0;}const x=P.dtX;let gap=K-x,gL=1e9;
+  for(const q of[[ZEBRA[0]-.7,sigCars],[JX0-2.6,jE]]){const d=q[0]-x-2.1;if(d<-.3)continue;if(q[1]==='r'||q[1]==='y'&&d>P.dtV*P.dtV/5)gL=Math.min(gL,Math.max(0,d));}gap=Math.min(gap,gL);
+  for(const c of cars)if(c.on&&Math.abs(c.z-zc)<2.4&&c.x>x)gap=Math.min(gap,c.x-x-5.5);
+  if(dtBlocked(x+3.2,zc))gap=0;
+  const vt=Math.min(10,Math.sqrt(5*Math.max(0,gap)));P.dtV=Math.max(0,Math.min(vt,P.dtV+3*dt));P.dtX=Math.min(K,x+P.dtV*dt);P.dtStuck=P.dtV<.2&&gL>.5?P.dtStuck+dt:0;   // a red light is not being stuck
+  if(K-P.dtX<.12){P.dtX=K;P.dtV=0;P.dtHold=9.5;}return[P.dtX,zc,0,P.dtV];}
 function dtBlocked(x,z){return rides.some(r=>r!==ride&&!r.away&&!(r.S&&r.S.water)&&Math.hypot(r.x-x,r.z-z)<3.4)||!!ride&&Math.hypot(ride.x-x,ride.z-z)<3.6||!ride&&onAnyRoad(pos.x,pos.z)&&Math.hypot(pos.x-x,pos.z-z)<2.6;}   // you (or a car you left) in its path: it waits
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
-    if(away&&!P.away){P.away=true;P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';P.dtHold=null;P.dtSaid=false;P.dtQ=false;if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
+    if(away&&!P.away){P.away=true;P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';P.dtHold=null;P.dtSaid=false;P.dtQ=false;P.dtX=null;if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(P.dent){P.dent=false;setTimeout(()=>dentShow(P,false),4000);n.mood=Math.max(0,n.mood-.1);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'走到車子旁邊：「咦，我的車怎麼凹了一塊？是誰撞的啦……」',true);}
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。有自己的車，不用等公車。',true);}
     if(!away&&P.away){P.away=false;P.t=9;P.back=0;P.ra=null;P.rv=9;P.yel=P.ystop=null;P.atRed=false;P.backWait=0;P.youBack=0;P.askedBack=false;P.shooT=0;P.shooed=false;P.tooted=false;P.c.g.visible=true;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'兜風回來了，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位。',true);}
@@ -209,12 +215,13 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
         // in the road in front of them: after a moment a toot and a word
         setP(mA+dir*P.ls,gB+(lane-gB)*Math.min(1,dt*6));spinWheels(P.c,P.lv+(P.lv>.1?.5:0),dt,k<1?-1:0);if(P.ls>(S?45:62)){G.visible=false;P.t=9;P.braking=false;}}}
     if(!P.away&&P.back!=null&&S){if(P.dtHold==null)P.dtHold=P.dtDay!==day&&clock>=7&&clock<22&&!rainOn&&!dtBlocked(KIOSK.x,ST.z1-1.1)&&Math.random()<.6?12.5:0;   // on the way home a neighbour may stop by the kiosk's drive-thru first
-      if(P.dtHold>0){if(P.ra==null)P.ra=mA-dir*Math.min(40,mA-16);const T=P.dtHold,w=dtPath(T,lane,P.ra);G.position.set(w[0],0,w[1]);G.rotation.y=w[2];G.visible=true;spinWheels(P.c,w[3],dt,0);P.c.rider.visible=true;carLights(P.c,w[3]<2,false);P.rv=0;P.dtAt=T>9.5?'in':T>4?'win':'out';
+      if(P.dtHold>0){if(P.ra==null)P.ra=mA-dir*Math.min(40,mA-16);const T=P.dtHold,w=T>9.5?dtIn(P,dt):dtPath(T,lane,P.ra);G.position.set(w[0],0,w[1]);G.rotation.y=w[2];G.visible=true;spinWheels(P.c,w[3],dt,0);P.c.rider.visible=true;carLights(P.c,w[3]<2,false);P.rv=0;P.dtAt=T>9.5?'in':T>4?'win':'out';
         P.col[0]=w[0]-2.2;P.col[1]=w[0]+2.2;P.col[2]=w[1]-2.2;P.col[3]=w[1]+2.2;P.col.mv=true;   // solid where it is, so you bump into it rather than through it
         if(T<=9.5&&!P.dtSaid){P.dtSaid=true;P.dtDay=day;driveThruNpc(n,P);}
         if(T>4&&T<=9.5&&!P.dtQ&&ride&&ride.kind==='car'&&Math.abs(ride.v)<1.5&&ride.x>w[0]-13&&ride.x<w[0]-3.5&&Math.abs(ride.z-w[1])<2.4)dtQueue(n,P);   // you queue behind them in your car
-        const nx=dtPath(T-dt,lane,P.ra);if(T>4&&T<=9.5||!dtBlocked(nx[0],nx[1])){P.dtHold-=dt;P.dtWait=0;}else P.dtWait=(P.dtWait||0)+dt;   // in your way: it waits (and after a while gives up and slips past)
-        if(P.dtWait>6){P.dtHold-=dt;}
+        if(T>9.5){if(P.dtStuck>25)P.dtHold=0;}   // stuck for a long while (you parked in the road?): it gives up on the kiosk and just goes home
+        else{const nx=dtPath(T-dt,lane,P.ra);if(T>4||!dtBlocked(nx[0],nx[1])){P.dtHold-=dt;P.dtWait=0;}else P.dtWait=(P.dtWait||0)+dt;   // in your way: it waits (and after a while gives up and slips past)
+        if(P.dtWait>6){P.dtHold-=dt;}}
         if(P.dtHold<=0)setY(base+sg*Math.PI/2);continue;}}
     if(!P.away&&P.back!=null){const u0=P.back;let stop=false,you=false;   // on the way home it stops for whatever is in front of it, and for anyone walking behind it while it backs in
       if(u0<5){const inFront=(x,z)=>{const l=L(x,z),a=(l[0]-gA)*dir;return a>0&&a<7&&Math.abs(l[1]-lane)<1.7;};
