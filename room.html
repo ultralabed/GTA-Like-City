@@ -5583,6 +5583,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
   else if((stats.driftBest||0)>=40)L.push('街頭傳聞：有人在大馬路上甩尾，最高拿到 '+stats.driftBest+' 分，小朋友都看得目瞪口呆。');
   {const top=sns.feed.reduce((b,q)=>!b||q.likes>b.likes?q:b,null);if(top&&top.likes>=5)L.push('夕陽圈熱門：一張「'+(top.subj||'隨手拍').replace(/（.*）/,'')+'」的照片拿到 '+top.likes+' 個讚'+(top.cm.length?'，'+top.cm[0][0]+'留言說「'+top.cm[0][1]+'」':'')+'。這位攝影師現在有 '+sns.f+' 個人追蹤。');}
   {const R=sns.req;if(R&&R.done&&day-R.day<=1)L.push('暖心小故事：'+R.who+'沒空出門，在夕陽圈請大家幫忙拍「'+R.subj.replace(/（.*）/,'')+'」，結果真的有熱心的鄰居拍好送來了。');}
+  if(stats.phoneLiftWho&&day-(stats.phoneLiftDay|0)<=1)L.push('交通小故事：'+stats.phoneLiftWho+'說，那天公車一直不來，打了通電話給朋友，朋友馬上開車過來接。「比公車還快耶！」');
   if((stats.radioHum||0)>=1)L.push('點歌時間：聽說有人搭朋友的車，聽到喜歡的歌就忍不住跟著哼。開車載人的時候，記得問問對方想聽哪一台喔。');
   return L;}
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
@@ -7002,7 +7003,7 @@ function rideQuest(){const q=quest;if(!q||q.type!=='ride')return;const n=q.from,
     if(car&&!q.waved&&!n.hidden&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<22){q.waved=1;stats.phoneWave=(stats.phoneWave||0)+1;react(n,'在這裡！在這裡～',2.6,'wave');}   // they spot your car coming and wave you over
     if(n.hidden&&!n.riding){quest=null;if(waypoint&&/等你的/.test(waypoint.name)){waypoint=null;wpBeam.visible=false;}stats.phoneLiftBus=(stats.phoneLiftBus||0)+1;say('📱 '+n.o.name+'傳訊息給你：「公車來了，我先搭公車囉！還是謝謝你～」');return;}
     if(car&&Math.abs(car.v)<.6&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<5.5){q.in=true;n.riding=true;n.hidden=true;n.root.visible=false;n.react=null;closeTalk();sfxDoor(car.x,car.z);if(waypoint&&/等你的/.test(waypoint.name)){waypoint=null;wpBeam.visible=false;}
-      n.like=Math.min(5,n.like+.2);stats.phoneLiftPick=(stats.phoneLiftPick||0)+1;q.text='載'+n.o.name+'去'+q.dest[0]+'（到了就停車）';say(n.o.name+'上車了：「你真的來了！謝謝你特地來接我～去'+q.dest[0]+'。」');}
+      n.like=Math.min(5,n.like+.2);stats.phoneLiftPick=(stats.phoneLiftPick||0)+1;stats.phoneLiftDay=day;stats.phoneLiftWho=n.o.name;q.text='載'+n.o.name+'去'+q.dest[0]+'（到了就停車）';say(n.o.name+'上車了：「你真的來了！謝謝你特地來接我～去'+q.dest[0]+'。」');}
     return;}
   if(!q.in){if(q.lift&&(n.hidden||!car||Math.hypot(car.x-n.pos.x,car.z-n.pos.z)>25)){quest=null;if(!n.hidden)react(n,q.rain?'沒關係，我再躲一下好了。':'沒關係，我再等公車好了。',2.4);say(n.hidden?n.o.name+'坐公車走了。':q.rain?'你開走了，'+n.o.name+'繼續躲雨。':'你開走了，'+n.o.name+'繼續等公車。');
       if(q.rain&&!n.hidden&&rainOn&&freeAct(n,q.tree&&!storm?'treeWait':'shelter')){n.resume=null;setGoal(n,q.tree&&!storm?'treeWait':'shelter');}return;}   // back under the roof to wait it out
