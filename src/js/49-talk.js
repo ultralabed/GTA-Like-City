@@ -2414,7 +2414,7 @@ function shopMenu(line){
 // Park your car next to them and they get in; drive to the place and stop, and they get out and pay you.
 // a passenger who spots the kiosk on the way asks you to pull into the drive-thru: they treat you to a drink
 function dtPax(q,n,car){if(q.dtDone||q.dtMiss||n.o.kid||n.like<0)return null;const d=Math.hypot(car.x-KIOSK.x,car.z-(KIOSK.z-1));
-  if(!q.dtAsked){if(d<30&&clock>=7&&clock<22&&q.dest&&!/便利亭/.test(q.dest[0])){q.dtAsked=1;stats.paxDtAsk=(stats.paxDtAsk||0)+1;say('🥤 '+n.o.name+'：「前面那間便利亭有得來速耶！停一下好不好？我請你喝飲料～」（把車停在便利亭窗口旁邊，按 E）');return'ask';}return null;}
+  if(!q.dtAsked){if(d<30&&clock>=7&&clock<22&&q.dest&&!/便利亭/.test(q.dest[0])){q.dtAsked=1;stats.paxDtAsk=(stats.paxDtAsk||0)+1;say('🥤 '+n.o.name+'：「'+(q.phone?'你特地跑來接我，一定要讓我請你！前面便利亭有得來速，停一下好不好？':'前面那間便利亭有得來速耶！停一下好不好？我請你喝飲料～')+'」（把車停在便利亭窗口旁邊，按 E）');return'ask';}return null;}
   if(d>45){q.dtMiss=1;say('🥤 '+n.o.name+'：「啊，開過頭了……沒關係，下次再請你！」');return'miss';}return null;}
 function dtTreat(){const q=quest;if(!q||q.type!=='ride'||!q.in||!q.dtAsked||q.dtDone||q.dtMiss)return false;const n=q.from,am=clock<11;q.dtDone=1;if(am){stam=1;buzzUntil=performance.now()+90000;}else drinks++;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.05);stats.paxTreat=(stats.paxTreat||0)+1;sfxCoin();actKey='';saveGame();
   kioskMenu(am?n.o.name+'從副駕駛座把錢遞給小林：「兩杯熱咖啡，一杯給司機！早上要提提神～」（你喝了熱咖啡：接下來 90 秒跑步不太會累，一毛錢都沒花）':n.o.name+'從副駕駛座把錢遞給小林：「兩罐飲料，一罐給司機！謝謝你載我～」（飲料放進背包，你一毛錢都沒花）');return true;}
