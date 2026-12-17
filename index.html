@@ -4908,7 +4908,7 @@ function kioskMenu(line){const drive=nearDrive();if(ride&&ride.kind==='car'&&!dr
   const night=clock>=22||clock<6;p.textContent=line||(night&&(clock>=22||clock<2)&&!(kioskCheap.night===(clock>=22?day:day-1)&&kioskCheap.left<=0)?'💡 晚上 10 點以後便當打折。':'')+(drive?'🚗 小林從窗口探出頭：「歡迎光臨，得來速嗎？要什麼直接說，我拿給你。'+(night?'開夜車要小心喔。':''):'店員小林：「歡迎光臨！'+(night?'這麼晚還沒睡啊？':''))+(kioskBears?'窗口下面的小熊是抽獎用的，下午小朋友來就會抽。':'')+'」你有 $'+cash+'。';p.textContent+=' 〔集點卡 '+'●'.repeat(kioskStamps)+'○'.repeat(5-kioskStamps)+'：買一次蓋一個章，集滿 5 個送一罐飲料〕';
   const buy=(name,c,fn)=>add(name+' $'+c,()=>{if(cardShort(c)){kioskMenu('小林：「不好意思，'+name+'要 $'+c+'喔。」');return;}cash-=c;stCash=cash;sfxCoin();stats.kiosk=(stats.kiosk||0)+1;if(drive)stats.driveThru=(stats.driveThru||0)+1;kioskStamps++;fn();
     if(kioskStamps>=5){kioskStamps=0;drinks++;stats.kioskStampFull=(stats.kioskStampFull||0)+1;sfxBell();const P=el.querySelector('p');if(P)P.textContent=P.textContent.replace(/〔集點卡 [●○]+/,'〔集點卡 ○○○○○')+' 🎉 集點卡集滿 5 點了！小林送你一罐飲料。（放進背包，換了一張新的集點卡）';}saveGame();});
-  if(drive&&quest&&quest.type==='ride'&&quest.in&&quest.dtAsked&&!quest.dtDone&&!quest.dtMiss)add('🥤 讓'+quest.from.o.name+'請你喝飲料（免費）',()=>dtTreat());
+  if(drive&&quest&&quest.type==='ride'&&quest.in&&quest.dtAsked&&!quest.dtDone&&!quest.dtMiss)add((clock<11?'☕ 讓'+quest.from.o.name+'請你喝熱咖啡（免費）':'🥤 讓'+quest.from.o.name+'請你喝飲料（免費）'),()=>dtTreat());
   buy('一罐飲料',22,()=>{drinks++;actKey='';kioskMenu('小林：「飲料給你，要冰的喔。」（放進背包）');});
   buy('茶葉蛋',10,()=>{food.egg++;kioskMenu('小林幫你把茶葉蛋裝進小袋子。（放進背包：按 I 打開背包，可以自己吃，也可以送給肚子餓的人）');});
   const nk=clock>=22?day:clock<2?day-1:null;if(nk!==null&&kioskCheap.night!==nk){kioskCheap.night=nk;kioskCheap.left=2;}   // late at night the day's last boxed meals go cheap: two a night, 10 pm to 2 am
@@ -7005,8 +7005,8 @@ function shopMenu(line){
 function dtPax(q,n,car){if(q.dtDone||q.dtMiss||n.o.kid||n.like<0)return null;const d=Math.hypot(car.x-KIOSK.x,car.z-(KIOSK.z-1));
   if(!q.dtAsked){if(d<30&&clock>=7&&clock<22&&q.dest&&!/便利亭/.test(q.dest[0])){q.dtAsked=1;stats.paxDtAsk=(stats.paxDtAsk||0)+1;say('🥤 '+n.o.name+'：「前面那間便利亭有得來速耶！停一下好不好？我請你喝飲料～」（把車停在便利亭窗口旁邊，按 E）');return'ask';}return null;}
   if(d>45){q.dtMiss=1;say('🥤 '+n.o.name+'：「啊，開過頭了……沒關係，下次再請你！」');return'miss';}return null;}
-function dtTreat(){const q=quest;if(!q||q.type!=='ride'||!q.in||!q.dtAsked||q.dtDone||q.dtMiss)return false;const n=q.from;q.dtDone=1;drinks++;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.05);stats.paxTreat=(stats.paxTreat||0)+1;sfxCoin();actKey='';saveGame();
-  kioskMenu(n.o.name+'從副駕駛座把錢遞給小林：「兩罐飲料，一罐給司機！謝謝你載我～」（飲料放進背包，你一毛錢都沒花）');return true;}
+function dtTreat(){const q=quest;if(!q||q.type!=='ride'||!q.in||!q.dtAsked||q.dtDone||q.dtMiss)return false;const n=q.from,am=clock<11;q.dtDone=1;if(am){stam=1;buzzUntil=performance.now()+90000;}else drinks++;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.05);stats.paxTreat=(stats.paxTreat||0)+1;sfxCoin();actKey='';saveGame();
+  kioskMenu(am?n.o.name+'從副駕駛座把錢遞給小林：「兩杯熱咖啡，一杯給司機！早上要提提神～」（你喝了熱咖啡：接下來 90 秒跑步不太會累，一毛錢都沒花）':n.o.name+'從副駕駛座把錢遞給小林：「兩罐飲料，一罐給司機！謝謝你載我～」（飲料放進背包，你一毛錢都沒花）');return true;}
 function rideQuest(){const q=quest;if(!q||q.type!=='ride')return;const n=q.from,car=ride&&ride.kind==='car'?ride:null;
   if(!q.in&&q.phone){if(car&&!q.near&&Math.abs(car.v)<3&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<14)q.near=1;   // close enough: now they walk over to the car
     if(car&&!q.waved&&!n.hidden&&Math.hypot(car.x-n.pos.x,car.z-n.pos.z)<22){q.waved=1;stats.phoneWave=(stats.phoneWave||0)+1;react(n,'在這裡！在這裡～',2.6,'wave');}   // they spot your car coming and wave you over
