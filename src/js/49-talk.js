@@ -1002,6 +1002,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
   else if((stats.driftBest||0)>=40)L.push('街頭傳聞：有人在大馬路上甩尾，最高拿到 '+stats.driftBest+' 分，小朋友都看得目瞪口呆。');
   {const top=sns.feed.reduce((b,q)=>!b||q.likes>b.likes?q:b,null);if(top&&top.likes>=5)L.push('夕陽圈熱門：一張「'+(top.subj||'隨手拍').replace(/（.*）/,'')+'」的照片拿到 '+top.likes+' 個讚'+(top.cm.length?'，'+top.cm[0][0]+'留言說「'+top.cm[0][1]+'」':'')+'。這位攝影師現在有 '+sns.f+' 個人追蹤。');}
   {const R=sns.req;if(R&&R.done&&day-R.day<=1)L.push('暖心小故事：'+R.who+'沒空出門，在夕陽圈請大家幫忙拍「'+R.subj.replace(/（.*）/,'')+'」，結果真的有熱心的鄰居拍好送來了。');}
+  if((stats.npcDriveThru||0)+(stats.driveThru||0)>=3)L.push('便利亭近況：店員小林說，最近開車來用得來速的人變多了'+((stats.npcDriveThru||0)?'，連住在第二條馬路的建宏下班也會順路停一下買咖啡':'')+'。「不用下車就買得到，很方便喔！」');
   if(stats.phoneLiftWho&&day-(stats.phoneLiftDay|0)<=1)L.push('交通小故事：'+stats.phoneLiftWho+'說，那天公車一直不來，打了通電話給朋友，朋友馬上開車過來接。「比公車還快耶！」');
   if((stats.radioHum||0)>=1)L.push('點歌時間：聽說有人搭朋友的車，聽到喜歡的歌就忍不住跟著哼。開車載人的時候，記得問問對方想聽哪一台喔。');
   return L;}
