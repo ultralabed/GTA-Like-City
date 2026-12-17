@@ -160,7 +160,7 @@ function shooAside(P,G,ppl,ax,away,dt){P.shooT=(P.shooT||0)+dt;   // a neighbour
   if(P.shooT>1.5&&!P.shooed){P.shooed=true;sfxHonk(G.position.x,G.position.z);for(const m of ppl)if(!m.react)react(m,m.o.kid?'啊，有車車！我讓開～':'喔，抱歉抱歉！我讓一下。',1.6,null);stats.npcShoo=(stats.npcShoo||0)+1;}
   if(P.shooed)for(const m of ppl)m.pos[ax]+=away(m)*1.6*dt;}
 const DT_BUY=[['一杯熱咖啡',.06],['一瓶冰紅茶',.05],['兩顆茶葉蛋',.05],['一個微波便當',.08]];
-function driveThruNpc(n,P){const b=DT_BUY[Math.floor(Math.random()*DT_BUY.length)];n.mood=Math.min(1,n.mood+b[1]);P.dtBuy=b[0];stats.npcDriveThru=(stats.npcDriveThru||0)+1;sfxHonk(P.c.g.position.x,P.c.g.position.z);
+function driveThruNpc(n,P){const b=DT_BUY[Math.floor(Math.random()*DT_BUY.length)];n.mood=Math.min(1,n.mood+b[1]);P.dtBuy=b[0];stats.npcDtBuy=b[0];stats.npcDtWho=n.o.name;stats.npcDriveThru=(stats.npcDriveThru||0)+1;sfxHonk(P.c.g.position.x,P.c.g.position.z);
   if(Math.hypot(KIOSK.x-pos.x,KIOSK.z-pos.z)<28)say('🚗 '+n.o.name+'回家路上，在便利亭的得來速停一下，買了'+b[0]+'。小林從窗口探出頭：「'+(n.like>=2?'回來啦！':'謝謝光臨，')+'開車小心喔～」',true);}
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
