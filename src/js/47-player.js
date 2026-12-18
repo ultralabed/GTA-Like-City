@@ -582,7 +582,7 @@ function parkGrade(r){const k=parkKerb(r);if(!k||k.g<-.25||k.zebra)return;const 
   if(k.g<=1.3&&k.a<=25&&parkHintDay!==day){parkHintDay=day;say('🅿️ 小提醒：路邊停車要盡量貼近路邊、車身擺正。這次離路邊 '+cm+' 公分、歪 '+deg+' 度。慢慢倒車調整，倒車雷達會幫你。');}}
 // the horn (a bell on the bicycle): people in front of you hear it, say something, and step aside if they can
 let hornAt=0,redAt=-99;
-function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(now-hornAt<.6)return;hornAt=now;
+function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(now-hornAt<.6)return;hornAt=now;if(r.kind!=='bike')thankLet('horn');
   if(r.kind==='bike'){tone(1760,.25,.2,'triangle');setTimeout(()=>tone(1760,.3,.18,'triangle'),160);}else sfxHonk(r.x,r.z);pigeonNoise(r.x,r.z,r.kind==='bike'?5:16);if(r.kind!=='bike'){const n=people.find(n=>n.iceT>0&&!n.hidden&&!n.lie&&!n.guard&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<5);if(n)npcIceDrop(n,r.kind==='moto',true);}   // a blast of the horn right beside someone with an ice cream
   if(farWave&&now<farWave.until&&(r.kind==='bike'||clock>=6&&clock<22)){const n=farWave.n;farWave=null;if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);n.waveT=1.5;waves++;stats.waveBack=(stats.waveBack||0)+1;   // a friendly toot back at a friend who waved
     say(r.kind==='bike'?'🔔 你按了按車鈴跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。':r.kind==='moto'?'📯 你按了一下機車喇叭「嗶嗶」，跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。':'📯 你輕輕按了喇叭跟'+n.o.name+'打招呼，對方笑著又揮了一下（好感 +0.1）。');}}
@@ -1715,11 +1715,14 @@ let manSig=0,manTurned=false,toldSig=false;
 function sigToggle(d){manSig=manSig===d?0:d;manTurned=false;if(manSig)stats.manSig=(stats.manSig||0)+1;tone(manSig?1200:900,.04,.05,'square');
   if(manSig&&!toldSig){toldSig=true;say('↔️ 你自己打了'+(d<0?'左':'右')+'邊的方向燈，告訴後面和對面的車「我要往這邊轉」。往這邊轉完彎、方向盤回正，它會自己跳掉；再按一次也可以關掉。',true);}}
 // pulling out from the kerb: parked neatly with the left indicator on, the next car coming up behind in your lane stops and flashes its lamps to let you out
-let toldLet=false,toldLetGo=false;
+let toldLet=false,toldLetGo=false,letThx=null;
+// saying thank you to the car that let you out: hazards on (or a tap on the horn) within 8 seconds of pulling out, and the driver flashes back
+function thankLet(how){if(!letThx||performance.now()>letThx.until)return false;const c=letThx.c;letThx=null;c.flashT=1.1;stats.letThx=(stats.letThx||0)+1;
+  say(how==='horn'?'📯 你輕輕「叭」一聲跟後面讓你的車說謝謝，對方也閃了一下大燈：「不客氣～」':'⚠️ 你閃了雙黃燈跟後面讓你的車說謝謝，對方也閃了一下大燈：「不客氣～」',true);return true;}
 function letOutStep(r){if(r.kind!=='car')return;const k=parkKerb(r),now=performance.now(),want=manSig===-1&&Math.abs(r.v)<1&&!!k&&k.ok&&!k.zebra&&k.g<1.2;
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);
   for(const c of cars){if(!c.on||c.broke)continue;
-    if(c.letBy){if(now>c.letEnd||(!want&&(Math.abs(r.v)>2.5||!manSig))){c.letBy=false;c.letT=0;if(want&&!toldLetGo){toldLetGo=true;say('後面那台車等了好一下，你都沒開出去，司機只好繞過去了。下次看到對方閃大燈，就趁機開出去吧。');}}else c.letT=.5;continue;}
+    if(c.letBy){if(now>c.letEnd||(!want&&(Math.abs(r.v)>2.5||!manSig))){c.letBy=false;c.letT=0;if(Math.abs(r.v)>2.5)letThx={c,until:now+8000};if(want&&!toldLetGo){toldLetGo=true;say('後面那台車等了好一下，你都沒開出去，司機只好繞過去了。下次看到對方閃大燈，就趁機開出去吧。');}}else c.letT=.5;continue;}
     if(!want||(c.letCd||0)>now)continue;
     const hx=Math.cos(c.h),hz=-Math.sin(c.h);if(hx*fx+hz*fz<.9)continue;
     const dx=r.x-c.x,dz=r.z-c.z,ahead=dx*hx+dz*hz,side=Math.abs(dx*hz-dz*hx);if(ahead<7||ahead>30||side>3.2)continue;
@@ -1755,7 +1758,7 @@ function helmetStep(){const r=ride;if(!r||r.kind!=='moto'){if(helmetOn){helmetOn
 // hitting something hard on the motorbike: with the helmet on it is only a fright; without it your head takes a knock and you feel dizzy (stamina drops)
 function motoBump(v){if(v<5)return;if(helmetOn){stats.helmetSaved=(stats.helmetSaved||0)+1;stam=Math.max(0,stam-.04);setTimeout(()=>say('🪖 還好有戴安全帽，頭沒事，只是嚇了一跳。',true),1200);}
   else{stats.motoOuch=(stats.motoOuch||0)+1;stam=Math.max(0,stam-.25);setTimeout(()=>say('😵 頭也撞了一下，暈暈的（體力 −25）。下次記得按 0 戴安全帽。',true),1200);}}   // a moment later, so the crash message itself is not covered up
-function hazardToggle(){hazard=!hazard;stats.hazards=(stats.hazards||0)+(hazard?1:0);tone(hazard?660:440,.08,.08,'square');say(hazard?'⚠️ 雙黃燈打開了：兩邊的方向燈一起閃，告訴大家「我要暫時停一下」。停在路上的話，開罰單前會多等一倍時間。':'雙黃燈關掉了。',true);}
+function hazardToggle(){hazard=!hazard;stats.hazards=(stats.hazards||0)+(hazard?1:0);tone(hazard?660:440,.08,.08,'square');if(hazard&&thankLet('haz'))return;say(hazard?'⚠️ 雙黃燈打開了：兩邊的方向燈一起閃，告訴大家「我要暫時停一下」。停在路上的話，開罰單前會多等一倍時間。':'雙黃燈關掉了。',true);}
 const ACTS={callback:[()=>'📞 回撥給'+(plBack?plBack.n.o.name:''),()=>phoneCallback()],drive:['得來速（便利亭）',()=>kioskMenu()],crumb:['撒麵包屑',()=>crumbThrow()],helmet:[()=>helmetOn?'脫安全帽':'戴安全帽',()=>helmetToggle()],hazard:[()=>hazard?'關雙黃燈':'雙黃燈',()=>hazardToggle()],sigL:[()=>manSig===-1?'關左方向燈':'⬅ 左方向燈',()=>sigToggle(-1)],sigR:[()=>manSig===1?'關右方向燈':'➡ 右方向燈',()=>sigToggle(1)],tire:['換備胎',()=>tireStart()],gate:['當導護志工',()=>gateStart()],boost:['接救車線（$35）',()=>jumpStart()],power:['修電箱',()=>powerFixStart()],bumpcar:['開碰碰車（$5）',()=>bumpStart()],wheel:['坐摩天輪（$3）',()=>ferrisBoard()],trick:['翻滾',()=>{if(ride&&ride.air&&ride.jet&&!ride.air.spin&&ride.air.y>1)ride.air.spin=.001;}],glide:['滑翔翼',glideStart],serve:['幫客人結帳',()=>clerkServe()],call:['打電話',()=>phoneMenu()],climb:['爬上燈塔',climbTower],scope:['看望遠鏡',toggleScope],crouch:['蹲下',toggleCrouch],fish:['釣魚',fishing],horn:['喇叭',horn],beam:[()=>highBeam?'切近光燈':'切遠光燈',()=>beamToggle()],run:['跑',toggleRun],nap:['躺下睡覺',lieDown],radio:['收音機',nextRadio],jump:['跳',jump],pick:['撿起',pickUp],drop:['放下',()=>{if(decorHeld)dropDecor();else putDown();}],throw:['丟出去',throwHeld],sit:['坐下',sitDown],stand:['站起來',standUp],in:['',getIn],out:['下來',getOut],bus:['搭公車 $5',boardBus],taxi:['招計程車',hail],claw:[()=>claw.phase==='move'?'放下爪子':'夾娃娃（$10）',()=>clawPress()],ice:['買冰淇淋 $10',buyIce],iceRun:['幫老闆送冰淇淋（賺跑腿費）',iceRunStart],fuel:['加油',refuel],paint:['噴漆換顏色 $30',repaint],race:['開始計時賽',startRace],fare:['接載客工作',startFare],hb:['手煞車',()=>{hbT=.9;}],tune:['改裝車子',()=>tuneMenu()],wave:['揮手',wave],dance:['跳舞',dance],sand:['堆沙堡',castleBuild],courier:['接海上快遞',startCourier],dup:['空拍機升高',()=>droneLift(1)],ddn:['空拍機降低',()=>droneLift(-1)],off:['',leaveBus]};
 let actKey='x';
 function mkBtn(text,key,fn,on){const b=document.createElement('button');b.type='button';b.textContent=text;if(on!=null)b.setAttribute('aria-pressed',on);
