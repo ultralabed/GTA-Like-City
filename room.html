@@ -2104,7 +2104,7 @@ function beamFlash(c,fx,fz,dt){if(c.flashT>0){c.flashT-=dt;if(Math.floor(c.flash
   c.flashCd=performance.now()+2e4;c.flashT=1.1;stats.beamFlash=(stats.beamFlash||0)+1;
   if(!toldFlash){toldFlash=true;say('🚗 對面的車對你閃了幾下大燈，意思是「你的遠光燈太亮了，我看不到路」。按 L 切回近光燈。',true);}}
 function carLights(c,braking,off){const k=off?0:Math.max(0,Math.min(1,(dark-.2)/.4));   // off: a parked car with nobody in it
-  c.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);c.tailMat.color.setRGB(.35+k*3+(braking?3:0),.02,.02);if(c.revMat){const rv=c===ride&&c.v<-.05;c.revMat.color.setRGB(rv?4:.16+k*.1,rv?4:.16+k*.1,rv?3.6:.16+k*.1);}c.beam.material.opacity=k*.55;carWipe(c,c.route?c.on:c===ride||c===pcar&&pcar.on);}
+  c.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);c.tailMat.color.setRGB(.35+k*3+(braking?3:0),.02,.02);if(c.revMat){const rv=c===ride?c.v<-.05:!!c.revOn;c.revMat.color.setRGB(rv?4:.16+k*.1,rv?4:.16+k*.1,rv?3.6:.16+k*.1);}c.beam.material.opacity=k*.55;carWipe(c,c.route?c.on:c===ride||c===pcar&&pcar.on);}
 [0xc4553b,0x1f6a6e,0xe9e2d6,0x3b4a7a,0x7a2c5a,0x2a2c32].forEach((col,i)=>{
   const m=carMesh(col,['sedan','hatch','sedan','pickup','van','hatch'][i]);m.g.visible=false;m.rider.visible=true;const dir=0;
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;tag.textContent='叭叭！';$('tags').appendChild(tag);
@@ -2169,6 +2169,7 @@ function carHome(n,P){sfxDoor(P.m.x,P.m.z);const d=Math.hypot(P.m.x-pos.x,P.m.z-
   if(d<9&&!ride&&n.like>=2&&!n.o.kid){stats.carHomeHi=(stats.carHomeHi||0)+1;n.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);say(n.o.name+'關上車門，看到你就揮揮手：「'+(P.why==='drive'?'我兜風回來啦！海邊風好舒服～':P.dtBuy&&P.dtDay===day?'我回來了！剛剛順路買了'+P.dtBuy+'～':'我下班回來了！今天好累喔～')+'」');return;}
   say(P.why==='drive'?n.o.name+'兜風回來了，把車停好下車，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位、下了車。',true);}
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
+    {const g=P.c.g,x=g.position.x,z=g.position.z,fw=(x-(P.lpx??x))*Math.cos(g.rotation.y)-(z-(P.lpz??z))*Math.sin(g.rotation.y);P.c.revOn=g.visible&&fw<-.002;P.lpx=x;P.lpz=z;}   // rolling backwards (in or out of the space): the reversing lamps come on
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
     if(away&&!P.away){P.away=true;P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';P.dtHold=null;P.dtSaid=false;P.dtQ=false;P.dtX=null;P.leftOut=false;P.loGo=false;if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(P.dent){P.dent=false;setTimeout(()=>dentShow(P,false),4000);n.mood=Math.max(0,n.mood-.1);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'走到車子旁邊：「咦，我的車怎麼凹了一塊？是誰撞的啦……」',true);}
