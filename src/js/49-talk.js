@@ -2425,6 +2425,9 @@ function dtQueue(n,P){if(P.dtQ)return false;P.dtQ=true;stats.dtQueue=(stats.dtQu
   if(n.like>=2){dtPaid={who:n.o.name,until:performance.now()+120000};stats.dtPayFwd=(stats.dtPayFwd||0)+1;n.like=Math.min(5,n.like+.05);sfxHonk(P.c.g.position.x,P.c.g.position.z);
     say('🚗 '+n.o.name+'從車窗伸出手跟你揮一揮：「讓你等啦！你的那份我先付了，等一下跟小林說一聲就好～」（得來速下一樣東西免費，2 分鐘內有效）');}
   else say('🚗 '+n.o.name+'從車窗回頭點點頭：「不好意思，讓你等一下，馬上好～」');return true;}
+function dtWalkUp(n,P){if(P.dtQ)return false;P.dtQ=true;stats.dtWalkUp=(stats.dtWalkUp||0)+1;
+  if(n.like>=2&&!n.o.kid){drinks++;stats.dtGift=(stats.dtGift||0)+1;sfxCoin();say('🚗 '+n.o.name+'從車窗探出頭：「欸，你也在這裡！我多買了一罐冰紅茶，這罐給你～」（飲料 +1，放進背包）');}
+  else say('🚗 '+n.o.name+'從車窗跟你點點頭：「你好～我買完就走，不會擋你太久。」');return true;}
 function dtTreat(){const q=quest;if(!q||q.type!=='ride'||!q.in||!q.dtAsked||q.dtDone||q.dtMiss)return false;const n=q.from,am=clock<11;q.dtDone=1;if(am){stam=1;buzzUntil=performance.now()+90000;}else drinks++;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.05);stats.paxTreat=(stats.paxTreat||0)+1;sfxCoin();actKey='';saveGame();
   kioskMenu(am?n.o.name+'從副駕駛座把錢遞給小林：「兩杯熱咖啡，一杯給司機！早上要提提神～」（你喝了熱咖啡：接下來 90 秒跑步不太會累，一毛錢都沒花）':n.o.name+'從副駕駛座把錢遞給小林：「兩罐飲料，一罐給司機！謝謝你載我～」（飲料放進背包，你一毛錢都沒花）');return true;}
 function rideQuest(){const q=quest;if(!q||q.type!=='ride')return;const n=q.from,car=ride&&ride.kind==='car'?ride:null;

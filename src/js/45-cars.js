@@ -228,7 +228,8 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
       if(P.dtHold>0){if(P.ra==null)P.ra=mA-dir*Math.min(40,mA-16);const T=P.dtHold,w=T>9.5?dtIn(P,dt):dtPath(T,lane,P.ra);G.position.set(w[0],0,w[1]);G.rotation.y=w[2];G.visible=true;spinWheels(P.c,w[3],dt,0);P.c.rider.visible=true;carLights(P.c,w[3]<2,false);P.rv=0;P.dtAt=T>9.5?'in':T>4?'win':'out';
         P.col[0]=w[0]-2.2;P.col[1]=w[0]+2.2;P.col[2]=w[1]-2.2;P.col[3]=w[1]+2.2;P.col.mv=true;   // solid where it is, so you bump into it rather than through it
         if(T<=9.5&&!P.dtSaid){P.dtSaid=true;P.dtDay=day;driveThruNpc(n,P);}
-        if(T>4&&T<=9.5&&!P.dtQ&&ride&&ride.kind==='car'&&Math.abs(ride.v)<1.5&&ride.x>w[0]-13&&ride.x<w[0]-3.5&&Math.abs(ride.z-w[1])<2.4)dtQueue(n,P);   // you queue behind them in your car
+        if(T>4&&T<=9.5&&!P.dtQ&&ride&&ride.kind==='car'&&Math.abs(ride.v)<1.5&&ride.x>w[0]-13&&ride.x<w[0]-3.5&&Math.abs(ride.z-w[1])<2.4)dtQueue(n,P);
+        if(T>4&&T<=9.5&&!P.dtQ&&!ride&&Math.hypot(pos.x-KIOSK.x,pos.z-(KIOSK.z-1))<4)dtWalkUp(n,P);   // you are on foot at the kiosk while they are at the window   // you queue behind them in your car
         if(T>9.5){if(P.dtStuck>25)P.dtHold=0;}   // stuck for a long while (you parked in the road?): it gives up on the kiosk and just goes home
         else{const nx=dtPath(T-dt,lane,P.ra);if(T>4||!dtBlocked(nx[0],nx[1])){P.dtHold-=dt;P.dtWait=0;}else P.dtWait=(P.dtWait||0)+dt;   // in your way: it waits (and after a while gives up and slips past)
         if(P.dtWait>6){P.dtHold-=dt;}}
