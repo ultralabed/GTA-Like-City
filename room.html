@@ -2435,7 +2435,7 @@ function updateCars(dt){
     for(const n of people){if(n.hidden||!onAnyRoad(n.pos.x,n.pos.z))continue;const A=ACT[n.act];if(n.phase==='at'&&A&&(A.type==='exit'||A.type==='trash'))continue;   // someone standing at a bus stop or waiting at the kerb is not crossing: drive on (or a queue at the stop jams the street for good)
       see(n.pos.x,n.pos.z,3.3);}
     c.still=c.v<.1?(c.still||0)+dt:0;const me=cars.indexOf(c);let holdGap=1e9;                                  // the nearest thing ahead that is a car stopped by a bump or a breakdown: worth pulling out round, like one of yours
-    for(const P of parked){if(!P.leftOut||!P.c.g.visible)continue;const g1=gap,X=P.c.g.position.x,Z=P.c.g.position.z;for(const q of[[0,0],[1.8,0],[-1.8,0]])see(X+q[0],Z+q[1],1.7);if(gap<g1)holdGap=gap;}   // a neighbour's car left in the road (you took their space): drive round it like a breakdown
+    for(const P of parked){if(!P.leftOut||!P.c.g.visible)continue;const g0=gap,X=P.c.g.position.x,Z=P.c.g.position.z;gap=1e9;for(const q of[[0,0],[1.8,0],[-1.8,0]])see(X+q[0],Z+q[1],1.7);holdGap=Math.min(holdGap,gap);gap=Math.min(g0,gap);}   // a neighbour's car left in the road (you took their space): drive round it like a breakdown
     for(let k=0;k<cars.length;k++){const o=cars[k];if(o===c||!o.on)continue;
       if(c.still>4&&o.v<.3&&me<k)continue;                                          // two cars each waiting for the other: the first one goes
       const ox=Math.cos(o.h),oz=-Math.sin(o.h),oX=o.X==null?o.x:o.X,oZ=o.Z==null?o.z:o.Z;const g1=gap;for(const q of[-1,0,1])see(oX+ox*o.hl*q,oZ+oz*o.hl*q,1.7);if(gap<g1&&(o.hold>1.5||o.dwellP>1))holdGap=gap;
