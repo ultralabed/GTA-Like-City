@@ -184,6 +184,8 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
     if(away&&!P.away){P.away=true;P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';P.dtHold=null;P.dtSaid=false;P.dtQ=false;P.dtX=null;P.leftOut=false;P.loGo=false;if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(P.dent){P.dent=false;setTimeout(()=>dentShow(P,false),4000);n.mood=Math.max(0,n.mood-.1);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'走到車子旁邊：「咦，我的車怎麼凹了一塊？是誰撞的啦……」',true);}
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。有自己的車，不用等公車。',true);}
+    if(!ride&&P.away&&P.hintDay!==day){const r=rides.find(r=>!r.away&&!(r.S&&r.S.water)&&Math.hypot(r.x-P.m.x,r.z-P.m.z)<2.8&&Math.hypot(r.x-pos.x,r.z-pos.z)<4.5);   // you have just left a vehicle in a neighbour's empty space: a gentle word
+      if(r){P.hintDay=day;stats.spotHint=(stats.spotHint||0)+1;say('🅿️ 這裡是'+n.o.name+'家的車位喔。'+n.o.name+'開車回來時，可能會需要停進來。',true);}}
     if(P.leftOut&&!P.away&&!n.inCar&&!rides.some(r=>!r.away&&!(r.S&&r.S.water)&&Math.hypot(r.x-P.m.x,r.z-P.m.z)<3.5)){P.leftOut=false;P.loGo=false;P.back=5;P.backWait=0;if(!n.hidden){n.hidden=true;n.root.visible=false;n.tag.hidden=true;n.inCar=P;P.inT=0;}   // the space is free again: they come back out and park properly
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'看到車位空出來了，回到車上把車倒進車位。',true);}
     if(n.inCar===P&&(P.back==null&&!P.away||(P.inT=(P.inT||0)+dt)>90))carOut(n,P);   // parked (or something went odd): the driver gets out
