@@ -3351,6 +3351,11 @@ function revDist(r){   // backing up faster, it looks a little further
 let vanBeepT=0,toldVanBeep=false;
 function revStep(r,dt){if(r.kind!=='car'||r.v>-.05||r.S.water){revOn=false;revT=0;vanBeepT=0;return;}   // only while actually rolling backwards
   if(r===rides[0]&&carKind==='van'){vanBeepT-=dt;if(vanBeepT<=0){vanBeepT=.9;stats.vanBeep=(stats.vanBeep||0)+1;tone(1046,.22,.07,'square');setTimeout(()=>tone(784,.22,.07,'square'),260);   // the van warns people outside too, like a real delivery van
+      {const fx=Math.cos(r.h),fz=-Math.sin(r.h),k=Math.min(...r.S.pts),bx=r.x+fx*k,bz=r.z+fz*k;   // anyone a few steps behind it hears the beeping and moves out of the way, before it gets close
+        for(const n of people){if(n.hidden||n.lie||n.react||n.riding||n.guard||(n.revAt||0)>performance.now())continue;const dx=n.pos.x-bx,dz=n.pos.z-bz,along=-(dx*fx+dz*fz),side=dx*-fz+dz*fx;
+          if(along<0||along>3.5||Math.abs(side)>1.4)continue;n.revAt=performance.now()+15000;stats.vanStep=(stats.vanStep||0)+1;const sg=side>=0?1:-1;
+          for(const m of[1.6,1]){const x=n.pos.x-fz*sg*m,z=n.pos.z+fx*sg*m;if(!nBlocked(x,z)){n.pos.x=x;n.pos.z=z;break;}}
+          react(n,n.o.kid?'嗶嗶車來了！快閃開～':'聽到「嗶—嗶—」，往旁邊站一點，讓車子倒。',2,n.o.kid?'wave':null);}}
       if(!toldVanBeep){toldVanBeep=true;say('🚚 箱型車倒車時會一直「嗶—嗶—」叫，提醒車子後面的路人：「我要倒車囉，請注意！」');}}}
   const d=revDist(r);if(d==null){revOn=false;return;}
   if(!revOn){revOn=true;revT=0;stats.radar=(stats.radar||0)+1;if(!toldRev){toldRev=true;say('🔊 倒車雷達：車子後面 2 公尺內（倒得快的時候 3 公尺內）有東西，會「嗶、嗶」叫。叫得愈快就是愈近，變成一直叫就要停了！');}}
