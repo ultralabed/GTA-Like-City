@@ -631,7 +631,10 @@ function revDist(r){   // backing up faster, it looks a little further
     for(const o of rides)if(o!==r&&!o.away)for(const j of o.S.pts)if(Math.hypot(o.x+Math.cos(o.h)*j-cx,o.z-Math.sin(o.h)*j-cz)<R+o.S.R)return d;
     for(const n of people)if(!n.hidden&&Math.hypot(n.pos.x-cx,n.pos.z-cz)<R+.3){revWho=n;return d;}}
   return null;}
-function revStep(r,dt){if(r.kind!=='car'||r.v>-.05||r.S.water){revOn=false;revT=0;return;}   // only while actually rolling backwards
+let vanBeepT=0,toldVanBeep=false;
+function revStep(r,dt){if(r.kind!=='car'||r.v>-.05||r.S.water){revOn=false;revT=0;vanBeepT=0;return;}   // only while actually rolling backwards
+  if(r===rides[0]&&carKind==='van'){vanBeepT-=dt;if(vanBeepT<=0){vanBeepT=.9;stats.vanBeep=(stats.vanBeep||0)+1;tone(1046,.22,.07,'square');setTimeout(()=>tone(784,.22,.07,'square'),260);   // the van warns people outside too, like a real delivery van
+      if(!toldVanBeep){toldVanBeep=true;say('🚚 箱型車倒車時會一直「嗶—嗶—」叫，提醒車子後面的路人：「我要倒車囉，請注意！」');}}}
   const d=revDist(r);if(d==null){revOn=false;return;}
   if(!revOn){revOn=true;revT=0;stats.radar=(stats.radar||0)+1;if(!toldRev){toldRev=true;say('🔊 倒車雷達：車子後面 2 公尺內（倒得快的時候 3 公尺內）有東西，會「嗶、嗶」叫。叫得愈快就是愈近，變成一直叫就要停了！');}}
   const n=revWho;if(n&&d<=1.5&&!n.react&&!n.lie&&!n.riding&&!n.guard&&(n.revAt||0)<performance.now()){n.revAt=performance.now()+15000;stats.revPerson=(stats.revPerson||0)+1;   // someone behind the car hears the beeping and steps out of the way
