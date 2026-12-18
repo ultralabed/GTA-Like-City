@@ -229,7 +229,8 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
       if(you||them){P.walkWait=(P.walkWait||0)+dt;if(you)P.youWait=(P.youWait||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);
         if(you&&!P.asked&&P.youWait>2.5){P.asked=true;sfxHonk(G.position.x,G.position.z);stats.carWaitYou=(stats.carWaitYou||0)+1;say(n.o.name+'從車窗探出頭：「'+(n.like>=2?'嘿，借過一下，我要倒車囉～':'不好意思，可以讓我倒個車嗎？')+'」',true);}
         continue;}}
-    if(P.away&&P.t<9){P.t=Math.min(8.9,P.t+dt);   // backs out to the road, turns into the near lane and drives off along the street, then it is gone
+    if(P.away&&P.t<9){P.t=Math.min(8.9,P.t+dt);if(!(P.alarmT>0))carBlink(P.c,P.t>.6&&P.t<3.9?(sg>0?-1:1):0);   // indicating the way it will turn into the lane, from backing out until it is straight
+   // backs out to the road, turns into the near lane and drives off along the street, then it is gone
       if(P.t<2.1){const d=Math.min(Math.abs(lane-mB),P.t*P.t*1.6);setP(mA,mB+sd*d);spinWheels(P.c,3,dt,0);}
       else{const u=P.t-2.1,k=Math.min(1,u/.8);if(!P.tooted&&u>.8){P.tooted=true;const dd=Math.hypot(G.position.x-pos.x,G.position.z-pos.z);   // a friend waves you goodbye from the wheel
           if(dd<16&&!ride&&n.like>=2){sfxHonk(G.position.x,G.position.z);setTimeout(()=>sfxHonk(G.position.x,G.position.z),220);say(n.o.name+'從車窗跟你揮揮手，按了兩下喇叭：「叭叭！我出門囉～」',true);stats.carWaves=(stats.carWaves||0)+1;}}P.col[0]=P.col[1]=1e9;setY(base+sg*k*Math.PI/2);
@@ -268,8 +269,10 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
       if(!P.tooted&&u>3.6){P.tooted=true;if(Math.hypot(G.position.x-pos.x,G.position.z-pos.z)<16&&!ride&&n.like>=2){sfxHonk(G.position.x,G.position.z);say(n.o.name+'開車回來，看到你按了一下喇叭：「叭！我回來了～」',true);stats.carWaves=(stats.carWaves||0)+1;}}   // and says hello on the way home too
       if(u<5){const D=S?Math.min(40,mA-16):40;if(P.ra==null)P.ra=mA-dir*D;const rem=(mA-P.ra)*dir,gl2=gapAt(P.ra,P.rv),g=Math.min(rem+.3,gl2),vt=Math.min(9,Math.sqrt(5*Math.max(0,g-.3))+(gl2>rem?.4:0));   // coming home: up the near lane, stopping at red lights, slowing down to its space
         P.rv=Math.max(0,Math.min(vt,P.rv+3.2*dt));P.ra+=dir*Math.min(P.rv*dt,rem);P.braking=vt<8;if(P.atLine&&P.rv<.2&&!P.atRed){P.atRed=true;stats.carRedStop=(stats.carRedStop||0)+1;}if(P.rv>2)P.atRed=false;
-        setP(P.ra,lane);G.position.y=0;setY(base+sg*Math.PI/2);spinWheels(P.c,P.rv+.5,dt,0);if((mA-P.ra)*dir<.05){P.back=5;P.braking=false;}}   // then it turns and backs into its space   // coming home: up the near lane, slowing down, then it turns and backs into its space
-      else{const k=Math.min(1,(u-5)/2);setY(base+sg*Math.PI/2*(1-k));setP(mA,lane+(mB-lane)*k);spinWheels(P.c,-2,dt,1);
+        setP(P.ra,lane);G.position.y=0;setY(base+sg*Math.PI/2);spinWheels(P.c,P.rv+.5,dt,0);
+        {const h=base+sg*Math.PI/2,sx=P.m.x-G.position.x,sz=P.m.z-G.position.z;P.blS=sx*-Math.sin(h)+sz*-Math.cos(h)>0?-1:1;carBlink(P.c,(mA-P.ra)*dir<14?P.blS:0);}   // nearly home: indicating towards its space
+if((mA-P.ra)*dir<.05){P.back=5;P.braking=false;}}   // then it turns and backs into its space   // coming home: up the near lane, slowing down, then it turns and backs into its space
+      else{const k=Math.min(1,(u-5)/2);carBlink(P.c,k<1?P.blS||0:0);setY(base+sg*Math.PI/2*(1-k));setP(mA,lane+(mB-lane)*k);spinWheels(P.c,-2,dt,1);
         if(k>=1){setP(mA,mB);G.position.y=0;setY(base);for(let i=0;i<4;i++)P.col[i]=P.home[i];P.back=null;}}}
     const moving=(P.away&&P.t<9)||(!P.away&&P.back!=null);P.c.rider.visible=moving;
     if(moving&&G.visible&&P.col[0]>1e8||moving&&P.col.mv){const x=G.position.x,z=G.position.z,cx=Math.abs(Math.cos(G.rotation.y)),hx=cx>.7?2.2:cx<.3?1:1.6,hz=cx>.7?1:cx<.3?2.2:1.6;P.col[0]=x-hx;P.col[1]=x+hx;P.col[2]=z-hz;P.col[3]=z+hz;P.col.mv=true;}   // a car on the move is solid where it is now
