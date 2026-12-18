@@ -1715,12 +1715,18 @@ let manSig=0,manTurned=false,toldSig=false;
 function sigToggle(d){manSig=manSig===d?0:d;manTurned=false;if(manSig)stats.manSig=(stats.manSig||0)+1;tone(manSig?1200:900,.04,.05,'square');
   if(manSig&&!toldSig){toldSig=true;say('↔️ 你自己打了'+(d<0?'左':'右')+'邊的方向燈，告訴後面和對面的車「我要往這邊轉」。往這邊轉完彎、方向盤回正，它會自己跳掉；再按一次也可以關掉。',true);}}
 // pulling out from the kerb: parked neatly with the left indicator on, the next car coming up behind in your lane stops and flashes its lamps to let you out
-let toldLet=false,toldLetGo=false,letThx=null;
+let toldLet=false,toldLetGo=false,letThx=null,hazThxT=0,toldCut=false;
 // saying thank you to the car that let you out: hazards on (or a tap on the horn) within 8 seconds of pulling out, and the driver flashes back
-function thankLet(how){if(!letThx||performance.now()>letThx.until)return false;const c=letThx.c;letThx=null;c.flashT=1.1;stats.letThx=(stats.letThx||0)+1;
+function thankLet(how){if(!letThx||performance.now()>letThx.until)return false;const c=letThx.c;letThx=null;c.flashT=1.1;if(how!=='horn')hazThxT=performance.now()+2200;stats.letThx=(stats.letThx||0)+1;
   say(how==='horn'?'📯 你輕輕「叭」一聲跟後面讓你的車說謝謝，對方也閃了一下大燈：「不客氣～」':'⚠️ 你閃了雙黃燈跟後面讓你的車說謝謝，對方也閃了一下大燈：「不客氣～」',true);return true;}
 function letOutStep(r){if(r.kind!=='car')return;const k=parkKerb(r),now=performance.now(),want=manSig===-1&&Math.abs(r.v)<1&&!!k&&k.ok&&!k.zebra&&k.g<1.2;
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);
+  if(hazThxT&&now>hazThxT){hazThxT=0;if(hazard)hazard=false;}   // the thank-you flash goes off by itself after a few blinks
+  if(Math.abs(r.v)<1&&k&&k.ok&&!k.zebra&&k.g<1.2){r.kerbAt=now;if(manSig===-1)r.kerbSig=now;r.cutDone=false;}   // sitting at the kerb (and whether you indicated)
+  else if(!r.cutDone&&Math.abs(r.v)>1.5&&now-(r.kerbAt||-1e9)<4000){r.cutDone=true;if(now-(r.kerbSig||-1e9)>6000&&!manSig)   // pulled out without indicating: a car close behind in the lane honks
+    for(const c of cars){if(!c.on||c.broke||c.v<3)continue;const hx=Math.cos(c.h),hz=-Math.sin(c.h);if(hx*fx+hz*fz<.8)continue;const dx=r.x-c.x,dz=r.z-c.z,ahead=dx*hx+dz*hz;if(ahead<4||ahead>18||Math.abs(dx*hz-dz*hx)>3.2)continue;
+      c.honk=2.4;c.yellT=2.4;c.yellTxt='嚇我一跳！要開出來也打個方向燈嘛！';sfxHonk(c.x,c.z);stats.cutHonk=(stats.cutHonk||0)+1;
+      if(!toldCut){toldCut=true;say('📯 你沒打方向燈就從路邊開出來，後面的車嚇一跳按了喇叭。下次先按「⬅ 左方向燈」，等後面的車讓你再開出去。',true);}break;}}
   for(const c of cars){if(!c.on||c.broke)continue;
     if(c.letBy){if(now>c.letEnd||(!want&&(Math.abs(r.v)>2.5||!manSig))){c.letBy=false;c.letT=0;if(Math.abs(r.v)>2.5)letThx={c,until:now+8000};if(want&&!toldLetGo){toldLetGo=true;say('後面那台車等了好一下，你都沒開出去，司機只好繞過去了。下次看到對方閃大燈，就趁機開出去吧。');}}else c.letT=.5;continue;}
     if(!want||(c.letCd||0)>now)continue;
