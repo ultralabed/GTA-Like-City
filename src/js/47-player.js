@@ -609,19 +609,22 @@ function driftEnd(r,p,saw){if(p<20)return;const best=stats.driftBest||0,rec=p>be
     else if(!m.o.kid&&d<15&&!grump){grump=m;m.like=Math.max(-5,m.like-.05);react(m,'在街上甩尾很危險耶！要玩去空地玩啦。',2.6,'glare');}}
   say('🔥 甩尾結束：'+p+' 分'+(rec?(best?'，新紀錄！（之前最好 '+best+' 分）':'，這是你的第一個甩尾紀錄！'):'（最好紀錄 '+best+' 分）')+(fan?'　'+fan.o.name+'在旁邊拍手叫好。':'')+(grump?'　'+grump.o.name+'皺著眉頭看你。':''));}
 // --- reversing sensor: backing up in a car, it beeps when something is close behind, faster the closer it gets (a steady tone right up against it)
-let revT=0,revOn=false,toldRev=false,revN=0;
+let revT=0,revOn=false,toldRev=false,revN=0,revWho=null;
 function revDist(r){   // backing up faster, it looks a little further
-  const fx=Math.cos(r.h),fz=-Math.sin(r.h),R=r.S.R,k=Math.min(...r.S.pts);
+  revWho=null;const fx=Math.cos(r.h),fz=-Math.sin(r.h),R=r.S.R,k=Math.min(...r.S.pts);
   for(const d of r.v<-2.5?[.3,.6,1,1.5,2,2.5,3]:[.3,.6,1,1.5,2]){const cx=r.x+fx*(k-d),cz=r.z+fz*(k-d);
     for(const c of colliders)if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R)return d;
     for(const c of cars)if(c.on&&cx>c.box[0]-R&&cx<c.box[1]+R&&cz>c.box[2]-R&&cz<c.box[3]+R)return d;
     for(const o of rides)if(o!==r&&!o.away)for(const j of o.S.pts)if(Math.hypot(o.x+Math.cos(o.h)*j-cx,o.z-Math.sin(o.h)*j-cz)<R+o.S.R)return d;
-    for(const n of people)if(!n.hidden&&Math.hypot(n.pos.x-cx,n.pos.z-cz)<R+.3)return d;}
+    for(const n of people)if(!n.hidden&&Math.hypot(n.pos.x-cx,n.pos.z-cz)<R+.3){revWho=n;return d;}}
   return null;}
 function revStep(r,dt){if(r.kind!=='car'||r.v>-.05||r.S.water){revOn=false;revT=0;return;}   // only while actually rolling backwards
   const d=revDist(r);if(d==null){revOn=false;return;}
   if(!revOn){revOn=true;revT=0;stats.radar=(stats.radar||0)+1;if(!toldRev){toldRev=true;say('🔊 倒車雷達：車子後面 2 公尺內（倒得快的時候 3 公尺內）有東西，會「嗶、嗶」叫。叫得愈快就是愈近，變成一直叫就要停了！');}}
-  revT-=dt;if(revT<=0){revT=d<=.3?.08:.08+d*.12;revN++;tone(d<=.3?2000:1700,d<=.3?.09:.06,.1,'sine');}}
+  const n=revWho;if(n&&d<=1.5&&!n.react&&!n.lie&&!n.riding&&!n.guard&&(n.revAt||0)<performance.now()){n.revAt=performance.now()+15000;stats.revPerson=(stats.revPerson||0)+1;   // someone behind the car hears the beeping and steps out of the way
+    const sx=-Math.sin(r.h),sz=-Math.cos(r.h),side=(n.pos.x-r.x)*sx+(n.pos.z-r.z)*sz>=0?1:-1;for(const m of[.9,.5]){const x=n.pos.x+sx*side*m,z=n.pos.z+sz*side*m;if(!nBlocked(x,z)){n.pos.x=x;n.pos.z=z;break;}}
+    react(n,n.o.kid?'哇！車子在倒退，我閃開～':n.like<0?'喂！倒車也看一下後面好不好！':'嗶嗶嗶的……啊，你在倒車！我讓開。',2,n.o.kid?'wave':null);}
+  revT-=dt;if(revT<=0){revT=d<=.3?.08:(.08+d*.12)*Math.min(1,1.5/-r.v);revN++;tone(d<=.3?2000:1700,d<=.3?.09:.06,.1,'sine');}}
 let toldWet=false,toldSlip=false;
 function rideStep(dt,f,s){
   const r=ride,S=r.S;let a=Math.max(-1,Math.min(1,f));
