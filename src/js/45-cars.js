@@ -381,8 +381,13 @@ function carDanger(n,q){
     if(ahead>-2.5&&ahead<v*4+4&&Math.abs(-rx*fz+rz*fx)<6)return true;}
   if(ride&&!ride.S.water&&!ride.away&&Math.abs(ride.v)>1.5){const v=Math.abs(ride.v),sg=Math.sign(ride.v),fx=Math.cos(ride.h)*sg,fz=-Math.sin(ride.h)*sg,rx=n.pos.x-ride.x,rz=n.pos.z-ride.z,ahead=rx*fx+rz*fz;   // and so do you, driving or riding towards them
     if(ahead>-2.5&&ahead<v*3+4&&Math.abs(-rx*fz+rz*fx)<5){if(!n.waitYou){n.waitYou=true;stats.npcWaitYou=(stats.npcWaitYou||0)+1;}return true;}}
+  if(ride&&!ride.S.water&&!ride.away&&ride.kind!=='bike'&&Math.abs(ride.v)<.5&&!n.react&&performance.now()-(n.yieldAt||-1e9)>30000){const fx=Math.cos(ride.h),fz=-Math.sin(ride.h),rx=n.pos.x-ride.x,rz=n.pos.z-ride.z,ahead=rx*fx+rz*fz;   // you have stopped your car just short of where they cross: a wave of thanks as they step out
+    if(ahead>2.5&&ahead<14&&Math.abs(-rx*fz+rz*fx)<4){n.yieldAt=performance.now();stats.yieldPed=(stats.yieldPed||0)+1;if(n.like>=0)n.like=Math.min(5,n.like+.03);
+      react(n,n.o.kid?'謝謝叔叔阿姨停車讓我過！':n.like<0?'……（點了一下頭，快步走過去）':'謝謝你停下來讓我過～',2.2,n.like<0?null:'wave');
+      if(!toldYieldPed){toldYieldPed=true;say('🚶 你把車停下來讓'+n.o.name+'先過馬路，對方揮手跟你說謝謝。',true);}}}
   n.waitYou=false;return false;
 }
+let toldYieldPed=false;
 // --- routes: every car follows a list of points. Some go straight along the main street, some turn at the junction. ---
 // The side street joins the main street from the south between x = JX0 and JX1 (a T-junction).
 const LN={e:ST.z1-1.75,w:ST.z0+1.75,n:JX1-1.75,s:JX0+1.75};   // lane middles: east/west-bound (a z), north/south-bound (an x)
