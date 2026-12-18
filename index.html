@@ -5629,6 +5629,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
   else if((stats.driftBest||0)>=40)L.push('街頭傳聞：有人在大馬路上甩尾，最高拿到 '+stats.driftBest+' 分，小朋友都看得目瞪口呆。');
   {const top=sns.feed.reduce((b,q)=>!b||q.likes>b.likes?q:b,null);if(top&&top.likes>=5)L.push('夕陽圈熱門：一張「'+(top.subj||'隨手拍').replace(/（.*）/,'')+'」的照片拿到 '+top.likes+' 個讚'+(top.cm.length?'，'+top.cm[0][0]+'留言說「'+top.cm[0][1]+'」':'')+'。這位攝影師現在有 '+sns.f+' 個人追蹤。');}
   {const R=sns.req;if(R&&R.done&&day-R.day<=1)L.push('暖心小故事：'+R.who+'沒空出門，在夕陽圈請大家幫忙拍「'+R.subj.replace(/（.*）/,'')+'」，結果真的有熱心的鄰居拍好送來了。');}
+  if(stats.dtGiftDay!=null&&stats.dtGiftDay>=day-1)L.push('鄰里小事：'+stats.dtGiftWho+'說，'+(stats.dtGiftDay===day?'今天':'昨天')+'在便利亭得來速買東西時剛好遇到你走過來，就從車窗遞了一罐冰紅茶給你。「鄰居嘛，請一罐飲料而已！」');   // the drive-thru gift makes the local news
   if(stats.spotDay!=null&&stats.spotDay>=day-1)L.push('鄰里小事：'+stats.spotWho+(stats.spotDay===day?'今天':'昨天')+(stats.spotHow==='gave'?'開車回家，發現自己家的車位被別人的車佔走了，只好先把車停在路上。「停車前看一下是不是別人家的車位嘛……」':'開車回家時，發現車位上停了別人的車，按了一下喇叭，對方馬上就把車移走了。「說一聲就好，大家都是鄰居嘛！」'));   // your car in a neighbour's space makes the local news
   if((stats.npcDriveThru||0)+(stats.driveThru||0)>=3)L.push('便利亭近況：店員小林說，最近開車來用得來速的人變多了'+((stats.npcDriveThru||0)?'，連住在第二條馬路的'+(stats.npcDtWho||'建宏')+'回家路上也會順路停一下，上次買了'+(stats.npcDtBuy||'一杯熱咖啡'):'')+'。「不用下車就買得到，很方便喔！」');
   if(stats.phoneLiftWho&&day-(stats.phoneLiftDay|0)<=1)L.push('交通小故事：'+stats.phoneLiftWho+'說，那天公車一直不來，打了通電話給朋友，朋友馬上開車過來接。「比公車還快耶！」');
@@ -7052,7 +7053,7 @@ function dtQueue(n,P){if(P.dtQ)return false;P.dtQ=true;stats.dtQueue=(stats.dtQu
     say('🚗 '+n.o.name+'從車窗伸出手跟你揮一揮：「讓你等啦！你的那份我先付了，等一下跟小林說一聲就好～」（得來速下一樣東西免費，2 分鐘內有效）');}
   else say('🚗 '+n.o.name+'從車窗回頭點點頭：「不好意思，讓你等一下，馬上好～」');return true;}
 function dtWalkUp(n,P){if(P.dtQ)return false;P.dtQ=true;stats.dtWalkUp=(stats.dtWalkUp||0)+1;
-  if(n.like>=2&&!n.o.kid){drinks++;stats.dtGift=(stats.dtGift||0)+1;sfxCoin();say('🚗 '+n.o.name+'從車窗探出頭：「欸，你也在這裡！我多買了一罐冰紅茶，這罐給你～」（飲料 +1，放進背包）');}
+  if(n.like>=2&&!n.o.kid){drinks++;stats.dtGift=(stats.dtGift||0)+1;stats.dtGiftDay=day;stats.dtGiftWho=n.o.name;sfxCoin();say('🚗 '+n.o.name+'從車窗探出頭：「欸，你也在這裡！我多買了一罐冰紅茶，這罐給你～」（飲料 +1，放進背包）');}
   else say('🚗 '+n.o.name+'從車窗跟你點點頭：「你好～我買完就走，不會擋你太久。」');return true;}
 function dtTreat(){const q=quest;if(!q||q.type!=='ride'||!q.in||!q.dtAsked||q.dtDone||q.dtMiss)return false;const n=q.from,am=clock<11;q.dtDone=1;if(am){stam=1;buzzUntil=performance.now()+90000;}else drinks++;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.05);stats.paxTreat=(stats.paxTreat||0)+1;sfxCoin();actKey='';saveGame();
   kioskMenu(am?n.o.name+'從副駕駛座把錢遞給小林：「兩杯熱咖啡，一杯給司機！早上要提提神～」（你喝了熱咖啡：接下來 90 秒跑步不太會累，一毛錢都沒花）':n.o.name+'從副駕駛座把錢遞給小林：「兩罐飲料，一罐給司機！謝謝你載我～」（飲料放進背包，你一毛錢都沒花）');return true;}
