@@ -186,8 +186,16 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。有自己的車，不用等公車。',true);}
     if(!ride&&P.away&&P.hintDay!==day){const r=rides.find(r=>!r.away&&!(r.S&&r.S.water)&&Math.hypot(r.x-P.m.x,r.z-P.m.z)<2.8&&Math.hypot(r.x-pos.x,r.z-pos.z)<4.5);   // you have just left a vehicle in a neighbour's empty space: a gentle word
       if(r){P.hintDay=day;stats.spotHint=(stats.spotHint||0)+1;say('🅿️ 這裡是'+n.o.name+'家的車位喔。'+n.o.name+'開車回來時，可能會需要停進來。',true);}}
-    if(P.leftOut&&!P.away&&!n.inCar&&!rides.some(r=>!r.away&&!(r.S&&r.S.water)&&Math.hypot(r.x-P.m.x,r.z-P.m.z)<3.5)){P.leftOut=false;P.loGo=false;P.back=5;P.backWait=0;if(!n.hidden){n.hidden=true;n.root.visible=false;n.tag.hidden=true;n.inCar=P;P.inT=0;}   // the space is free again: they come back out and park properly
-      if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'看到車位空出來了，回到車上把車倒進車位。',true);}
+    const spotFree=()=>!rides.some(r=>!r.away&&!(r.S&&r.S.water)&&Math.hypot(r.x-P.m.x,r.z-P.m.z)<3.5);
+    if(n.loCar===P){const C=P.c.g.position,cd=Math.hypot(C.x-n.pos.x,C.z-n.pos.z);P.lwT=(P.lwT||0)+dt;   // walking back out to the car they left in the road
+      if(!P.leftOut||P.away||n.inCar||n.hidden||!spotFree()){n.loCar=null;P.lwT=0;}   // the space was taken again (or something else happened): stays put for now
+      else if(cd<2.6||P.lwT>45){n.loCar=null;P.lwT=0;P.leftOut=false;P.loGo=false;P.back=5;P.backWait=0;n.hidden=true;n.root.visible=false;n.tag.hidden=true;n.inCar=P;P.inT=0;n.path=[];sfxDoor(C.x,C.z);stats.spotWalkBack=(stats.spotWalkBack||0)+1;
+        if(Math.hypot(C.x-pos.x,C.z-pos.z)<30)say(n.o.name+'走回車子旁邊，開門坐進去，把車倒進車位。',true);}}
+    else if(P.leftOut&&!P.away&&!n.inCar&&spotFree()){   // the space is free again: they come back out and park properly
+      if(!n.hidden&&!n.lie&&!(n.sick>0)){n.loCar=P;P.lwT=0;n.repath=0;if(n.phase!=='go'&&n.phase!=='exit'){n.phase='go';n.path=[];}n.climbH=null;
+        if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<30)say(n.o.name+'看到車位空出來了：「太好了！」走出去要把車停好。',true);}
+      else{P.leftOut=false;P.loGo=false;P.back=5;P.backWait=0;if(!n.hidden){n.hidden=true;n.root.visible=false;n.tag.hidden=true;n.inCar=P;P.inT=0;}
+        if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'看到車位空出來了，回到車上把車倒進車位。',true);}}
     if(n.inCar===P&&(P.back==null&&!P.away||(P.inT=(P.inT||0)+dt)>90))carOut(n,P);   // parked (or something went odd): the driver gets out
     if(!away&&P.away){P.away=false;if(!n.hidden){n.hidden=true;n.root.visible=false;n.tag.hidden=true;n.inCar=P;P.inT=0;}   // the drive home: they are still at the wheel until the car is parked
       P.t=9;P.back=0;P.ra=null;P.rv=9;P.yel=P.ystop=null;P.atRed=false;P.backWait=0;P.youBack=0;P.askedBack=false;P.ycW=0;P.ycSaid=false;P.shooT=0;P.shooed=false;P.tooted=false;P.c.g.visible=true;if(!n.inCar)carHome(n,P);}

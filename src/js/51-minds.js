@@ -507,7 +507,9 @@ function updNPC(n,dt,t){
     if(Math.hypot(ap[0]-n.pos.x,ap[1]-n.pos.z)<.06&&Math.abs(n.y-n.stand)<.05){n.act=want;begin(n);}
   }else if(n.phase==='go'){
     label='要去'+A.label;n.atCurb=false;
-    if(A.lift){label='走去你的車旁邊';n.repath-=dt;const c=rides[0],cd=Math.hypot(c.x-n.pos.x,c.z-n.pos.z);
+    if(n.loCar){const C=n.loCar.c.g.position,cd=Math.hypot(C.x-n.pos.x,C.z-n.pos.z);label='走回自己的車子 🚗';n.repath-=dt;   // the space they wanted is free: back out to the car left in the road
+      if(cd<2.2)n.path=[];else if(n.repath<=0||!n.path.length){n.repath=1;n.path=findPath(n.pos.x,n.pos.z,C.x,C.z)||[[C.x,C.z]];}}
+    else if(A.lift){label='走去你的車旁邊';n.repath-=dt;const c=rides[0],cd=Math.hypot(c.x-n.pos.x,c.z-n.pos.z);
       if(cd<2.8){n.path=[];label='在車旁邊等你';}else if(n.repath<=0){n.repath=1;n.path=findPath(n.pos.x,n.pos.z,c.x,c.z)||[];}}
     else if(A.hang||A.umbRet){label=A.umbRet?'去還你雨傘 ☂️':'跟你一起散步';n.repath-=dt;if(dP<2.1)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,pos.x,pos.z)||[];}}
     else if(A.catch){label='來找你';n.repath-=dt;                               // the patrol officer walking up to you
