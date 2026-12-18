@@ -80,6 +80,7 @@ function carMesh(col,kind){                                              // a ca
   const ex=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.14,8),carChrome);ex.rotation.z=Math.PI/2;ex.position.set(-2.1,.3,-.55);tmp.add(ex);
   const headMat=new THREE.MeshBasicMaterial({color:0x222222}),tailMat=new THREE.MeshBasicMaterial({color:0x330000});
   [-.62,.62].forEach(z=>{box(.09,.13,.36,headMat,2.07,.74,z,{r:.04});box(.07,.12,.42,tailMat,-2.105,.8,z,{r:.03});});
+  const revMat=new THREE.MeshBasicMaterial({color:0x2a2a2a});[-.3,.3].forEach(z=>box(.07,.1,.14,revMat,-2.1,.8,z,{r:.02}));   // white reversing lamps beside the tail lamps
   const blL=new THREE.MeshBasicMaterial({color:0x4a2c06}),blR=new THREE.MeshBasicMaterial({color:0x4a2c06});                 // turn signals: an amber lamp at each corner, the left pair and the right pair each with a material of their own
   [[-1,blL],[1,blR]].forEach(q=>{box(.07,.1,.09,q[1],2.055,.74,q[0]*.845,{r:.03});box(.06,.1,.08,q[1],-2.1,.8,q[0]*.875,{r:.025});});
   cur=g;fuse(tmp,g);
@@ -101,7 +102,7 @@ function carMesh(col,kind){                                              // a ca
   const wheels=[[-1.35,-.82],[-1.35,.82],[1.35,-.82],[1.35,.82]].map(p=>{const w=wheel(.33,.22,p[0],p[1]);w.front=p[0]>0;return w;});
   const beam=new THREE.Mesh(new THREE.PlaneGeometry(9,5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(glowC),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,color:0xffe2b0,opacity:0}));
   beam.rotation.x=-Math.PI/2;beam.position.set(5.6,.02,0);g.add(beam);                       // pool of light on the road at night
-  cur=scene;return{g,wheels,headMat,tailMat,blL,blR,beam,paint,rider,wip,seatX:sx,roofY:K.roof+.065,roofX:(K.f1+K.r1)/2};
+  cur=scene;return{g,wheels,headMat,tailMat,revMat,blL,blR,beam,paint,rider,wip,seatX:sx,roofY:K.roof+.065,roofX:(K.f1+K.r1)/2};
 }
 // which way a car is indicating: -1 left, 1 right, 2 both (hazards), 0 off. The lamps flash together about three times in two seconds.
 function carBlink(c,dir){if(!c.blL)return;const on=dir&&Math.floor(performance.now()/340)%2===0,L=on&&(dir===-1||dir===2),R=on&&(dir===1||dir===2);
@@ -115,7 +116,7 @@ function beamFlash(c,fx,fz,dt){if(c.flashT>0){c.flashT-=dt;if(Math.floor(c.flash
   c.flashCd=performance.now()+2e4;c.flashT=1.1;stats.beamFlash=(stats.beamFlash||0)+1;
   if(!toldFlash){toldFlash=true;say('🚗 對面的車對你閃了幾下大燈，意思是「你的遠光燈太亮了，我看不到路」。按 L 切回近光燈。',true);}}
 function carLights(c,braking,off){const k=off?0:Math.max(0,Math.min(1,(dark-.2)/.4));   // off: a parked car with nobody in it
-  c.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);c.tailMat.color.setRGB(.35+k*3+(braking?3:0),.02,.02);c.beam.material.opacity=k*.55;carWipe(c,c.route?c.on:c===ride||c===pcar&&pcar.on);}
+  c.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);c.tailMat.color.setRGB(.35+k*3+(braking?3:0),.02,.02);if(c.revMat){const rv=c===ride&&c.v<-.05;c.revMat.color.setRGB(rv?4:.16+k*.1,rv?4:.16+k*.1,rv?3.6:.16+k*.1);}c.beam.material.opacity=k*.55;carWipe(c,c.route?c.on:c===ride||c===pcar&&pcar.on);}
 [0xc4553b,0x1f6a6e,0xe9e2d6,0x3b4a7a,0x7a2c5a,0x2a2c32].forEach((col,i)=>{
   const m=carMesh(col,['sedan','hatch','sedan','pickup','van','hatch'][i]);m.g.visible=false;m.rider.visible=true;const dir=0;
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;tag.textContent='叭叭！';$('tags').appendChild(tag);
