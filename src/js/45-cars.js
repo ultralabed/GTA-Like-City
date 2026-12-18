@@ -105,8 +105,11 @@ function carMesh(col,kind){                                              // a ca
   cur=scene;return{g,wheels,headMat,tailMat,revMat,blL,blR,beam,paint,rider,wip,seatX:sx,roofY:K.roof+.065,roofX:(K.f1+K.r1)/2};
 }
 // which way a car is indicating: -1 left, 1 right, 2 both (hazards), 0 off. The lamps flash together about three times in two seconds.
+// the car you sit in (driving, or riding in the taxi or bus) clicks softly each time its indicator lamp goes on and off
+let blTickN=0;
 function carBlink(c,dir){if(!c.blL)return;const on=dir&&Math.floor(performance.now()/340)%2===0,L=on&&(dir===-1||dir===2),R=on&&(dir===1||dir===2);
-  if(c.blOn!==(L?1:0)+(R?2:0)){c.blOn=(L?1:0)+(R?2:0);c.blL.color.setRGB(L?5:.29,L?2.1:.17,L?.1:.02);c.blR.color.setRGB(R?5:.29,R?2.1:.17,R?.1:.02);}}
+  if(c.blOn!==(L?1:0)+(R?2:0)){c.blOn=(L?1:0)+(R?2:0);c.blL.color.setRGB(L?5:.29,L?2.1:.17,L?.1:.02);c.blR.color.setRGB(R?5:.29,R?2.1:.17,R?.1:.02);
+    if(dir&&(c===ride||c===onBus)){blTickN++;tone(on?1850:1400,.02,.045,'square');}}}
 // your full beam in an oncoming driver's eyes: they flash their own lamps at you twice (the polite way to say "dip your lights"), at most once every 20 seconds per car
 let toldFlash=false;
 function beamFlash(c,fx,fz,dt){if(c.flashT>0){c.flashT-=dt;if(Math.floor(c.flashT*5)%2===0)c.headMat.color.setRGB(10,9.4,7.6);}
