@@ -206,7 +206,7 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
         if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'看到車位空出來了，回到車上把車倒進車位。',true);}}
     if(n.inCar===P&&(P.back==null&&!P.away||(P.inT=(P.inT||0)+dt)>90))carOut(n,P);   // parked (or something went odd): the driver gets out
     if(!away&&P.away){P.away=false;if(!n.hidden){n.hidden=true;n.root.visible=false;n.tag.hidden=true;n.inCar=P;P.inT=0;}   // the drive home: they are still at the wheel until the car is parked
-      P.t=9;P.back=0;P.ra=null;P.rv=9;P.yel=P.ystop=null;P.atRed=false;P.backWait=0;P.youBack=0;P.askedBack=false;P.ycW=0;P.ycSaid=false;P.shooT=0;P.shooed=false;P.tooted=false;P.c.g.visible=true;if(!n.inCar)carHome(n,P);}
+      P.t=9;P.back=0;P.ra=null;P.rv=9;P.yel=P.ystop=null;P.atRed=false;P.backWait=0;P.youBack=0;P.askedBack=false;P.ycW=0;P.ycSaid=false;P.shooT=0;P.shooed=false;P.tooted=false;P.lpThx=false;P.c.g.visible=true;if(!n.inCar)carHome(n,P);}
     // everything below works in the street's own frame: a runs along the road, b across it (the side street is the main street with x and z swapped)
     const S=!!P.m.side,L=(x,z)=>S?[z,x]:[x,z],G=P.c.g,setP=(a,b)=>{if(S){G.position.x=b;G.position.z=a;}else{G.position.x=a;G.position.z=b;}},setY=y=>{G.rotation.y=S?-Math.PI/2-y:y;},fA=h=>S?-Math.sin(h):Math.cos(h);
     const mA=S?P.m.z:P.m.x,mB=S?P.m.x:P.m.z,lane=S?LN.s:P.m.south?LN.e:LN.w,sd=S?Math.sign(lane-mB):P.m.south?-1:1,dir=S?1:P.m.south?1:-1,base=P.m.south?Math.PI/2:-Math.PI/2,sg=sd*dir,axA=S?'z':'x',axB=S?'x':'z';   // the near lane: north-side cars head west, south-side ones east, side-street ones south out of town
@@ -272,7 +272,9 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
         setP(P.ra,lane);G.position.y=0;setY(base+sg*Math.PI/2);spinWheels(P.c,P.rv+.5,dt,0);
         {const h=base+sg*Math.PI/2,sx=P.m.x-G.position.x,sz=P.m.z-G.position.z;P.blS=sx*-Math.sin(h)+sz*-Math.cos(h)>0?-1:1;carBlink(P.c,(mA-P.ra)*dir<14?P.blS:0);}   // nearly home: indicating towards its space
 if((mA-P.ra)*dir<.05){P.back=5;P.braking=false;}}   // then it turns and backs into its space   // coming home: up the near lane, slowing down, then it turns and backs into its space
-      else{const k=Math.min(1,(u-5)/2);carBlink(P.c,k<1?P.blS||0:0);setY(base+sg*Math.PI/2*(1-k));setP(mA,lane+(mB-lane)*k);spinWheels(P.c,-2,dt,1);
+      else{const k=Math.min(1,(u-5)/2);carBlink(P.c,k<1?P.blS||0:0);
+        if(!P.lpThx&&k<.6&&ride&&!(ride.S&&ride.S.water)&&Math.abs(ride.v)<1){const h=base+sg*Math.PI/2,dx=ride.x-G.position.x,dz=ride.z-G.position.z,al=dx*Math.cos(h)-dz*Math.sin(h),la=Math.abs(dx*Math.sin(h)+dz*Math.cos(h));   // you have stopped behind them in the lane while they back in: a wave of thanks
+          if(al<-4&&al>-20&&la<2.6){P.lpThx=true;stats.letPark=(stats.letPark||0)+1;if(n.like>=0&&!n.o.kid)n.like=Math.min(5,n.like+.05);say(n.o.name+(n.like>=2?'從車窗對你揮揮手：「謝謝你等我停好～改天請你喝飲料！」':n.like<0?'從後照鏡看了你一眼，點了一下頭。':'從車窗對你揮揮手：「謝謝你等我一下！」'),true);}}setY(base+sg*Math.PI/2*(1-k));setP(mA,lane+(mB-lane)*k);spinWheels(P.c,-2,dt,1);
         if(k>=1){setP(mA,mB);G.position.y=0;setY(base);for(let i=0;i<4;i++)P.col[i]=P.home[i];P.back=null;}}}
     const moving=(P.away&&P.t<9)||(!P.away&&P.back!=null);P.c.rider.visible=moving;
     if(moving&&G.visible&&P.col[0]>1e8||moving&&P.col.mv){const x=G.position.x,z=G.position.z,cx=Math.abs(Math.cos(G.rotation.y)),hx=cx>.7?2.2:cx<.3?1:1.6,hz=cx>.7?1:cx<.3?2.2:1.6;P.col[0]=x-hx;P.col[1]=x+hx;P.col[2]=z-hz;P.col[3]=z+hz;P.col.mv=true;}   // a car on the move is solid where it is now
