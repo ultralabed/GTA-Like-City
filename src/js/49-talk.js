@@ -2453,6 +2453,8 @@ function rideQuest(){const q=quest;if(!q||q.type!=='ride')return;const n=q.from,
     quest=null;cash+=q.reward;if(q.fare)fares++;addRep(q.fare?1:2);n.like=Math.min(5,n.like+(q.fare?.5:2));n.mood=Math.min(1,n.mood+.2);sfxCoin();sfxDoor(car.x,car.z);n.react={say:'到了，謝謝你！',t:2.5,pose:'wave'};
     let tip='';if(q.fare){if(carDirt<.25){const t=Math.max(2,Math.round(q.reward*.25));cash+=t;tip='車子乾淨又舒服，多給你 $'+t+' 小費！';}else if(carDirt>.7)tip='客人下車時拍了拍褲子：「你的車該洗了…」';
       if(q.radDone&&RADIO[radioIdx]===radioFav(n)){cash+=3;stats.radioTip=(stats.radioTip||0)+1;tip+='一路上都在放客人最喜歡的「'+radioName(radioFav(n))+'」，多給你 $3 點歌小費！';}}
+    {const pk=parkKerb(car);if(pk&&pk.ok&&!pk.zebra&&pk.g>-.25&&pk.g<=.6&&pk.a<=10){stats.paxPark=(stats.paxPark||0)+1;   // pulled up neatly at the kerb: they step straight out onto the pavement
+      if(q.fare){cash+=3;tip+='車子停得又貼又正，客人直接踩上人行道：「停得真好，下車好安全！」多給你 $3。';}else{n.like=Math.min(5,n.like+.1);say('🅿️ 你把車停得又貼又正，'+n.o.name+'一開門就踩上人行道，不用走到馬路上（好感 +0.1）。');}}}
     if(q.lift){stats.lifts=(stats.lifts||0)+1;const rough=q.scared||0;
       if(rough){n.like=Math.max(-2,n.like-.5*Math.min(2,rough)-.5);stats.liftRough=(stats.liftRough||0)+1;n.react={say:'到了…謝謝你。不過下次開慢一點，我心臟受不了。',t:3,pose:null};say('你把'+n.o.name+'載到'+q.dest[0]+'了。'+n.o.name+'下車時腳有點軟，好感少加了一點。');return;}
       if(q.smoothT>8){n.like=Math.min(5,n.like+.5);stats.liftSmooth=(stats.liftSmooth||0)+1;}
