@@ -1727,7 +1727,8 @@ function letOutStep(r){if(r.kind!=='car')return;const k=parkKerb(r),now=performa
     if(!toldLet){toldLet=true;say('🚗 後面開來的車看到你打左邊方向燈，停下來閃了兩下大燈：「請先走！」趁現在開出去吧。',true);}
     break;}}
 function sigStep(r){letOutStep(r);if(!manSig)return;const st=r.st||0;
-  if(Math.abs(st)>.5&&(st>0?-1:1)===manSig)manTurned=true;
+  if(Math.abs(st)>.5&&(st>0?-1:1)===manSig){if(!manTurned&&quest&&quest.in&&(quest.fare||quest.lift)){quest.sigTurns=(quest.sigTurns||0)+1;   // a passenger notices you indicating before the turn
+      if(quest.sigTurns===2)say('🙂 後座的乘客點點頭：「你轉彎都會先打方向燈耶，坐起來好安心。」',true);}manTurned=true;}
   else if(manTurned&&Math.abs(st)<.1){manSig=0;manTurned=false;stats.sigAuto=(stats.sigAuto||0)+1;}}
 // --- the crash helmet: it hangs on the motorbike. Put it on (0) before riding off: the patrolman reminds you the first time he sees you without it and
 //     fines you after that; people on foot tell you too. With it on, he gives you a nod once a day ---
