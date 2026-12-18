@@ -118,8 +118,8 @@ function beamFlash(c,fx,fz,dt){if(c.flashT>0){c.flashT-=dt;if(Math.floor(c.flash
   if(fx*rx+fz*rz>-.5)return;                                                                                                  // and facing you
   c.flashCd=performance.now()+2e4;c.flashT=1.1;stats.beamFlash=(stats.beamFlash||0)+1;
   if(!toldFlash){toldFlash=true;say('🚗 對面的車對你閃了幾下大燈，意思是「你的遠光燈太亮了，我看不到路」。按 L 切回近光燈。',true);}}
-function carLights(c,braking,off){const k=off?0:Math.max(0,Math.min(1,(dark-.2)/.4));   // off: a parked car with nobody in it
-  c.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);c.tailMat.color.setRGB(.35+k*3+(braking?3:0),.02,.02);if(c.revMat){const rv=c===ride?c.v<-.05:!!c.revOn;c.revMat.color.setRGB(rv?4:.16+k*.1,rv?4:.16+k*.1,rv?3.6:.16+k*.1);}c.beam.material.opacity=k*.55;carWipe(c,c.route?c.on:c===ride||c===pcar&&pcar.on);}
+function carLights(c,braking,off){const kd=off?0:Math.max(0,Math.min(1,(dark-.2)/.4)),k=off?kd:Math.max(kd,Math.min(.6,Math.max(rain,mist)*.7));   // off: a parked car with nobody in it; in rain or fog drivers put their lamps on even by day
+  c.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);c.tailMat.color.setRGB(.35+k*3+(braking?3:0),.02,.02);if(c.revMat){const rv=c===ride?c.v<-.05:!!c.revOn;c.revMat.color.setRGB(rv?4:.16+k*.1,rv?4:.16+k*.1,rv?3.6:.16+k*.1);}c.beam.material.opacity=kd*.55;carWipe(c,c.route?c.on:c===ride||c===pcar&&pcar.on);}
 [0xc4553b,0x1f6a6e,0xe9e2d6,0x3b4a7a,0x7a2c5a,0x2a2c32].forEach((col,i)=>{
   const m=carMesh(col,['sedan','hatch','sedan','pickup','van','hatch'][i]);m.g.visible=false;m.rider.visible=true;const dir=0;
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;tag.textContent='叭叭！';$('tags').appendChild(tag);
