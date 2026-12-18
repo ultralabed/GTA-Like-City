@@ -608,6 +608,20 @@ function driftEnd(r,p,saw){if(p<20)return;const best=stats.driftBest||0,rec=p>be
     if(m.o.kid&&d<25&&!fan){fan=m;react(m,p>=80?'哇——！好帥的甩尾！再一次！':'哇！車子轉圈圈耶！',2.6,'wave');}
     else if(!m.o.kid&&d<15&&!grump){grump=m;m.like=Math.max(-5,m.like-.05);react(m,'在街上甩尾很危險耶！要玩去空地玩啦。',2.6,'glare');}}
   say('🔥 甩尾結束：'+p+' 分'+(rec?(best?'，新紀錄！（之前最好 '+best+' 分）':'，這是你的第一個甩尾紀錄！'):'（最好紀錄 '+best+' 分）')+(fan?'　'+fan.o.name+'在旁邊拍手叫好。':'')+(grump?'　'+grump.o.name+'皺著眉頭看你。':''));}
+// --- reversing sensor: backing up in a car, it beeps when something is close behind, faster the closer it gets (a steady tone right up against it)
+let revT=0,revOn=false,toldRev=false,revN=0;
+function revDist(r){   // backing up faster, it looks a little further
+  const fx=Math.cos(r.h),fz=-Math.sin(r.h),R=r.S.R,k=Math.min(...r.S.pts);
+  for(const d of r.v<-2.5?[.3,.6,1,1.5,2,2.5,3]:[.3,.6,1,1.5,2]){const cx=r.x+fx*(k-d),cz=r.z+fz*(k-d);
+    for(const c of colliders)if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R)return d;
+    for(const c of cars)if(c.on&&cx>c.box[0]-R&&cx<c.box[1]+R&&cz>c.box[2]-R&&cz<c.box[3]+R)return d;
+    for(const o of rides)if(o!==r&&!o.away)for(const j of o.S.pts)if(Math.hypot(o.x+Math.cos(o.h)*j-cx,o.z-Math.sin(o.h)*j-cz)<R+o.S.R)return d;
+    for(const n of people)if(!n.hidden&&Math.hypot(n.pos.x-cx,n.pos.z-cz)<R+.3)return d;}
+  return null;}
+function revStep(r,dt){if(r.kind!=='car'||r.v>-.05||r.S.water){revOn=false;revT=0;return;}   // only while actually rolling backwards
+  const d=revDist(r);if(d==null){revOn=false;return;}
+  if(!revOn){revOn=true;revT=0;stats.radar=(stats.radar||0)+1;if(!toldRev){toldRev=true;say('🔊 倒車雷達：車子後面 2 公尺內（倒得快的時候 3 公尺內）有東西，會「嗶、嗶」叫。叫得愈快就是愈近，變成一直叫就要停了！');}}
+  revT-=dt;if(revT<=0){revT=d<=.3?.08:.08+d*.12;revN++;tone(d<=.3?2000:1700,d<=.3?.09:.06,.1,'sine');}}
 let toldWet=false,toldSlip=false;
 function rideStep(dt,f,s){
   const r=ride,S=r.S;let a=Math.max(-1,Math.min(1,f));
@@ -634,7 +648,7 @@ function rideStep(dt,f,s){
   if(hit){if(hit!==true){notify(hit,'car',r);r.v=0;}                                                // a person: stop dead, and they will tell you what they think
     else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();if(r.kind==='moto')motoBump(Math.abs(r.v));if(r===rides[0])safeBreak('撞到東西了');const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
-  pos.x=r.x;pos.z=r.z;
+  pos.x=r.x;pos.z=r.z;revStep(r,dt);
   if(S.tank)schoolZoneStep(r,dt);
   if(r===rides[0]&&S.tank&&safeM>0&&!(quest&&quest.type==='race')&&onAnyRoad(r.x,r.z)){spdT=Math.abs(r.v)>11.9?spdT+dt:0;   // speeding on the town's roads (over about 43 km/h for 2 seconds) ends a safe-driving run
     if(spdT>2){spdT=0;safeBreak('開太快，超過限速 40 km/h');}}else spdT=0;
