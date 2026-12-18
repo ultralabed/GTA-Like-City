@@ -1714,7 +1714,19 @@ let hazard=false;
 let manSig=0,manTurned=false,toldSig=false;
 function sigToggle(d){manSig=manSig===d?0:d;manTurned=false;if(manSig)stats.manSig=(stats.manSig||0)+1;tone(manSig?1200:900,.04,.05,'square');
   if(manSig&&!toldSig){toldSig=true;say('↔️ 你自己打了'+(d<0?'左':'右')+'邊的方向燈，告訴後面和對面的車「我要往這邊轉」。往這邊轉完彎、方向盤回正，它會自己跳掉；再按一次也可以關掉。',true);}}
-function sigStep(r){if(!manSig)return;const st=r.st||0;
+// pulling out from the kerb: parked neatly with the left indicator on, the next car coming up behind in your lane stops and flashes its lamps to let you out
+let toldLet=false,toldLetGo=false;
+function letOutStep(r){if(r.kind!=='car')return;const k=parkKerb(r),now=performance.now(),want=manSig===-1&&Math.abs(r.v)<1&&!!k&&k.ok&&!k.zebra&&k.g<1.2;
+  const fx=Math.cos(r.h),fz=-Math.sin(r.h);
+  for(const c of cars){if(!c.on||c.broke)continue;
+    if(c.letBy){if(now>c.letEnd||(!want&&(Math.abs(r.v)>2.5||!manSig))){c.letBy=false;c.letT=0;if(want&&!toldLetGo){toldLetGo=true;say('後面那台車等了好一下，你都沒開出去，司機只好繞過去了。下次看到對方閃大燈，就趁機開出去吧。');}}else c.letT=.5;continue;}
+    if(!want||(c.letCd||0)>now)continue;
+    const hx=Math.cos(c.h),hz=-Math.sin(c.h);if(hx*fx+hz*fz<.9)continue;
+    const dx=r.x-c.x,dz=r.z-c.z,ahead=dx*hx+dz*hz,side=Math.abs(dx*hz-dz*hx);if(ahead<7||ahead>30||side>3.2)continue;
+    c.letBy=true;c.letT=.5;c.letEnd=now+9000;c.letCd=now+30000;c.flashT=1.1;stats.letOut=(stats.letOut||0)+1;
+    if(!toldLet){toldLet=true;say('🚗 後面開來的車看到你打左邊方向燈，停下來閃了兩下大燈：「請先走！」趁現在開出去吧。',true);}
+    break;}}
+function sigStep(r){letOutStep(r);if(!manSig)return;const st=r.st||0;
   if(Math.abs(st)>.5&&(st>0?-1:1)===manSig)manTurned=true;
   else if(manTurned&&Math.abs(st)<.1){manSig=0;manTurned=false;stats.sigAuto=(stats.sigAuto||0)+1;}}
 // --- the crash helmet: it hangs on the motorbike. Put it on (0) before riding off: the patrolman reminds you the first time he sees you without it and

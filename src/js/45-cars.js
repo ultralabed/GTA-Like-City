@@ -501,6 +501,7 @@ function updateCars(dt){
     const wk=Math.min(1,wet);   // a wet road: drivers keep their speed down (up to 15% slower) and leave more room to stop (they count on 30% less braking)
     let want=gap<1.3?0:Math.min(CAR_SPEED*(1-.15*wk),Math.sqrt(2*5*(1-.3*wk)*(gap-1.3)));const wantGap=want;                             // the fastest speed that can still stop in time
     if(c.truck)want=Math.min(want,2.8);
+    if(c.letT>0){c.letT-=dt;want=0;}   // letting you pull out from the kerb (you are parked with the left indicator on)
     if(Math.abs(turn)>.2)want=Math.min(want,3.6);
     if(szHours()&&(inSchoolZone(c.x,c.z)||inSchoolZone(c.x+fx*5,c.z+fz*5)))want=Math.min(want,SZ_V);   // the school zone: everyone keeps to 20 km/h while children are about (slowing just before the sign)                                      // slow down for corners
     c.yo=c.parkX!=null&&!c.parkDone&&c.dir&&(c.dwellP>0||(c.parkX-px0)*c.dir<14)?-Math.min(.85,Math.max(.1,1.7-c.hw)):0;   // stopping at a house: draw in to the kerb first, so the lane is not blocked
