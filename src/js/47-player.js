@@ -576,7 +576,9 @@ function parkKerb(r){const fx=Math.cos(r.h),fz=-Math.sin(r.h),HW=.9,ST=WORLD.str
 function parkGrade(r){const k=parkKerb(r);if(!k||k.g<-.25||k.zebra)return;const cm=Math.max(0,Math.round(k.g*100)),deg=Math.round(k.a);
   if(k.g<=.6&&k.a<=10){if(!k.ok){stats.parkWrongWay=(stats.parkWrongWay||0)+1;say('🅿️ 停得很貼路邊（'+cm+' 公分），可是車頭方向反了！路邊停車要跟旁邊車道的方向一樣，不然開出去就變成逆向。');return;}
     const top=k.g<=.3&&k.a<=5;stats.parkNice=(stats.parkNice||0)+1;if(top)stats.parkTop=(stats.parkTop||0)+1;
-    say(top?'🅿️ 完美的路邊停車！離路邊只有 '+cm+' 公分，車身正正的（歪 '+deg+' 度）。':'🅿️ 路邊停車停得不錯：離路邊 '+cm+' 公分、歪 '+deg+' 度。（30 公分內、歪 5 度以內就是完美停車）');return;}
+    let fan=null;if(top)for(const n of people){if(n.hidden||n.lie||n.react||n.riding||n.guard||n.o.kid||n.like<0||n.parkPraiseDay===day||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>12)continue;   // a neighbour who saw it says so (once a day each)
+      fan=n;n.parkPraiseDay=day;n.like=Math.min(5,n.like+.05);stats.parkPraise=(stats.parkPraise||0)+1;react(n,n.like>=2?'哇，一次就停得這麼貼、這麼正！教我啦～':'停得真漂亮，跟畫線一樣直。',2.6,'wave');break;}
+    say((top?'🅿️ 完美的路邊停車！離路邊只有 '+cm+' 公分，車身正正的（歪 '+deg+' 度）。'+(fan?'　'+fan.o.name+'在旁邊看到了，對你比個讚。':''):'🅿️ 路邊停車停得不錯：離路邊 '+cm+' 公分、歪 '+deg+' 度。（30 公分內、歪 5 度以內就是完美停車）'));return;}
   if(k.g<=1.3&&k.a<=25&&parkHintDay!==day){parkHintDay=day;say('🅿️ 小提醒：路邊停車要盡量貼近路邊、車身擺正。這次離路邊 '+cm+' 公分、歪 '+deg+' 度。慢慢倒車調整，倒車雷達會幫你。');}}
 // the horn (a bell on the bicycle): people in front of you hear it, say something, and step aside if they can
 let hornAt=0,redAt=-99;
