@@ -565,8 +565,19 @@ function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下
     if(r.z<WORLD.shore-4.5){say('這裡水太深了。把船開回沙灘旁邊、靠到碼頭邊，或開到燈塔島旁邊再下船。');return;}ride=null;r.v=0;pos.x=r.x;pos.z=WORLD.shore+.7;yaw=0;pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();say('你下船了，船停在岸邊。');return;}
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);ride=null;                                          // (blocked() treats the vehicle as parked from here on)
   for(const side of[1,-1]){const x=r.x+fz*r.S.exit*side,z=r.z-fx*r.S.exit*side;                 // try the left side, then the right
-    if(!blocked(x,z)){r.v=0;pos.x=x;pos.z=z;yaw=Math.atan2(-fx,-fz);pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();return;}}
+    if(!blocked(x,z)){r.v=0;pos.x=x;pos.z=z;yaw=Math.atan2(-fx,-fz);pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();if(r.kind==='car')parkGrade(r);return;}}
   ride=r;say('兩邊都被擋住了，往前一點再下車。');}
+// --- kerbside parking: get out of a car pulled up neatly along the kerb (close in, straight, facing the way the lane runs) and you hear how well you did
+let parkHintDay=-1;
+function parkKerb(r){const fx=Math.cos(r.h),fz=-Math.sin(r.h),HW=.9,ST=WORLD.street,SD=WORLD.side;   // which kerb, how far off it, how crooked, and whether the nose points with the traffic
+  if(r.z>ST.z0-.5&&r.z<ST.z1+.5&&!(r.x>SD.x0-1&&r.x<SD.x1+1)){const n=r.z-ST.z0<ST.z1-r.z;return{g:n?r.z-ST.z0-HW:ST.z1-r.z-HW,a:Math.asin(Math.min(1,Math.abs(fz)))*57.3,ok:n?fx<0:fx>0,zebra:r.x>ZEBRA[0]-2.4&&r.x<ZEBRA[1]+2.4};}
+  if(r.x>SD.x0-.5&&r.x<SD.x1+.5&&r.z>ST.z1+3){const w=r.x-SD.x0<SD.x1-r.x;return{g:w?r.x-SD.x0-HW:SD.x1-r.x-HW,a:Math.asin(Math.min(1,Math.abs(fx)))*57.3,ok:w?fz>0:fz<0,zebra:false};}
+  return null;}
+function parkGrade(r){const k=parkKerb(r);if(!k||k.g<-.25||k.zebra)return;const cm=Math.max(0,Math.round(k.g*100)),deg=Math.round(k.a);
+  if(k.g<=.6&&k.a<=10){if(!k.ok){stats.parkWrongWay=(stats.parkWrongWay||0)+1;say('🅿️ 停得很貼路邊（'+cm+' 公分），可是車頭方向反了！路邊停車要跟旁邊車道的方向一樣，不然開出去就變成逆向。');return;}
+    const top=k.g<=.3&&k.a<=5;stats.parkNice=(stats.parkNice||0)+1;if(top)stats.parkTop=(stats.parkTop||0)+1;
+    say(top?'🅿️ 完美的路邊停車！離路邊只有 '+cm+' 公分，車身正正的（歪 '+deg+' 度）。':'🅿️ 路邊停車停得不錯：離路邊 '+cm+' 公分、歪 '+deg+' 度。（30 公分內、歪 5 度以內就是完美停車）');return;}
+  if(k.g<=1.3&&k.a<=25&&parkHintDay!==day){parkHintDay=day;say('🅿️ 小提醒：路邊停車要盡量貼近路邊、車身擺正。這次離路邊 '+cm+' 公分、歪 '+deg+' 度。慢慢倒車調整，倒車雷達會幫你。');}}
 // the horn (a bell on the bicycle): people in front of you hear it, say something, and step aside if they can
 let hornAt=0,redAt=-99;
 function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(now-hornAt<.6)return;hornAt=now;
