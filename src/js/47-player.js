@@ -887,7 +887,17 @@ function findCar(){const r=rides[0];if(!findOk())return false;
     say(tow.on?'📢 你按了找車鈕，可是到處都沒有嗶嗶聲……你的車被拖吊車拖走了！按 Y 打開手機，打給修車廠，請他們把車開過來。':'📢 你按了找車鈕：你的車還在路上，修車廠的人正把它開過來給你，等一下就到。',true);return true;}const d=Math.hypot(r.x-pos.x,r.z-pos.z),v=.12*Math.max(.25,1-d/150);r.lockBlT=3;stats.findCar=(stats.findCar||0)+1;actKey='';
   for(let i=0;i<3;i++)setTimeout(()=>tone(1500,.06,v,'square'),i*260);setWaypoint(r.x,r.z,'你的車');
   say('📢 嗶嗶嗶！你按了車鑰匙的找車鈕：你的車在 '+Math.round(d)+' 公尺外閃方向燈。導航設好了，跟著紫色的點走就找得到。');return true;}
-function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;if(r===rides[0])npcPeekStep();
+// the car radio left playing at night (22:00-6:00) while you sit still next to someone asleep (within 10 m): after 4 s a hint, after 10 s
+// the nearest sleeper wakes up, just like a night horn (they grumble the next morning; the patrol officer may hear of it)
+const radioNight={t:0,hint:false};
+function radioNightStep(r,dt){const on=r.kind==='car'&&RADIO[radioIdx]!==''&&(clock>=22||clock<6)&&Math.abs(r.v)<2;let m=null,md=10;
+  if(on)for(const p of people){if(!p.lie||!p.goal||p.goal.id!=='sleep'||p.hidden||p.sick>0)continue;const d=Math.hypot(p.pos.x-r.x,p.pos.z-r.z);if(d<md){md=d;m=p;}}
+  if(!m){radioNight.t=0;radioNight.hint=false;return null;}radioNight.t+=dt;
+  if(!radioNight.hint&&radioNight.t>4){radioNight.hint=true;say('🌙 旁邊有人在睡覺，車上的收音機有點大聲喔（按 R 可以換台，最後一台是關掉）。');}
+  if(radioNight.t<10)return null;radioNight.t=0;radioNight.hint=false;
+  m.resume=null;setGoal(m,'window');m.lie=false;m.mood=Math.max(0,m.mood-.1);m.like=Math.max(-5,m.like-.15);stats.radioWoke=(stats.radioWoke||0)+1;m.wokeDay=clock>=22?day+1:day;m.wokeSaid=false;
+  react(m,m.o.kid?'嗚……外面好吵，是誰在放音樂……':'這麼晚了還在車上放音樂！可以小聲一點嗎？',2.6,'glare');say('😠 '+m.o.name+'被你車上的音樂吵醒了，打開窗戶往外看（有點不高興）。');hornNight(r,1);return m;}
+function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;if(r===rides[0])npcPeekStep();if(r===ride)radioNightStep(r,dt);
   if(kidAsk&&r===rides[0]){const n=kidAsk;   // you never answered the child: walking off (or driving off) counts as "not today"
     if(!n.goal||n.goal.id!=='carPeek'||n.peekP)kidAsk=null;
     else if(ride===r||r.away||Math.hypot(pos.x-r.x,pos.z-r.z)>12){kidAsk=null;kidCarDay=day;stats.kidAskNo=(stats.kidAskNo||0)+1;endGoal(n,false);
