@@ -818,7 +818,9 @@ let toldLock=false,lockNagDay=-1,lockNagAt=0,kidCarDay=-1,kidCarAt=0,kidPeekDay=
 function kidAskOk(){const r=rides[0],n=kidAsk;return !!(n&&r&&r.kind==='car'&&!ride&&!onBus&&!r.away&&kidCarDay!==day&&n.goal&&n.goal.id==='carPeek'&&Math.hypot(pos.x-r.x,pos.z-r.z)<8&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<4);}
 function kidHonkLet(){if(!kidAskOk())return false;const r=rides[0],n=kidAsk;kidAsk=null;kidCarDay=day;actKey='';
   if(r.locked){r.locked=false;tone(1100,.05,.05,'square');}r.lockBlT=.9;sfxHonk(r.x,r.z);setTimeout(()=>sfxHonk(r.x,r.z),450);
-  stats.kidHonkOk=(stats.kidHonkOk||0)+1;n.like=Math.min(5,n.like+.3);n.mood=Math.min(1,n.mood+.1);endGoal(n,true);
+  stats.kidHonkOk=(stats.kidHonkOk||0)+1;stats.kidHonkOkDay=day;stats.kidHonkOkWho=n.o.name;n.like=Math.min(5,n.like+.3);n.mood=Math.min(1,n.mood+.1);endGoal(n,true);
+  const pa=people.find(m=>m!==n&&!m.o.kid&&m.home===n.home&&!m.visitor&&!m.hidden&&!m.inCar&&!m.lie&&!m.react&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<25);   // their grown-up saw you said yes, and is grateful
+  if(pa){stats.kidThx=(stats.kidThx||0)+1;pa.like=Math.min(5,pa.like+.15);setTimeout(()=>{if(pa.react)return;react(pa,'謝謝你讓'+n.o.name+'按喇叭！孩子一直很想試試看，今天開心死了。',3,'wave');say('😊 '+pa.o.name+'走過來跟你道謝：「謝謝你讓'+n.o.name+'按喇叭！孩子一直很想試試看，今天開心死了。」');},2600);}
   react(n,'叭——叭！哇，好大聲！謝謝你讓我按～',2.4,'wave');say('📯 你讓'+n.o.name+'按了兩下喇叭。對方開心得跳起來，跟你說謝謝。');saveGame();return true;}
 ACT.carPeek={type:'carPeek',ap:[0,0],yaw:0,pose:'idle',label:'在看你的車 🚗',owner:-2710,room:null,house:null};
 // by day a child playing near your parked car may walk over to have a look; once there, the door check in lockStep happens
