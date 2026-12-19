@@ -839,7 +839,7 @@ function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;
   if(r!==rides[0]||r.locked||ride===r||r.away||lockNagDay===day||!(clock>=20||clock<5))return;const now=performance.now();if(now-lockNagAt<1000)return;lockNagAt=now;
   if(Math.hypot(r.x-pos.x,r.z-pos.z)>25)return;   // they only say it if you are close enough to hear
   for(const n of people){if(n.hidden||n.inCar||n.lie||n.o.kid||n.react||n.like<0||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>5)continue;
-    lockNagDay=day;stats.lockNag=(stats.lockNag||0)+1;react(n,n.like>=2?'欸，你的車好像沒鎖喔！晚上記得鎖車～':'不好意思，那台是你的車嗎？好像還沒鎖喔。',2.6,'wave');
+    lockNagDay=day;stats.lockNag=(stats.lockNag||0)+1;stats.lockNagD=day;stats.lockNagWho=n.o.name;react(n,n.like>=2?'欸，你的車好像沒鎖喔！晚上記得鎖車～':'不好意思，那台是你的車嗎？好像還沒鎖喔。',2.6,'wave');
     say('🔑 '+n.o.name+'經過你的車，提醒你：車子還沒鎖。（走到車子 30 公尺內按「鎖車」）');return;}}
 // flash your headlamps once (Shift+L): mostly a way of saying "go ahead" to a neighbour waiting to back out in front of you
 let flashAt=0,toldFlashMe=false;
