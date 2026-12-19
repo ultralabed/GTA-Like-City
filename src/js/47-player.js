@@ -813,12 +813,19 @@ function headStep(){const r=ride,on=hasLamp(r)&&dark>.25;
     n.dazDay=day;stats.dazzle=(stats.dazzle||0)+1;n.like=Math.max(-5,n.like-.1);react(n,n.o.kid?'哇，好亮！眼睛睜不開了！':'好刺眼！遠光燈關掉啦！',1.8,'startle');
     if(!toldDazzle){toldDazzle=true;say('😵 遠光燈太亮，'+n.o.name+'被照得睜不開眼睛（好感 −0.1）。前面有人的時候按 L 切回近光燈。',true);}return;}}
 // the key fob: walk away from your car and lock it from up to 30 m (two beeps, the indicators blink); it unlocks itself when you get back in. At night a neighbour walking past an unlocked car tells you
-let toldLock=false,lockNagDay=-1,lockNagAt=0;
+let toldLock=false,lockNagDay=-1,lockNagAt=0,kidCarDay=-1,kidCarAt=0;
 function lockOk(){const r=rides[0];return!!r&&r.kind==='car'&&!ride&&!onBus&&!r.away&&!r.locked&&Math.hypot(r.x-pos.x,r.z-pos.z)<30;}
 function lockCar(){const r=rides[0];if(!lockOk())return false;r.locked=true;r.lockBlT=.9;stats.carLock=(stats.carLock||0)+1;tone(1500,.05,.06,'square');setTimeout(()=>tone(1500,.05,.06,'square'),160);actKey='';
   say(toldLock?'🔒 嗶嗶！車子鎖好了。':'🔒 嗶嗶！車子鎖好了（方向燈閃一下就是鎖好了）。坐回車上會自己開鎖。',true);toldLock=true;return true;}
 function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;
   if(ride===r&&r.locked){r.locked=false;r.lockBlT=.45;tone(1100,.05,.05,'square');}
+  if(r===rides[0]&&ride!==r&&!r.away&&kidCarDay!==day&&clock>=9&&clock<19){const now=performance.now(),dY=Math.hypot(r.x-pos.x,r.z-pos.z);   // by day a curious kid who wanders up to your car tries the door: unlocked, they hop in and play with the horn
+    if(now-kidCarAt>1000&&dY>6&&dY<40){kidCarAt=now;
+      for(const n of people){if(!n.o.kid||n.hidden||n.inCar||n.lie||n.react||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>4)continue;kidCarDay=day;
+        if(r.locked){stats.kidLocked=(stats.kidLocked||0)+1;react(n,'咦，車門拉不開……鎖起來了。',2.2);say('🔒 '+n.o.name+'在你的車旁邊拉了拉車門——還好有鎖，拉不開。');}
+        else{stats.kidHonk=(stats.kidHonk||0)+1;sfxHonk(r.x,r.z);setTimeout(()=>sfxHonk(r.x,r.z),450);r.lockBlT=.9;react(n,'嘻嘻，車門沒鎖耶！叭叭～好好玩！',2.6,'wave');
+          say('📯 叭叭！'+n.o.name+'打開你沒鎖的車門，坐進去按了兩下喇叭，又笑著跑掉了。下車記得按「鎖車」喔。');}
+        return;}}}
   if(r!==rides[0]||r.locked||ride===r||r.away||lockNagDay===day||!(clock>=20||clock<5))return;const now=performance.now();if(now-lockNagAt<1000)return;lockNagAt=now;
   if(Math.hypot(r.x-pos.x,r.z-pos.z)>25)return;   // they only say it if you are close enough to hear
   for(const n of people){if(n.hidden||n.inCar||n.lie||n.o.kid||n.react||n.like<0||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>5)continue;
