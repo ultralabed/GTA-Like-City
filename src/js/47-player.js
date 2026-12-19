@@ -818,7 +818,7 @@ let toldLock=false,lockNagDay=-1,lockNagAt=0,kidCarDay=-1,kidCarAt=0,kidPeekDay=
 function kidAskOk(){const r=rides[0],n=kidAsk;return !!(n&&r&&r.kind==='car'&&!ride&&!onBus&&!r.away&&kidCarDay!==day&&n.goal&&n.goal.id==='carPeek'&&!n.peekP&&Math.hypot(pos.x-r.x,pos.z-r.z)<8&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<4);}
 function kidHonkLet(){if(!kidAskOk())return false;const r=rides[0],n=kidAsk;kidAsk=null;kidCarDay=day;actKey='';
   if(r.locked){r.locked=false;tone(1100,.05,.05,'square');}r.lockBlT=.9;sfxHonk(r.x,r.z);setTimeout(()=>sfxHonk(r.x,r.z),450);
-  stats.kidHonkOk=(stats.kidHonkOk||0)+1;stats.kidHonkOkDay=day;stats.kidHonkOkWho=n.o.name;n.like=Math.min(5,n.like+.3);n.mood=Math.min(1,n.mood+.1);endGoal(n,true);
+  n.honkMem=day;n.honkMemSaid=false;stats.kidHonkOk=(stats.kidHonkOk||0)+1;stats.kidHonkOkDay=day;stats.kidHonkOkWho=n.o.name;n.like=Math.min(5,n.like+.3);n.mood=Math.min(1,n.mood+.1);endGoal(n,true);
   const pa=people.find(m=>m!==n&&!m.o.kid&&m.home===n.home&&!m.visitor&&!m.hidden&&!m.inCar&&!m.lie&&!m.react&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<25);   // their grown-up saw you said yes, and is grateful
   if(pa){stats.kidThx=(stats.kidThx||0)+1;pa.like=Math.min(5,pa.like+.15);setTimeout(()=>{if(pa.react)return;react(pa,'謝謝你讓'+n.o.name+'按喇叭！孩子一直很想試試看，今天開心死了。',3,'wave');say('😊 '+pa.o.name+'走過來跟你道謝：「謝謝你讓'+n.o.name+'按喇叭！孩子一直很想試試看，今天開心死了。」');},2600);}
   react(n,'叭——叭！哇，好大聲！謝謝你讓我按～',2.4,'wave');say('📯 你讓'+n.o.name+'按了兩下喇叭。對方開心得跳起來，跟你說謝謝。');saveGame();return true;}
@@ -828,7 +828,11 @@ function kidPeekSpot(r,n){let best=null,bd=1e9;for(const[a,b]of[[0,1.9],[0,-1.9]
     if(blocked(x,z)||roomAt(x,z))continue;const d=Math.hypot(x-n.pos.x,z-n.pos.z);if(d<bd){bd=d;best=[x,z];}}return best;}
 // the same curiosity about a neighbour's car: if its owner is standing by it, they let the child try the horn (you see it when you are within 30 m)
 let npcPeek=null,npcPeekDay=-1,npcPeekAt=0;
-function npcPeekStep(){const now=performance.now();if(now-npcPeekAt<1000)return;npcPeekAt=now;
+// a child you let honk your horn remembers: the next day (or later) they wave the first time they pass close to you
+function honkMemStep(){if(ride||onBus)return;for(const n of people){if(n.honkMem==null||n.honkMemSaid||n.honkMem>=day||n.hidden||n.inCar||n.lie||n.react||n.riding||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>6||!!roomAt(n.pos.x,n.pos.z)!==!!roomAt(pos.x,pos.z))continue;
+    n.honkMemSaid=true;stats.kidRemember=(stats.kidRemember||0)+1;n.like=Math.min(5,n.like+.1);n.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);
+    react(n,'啊！是你！上次謝謝你讓我按喇叭～我跟大家說了好多次！',2.6,'wave');say('👋 '+n.o.name+'認出你，開心地揮手：「上次謝謝你讓我按喇叭～我跟大家說了好多次！」');return;}}
+function npcPeekStep(){const now=performance.now();if(now-npcPeekAt<1000)return;npcPeekAt=now;honkMemStep();
   if(npcPeek){const{n,P,o}=npcPeek,g=P.c.g.position;
     if(!n.goal||n.goal.id!=='carPeek'||P.away||P.back!=null||o.hidden||o.inCar||o.lie){if(n.goal&&n.goal.id==='carPeek')endGoal(n,false);n.peekP=null;npcPeek=null;return;}
     if(Math.hypot(n.pos.x-g.x,n.pos.z-g.z)<3.5){npcPeek=null;n.peekP=null;stats.npcKidHonk=(stats.npcKidHonk||0)+1;stats.npcKidHonkWho=n.o.name;stats.npcKidHonkOwner=o.o.name;stats.npcKidHonkDay=day;endGoal(n,true);
