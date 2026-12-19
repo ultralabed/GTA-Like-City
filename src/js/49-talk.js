@@ -1005,6 +1005,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
   {const R=sns.req;if(R&&R.done&&day-R.day<=1)L.push('暖心小故事：'+R.who+'沒空出門，在夕陽圈請大家幫忙拍「'+R.subj.replace(/（.*）/,'')+'」，結果真的有熱心的鄰居拍好送來了。');}
   if(stats.dtGiftDay!=null&&stats.dtGiftDay>=day-1)L.push('鄰里小事：'+stats.dtGiftWho+'說，'+(stats.dtGiftDay===day?'今天':'昨天')+'在便利亭得來速買東西時剛好遇到你走過來，就從車窗遞了一罐冰紅茶給你。「鄰居嘛，請一罐飲料而已！」');   // the drive-thru gift makes the local news
   if(stats.parkPraiseDay!=null&&stats.parkPraiseDay>=day-1)L.push('鄰里小事：'+stats.parkPraiseWho+'說，'+(stats.parkPraiseDay===day?'今天':'昨天')+'看到你一次就把車停進路邊，又貼又正。「離路邊不到一個拳頭，車身跟畫線一樣直，我要好好學一下！」');
+  if(stats.flashGoDay!=null&&stats.flashGoDay>=day-1)L.push('鄰里小事：'+stats.flashGoWho+'說，'+(stats.flashGoDay===day?'今天':'昨天')+'要從車位倒車出來的時候，有一台車特地停下來、閃一下大燈讓我先出去，開車的人就是你。「好有禮貌！」');
   if(stats.kidHonkDay!=null&&stats.kidHonkDay>=day-1)L.push('鄰里小事：'+(stats.kidHonkDay===day?'今天':'昨天')+'有人聽到街上「叭叭」兩聲，原來是'+stats.kidHonkWho+'跑進一台沒鎖的車裡按喇叭。大家提醒：下車記得鎖車喔！');
   if(stats.yieldPedDay!=null&&stats.yieldPedDay>=day-1)L.push('鄰里小事：'+stats.yieldPedWho+'說，'+(stats.yieldPedDay===day?'今天':'昨天')+'過馬路的時候，有一台車特地停下來讓我先過，開車的人就是你。「現在這樣的司機不多了，真的很感動。」');   // the walker you stopped for tells everyone
   if(stats.letParkDay!=null&&stats.letParkDay>=day-1)L.push('鄰里小事：'+stats.letParkWho+'說，'+(stats.letParkDay===day?'今天':'昨天')+'開車回家倒車停進車位時，你在後面停下來耐心等。「沒有按喇叭催我，真的好有禮貌。」');   // the neighbour you waited for tells everyone   // a neighbour who saw your perfect parking tells everyone
