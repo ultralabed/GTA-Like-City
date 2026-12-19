@@ -901,7 +901,15 @@ function radioNightStep(r,dt){const on=r.kind==='car'&&RADIO[radioIdx]!==''&&(cl
   if(radioNight.t<10)return null;radioNight.t=0;radioNight.hint=false;
   m.resume=null;setGoal(m,'window');m.lie=false;m.mood=Math.max(0,m.mood-.1);m.like=Math.max(-5,m.like-.15);stats.radioWoke=(stats.radioWoke||0)+1;m.wokeDay=clock>=22?day+1:day;m.wokeSaid=false;
   react(m,m.o.kid?'嗚……外面好吵，是誰在放音樂……':'這麼晚了還在車上放音樂！可以小聲一點嗎？',2.6,'glare');say('😠 '+m.o.name+'被你車上的音樂吵醒了，打開窗戶往外看（有點不高興）。');hornNight(r,1);return m;}
-function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;if(r===rides[0])npcPeekStep();if(r===ride)radioNightStep(r,dt);
+// in the daytime (8:00-21:00), sitting still in the car with the radio on a music station: a neighbour standing outside within 8 m whose
+// favourite station it is starts dancing next to the car after 3 s (once per person per day; a little more liked, a little happier)
+const radioDance={t:0,n:null};
+function radioDanceStep(r,dt){const st=RADIO[radioIdx],on=r.kind==='car'&&st!==''&&st!=='news'&&clock>=8&&clock<21&&Math.abs(r.v)<2;let m=null,md=8;
+  if(on)for(const p of people){if(p.carDanceDay===day||p.lie||p.hidden||p.inCar||p.riding||p.react||p.guard||roomAt(p.pos.x,p.pos.z)||radioFav(p)!==st)continue;const d=Math.hypot(p.pos.x-r.x,p.pos.z-r.z);if(d<md){md=d;m=p;}}
+  if(!m||m!==radioDance.n){radioDance.n=m;radioDance.t=0;return null;}radioDance.t+=dt;if(radioDance.t<3)return null;radioDance.n=null;radioDance.t=0;
+  m.carDanceDay=day;m.like=Math.min(5,m.like+.1);m.mood=Math.min(1,m.mood+.1);m.need.fun=Math.min(1,m.need.fun+.1);stats.carDance=(stats.carDance||0)+1;m.yaw=Math.atan2(r.x-m.pos.x,r.z-m.pos.z);
+  react(m,m.o.kid?'是我最喜歡的歌！跳舞跳舞～':'咦，這首歌我好喜歡！',3,'dance');say('🎶 '+m.o.name+'聽到你車上在放「'+radioName(st)+'」，忍不住在車子旁邊跳起舞來（好感 +0.1）。');return m;}
+function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;if(r===rides[0])npcPeekStep();if(r===ride){radioNightStep(r,dt);radioDanceStep(r,dt);}
   if(kidAsk&&r===rides[0]){const n=kidAsk;   // you never answered the child: walking off (or driving off) counts as "not today"
     if(!n.goal||n.goal.id!=='carPeek'||n.peekP)kidAsk=null;
     else if(ride===r||r.away||Math.hypot(pos.x-r.x,pos.z-r.z)>12){kidAsk=null;kidCarDay=day;stats.kidAskNo=(stats.kidAskNo||0)+1;endGoal(n,false);
