@@ -596,7 +596,14 @@ function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(no
   if((clock<6||clock>=22)&&r.kind!=='bike'){let k=0;for(const m of people){if(!m.lie||!m.goal||m.goal.id!=='sleep'||m.hidden||m.sick>0||Math.hypot(m.pos.x-r.x,m.pos.z-r.z)>14)continue;   // a horn in the middle of the night wakes whoever sleeps close by
     m.resume=null;setGoal(m,'window');m.lie=false;m.mood=Math.max(0,m.mood-.1);m.like=Math.max(-5,m.like-.15);k++;stats.hornWoke=(stats.hornWoke||0)+1;m.wokeDay=clock>=22?day+1:day;m.wokeSaid=false;
     react(m,m.o.kid?'嗚……誰在按喇叭，我被吵醒了……':'三更半夜按什麼喇叭啦！大家都在睡覺耶！',2.6,'glare');}
-    if(k)say('你半夜按喇叭，把附近 '+k+' 個在睡覺的人吵醒了（他們有點不高興）。');}}
+    if(k){say('你半夜按喇叭，把附近 '+k+' 個在睡覺的人吵醒了（他們有點不高興）。');hornNight(r,k);}}}
+// after a night horn woke people: it goes in the next morning's neighbourhood news, and the patrol officer, if awake and within 30 m,
+// gives a talking-to the first time that night and a star (and -1 name) the second time
+function hornNight(r,k){const md=clock>=22?day+1:day;if(stats.hornNightDay===md)stats.hornNightN=(stats.hornNightN||0)+k;else{stats.hornNightDay=md;stats.hornNightN=k;}
+  const g=people.find(m=>m.guard&&!m.hidden&&!m.lie&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<30);if(!g)return null;
+  if(g.hornWarnDay!==md){g.hornWarnDay=md;stats.hornWarn=(stats.hornWarn||0)+1;setTimeout(()=>{react(g,'喂！這麼晚了不要按喇叭，大家都在睡覺。這次先警告。',3,'glare');say('👮 '+g.o.name+'聽到喇叭聲走過來：「這麼晚了不要按喇叭，大家都在睡覺。這次先警告，今晚再按就記你一筆。」');},1500);return'warn';}
+  rep=Math.max(-9,rep-1);heat=Math.min(3,heat+1);heatAt=performance.now();heatWhy='horn';stats.hornHeat=(stats.hornHeat||0)+1;
+  setTimeout(()=>{react(g,'又按喇叭！跟你說過了，這次要記一筆。',3,'glare');say('👮 '+g.o.name+'：「又按喇叭！跟你說過了，這次要記一筆。」名聲 -1 '+'★'.repeat(heat));},1500);return'star';}
 // drifting: turning hard on the handbrake at speed builds a chain of points (faster and harder over = more); it ends 1.2 s after you straighten up, or at once if you hit something.
 // Children nearby cheer a good one; grown-ups close by think it is dangerous. Your best chain is kept in the stats.
 const drift={on:false,pts:0,idle:0,shown:0,t:0};
