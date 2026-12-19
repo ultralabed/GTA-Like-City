@@ -832,7 +832,9 @@ function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;
       for(const n of people){if(!n.o.kid||n.hidden||n.inCar||n.lie||n.react||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>4)continue;kidCarDay=day;
         if(r.locked){stats.kidLocked=(stats.kidLocked||0)+1;react(n,'咦，車門拉不開……鎖起來了。',2.2);say('🔒 '+n.o.name+'在你的車旁邊拉了拉車門——還好有鎖，拉不開。');}
         else{stats.kidHonk=(stats.kidHonk||0)+1;sfxHonk(r.x,r.z);setTimeout(()=>sfxHonk(r.x,r.z),450);r.lockBlT=.9;react(n,'嘻嘻，車門沒鎖耶！叭叭～好好玩！',2.6,'wave');
-          say('📯 叭叭！'+n.o.name+'打開你沒鎖的車門，坐進去按了兩下喇叭，又笑著跑掉了。下車記得按「鎖車」喔。');}
+          say('📯 叭叭！'+n.o.name+'打開你沒鎖的車門，坐進去按了兩下喇叭，又笑著跑掉了。下車記得按「鎖車」喔。');
+          const pa=people.find(m=>m!==n&&!m.o.kid&&m.home===n.home&&!m.visitor&&!m.hidden&&!m.inCar&&!m.lie&&!m.react&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<25);   // their grown-up heard it too and says sorry
+          if(pa){stats.kidSorry=(stats.kidSorry||0)+1;pa.like=Math.min(5,pa.like+.05);setTimeout(()=>{if(pa.react)return;react(pa,'不好意思！我家'+n.o.name+'亂按你的喇叭，我會好好跟孩子說的。',3,'bend');say('🙇 '+pa.o.name+'跑過來跟你道歉：「不好意思！我家'+n.o.name+'亂按你的喇叭，我會好好跟孩子說的。」');},2600);}}
         return;}}}
   if(r!==rides[0]||r.locked||ride===r||r.away||lockNagDay===day||!(clock>=20||clock<5))return;const now=performance.now();if(now-lockNagAt<1000)return;lockNagAt=now;
   if(Math.hypot(r.x-pos.x,r.z-pos.z)>25)return;   // they only say it if you are close enough to hear
