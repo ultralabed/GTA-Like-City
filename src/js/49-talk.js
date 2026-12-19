@@ -518,7 +518,7 @@ let waves=0;
 const DAILY=[['fish','釣到 2 條魚',()=>fishCount,2],['walk','走路 400 公尺',()=>stats.walk,400],['drive','開車或騎車 800 公尺',()=>stats.drive,800],['hoop','投進 2 球',()=>baskets,2],
   ['job','完成 2 個任務',()=>stats.jobs,2],['bus','搭 1 次公車或計程車',()=>busTrips+taxiTrips,1],['cab','開車載 1 位客人',()=>fares,1],['wave','跟 4 個人揮手打招呼',()=>waves,4],['shell','在沙灘撿 3 個貝殼',()=>shells,3],['earn','賺到 $100',()=>stats.earned,100],
   ['swim','在深水游泳 60 公尺',()=>stats.swim||0,60],['litter','撿 3 個垃圾丟進垃圾桶',()=>stats.litter||0,3],['way','用導航標記走到 1 個地方',()=>stats.way||0,1],
-  ['drift','開車甩尾 2 次（每次 20 分以上）',()=>stats.drifts||0,2],['snsPost','在夕陽圈貼 1 張照片',()=>sns.posts,1],['lift','開車順路載一位鄰居',()=>stats.lifts||0,1],['radio','載人時放對方最喜歡的電台',()=>(stats.radioSwitch||0)+(stats.radioFav||0),1],['snsLike','夕陽圈收到 6 個讚',()=>sns.likes,6],['park','完美的路邊停車 1 次（離路邊 30 公分內、車身擺正）',()=>stats.parkTop||0,1],['yieldPed','開車停下來讓人先過馬路 1 次（對方會跟你說謝謝）',()=>stats.yieldPed||0,1]];
+  ['drift','開車甩尾 2 次（每次 20 分以上）',()=>stats.drifts||0,2],['snsPost','在夕陽圈貼 1 張照片',()=>sns.posts,1],['lift','開車順路載一位鄰居',()=>stats.lifts||0,1],['radio','載人時放對方最喜歡的電台',()=>(stats.radioSwitch||0)+(stats.radioFav||0),1],['snsLike','夕陽圈收到 6 個讚',()=>sns.likes,6],['park','完美的路邊停車 1 次（離路邊 30 公分內、車身擺正）',()=>stats.parkTop||0,1],['yieldPed','開車停下來讓人先過馬路 1 次（對方會跟你說謝謝）',()=>stats.yieldPed||0,1],['lock','下車後用車鑰匙把車鎖好 2 次',()=>stats.carLock||0,2]];
 let daily={day:-1,list:[]};
 function dailyStep(){
   if(daily.day!==day){const oldSnap=daily.snap;const pool=DAILY.slice().sort(()=>Math.random()-.5).slice(0,3);daily={day,list:pool.map(D=>({id:D[0],base:D[2](),done:false}))};
