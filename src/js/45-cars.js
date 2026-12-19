@@ -180,6 +180,8 @@ function dtIn(P,dt){const zc=ST.z1-1.1,K=KIOSK.x;if(P.dtX==null){P.dtX=-105;P.dt
   if(K-P.dtX<.12){P.dtX=K;P.dtV=0;P.dtHold=9.5;}return[P.dtX,zc,0,P.dtV];}
 function dtBlocked(x,z){return rides.some(r=>r!==ride&&!r.away&&!(r.S&&r.S.water)&&Math.hypot(r.x-x,r.z-z)<3.4)||!!ride&&Math.hypot(ride.x-x,ride.z-z)<3.6||!ride&&onAnyRoad(pos.x,pos.z)&&Math.hypot(pos.x-x,pos.z-z)<2.6;}   // you (or a car you left) in its path: it waits
 function carOut(n,P){n.inCar=null;P.inT=0;const A=Object.values(ACT).find(A=>A.car&&A.only===n.o.name);if(A){n.pos.set(A.ap[0],0,A.ap[1]);n.root.position.copy(n.pos);}n.hidden=false;n.root.visible=true;begin(n);carHome(n,P);}   // steps out by the driver's door
+// parked in its own space: the neighbour locks it with the key (two beeps you hear if you are close, the indicators blink once)
+function carLockNpc(P){P.lockT=.9;stats.npcLock=(stats.npcLock||0)+1;const v=.08*hear(P.m.x,P.m.z,30);if(v>.004){setTimeout(()=>tone(1500,.05,v,'square'),500);setTimeout(()=>tone(1500,.05,v,'square'),660);}}
 function carHome(n,P){sfxDoor(P.m.x,P.m.z);const d=Math.hypot(P.m.x-pos.x,P.m.z-pos.z);if(d>=30)return;   // the car door shuts, and if you are close by they say hello
   if(d<9&&!ride&&n.like>=2&&!n.o.kid){stats.carHomeHi=(stats.carHomeHi||0)+1;n.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);say(n.o.name+'關上車門，看到你就揮揮手：「'+(P.why==='drive'?'我兜風回來啦！海邊風好舒服～':P.dtBuy&&P.dtDay===day?'我回來了！剛剛順路買了'+P.dtBuy+'～':'我下班回來了！今天好累喔～')+'」');return;}
   say(P.why==='drive'?n.o.name+'兜風回來了，把車停好下車，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位、下了車。',true);}
@@ -278,7 +280,7 @@ if((mA-P.ra)*dir<.05){P.back=5;P.braking=false;}}   // then it turns and backs i
       else{const k=Math.min(1,(u-5)/2);carBlink(P.c,k<1?P.blS||0:0);
         if(!P.lpThx&&k<.6&&ride&&!(ride.S&&ride.S.water)&&Math.abs(ride.v)<1){const h=base+sg*Math.PI/2,dx=ride.x-G.position.x,dz=ride.z-G.position.z,al=dx*Math.cos(h)-dz*Math.sin(h),la=Math.abs(dx*Math.sin(h)+dz*Math.cos(h));   // you have stopped behind them in the lane while they back in: a wave of thanks
           if(al<-4&&al>-20&&la<2.6){P.lpThx=true;stats.letPark=(stats.letPark||0)+1;stats.letParkDay=day;stats.letParkWho=n.o.name;if(n.like>=0&&!n.o.kid)n.like=Math.min(5,n.like+.05);say(n.o.name+(n.like>=2?'從車窗對你揮揮手：「謝謝你等我停好～改天請你喝飲料！」':n.like<0?'從後照鏡看了你一眼，點了一下頭。':'從車窗對你揮揮手：「謝謝你等我一下！」'),true);}}setY(base+sg*Math.PI/2*(1-k));setP(mA,lane+(mB-lane)*k);spinWheels(P.c,-2,dt,1);
-        if(k>=1){setP(mA,mB);G.position.y=0;setY(base);for(let i=0;i<4;i++)P.col[i]=P.home[i];P.back=null;}}}
+        if(k>=1){setP(mA,mB);G.position.y=0;setY(base);for(let i=0;i<4;i++)P.col[i]=P.home[i];P.back=null;carLockNpc(P);}}}
     const moving=(P.away&&P.t<9)||(!P.away&&P.back!=null);P.c.rider.visible=moving;
     if(moving&&G.visible&&P.col[0]>1e8||moving&&P.col.mv){const x=G.position.x,z=G.position.z,cx=Math.abs(Math.cos(G.rotation.y)),hx=cx>.7?2.2:cx<.3?1:1.6,hz=cx>.7?1:cx<.3?2.2:1.6;P.col[0]=x-hx;P.col[1]=x+hx;P.col[2]=z-hz;P.col[3]=z+hz;P.col.mv=true;}   // a car on the move is solid where it is now
     if(!G.visible&&P.col.mv){P.col[0]=P.col[1]=1e9;P.col.mv=false;}if(!moving&&P.col.mv)P.col.mv=false;   // someone at the wheel only while it is on the move
