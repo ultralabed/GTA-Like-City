@@ -813,7 +813,15 @@ function headStep(){const r=ride,on=hasLamp(r)&&dark>.25;
     n.dazDay=day;stats.dazzle=(stats.dazzle||0)+1;n.like=Math.max(-5,n.like-.1);react(n,n.o.kid?'哇，好亮！眼睛睜不開了！':'好刺眼！遠光燈關掉啦！',1.8,'startle');
     if(!toldDazzle){toldDazzle=true;say('😵 遠光燈太亮，'+n.o.name+'被照得睜不開眼睛（好感 −0.1）。前面有人的時候按 L 切回近光燈。',true);}return;}}
 // the key fob: walk away from your car and lock it from up to 30 m (two beeps, the indicators blink); it unlocks itself when you get back in. At night a neighbour walking past an unlocked car tells you
-let toldLock=false,lockNagDay=-1,lockNagAt=0,kidCarDay=-1,kidCarAt=0;
+let toldLock=false,lockNagDay=-1,lockNagAt=0,kidCarDay=-1,kidCarAt=0,kidPeekDay=-1;
+ACT.carPeek={type:'carPeek',ap:[0,0],yaw:0,pose:'idle',label:'在看你的車 🚗',owner:-2710,room:null,house:null};
+// by day a child playing near your parked car may walk over to have a look; once there, the door check in lockStep happens
+function kidPeekSpot(r,n){let best=null,bd=1e9;for(const[a,b]of[[0,1.9],[0,-1.9],[2.9,0],[-2.9,0]]){const c=Math.cos(r.h||0),s=Math.sin(r.h||0),x=r.x+a*c+b*s,z=r.z-a*s+b*c;
+    if(blocked(x,z)||roomAt(x,z))continue;const d=Math.hypot(x-n.pos.x,z-n.pos.z);if(d<bd){bd=d;best=[x,z];}}return best;}
+function kidPeekStart(r){for(const n of people){if(!n.o.kid||n.hidden||n.inCar||n.lie||n.react||n.sick||n.riding||!n.goal||UMB_BUSY.includes(n.goal.id)||roomAt(n.pos.x,n.pos.z))continue;
+    const d=Math.hypot(n.pos.x-r.x,n.pos.z-r.z);if(d<4||d>20)continue;const sp=kidPeekSpot(r,n);if(!sp)continue;
+    kidPeekDay=day;stats.kidPeek=(stats.kidPeek||0)+1;stats.kidPeekWho=n.o.name;if(!n.resume)n.resume=n.goal;setGoal(n,'carPeek');if(n.want!=='carPeek')return null;
+    ACT.carPeek.ap=sp;ACT.carPeek.yaw=Math.atan2(r.x-sp[0],r.z-sp[1]);speak(n,'哇，那台車好酷！我去看一下～');if(Math.hypot(r.x-pos.x,r.z-pos.z)<30)say('👀 '+n.o.name+'看到你停在路邊的車，好奇地跑過去看。',true);return n;}return null;}
 function lockOk(){const r=rides[0];return!!r&&r.kind==='car'&&!ride&&!onBus&&!r.away&&!r.locked&&Math.hypot(r.x-pos.x,r.z-pos.z)<30;}
 function lockCar(){const r=rides[0];if(!lockOk())return false;r.locked=true;r.lockBlT=.9;stats.carLock=(stats.carLock||0)+1;tone(1500,.05,.06,'square');setTimeout(()=>tone(1500,.05,.06,'square'),160);actKey='';
   say(toldLock?'🔒 嗶嗶！車子鎖好了。':'🔒 嗶嗶！車子鎖好了（方向燈閃一下就是鎖好了）。坐回車上會自己開鎖。',true);toldLock=true;return true;}
@@ -827,8 +835,10 @@ function findCar(){const r=rides[0];if(!findOk())return false;
   say('📢 嗶嗶嗶！你按了車鑰匙的找車鈕：你的車在 '+Math.round(d)+' 公尺外閃方向燈。導航設好了，跟著紫色的點走就找得到。');return true;}
 function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;
   if(ride===r&&r.locked){r.locked=false;r.lockBlT=.45;tone(1100,.05,.05,'square');}
+  if((ride===r||r.away)&&r===rides[0])for(const n of people)if(n.goal&&n.goal.id==='carPeek')endGoal(n,false);   // you drove off (or it was towed): nothing left to look at
   if(r===rides[0]&&ride!==r&&!r.away&&kidCarDay!==day&&clock>=9&&clock<19){const now=performance.now(),dY=Math.hypot(r.x-pos.x,r.z-pos.z);   // by day a curious kid who wanders up to your car tries the door: unlocked, they hop in and play with the horn
     if(now-kidCarAt>1000&&dY>6&&dY<40){kidCarAt=now;
+      if(kidPeekDay!==day&&!people.some(m=>m.o.kid&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<4))kidPeekStart(r);
       for(const n of people){if(!n.o.kid||n.hidden||n.inCar||n.lie||n.react||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>4)continue;kidCarDay=day;
         if(r.locked){stats.kidLocked=(stats.kidLocked||0)+1;react(n,'咦，車門拉不開……鎖起來了。',2.2);say('🔒 '+n.o.name+'在你的車旁邊拉了拉車門——還好有鎖，拉不開。');}
         else{stats.kidHonk=(stats.kidHonk||0)+1;stats.kidHonkDay=day;stats.kidHonkWho=n.o.name;sfxHonk(r.x,r.z);setTimeout(()=>sfxHonk(r.x,r.z),450);r.lockBlT=.9;react(n,'嘻嘻，車門沒鎖耶！叭叭～好好玩！',2.6,'wave');
