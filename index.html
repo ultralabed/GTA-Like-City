@@ -3576,7 +3576,7 @@ function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;
     if(now-kidCarAt>1000&&dY>6&&dY<40){kidCarAt=now;
       for(const n of people){if(!n.o.kid||n.hidden||n.inCar||n.lie||n.react||Math.hypot(n.pos.x-r.x,n.pos.z-r.z)>4)continue;kidCarDay=day;
         if(r.locked){stats.kidLocked=(stats.kidLocked||0)+1;react(n,'咦，車門拉不開……鎖起來了。',2.2);say('🔒 '+n.o.name+'在你的車旁邊拉了拉車門——還好有鎖，拉不開。');}
-        else{stats.kidHonk=(stats.kidHonk||0)+1;sfxHonk(r.x,r.z);setTimeout(()=>sfxHonk(r.x,r.z),450);r.lockBlT=.9;react(n,'嘻嘻，車門沒鎖耶！叭叭～好好玩！',2.6,'wave');
+        else{stats.kidHonk=(stats.kidHonk||0)+1;stats.kidHonkDay=day;stats.kidHonkWho=n.o.name;sfxHonk(r.x,r.z);setTimeout(()=>sfxHonk(r.x,r.z),450);r.lockBlT=.9;react(n,'嘻嘻，車門沒鎖耶！叭叭～好好玩！',2.6,'wave');
           say('📯 叭叭！'+n.o.name+'打開你沒鎖的車門，坐進去按了兩下喇叭，又笑著跑掉了。下車記得按「鎖車」喔。');
           const pa=people.find(m=>m!==n&&!m.o.kid&&m.home===n.home&&!m.visitor&&!m.hidden&&!m.inCar&&!m.lie&&!m.react&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<25);   // their grown-up heard it too and says sorry
           if(pa){stats.kidSorry=(stats.kidSorry||0)+1;pa.like=Math.min(5,pa.like+.05);setTimeout(()=>{if(pa.react)return;react(pa,'不好意思！我家'+n.o.name+'亂按你的喇叭，我會好好跟孩子說的。',3,'bend');say('🙇 '+pa.o.name+'跑過來跟你道歉：「不好意思！我家'+n.o.name+'亂按你的喇叭，我會好好跟孩子說的。」');},2600);}}
@@ -5764,6 +5764,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
   {const R=sns.req;if(R&&R.done&&day-R.day<=1)L.push('暖心小故事：'+R.who+'沒空出門，在夕陽圈請大家幫忙拍「'+R.subj.replace(/（.*）/,'')+'」，結果真的有熱心的鄰居拍好送來了。');}
   if(stats.dtGiftDay!=null&&stats.dtGiftDay>=day-1)L.push('鄰里小事：'+stats.dtGiftWho+'說，'+(stats.dtGiftDay===day?'今天':'昨天')+'在便利亭得來速買東西時剛好遇到你走過來，就從車窗遞了一罐冰紅茶給你。「鄰居嘛，請一罐飲料而已！」');   // the drive-thru gift makes the local news
   if(stats.parkPraiseDay!=null&&stats.parkPraiseDay>=day-1)L.push('鄰里小事：'+stats.parkPraiseWho+'說，'+(stats.parkPraiseDay===day?'今天':'昨天')+'看到你一次就把車停進路邊，又貼又正。「離路邊不到一個拳頭，車身跟畫線一樣直，我要好好學一下！」');
+  if(stats.kidHonkDay!=null&&stats.kidHonkDay>=day-1)L.push('鄰里小事：'+(stats.kidHonkDay===day?'今天':'昨天')+'有人聽到街上「叭叭」兩聲，原來是'+stats.kidHonkWho+'跑進一台沒鎖的車裡按喇叭。大家提醒：下車記得鎖車喔！');
   if(stats.yieldPedDay!=null&&stats.yieldPedDay>=day-1)L.push('鄰里小事：'+stats.yieldPedWho+'說，'+(stats.yieldPedDay===day?'今天':'昨天')+'過馬路的時候，有一台車特地停下來讓我先過，開車的人就是你。「現在這樣的司機不多了，真的很感動。」');   // the walker you stopped for tells everyone
   if(stats.letParkDay!=null&&stats.letParkDay>=day-1)L.push('鄰里小事：'+stats.letParkWho+'說，'+(stats.letParkDay===day?'今天':'昨天')+'開車回家倒車停進車位時，你在後面停下來耐心等。「沒有按喇叭催我，真的好有禮貌。」');   // the neighbour you waited for tells everyone   // a neighbour who saw your perfect parking tells everyone
   if(stats.spotDay!=null&&stats.spotDay>=day-1)L.push('鄰里小事：'+stats.spotWho+(stats.spotDay===day?'今天':'昨天')+(stats.spotHow==='gave'?'開車回家，發現自己家的車位被別人的車佔走了，只好先把車停在路上。「停車前看一下是不是別人家的車位嘛……」':'開車回家時，發現車位上停了別人的車，按了一下喇叭，對方馬上就把車移走了。「說一聲就好，大家都是鄰居嘛！」'));   // your car in a neighbour's space makes the local news
