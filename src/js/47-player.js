@@ -865,6 +865,10 @@ function findCar(){const r=rides[0];if(!findOk())return false;
   for(let i=0;i<3;i++)setTimeout(()=>tone(1500,.06,v,'square'),i*260);setWaypoint(r.x,r.z,'你的車');
   say('📢 嗶嗶嗶！你按了車鑰匙的找車鈕：你的車在 '+Math.round(d)+' 公尺外閃方向燈。導航設好了，跟著紫色的點走就找得到。');return true;}
 function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;if(r===rides[0])npcPeekStep();
+  if(kidAsk&&r===rides[0]){const n=kidAsk;   // you never answered the child: walking off (or driving off) counts as "not today"
+    if(!n.goal||n.goal.id!=='carPeek'||n.peekP)kidAsk=null;
+    else if(ride===r||r.away||Math.hypot(pos.x-r.x,pos.z-r.z)>12){kidAsk=null;kidCarDay=day;stats.kidAskNo=(stats.kidAskNo||0)+1;endGoal(n,false);
+      const t=ride===r?'哇，車子要開走了！掰掰～下次再讓我按好不好？':'喔……好吧，那下次再說。';speak(n,t);say('💬 '+n.o.name+'：「'+t+'」',true);}}
   if(ride===r&&r.locked){r.locked=false;r.lockBlT=.45;tone(1100,.05,.05,'square');}
   if((ride===r||r.away)&&r===rides[0])for(const n of people)if(n.goal&&n.goal.id==='carPeek'&&!n.peekP)endGoal(n,false);   // you drove off (or it was towed): nothing left to look at
   if(r===rides[0]&&ride!==r&&!r.away&&kidCarDay!==day&&clock>=9&&clock<19){const now=performance.now(),dY=Math.hypot(r.x-pos.x,r.z-pos.z);
