@@ -2178,13 +2178,14 @@ function dtBlocked(x,z){return rides.some(r=>r!==ride&&!r.away&&!(r.S&&r.S.water
 function carOut(n,P){n.inCar=null;P.inT=0;const A=Object.values(ACT).find(A=>A.car&&A.only===n.o.name);if(A){n.pos.set(A.ap[0],0,A.ap[1]);n.root.position.copy(n.pos);}n.hidden=false;n.root.visible=true;begin(n);carHome(n,P);}   // steps out by the driver's door
 // parked in its own space: the neighbour locks it with the key (two beeps you hear if you are close, the indicators blink once)
 function carLockNpc(P){P.lockT=.9;stats.npcLock=(stats.npcLock||0)+1;const v=.08*hear(P.m.x,P.m.z,30);if(v>.004){setTimeout(()=>tone(1500,.05,v,'square'),500);setTimeout(()=>tone(1500,.05,v,'square'),660);}}
+function carUnlockNpc(P){P.lockT=.5;stats.npcUnlock=(stats.npcUnlock||0)+1;const v=.08*hear(P.m.x,P.m.z,30);if(v>.004)tone(1100,.05,v,'square');}   // heading out: one beep as it unlocks
 function carHome(n,P){sfxDoor(P.m.x,P.m.z);const d=Math.hypot(P.m.x-pos.x,P.m.z-pos.z);if(d>=30)return;   // the car door shuts, and if you are close by they say hello
   if(d<9&&!ride&&n.like>=2&&!n.o.kid){stats.carHomeHi=(stats.carHomeHi||0)+1;n.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);say(n.o.name+'關上車門，看到你就揮揮手：「'+(P.why==='drive'?'我兜風回來啦！海邊風好舒服～':P.dtBuy&&P.dtDay===day?'我回來了！剛剛順路買了'+P.dtBuy+'～':'我下班回來了！今天好累喔～')+'」');return;}
   say(P.why==='drive'?n.o.name+'兜風回來了，把車停好下車，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位、下了車。',true);}
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     {const g=P.c.g,x=g.position.x,z=g.position.z,fw=(x-(P.lpx??x))*Math.cos(g.rotation.y)-(z-(P.lpz??z))*Math.sin(g.rotation.y);P.c.revOn=g.visible&&fw<-.002;P.lpx=x;P.lpz=z;}   // rolling backwards (in or out of the space): the reversing lamps come on
     const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
-    if(away&&!P.away){P.away=true;P.flashGo=false;P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';P.dtHold=null;P.dtSaid=false;P.dtQ=false;P.dtX=null;P.leftOut=false;P.loGo=false;if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
+    if(away&&!P.away){P.away=true;P.flashGo=false;carUnlockNpc(P);P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';P.dtHold=null;P.dtSaid=false;P.dtQ=false;P.dtX=null;P.leftOut=false;P.loGo=false;if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(P.dent){P.dent=false;setTimeout(()=>dentShow(P,false),4000);n.mood=Math.max(0,n.mood-.1);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'走到車子旁邊：「咦，我的車怎麼凹了一塊？是誰撞的啦……」',true);}
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。有自己的車，不用等公車。',true);}
     if(!ride&&P.away&&P.hintDay!==day){const r=rides.find(r=>!r.away&&!(r.S&&r.S.water)&&Math.hypot(r.x-P.m.x,r.z-P.m.z)<2.8&&Math.hypot(r.x-pos.x,r.z-pos.z)<4.5);   // you have just left a vehicle in a neighbour's empty space: a gentle word
@@ -2230,7 +2231,7 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
       if(you||them){P.walkWait=(P.walkWait||0)+dt;if(you)P.youWait=(P.youWait||0)+dt;spinWheels(P.c,0,dt,0);P.c.rider.visible=true;carLights(P.c,true,false);
         if(you&&!P.asked&&P.youWait>2.5){P.asked=true;sfxHonk(G.position.x,G.position.z);stats.carWaitYou=(stats.carWaitYou||0)+1;say(n.o.name+'從車窗探出頭：「'+(n.like>=2?'嘿，借過一下，我要倒車囉～':'不好意思，可以讓我倒個車嗎？')+'」',true);}
         continue;}}
-    if(P.away&&P.t<9){P.t=Math.min(8.9,P.t+dt);if(!(P.alarmT>0))carBlink(P.c,P.t>.6&&P.t<3.9?(sg>0?-1:1):0);   // indicating the way it will turn into the lane, from backing out until it is straight
+    if(P.away&&P.t<9){P.t=Math.min(8.9,P.t+dt);if(!(P.alarmT>0)&&!(P.lockT>0))carBlink(P.c,P.t>.6&&P.t<3.9?(sg>0?-1:1):0);   // indicating the way it will turn into the lane, from backing out until it is straight
    // backs out to the road, turns into the near lane and drives off along the street, then it is gone
       if(P.t<2.1){const d=Math.min(Math.abs(lane-mB),P.t*P.t*1.6);setP(mA,mB+sd*d);spinWheels(P.c,3,dt,0);}
       else{const u=P.t-2.1,k=Math.min(1,u/.8);if(!P.tooted&&u>.8){P.tooted=true;const dd=Math.hypot(G.position.x-pos.x,G.position.z-pos.z);   // a friend waves you goodbye from the wheel
@@ -3247,7 +3248,7 @@ function carAlarm(P){P.alarmT=8;P.alarmBeep=0;stats.alarms2=(stats.alarms2||0)+1
     react(m,m===P.owner?'那是我的車在叫！':m.o.kid?'嗚……好吵，我睡不著了……':(clock<5||clock>22?'吵死了……三更半夜誰的車在叫啦！':'吵死了……我在睡午覺耶，誰的車在叫啦！'),2.6,'glare');}
   for(const m of people){if(m===P.owner||m.hidden||m.lie||m.react||m.riding||Math.hypot(m.pos.x-P.m.x,m.pos.z-P.m.z)>30)continue;
     react(m,m.o.kid?'哇！車子在叫！':'誰的車警報在響啊？',2,'startle');if(++k>=2)break;}}
-function alarmStep(dt){for(const P of parked){if(P.lockT>0){P.lockT-=dt;if(!(P.alarmT>0))carBlink(P.c,P.lockT>0&&!P.away?2:0);}if(!(P.alarmT>0))continue;P.alarmT-=dt;carBlink(P.c,P.alarmT>0?2:0);   // both indicators flashing together, like hazard lights
+function alarmStep(dt){for(const P of parked){if(P.lockT>0){P.lockT-=dt;if(!(P.alarmT>0))carBlink(P.c,P.lockT>0?2:0);}if(!(P.alarmT>0))continue;P.alarmT-=dt;carBlink(P.c,P.alarmT>0?2:0);   // both indicators flashing together, like hazard lights
   if(P.alarmT>0){P.alarmBeep-=dt;if(P.alarmBeep<=0){P.alarmBeep=.5;const v=.12*hear(P.m.x,P.m.z,70);tone(620,.45,v,'sawtooth',2.1);}}}}
 function dentParked(P,sp){const n=P.owner;if(!n||!P.c.g.visible)return false;const now=performance.now()/1000;if((P.dentAt||0)>now-4)return true;P.dentAt=now;
   if(P.away||P.back!=null){const fee0=Math.min(60,Math.round(10+sp*4)),fee=insured()?Math.ceil(fee0/2):fee0;if(insured())stats.insPaid=(stats.insPaid||0)+fee0-fee;const pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();P.lv=P.rv=0;n.like=Math.max(-5,n.like-.4);stats.dentMoving=(stats.dentMoving||0)+1;crashSeen(P.c.g.position.x,P.c.g.position.z,'bang');   // you ran into them while they were driving: they saw it all

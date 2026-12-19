@@ -503,7 +503,7 @@ function carAlarm(P){P.alarmT=8;P.alarmBeep=0;stats.alarms2=(stats.alarms2||0)+1
     react(m,m===P.owner?'那是我的車在叫！':m.o.kid?'嗚……好吵，我睡不著了……':(clock<5||clock>22?'吵死了……三更半夜誰的車在叫啦！':'吵死了……我在睡午覺耶，誰的車在叫啦！'),2.6,'glare');}
   for(const m of people){if(m===P.owner||m.hidden||m.lie||m.react||m.riding||Math.hypot(m.pos.x-P.m.x,m.pos.z-P.m.z)>30)continue;
     react(m,m.o.kid?'哇！車子在叫！':'誰的車警報在響啊？',2,'startle');if(++k>=2)break;}}
-function alarmStep(dt){for(const P of parked){if(P.lockT>0){P.lockT-=dt;if(!(P.alarmT>0))carBlink(P.c,P.lockT>0&&!P.away?2:0);}if(!(P.alarmT>0))continue;P.alarmT-=dt;carBlink(P.c,P.alarmT>0?2:0);   // both indicators flashing together, like hazard lights
+function alarmStep(dt){for(const P of parked){if(P.lockT>0){P.lockT-=dt;if(!(P.alarmT>0))carBlink(P.c,P.lockT>0?2:0);}if(!(P.alarmT>0))continue;P.alarmT-=dt;carBlink(P.c,P.alarmT>0?2:0);   // both indicators flashing together, like hazard lights
   if(P.alarmT>0){P.alarmBeep-=dt;if(P.alarmBeep<=0){P.alarmBeep=.5;const v=.12*hear(P.m.x,P.m.z,70);tone(620,.45,v,'sawtooth',2.1);}}}}
 function dentParked(P,sp){const n=P.owner;if(!n||!P.c.g.visible)return false;const now=performance.now()/1000;if((P.dentAt||0)>now-4)return true;P.dentAt=now;
   if(P.away||P.back!=null){const fee0=Math.min(60,Math.round(10+sp*4)),fee=insured()?Math.ceil(fee0/2):fee0;if(insured())stats.insPaid=(stats.insPaid||0)+fee0-fee;const pay=Math.min(cash,fee);cash-=pay;if(pay)sfxCoin();P.lv=P.rv=0;n.like=Math.max(-5,n.like-.4);stats.dentMoving=(stats.dentMoving||0)+1;crashSeen(P.c.g.position.x,P.c.g.position.z,'bang');   // you ran into them while they were driving: they saw it all
