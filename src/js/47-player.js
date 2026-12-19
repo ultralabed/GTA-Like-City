@@ -824,6 +824,8 @@ function kidPeekStart(r){for(const n of people){if(!n.o.kid||n.hidden||n.inCar||
     ACT.carPeek.ap=sp;ACT.carPeek.yaw=Math.atan2(r.x-sp[0],r.z-sp[1]);speak(n,'哇，那台車好酷！我去看一下～');if(Math.hypot(r.x-pos.x,r.z-pos.z)<30)say('👀 '+n.o.name+'看到你停在路邊的車，好奇地跑過去看。',true);return n;}return null;}
 function lockOk(){const r=rides[0];return!!r&&r.kind==='car'&&!ride&&!onBus&&!r.away&&!r.locked&&Math.hypot(r.x-pos.x,r.z-pos.z)<30;}
 function lockCar(){const r=rides[0];if(!lockOk())return false;r.locked=true;r.lockBlT=.9;stats.carLock=(stats.carLock||0)+1;tone(1500,.05,.06,'square');setTimeout(()=>tone(1500,.05,.06,'square'),160);actKey='';
+  const kp=people.find(n=>n.goal&&n.goal.id==='carPeek'&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<25);   // a child on the way over to look hears the beep and gives up
+  if(kp){stats.kidPeekLock=(stats.kidPeekLock||0)+1;kidCarDay=day;endGoal(kp,false);speak(kp,'嗶嗶？啊，車子鎖起來了……那我不去看了，下次再看～');say('🔒 嗶嗶！車子鎖好了。正要跑去看車的'+kp.o.name+'聽到鎖車的聲音，就回去玩了。');toldLock=true;return true;}
   say(toldLock?'🔒 嗶嗶！車子鎖好了。':'🔒 嗶嗶！車子鎖好了（方向燈閃一下就是鎖好了）。坐回車上會自己開鎖。',true);toldLock=true;return true;}
 // further away (30 to 150 m) the same key finds the car: it chirps and blinks, and the map marker goes on it
 function findOk(){const r=rides[0];if(!r||r.kind!=='car'||ride||onBus)return false;if(r.away)return true;   // towed away (or on its way back to you): the key tells you so
