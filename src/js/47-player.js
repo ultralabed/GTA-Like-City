@@ -818,8 +818,11 @@ function lockOk(){const r=rides[0];return!!r&&r.kind==='car'&&!ride&&!onBus&&!r.
 function lockCar(){const r=rides[0];if(!lockOk())return false;r.locked=true;r.lockBlT=.9;stats.carLock=(stats.carLock||0)+1;tone(1500,.05,.06,'square');setTimeout(()=>tone(1500,.05,.06,'square'),160);actKey='';
   say(toldLock?'🔒 嗶嗶！車子鎖好了。':'🔒 嗶嗶！車子鎖好了（方向燈閃一下就是鎖好了）。坐回車上會自己開鎖。',true);toldLock=true;return true;}
 // further away (30 to 150 m) the same key finds the car: it chirps and blinks, and the map marker goes on it
-function findOk(){const r=rides[0];if(!r||r.kind!=='car'||ride||onBus||r.away)return false;const d=Math.hypot(r.x-pos.x,r.z-pos.z);return d>=30&&d<=150;}
-function findCar(){const r=rides[0];if(!findOk())return false;const d=Math.hypot(r.x-pos.x,r.z-pos.z),v=.12*Math.max(.25,1-d/150);r.lockBlT=3;stats.findCar=(stats.findCar||0)+1;actKey='';
+function findOk(){const r=rides[0];if(!r||r.kind!=='car'||ride||onBus)return false;if(r.away)return true;   // towed away (or on its way back to you): the key tells you so
+  const d=Math.hypot(r.x-pos.x,r.z-pos.z);return d>=30&&d<=150;}
+function findCar(){const r=rides[0];if(!findOk())return false;
+  if(r.away){actKey='';stats.findAway=(stats.findAway||0)+1;tone(400,.15,.06,'sine');
+    say(tow.on?'📢 你按了找車鈕，可是到處都沒有嗶嗶聲……你的車被拖吊車拖走了！按 Y 打開手機，打給修車廠，請他們把車開過來。':'📢 你按了找車鈕：你的車還在路上，修車廠的人正把它開過來給你，等一下就到。',true);return true;}const d=Math.hypot(r.x-pos.x,r.z-pos.z),v=.12*Math.max(.25,1-d/150);r.lockBlT=3;stats.findCar=(stats.findCar||0)+1;actKey='';
   for(let i=0;i<3;i++)setTimeout(()=>tone(1500,.06,v,'square'),i*260);setWaypoint(r.x,r.z,'你的車');
   say('📢 嗶嗶嗶！你按了車鑰匙的找車鈕：你的車在 '+Math.round(d)+' 公尺外閃方向燈。導航設好了，跟著紫色的點走就找得到。');return true;}
 function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;
