@@ -908,7 +908,11 @@ function radioDanceStep(r,dt){const st=RADIO[radioIdx],on=r.kind==='car'&&st!=='
   if(on)for(const p of people){if(p.carDanceDay===day||p.lie||p.hidden||p.inCar||p.riding||p.react||p.guard||roomAt(p.pos.x,p.pos.z)||radioFav(p)!==st)continue;const d=Math.hypot(p.pos.x-r.x,p.pos.z-r.z);if(d<md){md=d;m=p;}}
   if(!m||m!==radioDance.n){radioDance.n=m;radioDance.t=0;return null;}radioDance.t+=dt;if(radioDance.t<3)return null;radioDance.n=null;radioDance.t=0;
   m.carDanceDay=day;m.like=Math.min(5,m.like+.1);m.mood=Math.min(1,m.mood+.1);m.need.fun=Math.min(1,m.need.fun+.1);stats.carDance=(stats.carDance||0)+1;m.yaw=Math.atan2(r.x-m.pos.x,r.z-m.pos.z);
-  react(m,m.o.kid?'是我最喜歡的歌！跳舞跳舞～':'咦，這首歌我好喜歡！',3,'dance');say('🎶 '+m.o.name+'聽到你車上在放「'+radioName(st)+'」，忍不住在車子旁邊跳起舞來（好感 +0.1）。');return m;}
+  react(m,m.o.kid?'是我最喜歡的歌！跳舞跳舞～':'咦，這首歌我好喜歡！',3,'dance');say('🎶 '+m.o.name+'聽到你車上在放「'+radioName(st)+'」，忍不住在車子旁邊跳起舞來（好感 +0.1）。');
+  stats.carDanceDay=day;stats.carDanceWho=m.o.name;stats.carDanceN=(stats.carDanceDayN===day?stats.carDanceN||0:0)+1;stats.carDanceDayN=day;
+  const now=performance.now()/1000;radioDance.log=(radioDance.log||[]).filter(t=>now-t<60);radioDance.log.push(now);   // three dancers within a minute: a little street party
+  if(radioDance.log.length>=3&&stats.carPartyDay!==day){stats.carPartyDay=day;stats.carParty=(stats.carParty||0)+1;setTimeout(()=>say('🎉 車子旁邊變成小舞會了！一分鐘內有 '+radioDance.log.length+' 個人跟著你車上的歌跳舞。'),1600);}
+  return m;}
 function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;if(r===rides[0])npcPeekStep();if(r===ride){radioNightStep(r,dt);radioDanceStep(r,dt);}
   if(kidAsk&&r===rides[0]){const n=kidAsk;   // you never answered the child: walking off (or driving off) counts as "not today"
     if(!n.goal||n.goal.id!=='carPeek'||n.peekP)kidAsk=null;
