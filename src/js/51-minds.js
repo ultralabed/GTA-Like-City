@@ -170,6 +170,7 @@ function utility(n,id){
   if(id==='picnic'){if(!isWeekend()||clock<10.5||clock>15.5||rainOn||windS>7||n.cool[id]>0||!freeAct(n,id))return -1;   // a weekend lunchtime outing; more tempting when someone from home is already going
     return .9+(1-n.need.food)*.6+(people.some(m=>m!==n&&m.goal&&m.goal.id==='picnic'&&rel(n,m)>=1.5)?1.2:0)-(people.some(m=>m!==n&&m.goal&&m.goal.id==='picnic'&&rel(n,m)<=-1)?.5:0);}   // friends draw you along; someone you cannot stand puts you off
   if(id==='trash'){if(!trashCall||n.hidden||n.visitor||n.guard||n.cool[id]>0||!freeAct(n,id))return -1;return n.goal&&n.goal.id==='sleep'?-1:2.7;}   // the rubbish truck is coming: whoever is home takes a bag out
+  if(id==='ball'&&houses[n.home]&&houses[n.home].basket&&houses[n.home].basket.inTrunk)return -1;   // the family ball is shut in your car's boot
   if(id==='watch'&&(!fwOn||rainOn))return -1;
   if(id==='flowers'&&(!stats.done.garden||dark>.6))return -1;
   if(id==='roofball'){const R=SCHOOL_ROOF;if(!R||n.o.kid||n.guard||n.visitor||R.fetchDay===day||R.askDay==null||R.askDay>=day||clock<15.5||clock>=18||rainOn||windS>8||!R.lost.some(b=>b.roofLost&&!b.held&&!b.npcDrop)||n.cool[id]>0||!freeAct(n,id))return -1;return 2.4;}   // the children asked you on an earlier day and the ball is still up there
@@ -515,6 +516,7 @@ function updNPC(n,dt,t){
     else if(A.hang||A.umbRet){label=A.umbRet?'去還你雨傘 ☂️':'跟你一起散步';n.repath-=dt;if(dP<2.1)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,pos.x,pos.z)||[];}}
     else if(A.catch){label='來找你';n.repath-=dt;                               // the patrol officer walking up to you
       if(dP<1.5){n.path=[];if(heat>0)fine(n);}else if(n.repath<=0){n.repath=.7;n.path=findPath(n.pos.x,n.pos.z,pos.x,pos.z)||[];}}
+    else if(A.chase&&houses[n.home].basket.inTrunk){if(!n.react){n.cool.ball=1;endGoal(n,false);stats.trunkBallStop=(stats.trunkBallStop||0)+1;react(n,n.o.kid?'咦？我們家的籃球被關進車子裡了，不能玩了……':'籃球被收進車子後車廂了，今天先不踢了。',2.4);}label=A.label;n.path=[];}
     else if(A.chase){label=A.label;n.repath-=dt;const basket=houses[n.home].basket;
       const bx=basket.p.x-n.pos.x,bz=basket.p.z-n.pos.z,bd=Math.hypot(bx,bz);
       if(bd<.45&&basket.p.y<.5&&n.kickCd<=0){const J=2.2;                     // foot pushes ball; ball pushes foot
