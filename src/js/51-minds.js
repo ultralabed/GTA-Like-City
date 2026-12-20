@@ -569,6 +569,7 @@ function updNPC(n,dt,t){
       else if(R.pose==='kick'){const e=2.4-R.t;if(e<.6){const q=e/.6;P.hrx=q<.35?q/.35*.6:.6-(q-.35)/.65*2;P.krx=q<.35?q/.35*1.1:Math.max(0,1.1-(q-.35)*4);P.alx=-.5;P.arx=.4;P.alz=.3;P.arz=-.3;P.sx=-.08;}   // the right leg swings back, then kicks through high
         else{P.alx=P.arx=-2.6;P.elx=P.erx=-1.6;P.alz=.5;P.arz=-.5;P.nx=-.35;}}   // then both hands to the head, looking up: oops!
       else if(R.pose==='glare'){P.alz=.5;P.arz=-.5;P.elx=P.erx=-1.3;P.sx=.06;}
+      else if(R.pose==='yawn'){const k=Math.sin(Math.min(1,Math.max(0,(2.2-R.t)/2.2))*Math.PI);P.alx=P.arx=-2.85*k;P.alz=.35*k;P.arz=-.35*k;P.elx=P.erx=-.7*k;P.nx=-.45*k;P.sx=-.1*k;P.yo+=.015*k;}   // a big yawn: both arms stretch up over the head, the head tips back, then everything comes down again
       else if(R.pose==='bend'){const k=Math.sin(Math.min(1,Math.max(0,(1.7-R.t)/1.7))*Math.PI);P.sx=1.05*k;P.hlx=P.hrx=-.5*k;P.klx=P.krx=.8*k;P.alx=P.arx=-1.0*k;P.elx=P.erx=-.2;P.nx=-.3*k;P.yo=-.14*k;}}   // bending down to pick something up, and straightening again
   }
   // now and then someone standing about or strolling gets their phone out and looks down at it for a while

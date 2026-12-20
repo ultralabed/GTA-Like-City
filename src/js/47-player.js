@@ -1951,7 +1951,7 @@ let yawnAt=0;
 const yawnOk=()=>!ride&&!onBus&&!climb&&(clock>=21.5||clock<6.5||stam<.35)&&performance.now()/1000>yawnAt;
 function yawnCatch(n,from,wave){const night=clock>=21||clock<6;stats.yawnCatch=(stats.yawnCatch||0)+1;if(wave>1)stats.yawnChain=(stats.yawnChain||0)+1;
   if(night&&!n.guard&&n.need){n.need.energy=Math.max(0,n.need.energy-.1);stats.yawnSleepy=(stats.yawnSleepy||0)+1;}
-  react(n,n.guard?'哈～啊～咳咳，值班中不能打瞌睡……':n.o.kid?'哈～啊～'+(wave>1?from.o.name:'你')+'打哈欠，害我也想睡了！':['哈～啊～……被'+(wave>1?from.o.name:'你')+'傳染了，我也打了個哈欠。','呼啊～看到'+(wave>1?from.o.name:'你')+'打哈欠，我也忍不住。','哈～啊～好想睡……'][Math.floor(Math.random()*3)],2.2);}
+  react(n,n.guard?'哈～啊～咳咳，值班中不能打瞌睡……':n.o.kid?'哈～啊～'+(wave>1?from.o.name:'你')+'打哈欠，害我也想睡了！':['哈～啊～……被'+(wave>1?from.o.name:'你')+'傳染了，我也打了個哈欠。','呼啊～看到'+(wave>1?from.o.name:'你')+'打哈欠，我也忍不住。','哈～啊～好想睡……'][Math.floor(Math.random()*3)],2.2,'yawn');}
 function yawnNear(x,z,inside,d,skip){return people.filter(n=>!n.hidden&&!n.lie&&!n.riding&&!n.react&&!skip.has(n)&&!!roomAt(n.pos.x,n.pos.z)===inside&&Math.hypot(n.pos.x-x,n.pos.z-z)<d).sort((a,b)=>Math.hypot(a.pos.x-x,a.pos.z-z)-Math.hypot(b.pos.x-x,b.pos.z-z));}
 function yawnWave(src,wave,got,done){const inside=!!roomAt(pos.x,pos.z),next=[];
   for(const s of src){const x=s?s.pos.x:pos.x,z=s?s.pos.z:pos.z;for(const n of yawnNear(x,z,inside,wave>1?5:7,got).slice(0,3)){if(Math.random()<(n.o.kid?.8:wave>1?.4:.6)){got.add(n);next.push(n);yawnCatch(n,s,wave);}}}
