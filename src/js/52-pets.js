@@ -258,6 +258,8 @@ function updatePets(dt,t){
     const night=dark>.8,S=WORLD.street;d.think-=dt;d.rest-=dt;d.happy-=dt;if(d.spin>0)d.spin=Math.max(0,d.spin-dt*1.1);
     if(d.carry){const b=d.carry;b.p.set(d.x+Math.cos(d.h)*.45,.5,d.z-Math.sin(d.h)*.45);b.v.set(0,0,0);b.mesh.position.copy(b.p);
       if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.7||ride||b===held){b.held=b===held;b.kickBy=d.name;d.carry=null;d.happy=2;d.rest=3;bark(d);say('小黃把'+b.name+'撿回來給你了！');}}
+    if(d.called>0){d.called-=dt;if(d.called<=0||ride||onBus)d.called=0;
+      else if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.8){d.called=0;d.happy=3;d.rest=4;d.think=1.5;d.mood='跑到你身邊了，搖尾巴！';bark(d);stats.whistleDog=(stats.whistleDog||0)+1;say('🐕 '+d.name+'聽到口哨，一路跑到你腳邊，尾巴搖個不停！');}}
     if(d.think<=0){d.think=.6;let tx=d.home[0],tz=d.home[1],near=.4;d.mood=night?'睡覺 💤':'在門口等';d.tgt=null;
       if(d.lost){tx=d.lost[0];tz=d.lost[1];near=.5;d.mood='迷路了，嗚…';}                    // ran off and cannot find the way home (a job for you)
       else if(d.walk&&(ride||onBus)){tx=d.x;tz=d.z;d.mood='坐著等你下車';}                    // out on the lead with you: he will not chase a car
@@ -265,6 +267,7 @@ function updatePets(dt,t){
       else if(d.walk&&d.goTo){tx=d.goTo[0];tz=d.goTo[1];near=.5;d.mood='聞聞'+d.goTo[2]+' 🐾';}
       else if(d.lead){tx=pos.x;tz=pos.z;near=1.5;d.mood=d.walk?'跟你去散步':'跟著你回家';}
       else if(d.carry){tx=pos.x;tz=pos.z;near=1.4;d.mood='把球撿回來給你';d.near=near;d.path=findPath(d.x,d.z,tx,tz)||[];}
+      else if(d.called>0&&!d.walk&&!night&&!ride&&!onBus){tx=pos.x;tz=pos.z;near=1.3;d.mood='聽到口哨，跑過來了！🎵';}   // you whistled for him
       else if(iceSplat&&!d.walk&&!night&&!roomAt(iceSplat.x,iceSplat.z)&&Math.hypot(iceSplat.x-d.x,iceSplat.z-d.z)<30){tx=iceSplat.x;tz=iceSplat.z;near=.4;d.mood='聞到冰淇淋了！🍦';}   // a dropped scoop: nothing else matters
       else
       if(!night){
@@ -277,7 +280,7 @@ function updatePets(dt,t){
       }
       d.near=near;const dist=Math.hypot(tx-d.x,tz-d.z);
       d.path=dist>near?(findPath(d.x,d.z,tx,tz)||[]):[];}
-    const run=d.tgt?3.4:d.walk&&Math.hypot(pos.x-d.x,pos.z-d.z)>3.5?3:1.7;let moving=false;
+    const run=d.tgt?3.4:d.called?3.2:d.walk&&Math.hypot(pos.x-d.x,pos.z-d.z)>3.5?3:1.7;let moving=false;
     if(d.path.length){const q=d.path[0],dx=q[0]-d.x,dz=q[1]-d.z,L=Math.hypot(dx,dz),st=run*dt;
       const crossing=z=>z>S.z0&&z<S.z1;                                   // he waits at the kerb for cars, like the people do
       if(!crossing(d.z)&&crossing(q[1])&&cars.some(c=>c.on&&c.dir&&c.v>1&&(d.x-c.x)*c.dir>-2&&(d.x-c.x)*c.dir<c.v*3+4)){d.mood='等車子過';}
