@@ -1918,14 +1918,23 @@ function hazardToggle(){hazard=!hazard;stats.hazards=(stats.hazards||0)+(hazard?
 // a patrol guard who sees it gives a spoken warning the first time each day, then a $10 ticket (at most once every 90 s). Buckled up, a guard nods once a day. Getting out unbuckles it.
 let beltOn=false,beltRide=null,beltT=0,beltChimed=false,beltPaxSaid=false,beltCopAt=0,beltWarnDay=-1,beltGoodDay=-1;
 function beltToggle(){if(!ride||ride.kind!=='car')return false;beltOn=!beltOn;tone(beltOn?990:520,.05,.1,'square');
-  if(beltOn){stats.belts=(stats.belts||0)+1;const q=quest;if(beltPaxSaid&&q&&q.in&&q.from&&!q.beltThx){q.beltThx=true;q.from.like=Math.min(5,q.from.like+.1);stats.beltPaxThx=(stats.beltPaxThx||0)+1;say('🔒 安全帶「喀」一聲扣好了。'+q.from.o.name+'笑著說：「這樣我就放心了，謝謝！」');showItems();return true;}}
-  say(beltOn?'🔒 安全帶「喀」一聲扣好了。':'你解開了安全帶。');showItems();return true;}
+  if(beltOn){stats.belts=(stats.belts||0)+1;const q=quest;if(beltPaxSaid&&q&&q.in&&q.from&&!q.beltThx){q.beltThx=true;q.from.like=Math.min(5,q.from.like+.1);stats.beltPaxThx=(stats.beltPaxThx||0)+1;beltShow();say('🔒 安全帶「喀」一聲扣好了。'+q.from.o.name+'笑著說：「這樣我就放心了，謝謝！」');showItems();return true;}}
+  beltShow();say(beltOn?'🔒 安全帶「喀」一聲扣好了。':'你解開了安全帶。');showItems();return true;}
 // hitting something hard in a car: buckled up, the belt holds you and it is only a fright; without it you lurch into the wheel and feel dizzy (stamina drops)
 function beltBump(v){if(v<5)return null;if(beltOn){stats.beltSaved=(stats.beltSaved||0)+1;stats.beltSavedDay=day;stam=Math.max(0,stam-.03);setTimeout(()=>say('🔒 還好有繫安全帶，身體被安全帶穩穩拉住，只是嚇了一跳。',true),1500);return 'saved';}
   stats.carOuch=(stats.carOuch||0)+1;stats.carOuchDay=day;stam=Math.max(0,stam-.2);setTimeout(()=>say('😵 沒繫安全帶，身體往前一衝撞到方向盤，暈暈的（體力 −20）。下次上車記得按 0 繫安全帶。',true),1500);return 'ouch';}
+// the belt you can see: a dark strap from the left shoulder down across the chest to the right hip, and a lap belt over the hips, on your own figure in the driver's seat
+const beltMat=new THREE.MeshStandardMaterial({color:0x2e3238,roughness:.7});
+function beltFor(r){const p=r.rig;if(!p||!p.J||!p.J.spine)return null;if(p.belt)return p.belt;const g=new THREE.Group();
+  const d=new THREE.Mesh(new THREE.BoxGeometry(.048,.5,.012),beltMat);d.position.set(0,.27,.125);d.rotation.z=-.43;
+  const lap=new THREE.Mesh(new THREE.BoxGeometry(.3,.045,.012),beltMat);lap.position.set(0,.02,.105);
+  const bk=new THREE.Mesh(new THREE.BoxGeometry(.05,.035,.016),new THREE.MeshStandardMaterial({color:0xb8bcc4,roughness:.3,metalness:.6}));bk.position.set(-.1,.04,.112);
+  g.add(d,lap,bk);g.visible=false;p.J.spine.add(g);p.belt=g;return g;}
+function beltShow(){for(const r of rides){if(r.kind!=='car')continue;const on=beltOn&&ride===r;const g=on?beltFor(r):r.rig&&r.rig.belt;if(g)g.visible=on;}}
 function beltChime(){tone(1320,.08,.12,'sine');setTimeout(()=>tone(1320,.08,.12,'sine'),260);setTimeout(()=>tone(1320,.08,.12,'sine'),520);}
-function beltStep(dt){const r=ride;if(!r||r.kind!=='car'){beltOn=false;beltRide=null;return null;}
+function beltStep(dt){const r=ride;if(!r||r.kind!=='car'){if(beltOn){beltOn=false;beltShow();}beltRide=null;return null;}
   if(r!==beltRide){beltRide=r;beltT=0;beltChimed=false;beltPaxSaid=false;}
+  if(beltOn&&r.rig&&!r.rig.belt)beltShow();   // your figure was rebuilt (new clothes): put the strap back on
   const v=Math.abs(r.v);if(v<2)return null;const now=performance.now()/1000,near=(n,d)=>!n.hidden&&!n.lie&&!n.react&&!n.riding&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-r.x,n.pos.z-r.z)<d;
   const g=people.find(n=>n.guard&&near(n,14));
   if(beltOn){if(g&&beltGoodDay!==day){beltGoodDay=day;g.like=Math.min(5,g.like+.2);stats.beltGood=(stats.beltGood||0)+1;react(g,'有繫安全帶，很好！開慢一點喔。',2.4,'wave');return 'good';}return null;}
