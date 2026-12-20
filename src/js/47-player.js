@@ -904,6 +904,10 @@ function radioNightStep(r,dt){const on=r.kind==='car'&&RADIO[radioIdx]!==''&&(cl
 // in the daytime (8:00-21:00), sitting still in the car with the radio on a music station: a neighbour standing outside within 8 m whose
 // favourite station it is starts dancing next to the car after 3 s (once per person per day; a little more liked, a little happier)
 const radioDance={t:0,n:null};
+// a child standing outside within 15 m who is not dancing sees the car bounce: points and laughs (once per child per day)
+function carBobSeen(r,skip){const k=people.find(m=>m.o.kid&&m!==skip&&m.carBobDay!==day&&!m.hidden&&!m.inCar&&!m.riding&&!m.lie&&!m.react&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-r.x,m.pos.z-r.z)<15);if(!k)return null;
+  k.carBobDay=day;k.like=Math.min(5,k.like+.05);k.need.fun=Math.min(1,k.need.fun+.05);stats.carBobKid=(stats.carBobKid||0)+1;k.yaw=Math.atan2(r.x-k.pos.x,r.z-k.pos.z);
+  setTimeout(()=>{react(k,'哈哈哈！你們看，那台車在跳舞！',2.6,'wave');say('😆 '+k.o.name+'指著你的車哈哈大笑：「你們看，那台車在跳舞！」');},1200);return k;}
 function carBob(r,dt){if(!(r.danceBob>0))return;r.danceBob-=dt;if(Math.abs(r.v)>2)r.danceBob=0;if(r.air||r.onRamp)return;   // the car bounces to the beat while you sway along (or at a street party)
   const tt=performance.now()/1000,on=r.danceBob>0;r.g.position.y=on?Math.abs(Math.sin(tt*8))*.07:0;r.g.rotation.z=on?Math.sin(tt*4)*.025:0;}
 function radioDanceStep(r,dt){const st=RADIO[radioIdx],on=r.kind==='car'&&st!==''&&st!=='news'&&clock>=8&&clock<21&&Math.abs(r.v)<2;let m=null,md=8;
@@ -914,11 +918,11 @@ function radioDanceStep(r,dt){const st=RADIO[radioIdx],on=r.kind==='car'&&st!=='
   radioDance.join={n:m,until:performance.now()/1000+8};actKey='';
   stats.carDanceDay=day;stats.carDanceWho=m.o.name;stats.carDanceN=(stats.carDanceDayN===day?stats.carDanceN||0:0)+1;stats.carDanceDayN=day;
   const now=performance.now()/1000;radioDance.log=(radioDance.log||[]).filter(t=>now-t<60);radioDance.log.push(now);   // three dancers within a minute: a little street party
-  if(radioDance.log.length>=3&&stats.carPartyDay!==day){stats.carPartyDay=day;r.danceBob=4;stats.carParty=(stats.carParty||0)+1;setTimeout(()=>say('🎉 車子旁邊變成小舞會了！一分鐘內有 '+radioDance.log.length+' 個人跟著你車上的歌跳舞。'),1600);}
+  if(radioDance.log.length>=3&&stats.carPartyDay!==day){stats.carPartyDay=day;r.danceBob=4;carBobSeen(r,m);stats.carParty=(stats.carParty||0)+1;setTimeout(()=>say('🎉 車子旁邊變成小舞會了！一分鐘內有 '+radioDance.log.length+' 個人跟著你車上的歌跳舞。'),1600);}
   return m;}
 // while a neighbour dances by your car (8 s), you can sway along in your seat: a little more liked and happier; a child cheers
 function danceJoinOk(){const j=radioDance.join;return !!(j&&performance.now()/1000<j.until&&ride&&ride.kind==='car'&&!j.n.hidden&&Math.hypot(j.n.pos.x-ride.x,j.n.pos.z-ride.z)<10);}
-function danceJoin(){if(!danceJoinOk())return false;const n=radioDance.join.n;radioDance.join=null;actKey='';ride.danceBob=3;n.like=Math.min(5,n.like+.15);n.mood=Math.min(1,n.mood+.1);stats.carDanceJoin=(stats.carDanceJoin||0)+1;
+function danceJoin(){if(!danceJoinOk())return false;const n=radioDance.join.n;radioDance.join=null;actKey='';ride.danceBob=3;carBobSeen(ride,n);n.like=Math.min(5,n.like+.15);n.mood=Math.min(1,n.mood+.1);stats.carDanceJoin=(stats.carDanceJoin||0)+1;
   const t=n.o.kid?'哇！你也在跳！耶～～':'哈哈，你也在車上搖起來了！';react(n,t,2.6,'dance');say('🕺 你在駕駛座上跟著音樂一起搖擺，'+n.o.name+'看到了：「'+t+'」（好感 +0.15）');return true;}
 function lockStep(r,dt){if(r.lockBlT>0)r.lockBlT-=dt;if(r===rides[0])npcPeekStep();if(r===ride){radioNightStep(r,dt);radioDanceStep(r,dt);}
   if(kidAsk&&r===rides[0]){const n=kidAsk;   // you never answered the child: walking off (or driving off) counts as "not today"
