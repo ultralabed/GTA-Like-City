@@ -1969,9 +1969,13 @@ const trunkTakeOk=()=>{const r=trunkCar();return!!r&&!held&&!decorHeld&&!!(r.tru
 function trunkHide(b,hide){b.inTrunk=hide;b.mesh.traverse(o=>o.layers.set(hide?1:0));}
 function trunkOpen(r){if(r.locked){r.locked=false;r.lockBlT=.45;tone(1100,.05,.05,'square');setTimeout(()=>tone(1100,.05,.05,'square'),120);}sfxBump();}
 function trunkPut(){if(!trunkPutOk())return false;const r=trunkCar(),b=held;trunkOpen(r);r.trunk=r.trunk||[];r.trunk.push(b);held=null;b.held=true;b.v.set(0,0,0);trunkHide(b,true);
-  stats.trunkPut=(stats.trunkPut||0)+1;say('🧳 你打開後車廂，把'+b.name+'放進去，「砰」一聲關上。（後車廂裡有 '+r.trunk.length+' 樣東西，最多 3 樣）');return true;}
+  stats.trunkPut=(stats.trunkPut||0)+1;saveGame();say('🧳 你打開後車廂，把'+b.name+'放進去，「砰」一聲關上。（後車廂裡有 '+r.trunk.length+' 樣東西，最多 3 樣）');return true;}
 function trunkTake(){if(!trunkTakeOk())return false;const r=trunkCar(),b=r.trunk.pop();trunkOpen(r);trunkHide(b,false);use.flashlight=use.umbrella=false;showItems();held=b;b.held=true;
-  stats.trunkTake=(stats.trunkTake||0)+1;say('🧳 你打開後車廂，把'+b.name+'拿出來抱在手上。'+(r.trunk.length?'裡面還有 '+r.trunk.length+' 樣東西。':'後車廂現在空了。'));return true;}
+  stats.trunkTake=(stats.trunkTake||0)+1;saveGame();say('🧳 你打開後車廂，把'+b.name+'拿出來抱在手上。'+(r.trunk.length?'裡面還有 '+r.trunk.length+' 樣東西。':'後車廂現在空了。'));return true;}
+// the boot is kept in the save: by each thing's place in the list of bodies (the same every time the page loads)
+function trunkSave(){const r=rides[0];return r&&r.trunk?r.trunk.map(b=>bodies.indexOf(b)).filter(i=>i>=0):[];}
+function trunkLoad(a){const r=rides[0];if(!r||r.kind!=='car')return 0;r.trunk=r.trunk||[];
+  for(const i of a){const b=bodies[i];if(!b||b.held||b.house!=null||r.trunk.length>=3||!(b.m<=8))continue;r.trunk.push(b);b.held=true;b.v.set(0,0,0);trunkHide(b,true);}return r.trunk.length;}
 // whistle for the dog: when 小黃 is out of reach (4–35 m, both of you outside), a whistle makes him run straight to you.
 // Asleep at night he only lifts his head; on his owner's lead he can only wag at you. Kids close by want to learn it,
 // a grown-up nearby late at night asks you to keep it down, and pigeons close by take off. At most once every 8 s.
