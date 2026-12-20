@@ -894,7 +894,9 @@ function findCar(){const r=rides[0];if(!findOk())return false;
 // the car radio left playing at night (22:00-6:00) while you sit still next to someone asleep (within 10 m): after 4 s a hint, after 10 s
 // the nearest sleeper wakes up, just like a night horn (they grumble the next morning; the patrol officer may hear of it)
 const radioNight={t:0,hint:false};
-function radioNightStep(r,dt){const on=r.kind==='car'&&RADIO[radioIdx]!==''&&(clock>=22||clock<6)&&Math.abs(r.v)<2;let m=null,md=10;
+function radioNightStep(r,dt){if(radioNight.hint&&r.kind==='car'&&RADIO[radioIdx]===''){radioNight.hint=false;radioNight.t=0;stats.radioQuiet=(stats.radioQuiet||0)+1;   // you listened to the hint and switched it off
+    say('🌙 你把收音機關掉了。車子旁邊的人翻了個身，繼續好好地睡。');return'quiet';}
+  const on=r.kind==='car'&&RADIO[radioIdx]!==''&&(clock>=22||clock<6)&&Math.abs(r.v)<2;let m=null,md=10;
   if(on)for(const p of people){if(!p.lie||!p.goal||p.goal.id!=='sleep'||p.hidden||p.sick>0)continue;const d=Math.hypot(p.pos.x-r.x,p.pos.z-r.z);if(d<md){md=d;m=p;}}
   if(!m){radioNight.t=0;radioNight.hint=false;return null;}radioNight.t+=dt;
   if(!radioNight.hint&&radioNight.t>4){radioNight.hint=true;say('🌙 旁邊有人在睡覺，車上的收音機有點大聲喔（按 R 可以換台，最後一台是關掉）。');}
