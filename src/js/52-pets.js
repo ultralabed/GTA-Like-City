@@ -259,7 +259,10 @@ function updatePets(dt,t){
     if(d.carry){const b=d.carry;b.p.set(d.x+Math.cos(d.h)*.45,.5,d.z-Math.sin(d.h)*.45);b.v.set(0,0,0);b.mesh.position.copy(b.p);
       if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.7||ride||b===held){b.held=b===held;b.kickBy=d.name;d.carry=null;d.happy=2;d.rest=3;bark(d);say('小黃把'+b.name+'撿回來給你了！');}}
     if(d.called>0){d.called-=dt;if(d.called<=0||ride||onBus)d.called=0;
-      else if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.8){d.called=0;d.happy=3;d.rest=4;d.think=1.5;d.mood='跑到你身邊了，搖尾巴！';bark(d);stats.whistleDog=(stats.whistleDog||0)+1;say('🐕 '+d.name+'聽到口哨，一路跑到你腳邊，尾巴搖個不停！');}}
+      else if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.8){d.called=0;d.happy=3;d.rest=4;d.think=1.5;d.mood='跑到你身邊了，搖尾巴！';bark(d);stats.whistleDog=(stats.whistleDog||0)+1;d.heel=60;stats.dogHeel=(stats.dogHeel||0)+1;say('🐕 '+d.name+'聽到口哨，一路跑到你腳邊，尾巴搖個不停！接下來牠會跟著你走一會兒。');}}
+    if(d.heel>0){d.heel-=dt;const o=d.owner,stop=ride||onBus||myRoom()||d.lost||d.walk||d.lead||dark>.8;      // after a whistle he trots along beside you for a minute, then goes home by himself
+      if(d.heel<=0||stop){d.heel=0;d.think=0;say(stop?'🐕 '+d.name+'不能跟你'+(ride||onBus?'上車':myRoom()?'進屋':'走了')+'，自己慢慢走回家門口了。':'🐕 '+d.name+'跟你走了一段，現在自己跑回家門口了。',true);}
+      else if(o&&!o.hidden&&!o.lie&&!o.react&&!o.guard&&d.heelThx!==day&&!roomAt(o.pos.x,o.pos.z)&&Math.hypot(o.pos.x-d.x,o.pos.z-d.z)<10){d.heelThx=day;o.like=Math.min(5,o.like+.1);stats.dogHeelThx=(stats.dogHeelThx||0)+1;react(o,d.name+'在跟著你走耶！牠平常只跟我走，看來牠很喜歡你。',2.6,'wave');}}
     if(d.think<=0){d.think=.6;let tx=d.home[0],tz=d.home[1],near=.4;d.mood=night?'睡覺 💤':'在門口等';d.tgt=null;
       if(d.lost){tx=d.lost[0];tz=d.lost[1];near=.5;d.mood='迷路了，嗚…';}                    // ran off and cannot find the way home (a job for you)
       else if(d.walk&&(ride||onBus)){tx=d.x;tz=d.z;d.mood='坐著等你下車';}                    // out on the lead with you: he will not chase a car
@@ -273,14 +276,16 @@ function updatePets(dt,t){
       if(!night){
         let ball=null,bd=9;if(d.rest<=0)for(const b of bodies){if(b.held||roomAt(b.p.x,b.p.z)||b.m>3)continue;const q=Math.hypot(b.p.x-d.x,b.p.z-d.z),sp=Math.hypot(b.v.x,b.v.z);if(q<bd&&(sp>.5||q<3.5)){bd=q;ball=b;}}
         const o=d.owner,pd=Math.hypot(pos.x-d.x,pos.z-d.z);
+        if(ball&&d.heel>0&&Math.hypot(ball.p.x-pos.x,ball.p.z-pos.z)>8)ball=null;   // while he is with you he only chases a ball near you
         if(ball){tx=ball.p.x;tz=ball.p.z;near=.45;d.mood='追'+ball.name+'！';d.tgt=ball;d.chase+=.6;if(d.chase>14){d.chase=0;d.rest=9;}}       // gets tired of it after a while
         else{d.chase=Math.max(0,d.chase-.3);
-          if(o&&!o.hidden&&!roomAt(o.pos.x,o.pos.z)){tx=o.pos.x;tz=o.pos.z;near=1.5;d.mood='跟著'+o.o.name;}
+          if(d.heel>0){tx=pos.x;tz=pos.z;near=1.4;d.mood='跟著你走 🐾';}
+          else if(o&&!o.hidden&&!roomAt(o.pos.x,o.pos.z)){tx=o.pos.x;tz=o.pos.z;near=1.5;d.mood='跟著'+o.o.name;}
           else if(pd<6&&!ride&&!myRoom()){tx=pos.x;tz=pos.z;near=1.4;d.mood=heat?'對你叫：汪汪！':'想跟你玩';if(heat&&Math.random()<.4)bark(d);}}
       }
       d.near=near;const dist=Math.hypot(tx-d.x,tz-d.z);
       d.path=dist>near?(findPath(d.x,d.z,tx,tz)||[]):[];}
-    const run=d.tgt?3.4:d.called?3.2:d.walk&&Math.hypot(pos.x-d.x,pos.z-d.z)>3.5?3:1.7;let moving=false;
+    const run=d.tgt?3.4:d.called?3.2:d.heel>0&&Math.hypot(pos.x-d.x,pos.z-d.z)>3.5?3:d.walk&&Math.hypot(pos.x-d.x,pos.z-d.z)>3.5?3:1.7;let moving=false;
     if(d.path.length){const q=d.path[0],dx=q[0]-d.x,dz=q[1]-d.z,L=Math.hypot(dx,dz),st=run*dt;
       const crossing=z=>z>S.z0&&z<S.z1;                                   // he waits at the kerb for cars, like the people do
       if(!crossing(d.z)&&crossing(q[1])&&cars.some(c=>c.on&&c.dir&&c.v>1&&(d.x-c.x)*c.dir>-2&&(d.x-c.x)*c.dir<c.v*3+4)){d.mood='等車子過';}
