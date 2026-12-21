@@ -283,7 +283,7 @@ function spillStart(n){if(spill)return false;n=n||spillWho();if(!n)return false;
   say('🍊 '+n.o.name+'的購物袋破了，橘子滾了一地！走到橘子旁邊就能幫忙撿起來。',true);return true;}
 function spillNear(m){if(!spill)return null;let b=null,bd=1e9;for(const o of spill.o){if(o.got||onAnyRoad(o.x,o.z))continue;const d=Math.hypot(o.x-m.pos.x,o.z-m.pos.z);if(d<bd){bd=d;b=o;}}return b;}   // helpers keep off the road
 function spillEnd(){const S=spill;spill=null;const H=S.help;
-  if(H&&H.goal&&H.goal.id==='spillHelp'){endGoal(H,true);if(S.helpGot>0){H.need.fun=Math.min(1,H.need.fun+.1);stats.spillNpcHelp=(stats.spillNpcHelp||0)+1;
+  if(H&&H.goal&&H.goal.id==='spillHelp'){endGoal(H,true);if(S.helpGot>0){H.need.fun=Math.min(1,H.need.fun+.1);stats.spillNpcHelp=(stats.spillNpcHelp||0)+1;stats.spillNpcDay=day;stats.spillNpcWho=H.o.name;stats.spillNpcFor=S.n.o.name;
     if(Math.hypot(pos.x-S.n.pos.x,pos.z-S.n.pos.z)<25)say('🤝 '+H.o.name+'幫'+S.n.o.name+'撿了 '+S.helpGot+' 顆橘子，'+S.n.o.name+'一直跟對方說謝謝。',true);
     if(!(S.mine>=2)){react(S.n,'謝謝你，'+H.o.name+'！還好有你幫忙。',2.4,'wave');S.n.react.at=H;}   // the owner turns to thank the passer-by (you get thanked first if you did more)
     react(H,'不客氣！小心拿好喔。',2,'wave');if(H.react)H.react.at=S.n;}}if(S.dog){S.dog.d.think=0;S.dog.d.path=[];}for(const o of S.o)scene.remove(o.m);const n=S.n,near=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<10&&!ride;
@@ -1069,6 +1069,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
   {const R=sns.req;if(R&&R.done&&day-R.day<=1)L.push('暖心小故事：'+R.who+'沒空出門，在夕陽圈請大家幫忙拍「'+R.subj.replace(/（.*）/,'')+'」，結果真的有熱心的鄰居拍好送來了。');}
   if(stats.dtGiftDay!=null&&stats.dtGiftDay>=day-1)L.push('鄰里小事：'+stats.dtGiftWho+'說，'+(stats.dtGiftDay===day?'今天':'昨天')+'在便利亭得來速買東西時剛好遇到你走過來，就從車窗遞了一罐冰紅茶給你。「鄰居嘛，請一罐飲料而已！」');   // the drive-thru gift makes the local news
   if(stats.parkPraiseDay!=null&&stats.parkPraiseDay>=day-1)L.push('鄰里小事：'+stats.parkPraiseWho+'說，'+(stats.parkPraiseDay===day?'今天':'昨天')+'看到你一次就把車停進路邊，又貼又正。「離路邊不到一個拳頭，車身跟畫線一樣直，我要好好學一下！」');
+  if(stats.spillNpcDay!=null&&stats.spillNpcDay>=day-1)L.push('好人好事：'+(stats.spillNpcDay===day?'今天':'昨天')+stats.spillNpcFor+'的購物袋破了，橘子滾了一地，剛好路過的'+stats.spillNpcWho+'停下來幫忙一顆一顆撿回來。「街上有這樣的鄰居真好！」');
   if(stats.spillJuiceDay!=null&&stats.spillJuiceDay>=day-1)L.push('鄰里小事：'+stats.spillJuiceWho+'說，前幾天購物袋破了，橘子滾了一地，還好有鄰居幫忙撿。'+(stats.spillJuiceDay===day?'今天':'昨天')+'用那些橘子打了果汁，請幫忙的人喝一杯。「好人有好報！」');
   if(stats.lockNagD!=null&&stats.lockNagD>=day-1)L.push('鄰里小事：'+stats.lockNagWho+'說，'+(stats.lockNagD===day?'今天':'昨天')+'晚上經過一台沒鎖的車，剛好車主就在旁邊，就提醒了一下。「晚上記得鎖車喔！」');
   if(stats.flashGoDay!=null&&stats.flashGoDay>=day-1)L.push('鄰里小事：'+stats.flashGoWho+'說，'+(stats.flashGoDay===day?'今天':'昨天')+'要從車位倒車出來的時候，有一台車特地停下來、閃一下大燈讓我先出去，開車的人就是你。「好有禮貌！」');
