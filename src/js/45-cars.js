@@ -477,7 +477,8 @@ function updateCars(dt){
     if(towA.on&&towTruck&&towTruck.g.visible){const T=towTruck.g.position,o=towA.obj;for(const k of[-2.4,0,2.4])see(T.x+towA.dx*k,T.z+towA.dz*k,1.7);   // the tow truck and the car on its hook are in the road too
       if(o&&o!==c&&o.g)for(const k of[-2,0,2])see(o.g.position.x+towA.dx*k,o.g.position.z+towA.dz*k,1.7);}
     if(!ride&&onAnyRoad(pos.x,pos.z))see(pos.x,pos.z,3.3);                              // you, on foot on the road
-    for(const d of pets)if(onAnyRoad(d.x,d.z))see(d.x,d.z,3.3);                        // drivers stop for the dog too
+    for(const d of pets)if(onAnyRoad(d.x,d.z))see(d.x,d.z,3.3);
+    if(spill)for(const o of spill.o)if(!o.got&&onAnyRoad(o.x,o.z))see(o.x,o.z,1.6);         // and for an orange that has rolled into the road                        // drivers stop for the dog too
     for(const P of parked){const G=P.c.g;if(!G.visible||!((P.away&&P.t<9)||(!P.away&&P.back!=null)))continue;const gx=G.position.x,gz=G.position.z;for(const q of[[0,0],[1.8,0],[-1.8,0],[0,1.8],[0,-1.8]])see(gx+q[0],gz+q[1],1.7);}   // a neighbour's car pulling out of (or into) its space is in the way too
     for(const n of people){if(n.hidden||!onAnyRoad(n.pos.x,n.pos.z))continue;const A=ACT[n.act];if(n.phase==='at'&&A&&(A.type==='exit'||A.type==='trash'))continue;   // someone standing at a bus stop or waiting at the kerb is not crossing: drive on (or a queue at the stop jams the street for good)
       see(n.pos.x,n.pos.z,3.3);}
