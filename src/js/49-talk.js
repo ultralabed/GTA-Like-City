@@ -285,8 +285,8 @@ function spillNear(m){if(!spill)return null;let b=null,bd=1e9;for(const o of spi
 function spillEnd(){const S=spill;spill=null;const H=S.help;
   if(H&&H.goal&&H.goal.id==='spillHelp'){endGoal(H,true);if(S.helpGot>0){H.need.fun=Math.min(1,H.need.fun+.1);stats.spillNpcHelp=(stats.spillNpcHelp||0)+1;stats.spillNpcDay=day;stats.spillNpcWho=H.o.name;stats.spillNpcFor=S.n.o.name;
     if(Math.hypot(pos.x-S.n.pos.x,pos.z-S.n.pos.z)<25)say('🤝 '+H.o.name+'幫'+S.n.o.name+'撿了 '+S.helpGot+' 顆橘子，'+S.n.o.name+'一直跟對方說謝謝。',true);
-    if(!(S.mine>=2)){react(S.n,'謝謝你，'+H.o.name+'！還好有你幫忙。',2.4,'wave');S.n.react.at=H;}   // the owner turns to thank the passer-by (you get thanked first if you did more)
-    react(H,'不客氣！小心拿好喔。',2,'wave');if(H.react)H.react.at=S.n;}}if(S.dog){S.dog.d.think=0;S.dog.d.path=[];}for(const o of S.o)scene.remove(o.m);const n=S.n,near=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<10&&!ride;
+    if(!(S.mine>=2)){react(S.n,H.o.kid?'謝謝你，'+H.o.name+'！你好乖喔。':'謝謝你，'+H.o.name+'！還好有你幫忙。',2.4,'wave');S.n.react.at=H;}   // the owner turns to thank the passer-by (you get thanked first if you did more)
+    react(H,H.o.kid?'不客氣！我抓橘子最快了！':'不客氣！小心拿好喔。',2,'wave');if(H.react)H.react.at=S.n;}}if(S.dog){S.dog.d.think=0;S.dog.d.path=[];}for(const o of S.o)scene.remove(o.m);const n=S.n,near=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<10&&!ride;
   if(S.mine>=2&&near){n.like=Math.min(5,n.like+(S.mine>=4?.3:.2));spillJuice={n,day};stats.spillHelp=(stats.spillHelp||0)+1;stats.spillOranges=(stats.spillOranges||0)+S.mine;
     react(n,S.mine>=4?'謝謝你！幾乎都是你撿的耶。來，這顆最甜的送你吃！':'謝謝你幫我撿橘子！還好有你。',3,'wave');
     if(S.mine>=4){stam=Math.min(1,stam+.1);say('🍊 '+n.o.name+'送你一顆橘子，你剝開吃掉了，酸酸甜甜的（體力 +10）。',true);}}
@@ -319,8 +319,8 @@ function spillStep(dt){spillJuiceStep();
     const q=S.o.find(o=>!o.got&&onAnyRoad(o.x,o.z)&&(d=>d>0&&d<7)((o.x-c.x)*fx+(o.z-c.z)*fz)&&Math.abs(-(o.x-c.x)*fz+(o.z-c.z)*fx)<1.8);
     if(q){S.carSaid=true;S.carWait=q;stats.spillCarStop=(stats.spillCarStop||0)+1;say('🚗 有一顆橘子滾到馬路上，車子停下來等，不想把它壓扁。快去把它撿起來吧！',true);}}
   if(!S.helpTried&&S.t<27){S.helpTried=true;   // a grown-up walking past stops to help
-    const m=people.find(m=>m!==n&&m.phase==='go'&&!m.o.kid&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!(m.sick>0)&&m.goal&&!UMB_BUSY.includes(m.goal.id)&&m.goal.id!=='spillHelp'&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-n.pos.x,m.pos.z-n.pos.z)<12);
-    if(m){S.help=m;S.helpGot=0;m.resume=m.goal;setGoal(m,'spillHelp');stats.spillNpcStop=(stats.spillNpcStop||0)+1;react(m,'哎呀，橘子掉了！我來幫你撿。',1.4,'wave');if(Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<25)say('🍊 路過的'+m.o.name+'看到了，停下來幫'+n.o.name+'撿橘子。',true);}}
+    const m=people.find(m=>m!==n&&m.phase==='go'&&!m.guard&&!m.visitor&&!m.hidden&&!m.lie&&!m.react&&!m.riding&&!(m.sick>0)&&m.goal&&!UMB_BUSY.includes(m.goal.id)&&m.goal.id!=='spillHelp'&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-n.pos.x,m.pos.z-n.pos.z)<12);
+    if(m){S.help=m;S.helpGot=0;m.resume=m.goal;setGoal(m,'spillHelp');stats.spillNpcStop=(stats.spillNpcStop||0)+1;react(m,m.o.kid?'橘子跑掉了！我來抓！':'哎呀，橘子掉了！我來幫你撿。',1.4,'wave');if(Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<25)say('🍊 路過的'+m.o.name+'看到了，停下來幫'+n.o.name+'撿橘子。',true);}}
   if(S.help){const m=S.help;if(!m.goal||m.goal.id!=='spillHelp')S.help=null;else if(!m.react){const q=spillNear(m);if(q&&Math.hypot(q.x-m.pos.x,q.z-m.pos.z)<.6){q.got=2;q.m.visible=false;S.theirs++;S.helpGot++;tone(700,.05,.03,'sine');react(m,'',.8,'bend');}}}
   if(ride&&(ride.kind==='car'||ride.kind==='moto')&&Math.abs(ride.v)>1)for(const o of S.o){if(o.got)continue;const dx=o.x-ride.x,dz=o.z-ride.z,fx=Math.cos(ride.h),fz=-Math.sin(ride.h);   // you drove over one: it is squashed flat, and its owner is not pleased
     if(Math.abs(dx*fx+dz*fz)<1.9&&Math.abs(-dx*fz+dz*fx)<.9){o.got=4;o.m.rotation.set(0,Math.random()*6.28,0);o.m.scale.set(1.5,.18,1.5);o.m.position.set(o.x,.02,o.z);S.theirs++;S.flat=(S.flat||0)+1;stats.spillFlat=(stats.spillFlat||0)+1;n.like=Math.max(-5,n.like-.1);
@@ -1797,7 +1797,7 @@ function umbBack(n,asked){n.umCloth.color.set(n.umCol);bag.umbrella=true;bag.umb
   if(asked==='came'){drinks++;stats.umbCameBack=(stats.umbCameBack||0)+1;react(n,'找到你了！你的傘還你。那天多虧有你，這罐飲料請你喝。',3,'wave');say('☂️ '+n.o.name+'特地走過來把雨傘還給你（按 2 撐開），還請你喝一罐飲料。對方更喜歡你了。');saveGame();return;}
   react(n,asked?'啊，對！你的傘，還給你。那天真的謝謝你。':'等一下！你的傘還你。那天多虧有你，不然我就淋成落湯雞了。',2.8,'wave');say('☂️ '+n.o.name+'把雨傘還給你了（按 2 撐開）。對方更喜歡你了。');saveGame();}
 // the borrower spots you once the rain is over and walks over with the umbrella (instead of waiting until you happen to bump into each other)
-const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','hideSeek','seekYou','kidFeed','carPeek','iceVan','iceWait','claw','kioskLot','findBear','snsVisit','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
+const UMB_BUSY=['work','sleep','party','trash','washline','parcel','powerCheck','stoolHunt','visit','guest','lift','hang','catch','clinic','dinner','date','umbRet','spillHelp','hideSeek','seekYou','kidFeed','carPeek','iceVan','iceWait','claw','kioskLot','findBear','snsVisit','ferris','ferrisPal','bump','swim','skate','patrol','booth','rinse','rinseQ','rinseQ2','atm','atmQ','drive','roofball','roofview','volley'];
 function umbCome(n,d){if(d>30||onBus||seat||aloft||ferris.on||bump.on||roomAt(pos.x,pos.z)||performance.now()<(n.umbTryAt||0))return;
   if(!n.goal||n.guard||n.visitor||n.riding||n.onRoof||n.climbH>0||n.carryStool||n.sick>0||onShift(n)||UMB_BUSY.includes(n.goal.id)||(roomAt(n.pos.x,n.pos.z)&&d>14))return;
   n.umbTryAt=performance.now()+6e4;stats.umbCome=(stats.umbCome||0)+1;
