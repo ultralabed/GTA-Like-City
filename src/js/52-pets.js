@@ -259,7 +259,7 @@ function updatePets(dt,t){
     const ow=d.owner;                                                         // after a fright in your car he trots home; the owner comforts him, then has a word with you
     if(ow&&!ow.hidden&&!ow.lie&&!ow.react&&!ow.riding&&!roomAt(ow.pos.x,ow.pos.z)){
       if(d.scareHome&&!d.inCar&&Math.hypot(ow.pos.x-d.x,ow.pos.z-d.z)<4.5){d.scareHome=false;ow.dogScareDay=day;stats.dogScareComfort=(stats.dogScareComfort||0)+1;react(ow,d.name+'，你怎麼一直發抖？乖、乖，沒事了……（輕輕摸摸頭）',2.8);}
-      else if(ow.dogScareDay===day&&ow.dogScareTold!==day&&!ride&&Math.hypot(ow.pos.x-pos.x,ow.pos.z-pos.z)<5){ow.dogScareTold=day;ow.like=Math.max(-5,ow.like-.15);stats.dogScareTold=(stats.dogScareTold||0)+1;react(ow,d.name+'剛剛自己跑回來，一直在發抖。是坐你的車被撞到嚇到了嗎？下次載牠要開慢一點喔。',3.4);}}d.rest-=dt;d.happy-=dt;if(d.spin>0)d.spin=Math.max(0,d.spin-dt*1.1);
+      else if(ow.dogScareDay===day&&ow.dogScareTold!==day&&!ride&&Math.hypot(ow.pos.x-pos.x,ow.pos.z-pos.z)<5){ow.dogScareTold=day;ow.like=Math.max(-5,ow.like-.15);stats.dogScareTold=(stats.dogScareTold||0)+1;dogSorry={n:ow,d,until:performance.now()/1000+60};react(ow,d.name+'剛剛自己跑回來，一直在發抖。是坐你的車被撞到嚇到了嗎？下次載牠要開慢一點喔。',3.4);}}d.rest-=dt;d.happy-=dt;if(d.spin>0)d.spin=Math.max(0,d.spin-dt*1.1);
     if(d.carry){const b=d.carry;b.p.set(d.x+Math.cos(d.h)*.45,.5,d.z-Math.sin(d.h)*.45);b.v.set(0,0,0);b.mesh.position.copy(b.p);
       if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.7||ride||b===held){b.held=b===held;b.kickBy=d.name;d.carry=null;d.happy=2;d.rest=3;bark(d);say('小黃把'+b.name+'撿回來給你了！');}}
     if(d.inCar){const r=d.inCar;                                             // riding in your car's front passenger seat
