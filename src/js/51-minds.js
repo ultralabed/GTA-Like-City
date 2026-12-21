@@ -69,7 +69,7 @@ const GOALS={                                                           // type 
   catch:{label:'找你談談',type:'catch'},
   lift:{label:'等你開車載',type:'lift'},
   hang:{label:'跟你一起散步',type:'hang'},
-  umbRet:{label:'去還你雨傘',type:'umbRet'},
+  umbRet:{label:'去還你雨傘',type:'umbRet'},spillHelp:{label:'幫忙撿橘子',type:'spillHelp'},
   chaseBirds:{label:'跑去追鴿子',type:'chaseBirds',need:'fun',gain:.5,dur:.05,outside:true},   // children cannot see a flock of pigeons without running at it
   iceVan:{label:'去冰淇淋車買冰',type:'iceVan',need:'food',gain:.3,dur:2.5,outside:true},iceWait:{label:'等冰淇淋外送',type:'iceWait',need:'food',gain:.05,dur:9,outside:true},claw:{label:'去夾娃娃',type:'claw',need:'fun',gain:.5,dur:1.2,outside:true},kioskLot:{label:'去便利亭抽小熊',type:'kioskLot',need:'fun',gain:.4,dur:.8,outside:true},findBear:{label:'回去找小熊',type:'findBear',need:'fun',gain:0,dur:1.5,outside:true},snsVisit:{label:'去看照片裡的地方',type:'snsVisit',need:'fun',gain:0,dur:9,outside:true},   // the van's tune: the ones who fancy one go over and queue
   kidFeed:{label:'拿著麵包屑去餵鴿子',type:'kidFeed',need:'fun',gain:.5,dur:.7,outside:true},
@@ -110,7 +110,7 @@ function lateKid(n){n.lateNow=false;if(!n.o.kid||!n.goal||n.goal.id!=='work'||n.
 function utility(n,id){
   const g=GOALS[id];
   if(n.guard)return id==='booth'?((clock>=22||clock<6)?2:-1):id==='patrol'?1:-1;   // the patrol officer walks his round; at night he keeps watch at the booth                                   // the patrol officer only patrols (and comes after you: see brain)
-  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt'||id==='shelter'||id==='umbRet'||id==='treeWait'||id==='hideSeek'||id==='seekYou')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
+  if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt'||id==='shelter'||id==='umbRet'||id==='spillHelp'||id==='treeWait'||id==='hideSeek'||id==='seekYou')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
   if(id==='kidFeed'||id==='iceVan'||id==='iceWait'||id==='carPeek')return -1;   // only when you hand them the crumbs
@@ -346,6 +346,7 @@ function brain(n,dt){
           const k2=people.find(m=>m!==n&&m.o.kid&&!m.hidden&&!m.lie&&!m.react&&m.kidFeedDay!==day&&m.wantCrumbDay!==day&&m.goal&&m.goal.id!=='kidFeed'&&!UMB_BUSY.includes(m.goal.id)&&!roomAt(m.pos.x,m.pos.z)&&Math.hypot(m.pos.x-n.pos.x,m.pos.z-n.pos.z)<25);   // the other child sees and wants a go too
           if(k2){k2.wantCrumbDay=day;stats.kidWantCrumb=(stats.kidWantCrumb||0)+1;react(k2,'我也想餵鴿子！',2.6,'wave');if(Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<30)say('🍞 '+k2.o.name+'看到'+n.o.name+'在餵鴿子，也想餵。'+(crumbs>0?'你還有 '+crumbs+' 把，可以去分一把。':'可惜你的麵包屑用完了。'));}}}
       else if((g.fed+=dt)>10.5||!PIG.feed){n.like=Math.min(5,n.like+.2);n.need.fun=Math.min(1,n.need.fun+.3);endGoal(n,true);react(n,'牠們吃光光了！好好玩！',2.4,'wave');say('🕊 '+n.o.name+'餵完鴿子了，笑得好開心。');return;}}}
+  if(g.id==='spillHelp'){if(!spill||spill.help!==n)endGoal(n,true);return;}   // helping with the oranges until they are all picked up (spillStep and spillEnd run it)
   if(g.id==='umbRet'){g.t=(g.t||0)+dt;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);   // walking over to give your umbrella back (the handing over itself is umbStep's job, once they are beside you)
     if(!n.umbLoan){endGoal(n,true);return;}
     if(rainOn||ride||onBus||d>70||g.t>45){n.umbTryAt=performance.now()+12e4;stats.umbComeMiss=(stats.umbComeMiss||0)+1;endGoal(n,false);if(d<25&&!rainOn)react(n,'咦，走遠了……傘下次再還好了。',2,null);}   // you drove off, went too far, or it started raining again: another time
@@ -513,6 +514,8 @@ function updNPC(n,dt,t){
       if(cd<2.2)n.path=[];else if(n.repath<=0||!n.path.length){n.repath=1;n.path=findPath(n.pos.x,n.pos.z,C.x,C.z)||[];const e=n.path[n.path.length-1];if(!e||Math.hypot(e[0]-C.x,e[1]-C.z)>1)n.path.push([C.x,C.z]);}}   // the path stops at the kerb: the last few steps straight up to the car
     else if(A.lift){label='走去你的車旁邊';n.repath-=dt;const c=rides[0],cd=Math.hypot(c.x-n.pos.x,c.z-n.pos.z);
       if(cd<2.8){n.path=[];label='在車旁邊等你';}else if(n.repath<=0){n.repath=1;n.path=findPath(n.pos.x,n.pos.z,c.x,c.z)||[];}}
+    else if(A.spillHelp){label='幫忙撿橘子 🍊';n.repath-=dt;const q=spillNear(n);   // heading for the nearest orange still on the ground (spillStep does the picking up)
+      if(!q)n.path=[];else if(Math.hypot(q.x-n.pos.x,q.z-n.pos.z)<.5)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,q.x,q.z)||[[q.x,q.z]];}}
     else if(A.hang||A.umbRet){label=A.umbRet?'去還你雨傘 ☂️':'跟你一起散步';n.repath-=dt;if(dP<2.1)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,pos.x,pos.z)||[];}}
     else if(A.catch){label='來找你';n.repath-=dt;                               // the patrol officer walking up to you
       if(dP<1.5){n.path=[];if(heat>0)fine(n);}else if(n.repath<=0){n.repath=.7;n.path=findPath(n.pos.x,n.pos.z,pos.x,pos.z)||[];}}
