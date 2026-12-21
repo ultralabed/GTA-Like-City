@@ -255,21 +255,23 @@ function updatePigeons(dt,t){const c=PIG.spots[PIG.at],dP=Math.hypot(c[0]-pos.x,
 const pv3=new THREE.Vector3();
 function updatePets(dt,t){
   for(const d of pets){
-    const night=dark>.8,S=WORLD.street;d.think-=dt;d.rest-=dt;d.happy-=dt;if(d.spin>0)d.spin=Math.max(0,d.spin-dt*1.1);
+    const night=dark>.8,S=WORLD.street;d.think-=dt;if(d.carNo>0)d.carNo-=dt;d.rest-=dt;d.happy-=dt;if(d.spin>0)d.spin=Math.max(0,d.spin-dt*1.1);
     if(d.carry){const b=d.carry;b.p.set(d.x+Math.cos(d.h)*.45,.5,d.z-Math.sin(d.h)*.45);b.v.set(0,0,0);b.mesh.position.copy(b.p);
       if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.7||ride||b===held){b.held=b===held;b.kickBy=d.name;d.carry=null;d.happy=2;d.rest=3;bark(d);say('小黃把'+b.name+'撿回來給你了！');}}
     if(d.inCar){const r=d.inCar;                                             // riding in your car's front passenger seat
-      if(ride!==r){d.inCar=null;const sh=Math.sin(r.h),ch=Math.cos(r.h);d.x=r.x+sh*1.5;d.z=r.z+ch*1.5;d.path=[];d.heel=60;d.happy=2;d.think=0;bark(d);say('🐕 '+d.name+'從車上跳下來，繼續跟著你。',true);}
+      if(d.wantOut&&(d.outT-=dt)<=0&&ride===r&&Math.abs(r.v)<.5){d.inCar=null;d.wantOut=false;d.scare=0;const sh=Math.sin(r.h),ch=Math.cos(r.h);d.x=r.x+sh*1.5;d.z=r.z+ch*1.5;d.path=[];d.heel=0;d.called=0;d.carNo=120;d.happy=0;d.think=0;d.rest=2;stats.dogCarOut=(stats.dogCarOut||0)+1;
+        say('🐕 車一停，'+d.name+'就從窗戶跳下去，自己慢慢走開了。牠今天被嚇到了，等一下才會願意再坐車。');}
+      else if(ride!==r){d.inCar=null;d.wantOut=false;d.scare=0;const sh=Math.sin(r.h),ch=Math.cos(r.h);d.x=r.x+sh*1.5;d.z=r.z+ch*1.5;d.path=[];d.heel=60;d.happy=2;d.think=0;bark(d);say('🐕 '+d.name+'從車上跳下來，繼續跟著你。',true);}
       else{const sh=Math.sin(r.h),ch=Math.cos(r.h);d.x=r.x-.37*ch+.36*sh;d.z=r.z+.37*sh+.36*ch;d.h=r.h;d.path=[];d.vx=d.vz=0;d.mood='坐在副駕駛座兜風 🚗';
-        d.g.position.set(d.x,.56+(d.happy>0?Math.abs(Math.sin(t*10))*.05:0),d.z);d.g.rotation.y=d.h;d.legs.forEach((L,i)=>{L.rotation.z=i<2?-.4:1.1;});d.head.rotation.z=.15;
-        d.tail.rotation.y=Math.sin(t*(Math.abs(r.v)>3?12:4))*.6;d.g.visible=true;d.tag.hidden=true;
+        d.g.position.set(d.x,.56+(d.happy>0?Math.abs(Math.sin(t*10))*.05:0),d.z);d.g.rotation.y=d.h;d.legs.forEach((L,i)=>{L.rotation.z=i<2?-.4:1.1;});d.head.rotation.z=d.scare?-.25:.15;
+        d.tail.rotation.y=d.scare?Math.sin(t*30)*.08:Math.sin(t*(Math.abs(r.v)>3?12:4))*.6;if(d.scare)d.g.position.x+=Math.sin(t*40)*.01;d.g.visible=true;d.tag.hidden=true;
         d.waveT=(d.waveT||0)-dt;if(d.waveT<=0&&Math.abs(r.v)<7){d.waveT=1;   // children on the pavement spot him going by and wave (each child once a day)
           const k=people.find(n=>n.o.kid&&!n.hidden&&!n.lie&&!n.react&&!n.riding&&n.dogCarDay!==day&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-d.x,n.pos.z-d.z)<8);
           if(k){k.dogCarDay=day;k.like=Math.min(5,k.like+.05);d.happy=2;bark(d);stats.dogCarWave=(stats.dogCarWave||0)+1;react(k,['是小黃！小黃坐車耶！','小黃～～！（用力揮手）','哇，小黃在兜風！好好喔！'][Math.floor(Math.random()*3)],2.4,'wave');}}
         continue;}}
     if(d.called>0){d.called-=dt;if(d.called<=0||ride||onBus)d.called=0;
       else if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.8){d.called=0;d.happy=3;d.rest=4;d.think=1.5;d.mood='跑到你身邊了，搖尾巴！';bark(d);stats.whistleDog=(stats.whistleDog||0)+1;d.heel=60;stats.dogHeel=(stats.dogHeel||0)+1;say('🐕 '+d.name+'聽到口哨，一路跑到你腳邊，尾巴搖個不停！接下來牠會跟著你走一會兒。');}}
-    if(d.heel>0&&ride&&ride===rides[0]&&ride.kind==='car'&&!d.inCar&&Math.hypot(ride.x-d.x,ride.z-d.z)<6){d.inCar=ride;d.happy=3;bark(d);stats.dogCar=(stats.dogCar||0)+1;setTimeout(()=>say('🐕 '+d.name+'跳上副駕駛座，要跟你一起去兜風！'),1800);continue;}
+    if(d.heel>0&&!(d.carNo>0)&&ride&&ride===rides[0]&&ride.kind==='car'&&!d.inCar&&Math.hypot(ride.x-d.x,ride.z-d.z)<6){d.inCar=ride;d.happy=3;bark(d);stats.dogCar=(stats.dogCar||0)+1;setTimeout(()=>say('🐕 '+d.name+'跳上副駕駛座，要跟你一起去兜風！'),1800);continue;}
     if(d.heel>0){d.heel-=dt;const o=d.owner,stop=ride||onBus||myRoom()||d.lost||d.walk||d.lead||dark>.8;      // after a whistle he trots along beside you for a minute, then goes home by himself
       if(d.heel<=0||stop){d.heel=0;d.think=0;say(stop?'🐕 '+d.name+'不能跟你'+(ride||onBus?'上車':myRoom()?'進屋':'走了')+'，自己慢慢走回家門口了。':'🐕 '+d.name+'跟你走了一段，現在自己跑回家門口了。',true);}
       else if(o&&!o.hidden&&!o.lie&&!o.react&&!o.guard&&d.heelThx!==day&&!roomAt(o.pos.x,o.pos.z)&&Math.hypot(o.pos.x-d.x,o.pos.z-d.z)<10){d.heelThx=day;o.like=Math.min(5,o.like+.1);stats.dogHeelThx=(stats.dogHeelThx||0)+1;react(o,d.name+'在跟著你走耶！牠平常只跟我走，看來牠很喜歡你。',2.6,'wave');}}

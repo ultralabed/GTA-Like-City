@@ -1921,7 +1921,11 @@ function beltToggle(){if(!ride||ride.kind!=='car')return false;beltOn=!beltOn;to
   if(beltOn){stats.belts=(stats.belts||0)+1;const q=quest;if(beltPaxSaid&&q&&q.in&&q.from&&!q.beltThx){q.beltThx=true;q.from.like=Math.min(5,q.from.like+.1);stats.beltPaxThx=(stats.beltPaxThx||0)+1;beltShow();say('🔒 安全帶「喀」一聲扣好了。'+q.from.o.name+'笑著說：「這樣我就放心了，謝謝！」');showItems();return true;}}
   beltShow();say(beltOn?'🔒 安全帶「喀」一聲扣好了。':'你解開了安全帶。');showItems();return true;}
 // hitting something hard in a car: buckled up, the belt holds you and it is only a fright; without it you lurch into the wheel and feel dizzy (stamina drops)
-function beltBump(v){if(v<5)return null;if(ride&&ride.trunk&&ride.trunk.length){stats.trunkThump=(stats.trunkThump||0)+1;setTimeout(()=>say('📦 後車廂裡傳來「咚、咚」的聲音，是你放在裡面的東西在滾來滾去。',true),3400);}if(beltOn){stats.beltSaved=(stats.beltSaved||0)+1;stats.beltSavedDay=day;stam=Math.max(0,stam-.03);setTimeout(()=>say('🔒 還好有繫安全帶，身體被安全帶穩穩拉住，只是嚇了一跳。',true),1500);return 'saved';}
+function dogCarScare(v){for(const d of pets){if(!d.inCar||d.inCar!==ride)continue;   // a dog riding with you gets a fright when you crash
+    d.scare=(d.scare||0)+1;d.happy=0;stats.dogCarYelp=(stats.dogCarYelp||0)+1;
+    if(d.scare>=2){d.wantOut=true;d.outT=3.5;setTimeout(()=>say('🐕 '+d.name+'又被撞了一次，一直用爪子抓車門，想下車了。把車停下來，牠就會跳下去。'),2600);}
+    else setTimeout(()=>say('🐕 '+d.name+'嚇得「嗚～」一聲，縮在座位上發抖。開慢一點、小心一點好嗎？',true),2600);}}
+function beltBump(v){if(v<5)return null;dogCarScare(v);if(ride&&ride.trunk&&ride.trunk.length){stats.trunkThump=(stats.trunkThump||0)+1;setTimeout(()=>say('📦 後車廂裡傳來「咚、咚」的聲音，是你放在裡面的東西在滾來滾去。',true),3400);}if(beltOn){stats.beltSaved=(stats.beltSaved||0)+1;stats.beltSavedDay=day;stam=Math.max(0,stam-.03);setTimeout(()=>say('🔒 還好有繫安全帶，身體被安全帶穩穩拉住，只是嚇了一跳。',true),1500);return 'saved';}
   stats.carOuch=(stats.carOuch||0)+1;stats.carOuchDay=day;stam=Math.max(0,stam-.2);setTimeout(()=>say('😵 沒繫安全帶，身體往前一衝撞到方向盤，暈暈的（體力 −20）。下次上車記得按 0 繫安全帶。',true),1500);return 'ouch';}
 // the belt you can see: a dark strap from the left shoulder down across the chest to the right hip, and a lap belt over the hips, on your own figure in the driver's seat
 const beltMat=new THREE.MeshStandardMaterial({color:0x2e3238,roughness:.7});
