@@ -8895,7 +8895,7 @@ function updatePets(dt,t){
       else{const sh=Math.sin(r.h),ch=Math.cos(r.h);d.x=r.x-.37*ch+.36*sh;d.z=r.z+.37*sh+.36*ch;d.h=r.h;d.path=[];d.vx=d.vz=0;d.mood='坐在副駕駛座兜風 🚗';
         d.g.position.set(d.x,.56+(d.happy>0?Math.abs(Math.sin(t*10))*.05:0),d.z);d.g.rotation.y=d.h;d.legs.forEach((L,i)=>{L.rotation.z=i<2?-.4:1.1;});d.head.rotation.z=d.scare?-.25:.15;
         const fast=Math.abs(r.v);d.cruise=d.scare?0:fast>5?(d.cruise||0)+dt:fast<2?0:(d.cruise||0);   // a steady run with no bumps: head out of the window, ears flapping
-        d.win=d.cruise>4;if(d.win){d.g.rotation.y=d.h-.85;d.g.position.x+=sh*.12;d.g.position.z+=ch*.12;d.head.position.x=.5;d.head.rotation.x=Math.sin(t*25)*.25;
+        d.win=d.cruise>4;if(d.win){d.g.rotation.y=d.h-1.25;d.g.position.x+=sh*.3;d.g.position.z+=ch*.3;d.g.position.y+=.06;d.head.position.x=.62;d.head.rotation.x=Math.sin(t*25)*.25;
           if(!d.winSaid){d.winSaid=true;d.happy=3;bark(d);stats.dogWindow=(stats.dogWindow||0)+1;say('🐕 '+d.name+'把頭伸出窗外，耳朵被風吹得啪啪啪，舌頭也吐出來了，好開心！',true);}
           d.winT=(d.winT||0)-dt;if(d.winT<=0){d.winT=.8;const a=people.find(n=>!n.o.kid&&!n.hidden&&!n.lie&&!n.react&&!n.riding&&n.dogWinDay!==day&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-d.x,n.pos.z-d.z)<9);
             if(a){a.dogWinDay=day;a.like=Math.min(5,a.like+.03);stats.dogWindowSeen=(stats.dogWindowSeen||0)+1;react(a,['哈哈，那隻狗狗把頭伸出窗外耶！','你看那隻狗，耳朵都被吹翻了～','好可愛，牠在兜風耶！'][Math.floor(Math.random()*3)],2.4);}}}
