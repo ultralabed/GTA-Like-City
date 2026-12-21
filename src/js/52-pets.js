@@ -8,13 +8,15 @@ const pets=[];
   const fur=new THREE.MeshStandardMaterial({color:0xd9a441,roughness:.9}),dark2=new THREE.MeshStandardMaterial({color:0x3a2a1c,roughness:.9});
   box(.62,.26,.26,fur,0,.42,0,{r:.1});                                     // body, facing +x
   const head=new THREE.Group();head.position.set(.36,.56,0);g.add(head);cur=head;
-  box(.24,.22,.22,fur,.02,.02,0,{r:.08});box(.14,.1,.12,fur,.17,-.03,0,{r:.04});box(.04,.04,.05,dark2,.245,-.01,0);
+  box(.24,.22,.22,fur,.02,.02,0,{r:.08});box(.14,.07,.12,fur,.17,-.015,0,{r:.03});box(.04,.04,.05,dark2,.245,-.01,0);
+  const jaw=new THREE.Group();jaw.position.set(.1,-.05,0);head.add(jaw);cur=jaw;box(.15,.035,.1,fur,.075,-.018,0,{r:.015});   // the lower jaw hinges open for a yawn, a bark, or to carry something
+  box(.11,.012,.07,new THREE.MeshStandardMaterial({color:0xd8606a,roughness:.7}),.06,.002,0);cur=head;
   [-.08,.08].forEach(z=>{box(.06,.12,.05,dark2,-.04,.14,z,{r:.02});box(.025,.025,.025,dark2,.14,.05,z*.7);});
   cur=g;const legs=[[.22,.1],[.22,-.1],[-.22,.1],[-.22,-.1]].map(q=>{const L=new THREE.Group();L.position.set(q[0],.32,q[1]);g.add(L);cur=L;box(.07,.32,.07,fur,0,-.16,0,{r:.03});cur=g;return L;});
   const tail=new THREE.Group();tail.position.set(-.31,.5,0);g.add(tail);cur=tail;box(.05,.22,.05,fur,-.03,.1,0,{r:.02}).rotation.z=.5;cur=scene;
   const hit=new THREE.Mesh(new THREE.BoxGeometry(.8,.7,.45),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.4;g.add(hit);
   const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('tags').appendChild(tag);
-  const d={name:'小黃',g,head,legs,tail,tag,x:f.x+f.dx*1.4+1.6,z:f.z+f.dz*1.4,h:0,vx:0,vz:0,home:[f.x+f.dx*1.4+1.6,f.z+f.dz*1.4],owner:people.find(n=>n.home===H.id),
+  const d={name:'小黃',g,head,jaw,legs,tail,tag,x:f.x+f.dx*1.4+1.6,z:f.z+f.dz*1.4,h:0,vx:0,vz:0,home:[f.x+f.dx*1.4+1.6,f.z+f.dz*1.4],owner:people.find(n=>n.home===H.id),
     path:[],think:0,ph:0,mood:'',chase:0,rest:0,happy:0,tgt:null,lie:0};
   hit.userData={tip:'點一下：摸摸小黃（有狗餅乾會餵牠）',act:()=>{if(Math.hypot(d.x-pos.x,d.z-pos.z)>3){say('太遠了，走近一點才摸得到小黃。');return;}
     if(dogTreats>0&&!(d.spin>0)){if(d.treatDay!==day){d.treatDay=day;d.treatN=0;}                       // a dog biscuit from the shop: a happy spin, and the owner is pleased the first time each day. Three a day at most
@@ -43,7 +45,7 @@ function leashStep(){const d=pets[0],o=d&&d.owner;
   const m=people.find(q=>q!==o&&!q.hidden&&!q.react&&!q.lie&&!roomAt(q.pos.x,q.pos.z)&&Math.hypot(q.pos.x-d.x,q.pos.z-d.z)<2.4&&!(q.dogHi>now-120));
   if(m){m.dogHi=now;react(m,m.o.kid?'小黃！小黃！好可愛！':['帶小黃出來散步啊？','小黃今天好有精神。','哈囉，小黃！'][Math.floor(Math.random()*3)],1.8,'wave');d.happy=1.5;bark(d);
     if(!o.react)react(o,m.o.kid?'牠很乖，可以摸摸牠喔。':'是啊，牠每天都要出來走走。',2,null);}}
-function bark(d){const v=.25*hear(d.x,d.z,25);tone(520,.09,v,'square',.7);setTimeout(()=>tone(440,.11,v,'square',.6),120);}
+function bark(d){d.barkT=.35;const v=.25*hear(d.x,d.z,25);tone(520,.09,v,'square',.7);setTimeout(()=>tone(440,.11,v,'square',.6),120);}
 // --- 小橘, the street cat. Her list: get out of the rain, keep away from the dog, then nap in the sun or wander to another favourite place ---
 const CAT_AT=[[19.9,17.2,'在長椅旁邊曬太陽'],[-21,4.9,'窩在公車亭下面'],[14.3,14.1,'窩在公車亭下面'],[35.6,14.8,'在商店門口等魚'],[6,-8.2,'在沙灘上看海鷗'],[-6.3,3.6,'在販賣機旁邊打盹'],[24.6,15.4,'在小吃攤旁邊聞香味'],[-29.5,29.8,'在後巷的牆邊睡午覺']];
 let dogTreats=0;   // dog biscuits in your pocket (three to a bag at the shop)
@@ -256,6 +258,8 @@ const pv3=new THREE.Vector3();
 function updatePets(dt,t){
   for(const d of pets){
     const night=dark>.8,S=WORLD.street;d.think-=dt;if(d.carNo>0)d.carNo-=dt;
+    {if(d.barkT>0)d.barkT-=dt;if(d.yawnT>0)d.yawnT-=dt;const Y=d.yawnT>0?Math.min(1,Math.sin(Math.PI*(1-d.yawnT/2))*1.4):0,B=d.barkT>0?Math.abs(Math.sin(d.barkT*18)):0,   // how far his mouth is open
+      C=spill&&spill.dog&&spill.dog.d===d&&spill.dog.ph==='bring'?1:0,w=Math.max(Y*.75,B*.4,C*.3,d.win?.22:0);d.jaw.rotation.z+=(-w-d.jaw.rotation.z)*Math.min(1,dt*18);d.mouth=w;}
     const ow=d.owner;                                                         // after a fright in your car he trots home; the owner comforts him, then has a word with you
     if(ow&&!ow.hidden&&!ow.lie&&!ow.react&&!ow.riding&&!roomAt(ow.pos.x,ow.pos.z)){
       if(d.scareHome&&!d.inCar&&Math.hypot(ow.pos.x-d.x,ow.pos.z-d.z)<4.5){d.scareHome=false;ow.dogScareDay=day;stats.dogScareComfort=(stats.dogScareComfort||0)+1;react(ow,d.name+'，你怎麼一直發抖？乖、乖，沒事了……（輕輕摸摸頭）',2.8);}

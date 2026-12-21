@@ -1970,7 +1970,7 @@ function yawnWave(src,wave,got,done){const inside=!!roomAt(pos.x,pos.z),next=[];
 function yawnDo(){if(!yawnOk())return false;yawnAt=performance.now()/1000+20;stats.yawns=(stats.yawns||0)+1;tone(330,.25,.06,'sine');setTimeout(()=>tone(220,.35,.05,'sine'),250);
   if(!seat&&!emote){emote='yawn';emoteT=2.2;}say('🥱 你張大嘴巴，打了一個好大的哈欠～');
   setTimeout(()=>{const inside=!!roomAt(pos.x,pos.z),dg=pets.find(d=>!d.lost&&!d.carry&&Math.hypot(d.x-pos.x,d.z-pos.z)<7&&!!roomAt(d.x,d.z)===inside);   // a dog close by can catch it too: it sits a moment and yawns
-    if(dg&&Math.random()<.5){dg.mood='打了個大哈欠 🥱';dg.think=2.5;dg.rest=Math.max(dg.rest,2.5);stats.yawnDog=(stats.yawnDog||0)+1;say('🐕 '+dg.name+'也張大嘴巴打了一個哈欠，尾巴慢慢地搖。',true);}},1100);
+    if(dg&&Math.random()<.5){dg.yawnT=2;dg.mood='打了個大哈欠 🥱';dg.think=2.5;dg.rest=Math.max(dg.rest,2.5);stats.yawnDog=(stats.yawnDog||0)+1;say('🐕 '+dg.name+'也張大嘴巴打了一個哈欠，尾巴慢慢地搖。',true);}},1100);
   setTimeout(()=>yawnWave([null],1,new Set(),got=>{const k=got.size;stats.yawnBest=Math.max(stats.yawnBest||0,k);if(k>=2){stats.yawnBigDay=day;stats.yawnBigN=k;const gd=[...got].find(n=>n.guard);stats.yawnBigWho=gd?gd.o.name:'';}if(k>=2)say('😪 哈欠一個傳一個，旁邊的 '+k+' 個人都跟著打了哈欠。');}),1200);return true;}
 // the boot of your own car: stand at its back with something in your hands and put it in (three things at most); come back later and take it out again.
 // A locked car opens its boot with the key (two beeps). What is inside rides along wherever you drive; after a hard knock you hear it thump about.
