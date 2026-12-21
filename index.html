@@ -5258,7 +5258,9 @@ function spillStart(n){if(spill)return false;n=n||spillWho();if(!n)return false;
 function spillNear(m){if(!spill)return null;let b=null,bd=1e9;for(const o of spill.o){if(o.got||onAnyRoad(o.x,o.z))continue;const d=Math.hypot(o.x-m.pos.x,o.z-m.pos.z);if(d<bd){bd=d;b=o;}}return b;}   // helpers keep off the road
 function spillEnd(){const S=spill;spill=null;const H=S.help;
   if(H&&H.goal&&H.goal.id==='spillHelp'){endGoal(H,true);if(S.helpGot>0){H.need.fun=Math.min(1,H.need.fun+.1);stats.spillNpcHelp=(stats.spillNpcHelp||0)+1;
-    if(Math.hypot(pos.x-S.n.pos.x,pos.z-S.n.pos.z)<25)say('🤝 '+H.o.name+'幫'+S.n.o.name+'撿了 '+S.helpGot+' 顆橘子，'+S.n.o.name+'一直跟對方說謝謝。',true);}}if(S.dog){S.dog.d.think=0;S.dog.d.path=[];}for(const o of S.o)scene.remove(o.m);const n=S.n,near=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<10&&!ride;
+    if(Math.hypot(pos.x-S.n.pos.x,pos.z-S.n.pos.z)<25)say('🤝 '+H.o.name+'幫'+S.n.o.name+'撿了 '+S.helpGot+' 顆橘子，'+S.n.o.name+'一直跟對方說謝謝。',true);
+    if(!(S.mine>=2)){react(S.n,'謝謝你，'+H.o.name+'！還好有你幫忙。',2.4,'wave');S.n.react.at=H;}   // the owner turns to thank the passer-by (you get thanked first if you did more)
+    react(H,'不客氣！小心拿好喔。',2,'wave');if(H.react)H.react.at=S.n;}}if(S.dog){S.dog.d.think=0;S.dog.d.path=[];}for(const o of S.o)scene.remove(o.m);const n=S.n,near=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<10&&!ride;
   if(S.mine>=2&&near){n.like=Math.min(5,n.like+(S.mine>=4?.3:.2));spillJuice={n,day};stats.spillHelp=(stats.spillHelp||0)+1;stats.spillOranges=(stats.spillOranges||0)+S.mine;
     react(n,S.mine>=4?'謝謝你！幾乎都是你撿的耶。來，這顆最甜的送你吃！':'謝謝你幫我撿橘子！還好有你。',3,'wave');
     if(S.mine>=4){stam=Math.min(1,stam+.1);say('🍊 '+n.o.name+'送你一顆橘子，你剝開吃掉了，酸酸甜甜的（體力 +10）。',true);}}
@@ -5295,7 +5297,7 @@ function spillStep(dt){spillJuiceStep();
     if(m){S.help=m;S.helpGot=0;m.resume=m.goal;setGoal(m,'spillHelp');stats.spillNpcStop=(stats.spillNpcStop||0)+1;react(m,'哎呀，橘子掉了！我來幫你撿。',1.4,'wave');if(Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<25)say('🍊 路過的'+m.o.name+'看到了，停下來幫'+n.o.name+'撿橘子。',true);}}
   if(S.help){const m=S.help;if(!m.goal||m.goal.id!=='spillHelp')S.help=null;else if(!m.react){const q=spillNear(m);if(q&&Math.hypot(q.x-m.pos.x,q.z-m.pos.z)<.6){q.got=2;q.m.visible=false;S.theirs++;S.helpGot++;tone(700,.05,.03,'sine');react(m,'',.8,'bend');}}}
   if(ride&&(ride.kind==='car'||ride.kind==='moto')&&Math.abs(ride.v)>1)for(const o of S.o){if(o.got)continue;const dx=o.x-ride.x,dz=o.z-ride.z,fx=Math.cos(ride.h),fz=-Math.sin(ride.h);   // you drove over one: it is squashed flat, and its owner is not pleased
-    if(Math.abs(dx*fx+dz*fz)<1.9&&Math.abs(-dx*fz+dz*fx)<.9){o.got=4;o.m.scale.set(1.5,.18,1.5);o.m.position.set(o.x,.02,o.z);S.theirs++;S.flat=(S.flat||0)+1;stats.spillFlat=(stats.spillFlat||0)+1;n.like=Math.max(-5,n.like-.1);
+    if(Math.abs(dx*fx+dz*fz)<1.9&&Math.abs(-dx*fz+dz*fx)<.9){o.got=4;o.m.rotation.set(0,Math.random()*6.28,0);o.m.scale.set(1.5,.18,1.5);o.m.position.set(o.x,.02,o.z);S.theirs++;S.flat=(S.flat||0)+1;stats.spillFlat=(stats.spillFlat||0)+1;n.like=Math.max(-5,n.like-.1);
       tone(140,.12,.08,'sine');react(n,S.flat>1?'又一顆！開車要看路啦……':'唉呀！我的橘子被壓扁了……',2.4);say('🍊 噗滋！你的車輪壓過一顆橘子，橘子扁扁地黏在馬路上。'+n.o.name+'看起來有點難過（好感 −0.1）。',true);if(S.carWait===o)S.carWait=null;}}
   if(!ride&&!onBus)for(const o of S.o)if(!o.got&&Math.hypot(pos.x-o.x,pos.z-o.z)<1.1){if(o===S.carWait){S.carWait=null;stats.spillRoad=(stats.spillRoad||0)+1;tone(520,.08,.05,'square');tone(520,.08,.05,'square');setTimeout(()=>say('📯 你把馬路上的橘子撿起來，司機按了兩聲短短的喇叭說謝謝，車子又開走了。',true),900);}o.got=1;o.m.visible=false;S.mine++;tone(880+S.mine*90,.06,.06,'sine');say('🍊 你撿起一顆橘子（'+S.mine+' 顆），等一下拿給'+n.o.name+'。',true);}
   const left=S.o.filter(o=>!o.got);if(!left.length&&S.dog&&S.t>-20)return;
