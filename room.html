@@ -6260,7 +6260,10 @@ function trText(s0){let hit=trCache.get(s0);if(hit!==undefined)return hit;if(!en
   if(EN_DICT[s]!==undefined)hit=EN_DICT[s];
   else{let out='',i=0,wasTr=false;const n=s.length,AN=/[A-Za-z0-9’”)]$/,AN0=/^[A-Za-z0-9“(]/;
     while(i<n){const L=enIdx.get(s[i]);let m=null;if(L)for(const k of L)if(s.startsWith(k,i)){m=k;break;}
-      if(m!==null){const e=EN_DICT[m];if(out&&AN.test(out)&&AN0.test(e))out+=' ';out+=e;i+=m.length;wasTr=true;}
+      const dm=/^(?:週|星期|禮拜)([日天一二三四五六])/.exec(s.substr(i,3));   // 週五 → Fri, unless the dictionary knows a longer piece that starts here
+      if(s[i]==='到'&&i>0&&EN_DAYS[s[i-1]]&&/^(?:週|星期|禮拜)?[日天一二三四五六]/.test(s.substr(i+1,3))&&/[週期拜]/.test(s.slice(Math.max(0,i-3),i))){out+=' to ';i++;wasTr=false;}   // 週一到週五 → Mon to Fri
+      else if(dm&&(m===null||m.length<dm[0].length)){const e=EN_DAYS[dm[1]];if(out&&AN.test(out))out+=' ';out+=e;i+=dm[0].length;wasTr=true;}
+      else if(m!==null){const e=EN_DICT[m];if(out&&AN.test(out)&&AN0.test(e))out+=' ';out+=e;i+=m.length;wasTr=true;}
       else{let c=EN_PUNC[s[i]]||s[i];const d=EN_DAYS[s[i]];
         if(d&&i>0&&'週期拜、到'.includes(s[i-1])&&(s[i-1]!=='到'&&s[i-1]!=='、'||/[週期拜]/.test(s.slice(Math.max(0,i-6),i))))c=d;   // a bare day of the week left over after 週 / 星期 (the game glues the day on from a list)
         else if((s[i]==='週'||s[i]==='拜')&&EN_DAYS[s[i+1]]){i++;continue;}else if(s.startsWith('星期',i)&&EN_DAYS[s[i+2]]){i+=2;continue;}else if(s.startsWith('禮拜',i)&&EN_DAYS[s[i+2]]){i+=2;continue;}if(wasTr&&AN.test(out)&&AN0.test(c))out+=' ';out+=c;i++;wasTr=false;}}
