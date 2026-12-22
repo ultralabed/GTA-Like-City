@@ -205,6 +205,7 @@ const WORLD={
     {type:'spot',kind:'lift',chase:true,lift:true,pose:'idle',shared:true,label:'等你開車載'},
     {type:'spot',kind:'hang',chase:true,hang:true,pose:'idle',shared:true,label:'跟你一起散步'},
     {type:'spot',kind:'umbRet',chase:true,umbRet:true,pose:'idle',shared:true,label:'去還你雨傘'},
+    {type:'spot',kind:'fiveCome',chase:true,umbRet:true,five:true,pose:'idle',shared:true,label:'想跟你擊掌'},
     {type:'spot',kind:'spillHelp',chase:true,spillHelp:true,pose:'idle',shared:true,label:'幫忙撿橘子'},   // a passer-by stops to help pick up a neighbour's spilled oranges   // whoever borrowed your umbrella walks over to hand it back
     // places to walk to
     // beside the three flower beds (they only exist once you have planted them in the 'garden' story)

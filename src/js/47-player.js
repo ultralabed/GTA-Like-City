@@ -798,7 +798,7 @@ function highFive(){const n=fivePal(),now=performance.now()/1000;if(!n||now-five
   const first=n.fiveDay!==day;n.fiveDay=day;if(first){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);}stats.highFive=(stats.highFive||0)+1;
   react(n,n.o.kid?'耶！擊掌！':'來，擊掌！',1.5,'wave');tone(900,.04,.14,'square');tone(300,.06,.1,'triangle');
   say(first?'🙌 啪！你跟'+n.o.name+'擊掌，兩個人都笑了（好感 +0.1）。':'🙌 啪！你又跟'+n.o.name+'擊掌了一次。');
-  for(const k of people){if(k===n||!k.o.kid||k.hidden||k.lie||k.react||Math.hypot(k.pos.x-pos.x,k.pos.z-pos.z)>6)continue;react(k,'我也要擊掌！',2,'wave');k.fiveWantAt=now;stats.fiveMeToo=(stats.fiveMeToo||0)+1;break;}   // a child close by wants one too
+  for(const k of people){if(k===n||!k.o.kid||k.hidden||k.lie||k.react||Math.hypot(k.pos.x-pos.x,k.pos.z-pos.z)>6)continue;react(k,'我也要擊掌！',1.2,'wave',()=>{if(fiveWants(k)&&k.goal&&!k.hidden&&!k.lie&&!k.riding&&!UMB_BUSY.includes(k.goal.id)){k.resume=k.goal;setGoal(k,'fiveCome');if(k.goal&&k.goal.id==='fiveCome')stats.fiveCome=(stats.fiveCome||0)+1;}});k.fiveWantAt=now;stats.fiveMeToo=(stats.fiveMeToo||0)+1;break;}   // a child close by wants one too
   actKey='';}
 // --- crouching: you go low and slow. Animals are not afraid of someone small and quiet ---
 let crouch=false,crouchK=0;let fastAt=-99,wrongT=0,wrongAt=-99;

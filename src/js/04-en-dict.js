@@ -2,6 +2,8 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"想跟你擊掌":"wants a high five with you",
+"想跟你擊掌 🙌":"wants a high five 🙌",
 "唉，沒有擊到……":"Aww, no high five…",
 "等不到擊掌，有點失望。下次看到小孩舉著手，走過去跟對方擊掌吧。":" did not get a high five and is a little sad. Next time a child holds up a hand, walk over and high-five them.",
 "耶！我也擊到了！":"Yay! I got one too!",
