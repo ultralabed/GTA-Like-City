@@ -2056,7 +2056,7 @@ function updateActs(){
     if(!seat&&nearFolk(4).length)list.push('wave','dance');
     if(fish||atShore())list.push('fish');
     if(!seat&&onSand(pos.x,pos.z))list.push('sand');}
-  const what=it?ITEM[it.item].name:nb?nb.name:held?held.name:'',fp=fivePal();if(fp)list.push('five');
+  const what=it?ITEM[it.item].name:nb?nb.name:held?held.name:'',fp=fivePal();if(fp)list.push('five');if(pawOk())list.push('paw');
   const key=list.join(',')+(fp?fp.o.name:'')+(hazard?'H':'')+(kidAskOk()?'h':'')+(sorryOk()?'s':'')+(dogSorryOk()?'D':'')+(yawnOk()?'y':'')+(whistleOk()?'w':'')+(trunkPutOk()?'T':trunkTakeOk()?'t'+rides[0].trunk.length:'')+(danceJoinOk()?'j':'')+(lockOk()?'k':findOk()?'f':'')+manSig+(highBeam?'B':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on;
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';

@@ -2,6 +2,12 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"🐾 跟小黃握手":"🐾 Shake hands with Xiao Huang",
+"🐾 主人看到小黃會握手":"🐾 Owner saw Xiao Huang shake hands",
+"🐾 小黃學會「握手」了！站在牠旁邊，右下角會出現「跟小黃握手」。":" 🐾 Xiao Huang has learned to shake hands! Stand next to it and “Shake hands with Xiao Huang” shows at the bottom right.",
+"在跟你握手":"shaking hands with you",
+"會握手了？是你教的嗎？好厲害！":" can shake hands now? Did you teach it? Wow!",
+"坐下來，把一隻前腳搭在你手上。好乖！":" sits down and puts one front paw in your hand. Good dog!",
 "想跟你擊掌":"wants a high five with you",
 "想跟你擊掌 🙌":"wants a high five 🙌",
 "唉，沒有擊到……":"Aww, no high five…",
