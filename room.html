@@ -7361,7 +7361,7 @@ const EN_TPL=[
 //   zy  Chinese with zhuyin (bopomofo) beside every character: a font that carries the zhuyin inside each glyph, so nothing in the game has to change
 //   en  English: every piece of Chinese text the game writes is looked up in EN_DICT (04-en-dict.js). The game still thinks in Chinese;
 //       only what lands on the page is swapped, and reading the text back gives the Chinese again, so no game logic notices.
-// Text painted onto canvases inside the 3D world (shop signs, the TV) is not changed by any of this; the map is (see cvT below).
+// Text painted onto pictures inside the 3D world (shop signs, the TV) has no zhuyin; in English mode it is painted in English (see the fillText wrapper below).
 const LANG_KEY='sunsetLang',LANG_NAMES={zh:'🌐 中文',zy:'🌐 注音',en:'🌐 English'};let LANG='zh';
 const CJK_RE=/[\u3400-\u9fff]/,trCache=new Map(),zhOf=new WeakMap();let enIdx=null,langPatched=false,langSeen=null;
 const EN_PUNC={'，':', ','。':'. ','！':'! ','？':'? ','：':': ','；':'; ','、':', ','（':' (','）':') ','「':'“','」':'” ','『':'‘','』':'’ ','～':'~','　':' ','／':'/','－':'-','＋':'+','％':'%','＝':'=','〔':'[','〕':'] ','【':'[','】':'] ','《':'“','》':'” ','‧':'·','・':'·'};
@@ -7400,6 +7400,12 @@ function trText(s0){let hit=trCache.get(s0);if(hit!==undefined)return hit;if(!en
 // Text painted on the map (a canvas, so the page cannot swap it): the map asks for its words and its font here each time it draws
 const CV_EN={'北':'N'};function cvT(s){return LANG==='en'?(CV_EN[s]||trText(s)):s;}
 function cvFam(){return LANG==='zy'?'"Bpmf Huninn",system-ui,sans-serif':'system-ui,sans-serif';}
+// Words painted onto pictures inside the 3D world (shop signs, the bus timetable, the TV, the dashboard): in English mode the English is painted instead,
+// squeezed to the width the Chinese would have taken so it still fits its board. A sign is painted once, when the world is built, so signs follow the
+// language the game was opened in; things that are repainted as you play (the TV, today's-special board) follow the language at once.
+{const P=CanvasRenderingContext2D.prototype,F=P.fillText,K=P.strokeText,en=(g,t,mw)=>[trText(t).trim(),mw!==undefined?mw:Math.max(g.measureText(t).width,40)];
+  P.fillText=function(t,x,y,mw){if(LANG==='en'&&typeof t==='string'&&CJK_RE.test(t)){const [e,w]=en(this,t,mw);return F.call(this,e,x,y,w);}return mw===undefined?F.call(this,t,x,y):F.call(this,t,x,y,mw);};
+  P.strokeText=function(t,x,y,mw){if(LANG==='en'&&typeof t==='string'&&CJK_RE.test(t)){const [e,w]=en(this,t,mw);return K.call(this,e,x,y,w);}return mw===undefined?K.call(this,t,x,y):K.call(this,t,x,y,mw);};}
 // From the first time English is chosen: writing text into an element swaps it for English, and reading it back gives the Chinese that was written
 function langPatch(){if(langPatched)return;langPatched=true;const D=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
   const rd=n=>{if(n.nodeType===3){const z=zhOf.get(n);return z===undefined?n.nodeValue:z;}let s='';for(let c=n.firstChild;c;c=c.nextSibling)if(c.nodeType===3||c.nodeType===1)s+=rd(c);return s;};
@@ -7422,7 +7428,7 @@ function setLang(l,quiet){if(!LANG_NAMES[l])l='zh';const was=LANG;LANG=l;const H
   if(l==='en'){langPatch();langWalk(document.body,true);}else if(was==='en')langWalk(document.body,false);
   const b=$('bLang');if(b)b.textContent=LANG_NAMES[l];
   try{localStorage.setItem(LANG_KEY,l);}catch(e){}
-  if(!quiet&&typeof say==='function')say(l==='en'?'🌐 English mode. Signs inside the 3D world stay in Chinese.':l==='zy'?'🌐 注音模式：每個字旁邊都有注音。（破音字有時候會標錯）':'🌐 中文模式。');
+  if(!quiet&&typeof say==='function')say(l==='en'?'🌐 English mode. Shop signs turn English the next time you open the game.':l==='zy'?'🌐 注音模式：每個字旁邊都有注音。（破音字有時候會標錯）':'🌐 中文模式。');
   try{actKey='';}catch(e){}}   // (at page load the action buttons do not exist yet)
 function nextLang(){setLang(LANG==='zh'?'zy':LANG==='zy'?'en':'zh');}
 {const b=$('bLang');if(b)b.onclick=()=>{nextLang();canvas.focus({preventScroll:true});};
