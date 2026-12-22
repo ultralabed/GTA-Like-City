@@ -300,7 +300,7 @@ function spillJuiceStep(){const J=spillJuice;if(!J||day<=J.day)return;const n=J.
   if(day>J.day+2||n.hidden){spillJuice=null;return;}
   if(clock<8||clock>20||ride||onBus||n.react||n.lie||n.riding||n.o.job&&n.phase==='work'||!!roomAt(pos.x,pos.z)!==!!roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>4)return;
   spillJuice=null;n.like=Math.min(5,n.like+.1);stam=Math.min(1,stam+.15);stats.spillJuice=(stats.spillJuice||0)+1;stats.spillJuiceDay=day;stats.spillJuiceWho=n.o.name;
-  react(n,(day===J.day+1?'昨天':'前幾天')+'謝謝你幫我撿橘子！我把橘子打成果汁，這杯給你喝！',3.2,'wave');n.juiceT=3.2;juiceFor(n);
+  react(n,(day===J.day+1?'昨天':'前幾天')+'謝謝你幫我撿橘子！我把橘子打成果汁，這杯給你喝！',3.2,'give');n.juiceT=3.2;juiceFor(n);
   tone(660,.08,.05,'sine');setTimeout(()=>say('🧃 '+n.o.name+'記得你幫忙撿橘子，請你喝一杯現打的橘子汁，冰冰涼涼的（體力 +15）。',true),700);}
 function spillStep(dt){spillJuiceStep();
   if(!spill){if(spillDay===day)return;spillAt-=dt;if(spillAt>0)return;spillAt=rnd(40,90);if(dark>.5||rainOn||ride||onBus||myRoom()||clock<8||clock>18.5)return;if(Math.random()<.5)spillStart();return;}

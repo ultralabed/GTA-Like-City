@@ -5274,7 +5274,7 @@ function spillJuiceStep(){const J=spillJuice;if(!J||day<=J.day)return;const n=J.
   if(day>J.day+2||n.hidden){spillJuice=null;return;}
   if(clock<8||clock>20||ride||onBus||n.react||n.lie||n.riding||n.o.job&&n.phase==='work'||!!roomAt(pos.x,pos.z)!==!!roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>4)return;
   spillJuice=null;n.like=Math.min(5,n.like+.1);stam=Math.min(1,stam+.15);stats.spillJuice=(stats.spillJuice||0)+1;stats.spillJuiceDay=day;stats.spillJuiceWho=n.o.name;
-  react(n,(day===J.day+1?'昨天':'前幾天')+'謝謝你幫我撿橘子！我把橘子打成果汁，這杯給你喝！',3.2,'wave');n.juiceT=3.2;juiceFor(n);
+  react(n,(day===J.day+1?'昨天':'前幾天')+'謝謝你幫我撿橘子！我把橘子打成果汁，這杯給你喝！',3.2,'give');n.juiceT=3.2;juiceFor(n);
   tone(660,.08,.05,'sine');setTimeout(()=>say('🧃 '+n.o.name+'記得你幫忙撿橘子，請你喝一杯現打的橘子汁，冰冰涼涼的（體力 +15）。',true),700);}
 function spillStep(dt){spillJuiceStep();
   if(!spill){if(spillDay===day)return;spillAt-=dt;if(spillAt>0)return;spillAt=rnd(40,90);if(dark>.5||rainOn||ride||onBus||myRoom()||clock<8||clock>18.5)return;if(Math.random()<.5)spillStart();return;}
@@ -8488,7 +8488,7 @@ function updNPC(n,dt,t){
   if(n.iceT>0){n.iceT-=dt;const w=performance.now()/1000,lk=Math.sin(w*2.2);if(!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)){P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;if(lk>.6)P.nx=.14;}   // an ice cream in the left hand: up to the mouth for a lick, and the scoop gets smaller
     if(n.cone){n.cone.visible=true;n.coneScoop.scale.setScalar(Math.max(.3,Math.min(1,n.iceT/20)));}}
   else if(n.cone&&n.cone.visible)n.cone.visible=false;
-  if(n.juiceT>0&&!(n.iceT>0)){n.juiceT-=dt;if(!lie){P.alx=-1.25;P.elx=-.45;P.alz=-.08;}n.juiceCup.visible=n.juiceT>0;n.juiceCup.rotation.x=-(n.J.al.rotation.x+n.J.el.rotation.x);}   // holding out the cup of orange juice to you; it is yours when they put the arm down
+  if(n.juiceT>0&&!(n.iceT>0)){n.juiceT-=dt;if(!lie){P.alx=-.85;P.elx=-.75;P.alz=-.12;}n.juiceCup.visible=n.juiceT>0;n.juiceCup.rotation.x=-(n.J.al.rotation.x+n.J.el.rotation.x);}   // holding out the cup of orange juice to you; it is yours when they put the arm down
   else if(n.juiceCup&&n.juiceCup.visible)n.juiceCup.visible=false;
   if(n.plushT>0){n.plushT-=dt;const hug=!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)&&!n.hidden;if(hug){P.arx=-.75;P.erx=-1.75;}if(n.toy)n.toy.visible=hug;}   // a toy bear hugged in the right arm
   else if(n.toy&&n.toy.visible)n.toy.visible=false;
@@ -8500,7 +8500,7 @@ function updNPC(n,dt,t){
   J.hl.rotation.x=c.hlx;J.hr.rotation.x=c.hrx;J.kl.rotation.x=c.klx;J.kr.rotation.x=c.krx;
   {let lk=0;if(!lie&&dP<5&&name!=='walk'&&!roomAt(n.pos.x,n.pos.z)===!myRoom()){lk=angDiff(Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z),n.yaw);if(Math.abs(lk)>1.5)lk=0;lk=Math.max(-1.1,Math.min(1.1,lk));}
     const R2=n.react,speak=(R2&&R2.say||talkN===n)&&Math.sin(t*13+n.stand*5)>0;
-    const fc=speak?'o':R2&&(R2.pose==='glare'||R2.pose==='startle')?'u':R2&&R2.pose==='wave'?'h':n.mood<.3||n.like<=-2&&dP<5?'u':n.mood>.66||n.like>=3&&dP<5?'h':'n';
+    const fc=speak?'o':R2&&(R2.pose==='glare'||R2.pose==='startle')?'u':R2&&(R2.pose==='wave'||R2.pose==='give')?'h':n.mood<.3||n.like<=-2&&dP<5?'u':n.mood>.66||n.like>=3&&dP<5?'h':'n';
     liveBody(n,t,dt,name==='walk',lk,lie&&ACT[n.act]&&ACT[n.act].type==='sleep',fc);}
   n.book.visible=name==='read';n.tbag.visible=!!n.goal&&n.goal.id==='trash'&&!lie;if(n.torch)n.torch.visible=!!n.goal&&n.goal.id==='powerCheck'&&!lie;n.scarf.visible=seasonIdx===3&&!roomAt(n.pos.x,n.pos.z);n.um.visible=n.brolly&&rain>.25&&!lie&&!roomAt(n.pos.x,n.pos.z);n.umS.visible=!!n.umbLoan&&!n.um.visible&&!lie&&!n.riding&&!roomAt(n.pos.x,n.pos.z);
   n.root.position.set(n.pos.x,n.y+c.yo,n.pos.z);
