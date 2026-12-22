@@ -3341,7 +3341,7 @@ const EN_DICT={
 "🚶 鄰居看了你的照片跑去那裡":"🚶 Neighbours who saw your photo and went there",
 "🎡 看完照片、自己也去玩或去逛的鄰居":"🎡 Neighbours who saw a photo and went to play or look",
 "📲 朋友在夕陽圈貼的照片":"📲 Photos your friends posted on Sunset Circle",
-"張":" photos",
+"張":"",
 "👍 你幫朋友的照片按讚":"👍 Your likes on friends' photos",
 "🏷️ 朋友貼照片時標註你":"🏷️ Friends who tagged you in a photo",
 "💌 幫朋友拍到想要的照片":"💌 Took a photo your friend wanted",
@@ -3366,7 +3366,7 @@ const EN_DICT={
 "🛡️ 保險幫你付的錢":"🛡️ Money your insurance paid",
 "元":" dollars",
 "🚛 沒人幫忙、被拖走的拋錨車":"🚛 Broken cars towed away with no help",
-"台":" cars",
+"台":"",
 "🛞 自己換備胎":"🛞 Changed a spare tyre yourself",
 "🤝 鄰居幫你換輪胎":"🤝 Neighbour helped you change a tyre",
 "🚨 撞到停著的車、害它警報大響":"🚨 Bumped a parked car and set off its alarm",
@@ -3395,7 +3395,7 @@ const EN_DICT={
 "🍊 看到鄰居的購物袋破掉":"🍊 Saw a neighbour's shopping bag break",
 "🍊 幫鄰居撿橘子":"🍊 Helped a neighbour pick up oranges",
 "🍊 一共幫忙撿起的橘子":"🍊 Oranges picked up in all",
-"顆":" oranges",
+"顆":"",
 "🐕 小黃叼橘子來給你":"🐕 Xiao Huang brought you an orange",
 "🚗 車子停下來等滾到馬路上的橘子":"🚗 Cars stopped for oranges rolling on the road",
 "📯 撿起馬路上的橘子，司機說謝謝":"📯 Picked up oranges on the road and the driver said thanks",
@@ -3452,7 +3452,7 @@ const EN_DICT={
 "🪂 滑翔翼飛行":"🪂 Hang glider flights",
 "⭕ 滑翔翼穿過的圈圈":"⭕ Rings flown through",
 "⭕ 三個圈圈全中":"⭕ All three rings in one go",
-"趟":" flights",
+"趟":" trips",
 "🪂 滑翔最遠":"🪂 Longest glide",
 "🎯 滑翔翼降落在靶上":"🎯 Hang glider landed on the target",
 "📈 買過的股票":"📈 Stocks you bought",
@@ -3473,7 +3473,7 @@ const EN_DICT={
 "🚗 被紅色對手車贏":"🚗 Lost to the red rival car",
 "🏰 幫小孩拍沙堡":"🏰 Took photos of kids' sand castles",
 "🏰 蓋好的沙堡":"🏰 Sand castles built",
-"座":" castles",
+"座":"",
 "👀 停下來看沙堡的人":"👀 People who stopped to see your castle",
 "🎣 參加釣魚比賽":"🎣 Fishing contests joined",
 "🏆 釣魚比賽第一名":"🏆 First place in fishing contests",
@@ -5182,7 +5182,7 @@ const EN_DICT={
 "，戶頭只有 $":", but the bank only has $",
 "）。先到提款機存錢。":"). Put money in at the cash machine first.",
 "買了 ":"Bought ",
-" 股":" shares of ",
+" 股":" shares",
 "，花 $":", paid $",
 "你沒有":"You have no ",
 "的股票。":" shares.",
@@ -7387,9 +7387,11 @@ function enIndex(){tplIdx=new Map();if(typeof EN_TPL!=='undefined')for(const [l,
 const EN_DAYS={'日':'Sun','天':'Sun','一':'Mon','二':'Tue','三':'Wed','四':'Thu','五':'Fri','六':'Sat'};
 function trText(s0){let hit=trCache.get(s0);if(hit!==undefined)return hit;if(!enIdx)enIndex();let s=s0;
   if(EN_DICT[s]!==undefined)hit=EN_DICT[s];
+  else if(s.includes('下雪了')||s.includes('躲雪'))hit=trText(s.replace(/下雪了/g,'下雨了').replace(/躲雪/g,'躲雨')).replace(/\b(R|r)ain/g,(m,r)=>(r==='R'?'S':'s')+'now');   // in winter the game swaps 下雨了 for 下雪了 in what people say
   else{let out='',i=0,wasTr=false;const n=s.length,AN=/[A-Za-z0-9’”)]$/,AN0=/^[A-Za-z0-9“(]/;
     while(i<n){const L=enIdx.get(s[i]);let m=null;if(L)for(const k of L)if(s.startsWith(k,i)){m=k;break;}
-      if(m!==null&&m.length<=2&&!CJK_RE.test(s[i])&&i+1<n){const L2=enIdx.get(s[i+1]);if(L2)for(const k of L2)if(s.startsWith(k,i+1)){if(k.length>=m.length+2)m=null;break;}}   // a tiny piece that starts with a space or a comma must not eat the first character of a longer piece (" 下" before 下雨了)
+      if(m!==null&&m.length<=2&&!CJK_RE.test(s[i])&&i+1<n){const L2=enIdx.get(s[i+1]);if(L2)for(const k of L2)if(s.startsWith(k,i+1)){if(k.length>=m.length+2)m=null;break;}
+        if(m!==null){const t2=tplAt(s,i+1);if(t2&&t2.t.len>=m.length+2)m=null;}}   // a tiny piece that starts with a space or a comma must not eat the first character of a longer piece (" 下" before 下雨了)
       const tm=tplAt(s,i);if(tm&&(m===null||tm.t.len>=m.length)){const e=tplOut(tm);if(out&&AN.test(out)&&AN0.test(e))out+=' ';out+=e;i=tm.end;wasTr=true;continue;}
       const dm=/^(?:週|星期|禮拜)([日天一二三四五六])/.exec(s.substr(i,3));   // 週五 → Fri, unless the dictionary knows a longer piece that starts here
       if(s[i]==='到'&&i>0&&EN_DAYS[s[i-1]]&&/^(?:週|星期|禮拜)?[日天一二三四五六]/.test(s.substr(i+1,3))&&/[週期拜]/.test(s.slice(Math.max(0,i-3),i))){out+=' to ';i++;wasTr=false;}   // 週一到週五 → Mon to Fri

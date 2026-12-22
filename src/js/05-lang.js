@@ -25,9 +25,11 @@ function enIndex(){tplIdx=new Map();if(typeof EN_TPL!=='undefined')for(const [l,
 const EN_DAYS={'日':'Sun','天':'Sun','一':'Mon','二':'Tue','三':'Wed','四':'Thu','五':'Fri','六':'Sat'};
 function trText(s0){let hit=trCache.get(s0);if(hit!==undefined)return hit;if(!enIdx)enIndex();let s=s0;
   if(EN_DICT[s]!==undefined)hit=EN_DICT[s];
+  else if(s.includes('下雪了')||s.includes('躲雪'))hit=trText(s.replace(/下雪了/g,'下雨了').replace(/躲雪/g,'躲雨')).replace(/\b(R|r)ain/g,(m,r)=>(r==='R'?'S':'s')+'now');   // in winter the game swaps 下雨了 for 下雪了 in what people say
   else{let out='',i=0,wasTr=false;const n=s.length,AN=/[A-Za-z0-9’”)]$/,AN0=/^[A-Za-z0-9“(]/;
     while(i<n){const L=enIdx.get(s[i]);let m=null;if(L)for(const k of L)if(s.startsWith(k,i)){m=k;break;}
-      if(m!==null&&m.length<=2&&!CJK_RE.test(s[i])&&i+1<n){const L2=enIdx.get(s[i+1]);if(L2)for(const k of L2)if(s.startsWith(k,i+1)){if(k.length>=m.length+2)m=null;break;}}   // a tiny piece that starts with a space or a comma must not eat the first character of a longer piece (" 下" before 下雨了)
+      if(m!==null&&m.length<=2&&!CJK_RE.test(s[i])&&i+1<n){const L2=enIdx.get(s[i+1]);if(L2)for(const k of L2)if(s.startsWith(k,i+1)){if(k.length>=m.length+2)m=null;break;}
+        if(m!==null){const t2=tplAt(s,i+1);if(t2&&t2.t.len>=m.length+2)m=null;}}   // a tiny piece that starts with a space or a comma must not eat the first character of a longer piece (" 下" before 下雨了)
       const tm=tplAt(s,i);if(tm&&(m===null||tm.t.len>=m.length)){const e=tplOut(tm);if(out&&AN.test(out)&&AN0.test(e))out+=' ';out+=e;i=tm.end;wasTr=true;continue;}
       const dm=/^(?:週|星期|禮拜)([日天一二三四五六])/.exec(s.substr(i,3));   // 週五 → Fri, unless the dictionary knows a longer piece that starts here
       if(s[i]==='到'&&i>0&&EN_DAYS[s[i-1]]&&/^(?:週|星期|禮拜)?[日天一二三四五六]/.test(s.substr(i+1,3))&&/[週期拜]/.test(s.slice(Math.max(0,i-3),i))){out+=' to ';i++;wasTr=false;}   // 週一到週五 → Mon to Fri
