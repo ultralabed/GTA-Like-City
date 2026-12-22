@@ -2,6 +2,9 @@
 // One line per sentence pattern: the fixed Chinese pieces of the sentence in order (the program puts a name, a number or more text between them),
 // then one English sentence with ⟦1⟧ ⟦2⟧ … where those holes go. The single pieces are still in 04-en-dict.js for everything not listed here.
 const EN_TPL=[
+[["🙌 啪！你跟","擊掌，兩個人都笑了（好感 +0.1）。"],"🙌 Slap! You and ⟦1⟧ high-five, and you both laugh (friendship +0.1)."],
+[["🙌 啪！你又跟","擊掌了一次。"],"🙌 Slap! You high-five ⟦1⟧ again."],
+[["🙌 跟","擊掌"],"🙌 High-five ⟦1⟧"],
 [["點一下：關電視（現在是","）"],"Tap: turn off the TV (now showing ⟦1⟧)"],
 [["點一下：換台（現在是","）"],"Tap: change the channel (now showing ⟦1⟧)"],
 [["點一下：鬧鐘（現在設 "," 點）"],"Tap: alarm clock (now set to ⟦1⟧ o’clock)"],
