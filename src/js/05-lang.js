@@ -4,7 +4,7 @@
 //   zy  Chinese with zhuyin (bopomofo) beside every character: a font that carries the zhuyin inside each glyph, so nothing in the game has to change
 //   en  English: every piece of Chinese text the game writes is looked up in EN_DICT (04-en-dict.js). The game still thinks in Chinese;
 //       only what lands on the page is swapped, and reading the text back gives the Chinese again, so no game logic notices.
-// Text painted onto canvases (shop signs, the map, the TV) is not changed by any of this.
+// Text painted onto canvases inside the 3D world (shop signs, the TV) is not changed by any of this; the map is (see cvT below).
 const LANG_KEY='sunsetLang',LANG_NAMES={zh:'🌐 中文',zy:'🌐 注音',en:'🌐 English'};let LANG='zh';
 const CJK_RE=/[\u3400-\u9fff]/,trCache=new Map(),zhOf=new WeakMap();let enIdx=null,langPatched=false,langSeen=null;
 const EN_PUNC={'，':', ','。':'. ','！':'! ','？':'? ','：':': ','；':'; ','、':', ','（':' (','）':') ','「':'“','」':'” ','『':'‘','』':'’ ','～':'~','　':' ','／':'/','－':'-','＋':'+','％':'%','＝':'=','〔':'[','〕':'] ','【':'[','】':'] ','《':'“','》':'” ','‧':'·','・':'·'};
@@ -23,8 +23,11 @@ function trText(s0){let hit=trCache.get(s0);if(hit!==undefined)return hit;if(!en
       else{let c=EN_PUNC[s[i]]||s[i];const d=EN_DAYS[s[i]];
         if(d&&i>0&&'週期拜、到'.includes(s[i-1])&&(s[i-1]!=='到'&&s[i-1]!=='、'||/[週期拜]/.test(s.slice(Math.max(0,i-6),i))))c=d;   // a bare day of the week left over after 週 / 星期 (the game glues the day on from a list)
         else if((s[i]==='週'||s[i]==='拜')&&EN_DAYS[s[i+1]]){i++;continue;}else if(s.startsWith('星期',i)&&EN_DAYS[s[i+2]]){i+=2;continue;}else if(s.startsWith('禮拜',i)&&EN_DAYS[s[i+2]]){i+=2;continue;}if(wasTr&&AN.test(out)&&AN0.test(c))out+=' ';out+=c;i++;wasTr=false;}}
-    hit=out.replace(/ {2,}/g,' ').replace(/ ([,.!?;:)\]”’])/g,'$1').replace(/([(\[“]) /g,'$1').replace(/([.!?,;:])([A-Za-z“])/g,'$1 $2');}
+    hit=out.replace(/ {2,}/g,' ').replace(/ ([,.!?;:)\]”’])/g,'$1').replace(/([(\[“]) /g,'$1').replace(/([.!?,;:])([A-Za-z“])/g,'$1 $2').replace(/\b1 people\b/g,'1 person').replace(/\b1 times\b/g,'1 time');}
   if(trCache.size>4000)trCache.clear();trCache.set(s0,hit);return hit;}
+// Text painted on the map (a canvas, so the page cannot swap it): the map asks for its words and its font here each time it draws
+const CV_EN={'北':'N'};function cvT(s){return LANG==='en'?(CV_EN[s]||trText(s)):s;}
+function cvFam(){return LANG==='zy'?'"Bpmf Huninn",system-ui,sans-serif':'system-ui,sans-serif';}
 // From the first time English is chosen: writing text into an element swaps it for English, and reading it back gives the Chinese that was written
 function langPatch(){if(langPatched)return;langPatched=true;const D=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
   const rd=n=>{if(n.nodeType===3){const z=zhOf.get(n);return z===undefined?n.nodeValue:z;}let s='';for(let c=n.firstChild;c;c=c.nextSibling)if(c.nodeType===3||c.nodeType===1)s+=rd(c);return s;};
@@ -47,7 +50,7 @@ function setLang(l,quiet){if(!LANG_NAMES[l])l='zh';const was=LANG;LANG=l;const H
   if(l==='en'){langPatch();langWalk(document.body,true);}else if(was==='en')langWalk(document.body,false);
   const b=$('bLang');if(b)b.textContent=LANG_NAMES[l];
   try{localStorage.setItem(LANG_KEY,l);}catch(e){}
-  if(!quiet&&typeof say==='function')say(l==='en'?'🌐 English mode. Signs and the map inside the 3D world stay in Chinese.':l==='zy'?'🌐 注音模式：每個字旁邊都有注音。（破音字有時候會標錯）':'🌐 中文模式。');
+  if(!quiet&&typeof say==='function')say(l==='en'?'🌐 English mode. Signs inside the 3D world stay in Chinese.':l==='zy'?'🌐 注音模式：每個字旁邊都有注音。（破音字有時候會標錯）':'🌐 中文模式。');
   try{actKey='';}catch(e){}}   // (at page load the action buttons do not exist yet)
 function nextLang(){setLang(LANG==='zh'?'zy':LANG==='zy'?'en':'zh');}
 {const b=$('bLang');if(b)b.onclick=()=>{nextLang();canvas.focus({preventScroll:true});};
