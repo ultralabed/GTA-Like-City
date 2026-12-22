@@ -786,12 +786,19 @@ function wave(){const now=performance.now()/1000;let k=0;
 // --- high five: a quick slap of hands with someone who already likes you (a heart or more) and is standing right next to you ---
 let fiveAt=-99;
 function fivePal(){if(ride||onBus||seat||aloft||crouch||glide.on)return null;let best=null,bd=2.2;
-  for(const n of people){if(n.hidden||n.lie||n.like<1||(n.react&&!n.react.talk))continue;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(d<bd){bd=d;best=n;}}return best;}
+  for(const n of people){if(n.hidden||n.lie||(n.like<1&&!fiveWants(n))||(n.react&&!n.react.talk&&!fiveWants(n)))continue;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(d<bd){bd=d;best=n;}}return best;}
+// a child who saw a high five and called "me too" waits about 15 seconds for theirs, whether or not they know you yet
+const FIVE_WAIT=15,fiveWants=n=>n.fiveWantAt!==undefined&&performance.now()/1000-n.fiveWantAt<FIVE_WAIT;
+function fiveStep(){const now=performance.now()/1000;for(const k of people){if(k.fiveWantAt===undefined||now-k.fiveWantAt<FIVE_WAIT)continue;k.fiveWantAt=undefined;actKey='';   // nobody came: a little let down
+    if(k.hidden||k.lie)continue;k.mood=Math.max(0,k.mood-.05);stats.fiveMiss=(stats.fiveMiss||0)+1;if(!k.react)react(k,'唉，沒有擊到……',2,null);
+    if(Math.hypot(k.pos.x-pos.x,k.pos.z-pos.z)<20)say('🙁 '+k.o.name+'等不到擊掌，有點失望。下次看到小孩舉著手，走過去跟對方擊掌吧。',true);}}
 function highFive(){const n=fivePal(),now=performance.now()/1000;if(!n||now-fiveAt<1.5)return;fiveAt=now;emote='wave';emoteT=1.1;
+  if(fiveWants(n)){n.fiveWantAt=undefined;n.fiveDay=day;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.1);stats.highFive=(stats.highFive||0)+1;stats.fiveKid=(stats.fiveKid||0)+1;
+    react(n,'耶！我也擊到了！',1.8,'wave');tone(900,.04,.14,'square');tone(300,.06,.1,'triangle');say('🙌 啪！你也跟'+n.o.name+'擊掌，'+n.o.name+'高興得跳了起來（好感 +0.2）。');actKey='';return;}
   const first=n.fiveDay!==day;n.fiveDay=day;if(first){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);}stats.highFive=(stats.highFive||0)+1;
   react(n,n.o.kid?'耶！擊掌！':'來，擊掌！',1.5,'wave');tone(900,.04,.14,'square');tone(300,.06,.1,'triangle');
   say(first?'🙌 啪！你跟'+n.o.name+'擊掌，兩個人都笑了（好感 +0.1）。':'🙌 啪！你又跟'+n.o.name+'擊掌了一次。');
-  for(const k of people){if(k===n||!k.o.kid||k.hidden||k.lie||k.react||Math.hypot(k.pos.x-pos.x,k.pos.z-pos.z)>6)continue;react(k,'我也要擊掌！',2,'wave');stats.fiveMeToo=(stats.fiveMeToo||0)+1;break;}   // a child close by wants one too
+  for(const k of people){if(k===n||!k.o.kid||k.hidden||k.lie||k.react||Math.hypot(k.pos.x-pos.x,k.pos.z-pos.z)>6)continue;react(k,'我也要擊掌！',2,'wave');k.fiveWantAt=now;stats.fiveMeToo=(stats.fiveMeToo||0)+1;break;}   // a child close by wants one too
   actKey='';}
 // --- crouching: you go low and slow. Animals are not afraid of someone small and quiet ---
 let crouch=false,crouchK=0;let fastAt=-99,wrongT=0,wrongAt=-99;
