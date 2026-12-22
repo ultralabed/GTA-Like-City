@@ -570,6 +570,7 @@ function updNPC(n,dt,t){
     if(R||(dP<2.3&&name!=='dance'))P.ny=Math.max(-1.1,Math.min(1.1,angDiff(R&&R.at?Math.atan2(R.at.pos.x-n.pos.x,R.at.pos.z-n.pos.z):Math.atan2(dpx,dpz),n.yaw)));
     if(R&&R.pose==='dance'){pose(P,'dance',n,t);}
     if(R){if(R.pose==='wave'){P.arx=-2.7;P.arz=-.25+Math.sin(t*11)*.35;P.erx=-.35;}
+      else if(R.pose==='five'){if(R.t0===undefined)R.t0=R.t;const q=Math.min(1,(R.t0-R.t)/.22);P.arx=(n.o.kid?-3:-2.75)+q*(n.o.kid?.5:.8);P.arz=.16;P.erx=-.12;}   // the open hand swings forward to meet yours and stays there (a child reaches up)
       else if(R.pose==='startle'){P.alx=P.arx=-1.9;P.alz=.9;P.arz=-.9;P.elx=P.erx=-1.2;P.yo+=.03;P.sx=-.1;}
       else if(R.pose==='catch'){P.alx=P.arx=-1.35;P.elx=P.erx=-.55;P.alz=.18;P.arz=-.18;P.nx=-.15;}   // both hands up in front, the ball held between them
       else if(R.pose==='kick'){const e=2.4-R.t;if(e<.6){const q=e/.6;P.hrx=q<.35?q/.35*.6:.6-(q-.35)/.65*2;P.krx=q<.35?q/.35*1.1:Math.max(0,1.1-(q-.35)*4);P.alx=-.5;P.arx=.4;P.alz=.3;P.arz=-.3;P.sx=-.08;}   // the right leg swings back, then kicks through high
@@ -602,7 +603,7 @@ function updNPC(n,dt,t){
   J.hl.rotation.x=c.hlx;J.hr.rotation.x=c.hrx;J.kl.rotation.x=c.klx;J.kr.rotation.x=c.krx;
   {let lk=0;if(!lie&&dP<5&&name!=='walk'&&!roomAt(n.pos.x,n.pos.z)===!myRoom()){lk=angDiff(Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z),n.yaw);if(Math.abs(lk)>1.5)lk=0;lk=Math.max(-1.1,Math.min(1.1,lk));}
     const R2=n.react,speak=(R2&&R2.say||talkN===n)&&Math.sin(t*13+n.stand*5)>0;
-    const fc=speak?'o':R2&&(R2.pose==='glare'||R2.pose==='startle')?'u':R2&&(R2.pose==='wave'||R2.pose==='give')?'h':n.mood<.3||n.like<=-2&&dP<5?'u':n.mood>.66||n.like>=3&&dP<5?'h':'n';
+    const fc=speak?'o':R2&&(R2.pose==='glare'||R2.pose==='startle')?'u':R2&&(R2.pose==='wave'||R2.pose==='give'||R2.pose==='five')?'h':n.mood<.3||n.like<=-2&&dP<5?'u':n.mood>.66||n.like>=3&&dP<5?'h':'n';
     liveBody(n,t,dt,name==='walk',lk,lie&&ACT[n.act]&&ACT[n.act].type==='sleep',fc);}
   n.book.visible=name==='read';n.tbag.visible=!!n.goal&&n.goal.id==='trash'&&!lie;if(n.torch)n.torch.visible=!!n.goal&&n.goal.id==='powerCheck'&&!lie;n.scarf.visible=seasonIdx===3&&!roomAt(n.pos.x,n.pos.z);n.um.visible=n.brolly&&rain>.25&&!lie&&!roomAt(n.pos.x,n.pos.z);n.umS.visible=!!n.umbLoan&&!n.um.visible&&!lie&&!n.riding&&!roomAt(n.pos.x,n.pos.z);
   n.root.position.set(n.pos.x,n.y+c.yo,n.pos.z);

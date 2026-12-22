@@ -118,6 +118,7 @@ function thirdCam(dt,t){
     P.hlx=s*.28*go;P.hrx=-s*.28*go;P.klx=.2+Math.max(0,-s)*.5*go;P.krx=.2+o*.5;P.yo=0;}
   if(emote==='yawn'){const k=Math.sin(Math.min(1,Math.max(0,(2.2-emoteT)/2.2))*Math.PI);P.alx=P.arx=-2.85*k;P.alz=.35*k;P.arz=-.35*k;P.elx=P.erx=-.7*k;P.nx=-.45*k;P.sx=(P.sx||0)-.1*k;}   // your own big yawn and stretch, seen in third person
   if(emote==='wave'){P.arx=-2.7;P.arz=-.25+Math.sin(t*11)*.35;P.erx=-.35;}
+  if(emote==='five'){const q=Math.min(1,(1.1-emoteT)/.22);P.arx=(fiveLow?-2.45:-2.75)+q*.8;P.arz=.16;P.erx=-.12;}   // your hand swings forward for the high five (lower for a child)
   if(me.cone){const eat=myIceT>0&&!swim&&!climb;me.cone.visible=eat;if(eat){const lk=Math.sin(t*2.2);me.coneScoop.scale.setScalar(Math.max(.3,Math.min(1,myIceT/20)));   // your ice cream: up to the mouth in third person; lower, in front of the chest, when you look through your own eyes
       if(fp){P.alx=-.8+lk*.06;P.elx=-1.3;P.alz=-.12;}else{P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;}}}
   if(me.juiceCup){if(juiceLend>0)juiceLend-=dt;const dr=myJuiceT>0&&!swim&&!climb&&!ride&&!(juiceLend>0);me.juiceCup.visible=dr;if(myJuiceT>0&&!(juiceLend>0))myJuiceT=ride?0:myJuiceT-dt;   // the juice the neighbour gave you: sip, lower, sip, until it is gone
