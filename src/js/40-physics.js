@@ -6,7 +6,7 @@ $('bGrav').onclick=()=>{gIdx=(gIdx+1)%3;$('bGrav').textContent='重力：'+GMODE
 let sayAt=0;
 let sayTimer=0;
 function say(txt,soft){const now=performance.now();if(soft&&now-sayAt<400)return;sayAt=now;           // a note that shows for a few seconds, then goes away
-  const el=$('phys');el.textContent=txt;el.hidden=false;clearTimeout(sayTimer);sayTimer=setTimeout(()=>{el.hidden=true;},7000);}
+  const el=$('phys');el.textContent=txt;el.hidden=false;readAloud(txt,soft);clearTimeout(sayTimer);sayTimer=setTimeout(()=>{el.hidden=true;},7000);}
 function ballTex(kind){const c=cv(256,128),g=c.getContext('2d');
   if(kind==='basket'){g.fillStyle='#c8591c';g.fillRect(0,0,256,128);g.strokeStyle='#1a0f0a';g.lineWidth=3;
     g.beginPath();g.moveTo(0,64);g.lineTo(256,64);for(const x of[1,128,255]){g.moveTo(x,0);g.lineTo(x,128);}g.stroke();

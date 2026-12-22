@@ -70,3 +70,16 @@ function setLang(l,quiet){if(!LANG_NAMES[l])l='zh';const was=LANG;LANG=l;const H
 function nextLang(){setLang(LANG==='zh'?'zy':LANG==='zy'?'en':'zh');}
 {const b=$('bLang');if(b)b.onclick=()=>{nextLang();canvas.focus({preventScroll:true});};
   let saved=null;try{saved=localStorage.getItem(LANG_KEY);}catch(e){}if(saved&&saved!=='zh'&&LANG_NAMES[saved])setLang(saved,true);}
+
+/* ---------- read aloud ---------- */
+// For a child who cannot read every word yet: with 「唸出來」 on (in Settings), each note the game shows, and what a neighbour says when you talk to them,
+// is spoken by the browser's own voice in the language chosen with 🌐. Emoji are left out of what is spoken; a new note cuts off the one being read.
+const READ_KEY='sunsetRead';let readOn=false,readLast='',readAt=0,readN=0;
+function readAloud(txt,soft){if(!readOn||!window.speechSynthesis||!txt)return;const now=performance.now();if(txt===readLast&&now-readAt<4000)return;
+  if(soft&&speechSynthesis.speaking)return;readLast=txt;readAt=now;                            // quick little updates (points ticking up) do not cut in
+  let t=LANG==='en'?trText(txt):txt;t=t.replace(/\p{Extended_Pictographic}|[\u200d\ufe0f♥♪～~|｜·]/gu,' ').replace(/\$(\d+)/g,LANG==='en'?'$$$1':'$1 元').replace(/\s+/g,' ').trim();if(!t)return;
+  try{const u=new SpeechSynthesisUtterance(t);u.lang=LANG==='en'?'en-US':'zh-TW';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u);readN++;}catch(e){}}
+function setRead(on,quiet){const can=!!window.speechSynthesis;readOn=!!on&&can;const b=$('bRead');if(b)b.textContent='唸出來：'+(readOn?'開':'關');
+  try{localStorage.setItem(READ_KEY,readOn?'1':'0');}catch(e){}if(!readOn&&can)speechSynthesis.cancel();
+  if(!quiet&&typeof say==='function')say(!can?(LANG==='en'?'This browser cannot read text aloud.':'這個瀏覽器不會唸字。'):readOn?(LANG==='en'?'🔊 I will read the words on the screen to you.':'🔊 我會把畫面上的話唸給你聽。'):(LANG==='en'?'🔇 Reading aloud is off.':'🔇 不唸了。'));}
+{const b=$('bRead');if(b)b.onclick=()=>{setRead(!readOn);canvas.focus({preventScroll:true});};let on=null;try{on=localStorage.getItem(READ_KEY);}catch(e){}if(on==='1')setRead(true,true);}

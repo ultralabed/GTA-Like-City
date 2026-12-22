@@ -2,6 +2,9 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"唸出來：關":"Read aloud: Off",
+"唸出來：開":"Read aloud: On",
+"唸出來：":"Read aloud: ",
 "語言 Language":"Language",
 "🌐 中文":"🌐 中文",
 "夕陽小房間":"Sunset Little Room",
