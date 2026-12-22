@@ -294,7 +294,7 @@ function spillEnd(){const S=spill;spill=null;const H=S.help;
   else if(!n.react)react(n,'呼，總算都撿回來了。',2);}
 let spillJuice=null;   // whoever you helped most recently remembers it, and the next day brings you a cup of juice made from those oranges
 const juiceCupGeo=new THREE.CylinderGeometry(.042,.033,.12,12,1,true),juiceGeo=new THREE.CylinderGeometry(.038,.031,.085,12),juiceCupMat=new THREE.MeshStandardMaterial({color:0xf4f8fb,roughness:.15,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}),juiceMat=new THREE.MeshStandardMaterial({color:0xff7a00,roughness:.4,emissive:0x552200});
-let myJuiceT=0;const JUICE_T=14;   // seconds left on the cup of orange juice in your own hand
+let myJuiceT=0,juiceLend=0;const JUICE_T=14;   // juiceLend: seconds your cup is in someone else's hand for a sip   // seconds left on the cup of orange juice in your own hand
 function juiceFor(n){if(n.juiceCup)return n.juiceCup;const g=new THREE.Group(),c=new THREE.Mesh(juiceCupGeo,juiceCupMat),j=new THREE.Mesh(juiceGeo,juiceMat);   // a clear cup of orange juice, held up in the left hand
   j.position.y=-.015;j.castShadow=true;g.add(j,c);g.position.set(0,-.36,.05);g.visible=false;n.J.el.add(g);n.juiceCup=g;return g;}
 function spillJuiceStep(){const J=spillJuice;if(!J||day<=J.day)return;const n=J.n;
@@ -311,8 +311,8 @@ function juiceEnvyStep(dt){if(myJuiceT<=1||ride||onBus||(juiceLook-=dt)>0)return
     n.juiceEnvyDay=day;stats.juiceEnvy=(stats.juiceEnvy||0)+1;react(n,'哇，是橘子汁耶！看起來好好喝喔～',3,'wave');say('🧃 '+n.o.name+'看著你手上的橘子汁，眼睛亮亮的，好像也很想喝。跟'+n.o.name+'說話，可以分一口。',true);return n;}}
 // let a neighbour (most likely the child who was staring at it) have a sip of your orange juice, once a day each
 function juiceSipOk(n){return myJuiceT>3&&!ride&&!onBus&&!n.guard&&!n.sick&&!(n.juiceT>0)&&n.juiceSipDay!==day&&!n.scaredBy;}
-function juiceSip(n){if(!juiceSipOk(n))return false;myJuiceT=Math.max(1.5,myJuiceT-4);n.juiceSipDay=day;n.like=Math.min(5,n.like+.3);n.mood=Math.min(1,n.mood+.1);stats.juiceSip=(stats.juiceSip||0)+1;tone(1175,.06,.1,'triangle');
-  showTalk(n,n.o.kid?'哇！謝謝！酸酸甜甜的，好好喝喔！':'謝謝，那我喝一小口就好。嗯，好新鮮！');say('🧃 你分了一口橘子汁給'+n.o.name+'。杯子裡的橘子汁變少了一點。');return true;}
+function juiceSip(n){if(!juiceSipOk(n))return false;myJuiceT=Math.max(1.5,myJuiceT-4);n.juiceSipDay=day;juiceLend=2.4;juiceFor(n);n.juiceT=2.4;n.juiceSipping=true;n.juiceCup.children[0].scale.y=Math.max(.12,Math.min(1,myJuiceT/JUICE_T));n.like=Math.min(5,n.like+.3);n.mood=Math.min(1,n.mood+.1);stats.juiceSip=(stats.juiceSip||0)+1;tone(1175,.06,.1,'triangle');
+  showTalk(n,n.o.kid?'哇！謝謝！酸酸甜甜的，好好喝喔！':'謝謝，那我喝一小口就好。嗯，好新鮮！');say('🧃 你分了一口橘子汁給'+n.o.name+'。對方喝完會把杯子還給你，杯子裡的橘子汁變少了一點。');return true;}
 function spillStep(dt){spillJuiceStep();juiceEnvyStep(dt);
   if(!spill){if(spillDay===day)return;spillAt-=dt;if(spillAt>0)return;spillAt=rnd(40,90);if(dark>.5||rainOn||ride||onBus||myRoom()||clock<8||clock>18.5)return;if(Math.random()<.5)spillStart();return;}
   const S=spill,n=S.n;S.t-=dt;

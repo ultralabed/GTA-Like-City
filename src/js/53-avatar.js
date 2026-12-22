@@ -120,7 +120,7 @@ function thirdCam(dt,t){
   if(emote==='wave'){P.arx=-2.7;P.arz=-.25+Math.sin(t*11)*.35;P.erx=-.35;}
   if(me.cone){const eat=myIceT>0&&!swim&&!climb;me.cone.visible=eat;if(eat){const lk=Math.sin(t*2.2);me.coneScoop.scale.setScalar(Math.max(.3,Math.min(1,myIceT/20)));   // your ice cream: up to the mouth in third person; lower, in front of the chest, when you look through your own eyes
       if(fp){P.alx=-.8+lk*.06;P.elx=-1.3;P.alz=-.12;}else{P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;}}}
-  if(me.juiceCup){const dr=myJuiceT>0&&!swim&&!climb&&!ride;me.juiceCup.visible=dr;if(myJuiceT>0)myJuiceT=ride?0:myJuiceT-dt;   // the juice the neighbour gave you: sip, lower, sip, until it is gone
+  if(me.juiceCup){if(juiceLend>0)juiceLend-=dt;const dr=myJuiceT>0&&!swim&&!climb&&!ride&&!(juiceLend>0);me.juiceCup.visible=dr;if(myJuiceT>0&&!(juiceLend>0))myJuiceT=ride?0:myJuiceT-dt;   // the juice the neighbour gave you: sip, lower, sip, until it is gone
     if(dr){const sip=Math.sin(t*1.7)>.35;if(fp){P.alx=-.8;P.elx=-1.3;P.alz=-.12;}else if(sip){P.alx=-1.15;P.elx=-1.85;P.alz=-.1;P.nx=.12;}else{P.alx=-.85;P.elx=-.75;P.alz=-.12;}
       me.juiceCup.rotation.x=-(me.J.al.rotation.x+me.J.el.rotation.x)+(sip&&!fp?.5:0);me.juiceCup.children[0].scale.y=Math.max(.12,Math.min(1,myJuiceT/JUICE_T));}}
   if(me.toy){const hug=myPlushOut&&!swim&&!climb&&!ride;me.toy.visible=hug&&!fp;if(hug&&!fp){P.arx=-.75;P.erx=-1.75;}}   // a toy bear from the claw machine held in the right arm

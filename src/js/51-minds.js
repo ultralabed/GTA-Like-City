@@ -589,7 +589,7 @@ function updNPC(n,dt,t){
   if(n.iceT>0){n.iceT-=dt;const w=performance.now()/1000,lk=Math.sin(w*2.2);if(!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)){P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;if(lk>.6)P.nx=.14;}   // an ice cream in the left hand: up to the mouth for a lick, and the scoop gets smaller
     if(n.cone){n.cone.visible=true;n.coneScoop.scale.setScalar(Math.max(.3,Math.min(1,n.iceT/20)));}}
   else if(n.cone&&n.cone.visible)n.cone.visible=false;
-  if(n.juiceT>0&&!(n.iceT>0)){n.juiceT-=dt;if(!lie){P.alx=-.85;P.elx=-.75;P.alz=-.12;}n.juiceCup.visible=n.juiceT>0;n.juiceCup.rotation.x=-(n.J.al.rotation.x+n.J.el.rotation.x);}   // holding out the cup of orange juice to you; it is yours when they put the arm down
+  if(n.juiceT>0&&!(n.iceT>0)){n.juiceT-=dt;const sp=n.juiceSipping&&n.juiceT>.5&&n.juiceT<1.9;if(!lie){if(sp){P.alx=-1.15;P.elx=-1.85;P.alz=-.1;P.nx=.12;}else{P.alx=-.85;P.elx=-.75;P.alz=-.12;}}n.juiceCup.visible=n.juiceT>0;if(n.juiceT<=0)n.juiceSipping=false;n.juiceCup.rotation.x=-(n.J.al.rotation.x+n.J.el.rotation.x)+(sp?.5:0);}   // holding out the cup of orange juice to you; it is yours when they put the arm down
   else if(n.juiceCup&&n.juiceCup.visible)n.juiceCup.visible=false;
   if(n.plushT>0){n.plushT-=dt;const hug=!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)&&!n.hidden;if(hug){P.arx=-.75;P.erx=-1.75;}if(n.toy)n.toy.visible=hug;}   // a toy bear hugged in the right arm
   else if(n.toy&&n.toy.visible)n.toy.visible=false;
