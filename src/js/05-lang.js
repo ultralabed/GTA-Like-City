@@ -1,0 +1,51 @@
+/* ---------- language: 中文 / 中文＋注音 / English ---------- */
+// Three ways to read the game (the 🌐 button on the top bar goes round them, and the choice is remembered):
+//   zh  Chinese, as written
+//   zy  Chinese with zhuyin (bopomofo) beside every character: a font that carries the zhuyin inside each glyph, so nothing in the game has to change
+//   en  English: every piece of Chinese text the game writes is looked up in EN_DICT (04-en-dict.js). The game still thinks in Chinese;
+//       only what lands on the page is swapped, and reading the text back gives the Chinese again, so no game logic notices.
+// Text painted onto canvases (shop signs, the map, the TV) is not changed by any of this.
+const LANG_KEY='sunsetLang',LANG_NAMES={zh:'🌐 中文',zy:'🌐 注音',en:'🌐 English'};let LANG='zh';
+const CJK_RE=/[\u3400-\u9fff]/,trCache=new Map(),zhOf=new WeakMap();let enIdx=null,langPatched=false,langSeen=null;
+const EN_PUNC={'，':', ','。':'. ','！':'! ','？':'? ','：':': ','；':'; ','、':', ','（':' (','）':') ','「':'“','」':'” ','『':'‘','』':'’ ','～':'~','　':' ','／':'/','－':'-','＋':'+','％':'%','＝':'=','〔':'[','〕':'] ','【':'[','】':'] ','《':'“','》':'” ','‧':'·','・':'·'};
+function enIndex(){enIdx=new Map();for(const k in EN_DICT){const c=k[0];let L=enIdx.get(c);if(!L)enIdx.set(c,L=[]);L.push(k);}for(const L of enIdx.values())L.sort((a,b)=>b.length-a.length);}
+// Chinese in, English out. A whole string the dictionary knows is swapped in one go; otherwise the string is read left to right and at each
+// place the longest known piece is taken (the game builds its sentences by gluing pieces and names together, and every piece is in the dictionary).
+const EN_DAYS={'日':'Sun','天':'Sun','一':'Mon','二':'Tue','三':'Wed','四':'Thu','五':'Fri','六':'Sat'};
+function trText(s0){let hit=trCache.get(s0);if(hit!==undefined)return hit;if(!enIdx)enIndex();let s=s0;
+  if(EN_DICT[s]!==undefined)hit=EN_DICT[s];
+  else{let out='',i=0,wasTr=false;const n=s.length,AN=/[A-Za-z0-9’”)]$/,AN0=/^[A-Za-z0-9“(]/;
+    while(i<n){const L=enIdx.get(s[i]);let m=null;if(L)for(const k of L)if(s.startsWith(k,i)){m=k;break;}
+      if(m!==null){const e=EN_DICT[m];if(out&&AN.test(out)&&AN0.test(e))out+=' ';out+=e;i+=m.length;wasTr=true;}
+      else{let c=EN_PUNC[s[i]]||s[i];const d=EN_DAYS[s[i]];
+        if(d&&i>0&&'週期拜、到'.includes(s[i-1])&&(s[i-1]!=='到'&&s[i-1]!=='、'||/[週期拜]/.test(s.slice(Math.max(0,i-6),i))))c=d;   // a bare day of the week left over after 週 / 星期 (the game glues the day on from a list)
+        else if((s[i]==='週'||s[i]==='拜')&&EN_DAYS[s[i+1]]){i++;continue;}else if(s.startsWith('星期',i)&&EN_DAYS[s[i+2]]){i+=2;continue;}else if(s.startsWith('禮拜',i)&&EN_DAYS[s[i+2]]){i+=2;continue;}if(wasTr&&AN.test(out)&&AN0.test(c))out+=' ';out+=c;i++;wasTr=false;}}
+    hit=out.replace(/ {2,}/g,' ').replace(/ ([,.!?;:)\]”’])/g,'$1').replace(/([(\[“]) /g,'$1').replace(/([.!?,;:])([A-Za-z“])/g,'$1 $2');}
+  if(trCache.size>4000)trCache.clear();trCache.set(s0,hit);return hit;}
+// From the first time English is chosen: writing text into an element swaps it for English, and reading it back gives the Chinese that was written
+function langPatch(){if(langPatched)return;langPatched=true;const D=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
+  const rd=n=>{if(n.nodeType===3){const z=zhOf.get(n);return z===undefined?n.nodeValue:z;}let s='';for(let c=n.firstChild;c;c=c.nextSibling)if(c.nodeType===3||c.nodeType===1)s+=rd(c);return s;};
+  Object.defineProperty(HTMLElement.prototype,'textContent',{configurable:true,get(){return rd(this);},
+    set(v){v=v==null?'':String(v);D.set.call(this,v);if(LANG==='en'&&v&&CJK_RE.test(v)){const t=this.firstChild;if(t){zhOf.set(t,v);t.nodeValue=trText(v);}}}});
+  langSeen=new MutationObserver(L=>{if(LANG!=='en')return;for(const m of L)for(const a of m.addedNodes)langWalk(a,true);});   // text that arrives some other way (a string appended, a piece of HTML)
+  langSeen.observe(document.body,{childList:true,subtree:true});}
+function langWalk(root,en){const one=t=>{const p=t.parentNode;if(p&&(p.nodeName==='SCRIPT'||p.nodeName==='STYLE'))return;
+    if(en){if(zhOf.has(t))return;const z=t.nodeValue;if(z&&CJK_RE.test(z)){zhOf.set(t,z);t.nodeValue=trText(z);}}
+    else{const z=zhOf.get(t);if(z!==undefined){t.nodeValue=z;zhOf.delete(t);}}};
+  if(root.nodeType===3){one(root);return;}if(root.nodeType!==1)return;
+  const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const all=[];for(let t=W.nextNode();t;t=W.nextNode())all.push(t);all.forEach(one);
+  for(const el of root.querySelectorAll?[root,...root.querySelectorAll('[aria-label],[title]')]:[])for(const a of['aria-label','title']){if(!el.hasAttribute||!el.hasAttribute(a))continue;const k='zh'+(a==='title'?'Title':'Aria');
+    if(en){const z=el.dataset[k]||el.getAttribute(a);if(CJK_RE.test(z)){el.dataset[k]=z;el.setAttribute(a,trText(z));}}else if(el.dataset[k]){el.setAttribute(a,el.dataset[k]);delete el.dataset[k];}}}
+function setLang(l,quiet){if(!LANG_NAMES[l])l='zh';const was=LANG;LANG=l;const H=document.documentElement;
+  if(l==='zy'&&!document.getElementById('zyFont')){const k=document.createElement('link');k.id='zyFont';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Bpmf+Huninn&display=swap';document.head.appendChild(k);
+    const st=document.createElement('style');st.textContent='html.zy{--body:"Bpmf Huninn","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;--display:"Bpmf Huninn","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}html.zy .phys,html.zy .talk,html.zy .hint{line-height:1.7}html.zy .bar button,html.zy .panel button,html.zy .acts button,html.zy .talk button{line-height:1.35}';document.head.appendChild(st);}
+  H.classList.toggle('zy',l==='zy');H.lang=l==='en'?'en':'zh-Hant';
+  if(l==='en'||was==='en'){const h=$('hint');if(h)h.innerHTML=l==='en'&&EN_DICT[HINT_HTML]||HINT_HTML;}   // the opening hint is one piece of HTML (bold key names inside it)
+  if(l==='en'){langPatch();langWalk(document.body,true);}else if(was==='en')langWalk(document.body,false);
+  const b=$('bLang');if(b)b.textContent=LANG_NAMES[l];
+  try{localStorage.setItem(LANG_KEY,l);}catch(e){}
+  if(!quiet&&typeof say==='function')say(l==='en'?'🌐 English mode. Signs and the map inside the 3D world stay in Chinese.':l==='zy'?'🌐 注音模式：每個字旁邊都有注音。（破音字有時候會標錯）':'🌐 中文模式。');
+  try{actKey='';}catch(e){}}   // (at page load the action buttons do not exist yet)
+function nextLang(){setLang(LANG==='zh'?'zy':LANG==='zy'?'en':'zh');}
+{const b=$('bLang');if(b)b.onclick=()=>{nextLang();canvas.focus({preventScroll:true});};
+  let saved=null;try{saved=localStorage.getItem(LANG_KEY);}catch(e){}if(saved&&saved!=='zh'&&LANG_NAMES[saved])setLang(saved,true);}

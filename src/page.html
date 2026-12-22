@@ -27,7 +27,8 @@ body{background:var(--ink);color:var(--text);font-family:var(--body);overflow:hi
 h1{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(15px,2.4vw,22px);letter-spacing:.02em;
   text-shadow:0 2px 18px rgba(0,0,0,.7)}
 h1 small{display:block;font-family:var(--body);font-weight:400;font-size:12px;color:var(--muted);letter-spacing:.04em;margin-top:3px}
-.bar{display:flex;align-items:center;gap:12px;pointer-events:auto;max-width:100%}
+.bar{display:flex;align-items:center;gap:12px;row-gap:8px;flex-wrap:wrap;pointer-events:auto;max-width:100%}
+.bar output{white-space:nowrap}
 .bar output{font:700 14px/1 var(--display);font-variant-numeric:tabular-nums;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 12px;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .panel{pointer-events:auto;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;
@@ -129,6 +130,7 @@ body.photo .hud,body.photo #tags,body.photo #cross,body.photo #tip,body.photo .a
   <div class="top">
     <div class="bar">
       <h1><span id="title">夕陽街</span><small id="sub">海邊的一條小街</small></h1>
+      <button id="bLang" type="button" aria-label="語言 Language">🌐 中文</button>
       <output id="clk" for="time">17:24</output>
       <output id="cash">$60</output>
       <button id="bSet" type="button" aria-expanded="false" aria-controls="panel">設定</button>
