@@ -5259,9 +5259,9 @@ function spillEnd(){const S=spill;spill=null;const H=S.help;
   else if(S.mine===1&&near){n.like=Math.min(5,n.like+.05);react(n,'謝謝你幫我撿了一顆！',2.2);}
   else if(!n.react)react(n,'呼，總算都撿回來了。',2);}
 let spillJuice=null;   // whoever you helped most recently remembers it, and the next day brings you a cup of juice made from those oranges
-const juiceCupGeo=new THREE.CylinderGeometry(.035,.028,.1,12),juiceGeo=new THREE.CylinderGeometry(.031,.026,.07,12),juiceCupMat=new THREE.MeshStandardMaterial({color:0xf4f8fb,roughness:.2,transparent:true,opacity:.55}),juiceMat=new THREE.MeshStandardMaterial({color:0xff9a1f,roughness:.4});
+const juiceCupGeo=new THREE.CylinderGeometry(.042,.033,.12,12,1,true),juiceGeo=new THREE.CylinderGeometry(.038,.031,.085,12),juiceCupMat=new THREE.MeshStandardMaterial({color:0xf4f8fb,roughness:.15,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}),juiceMat=new THREE.MeshStandardMaterial({color:0xff7a00,roughness:.4,emissive:0x552200});
 function juiceFor(n){if(n.juiceCup)return n.juiceCup;const g=new THREE.Group(),c=new THREE.Mesh(juiceCupGeo,juiceCupMat),j=new THREE.Mesh(juiceGeo,juiceMat);   // a clear cup of orange juice, held up in the left hand
-  j.position.y=-.012;c.castShadow=true;g.add(j,c);g.position.set(0,-.36,.05);g.visible=false;n.J.el.add(g);n.juiceCup=g;return g;}
+  j.position.y=-.015;j.castShadow=true;g.add(j,c);g.position.set(0,-.36,.05);g.visible=false;n.J.el.add(g);n.juiceCup=g;return g;}
 function spillJuiceStep(){const J=spillJuice;if(!J||day<=J.day)return;const n=J.n;
   if(day>J.day+2||n.hidden){spillJuice=null;return;}
   if(clock<8||clock>20||ride||onBus||n.react||n.lie||n.riding||n.o.job&&n.phase==='work'||!!roomAt(pos.x,pos.z)!==!!roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>4)return;
@@ -8480,7 +8480,7 @@ function updNPC(n,dt,t){
   if(n.iceT>0){n.iceT-=dt;const w=performance.now()/1000,lk=Math.sin(w*2.2);if(!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)){P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;if(lk>.6)P.nx=.14;}   // an ice cream in the left hand: up to the mouth for a lick, and the scoop gets smaller
     if(n.cone){n.cone.visible=true;n.coneScoop.scale.setScalar(Math.max(.3,Math.min(1,n.iceT/20)));}}
   else if(n.cone&&n.cone.visible)n.cone.visible=false;
-  if(n.juiceT>0&&!(n.iceT>0)){n.juiceT-=dt;if(!lie){P.alx=-1.25;P.elx=-.45;P.alz=-.08;}n.juiceCup.visible=n.juiceT>0;}   // holding out the cup of orange juice to you; it is yours when they put the arm down
+  if(n.juiceT>0&&!(n.iceT>0)){n.juiceT-=dt;if(!lie){P.alx=-1.25;P.elx=-.45;P.alz=-.08;}n.juiceCup.visible=n.juiceT>0;n.juiceCup.rotation.x=-(n.J.al.rotation.x+n.J.el.rotation.x);}   // holding out the cup of orange juice to you; it is yours when they put the arm down
   else if(n.juiceCup&&n.juiceCup.visible)n.juiceCup.visible=false;
   if(n.plushT>0){n.plushT-=dt;const hug=!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)&&!n.hidden;if(hug){P.arx=-.75;P.erx=-1.75;}if(n.toy)n.toy.visible=hug;}   // a toy bear hugged in the right arm
   else if(n.toy&&n.toy.visible)n.toy.visible=false;
