@@ -122,7 +122,7 @@ function thirdCam(dt,t){
       if(fp){P.alx=-.8+lk*.06;P.elx=-1.3;P.alz=-.12;}else{P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;}}}
   if(me.juiceCup){const dr=myJuiceT>0&&!swim&&!climb&&!ride;me.juiceCup.visible=dr;if(myJuiceT>0)myJuiceT=ride?0:myJuiceT-dt;   // the juice the neighbour gave you: sip, lower, sip, until it is gone
     if(dr){const sip=Math.sin(t*1.7)>.35;if(fp){P.alx=-.8;P.elx=-1.3;P.alz=-.12;}else if(sip){P.alx=-1.15;P.elx=-1.85;P.alz=-.1;P.nx=.12;}else{P.alx=-.85;P.elx=-.75;P.alz=-.12;}
-      me.juiceCup.rotation.x=-(me.J.al.rotation.x+me.J.el.rotation.x)+(sip&&!fp?.5:0);me.juiceCup.children[0].scale.y=Math.max(.12,Math.min(1,myJuiceT/6));}}
+      me.juiceCup.rotation.x=-(me.J.al.rotation.x+me.J.el.rotation.x)+(sip&&!fp?.5:0);me.juiceCup.children[0].scale.y=Math.max(.12,Math.min(1,myJuiceT/JUICE_T));}}
   if(me.toy){const hug=myPlushOut&&!swim&&!climb&&!ride;me.toy.visible=hug&&!fp;if(hug&&!fp){P.arx=-.75;P.erx=-1.75;}}   // a toy bear from the claw machine held in the right arm
   const ck=held||fp||!on?null:carryKind();for(const k in carryG)carryG[k].visible=k===ck;
   if(held){P.alx=P.arx=-1.15;P.elx=P.erx=-.7;}else if(ck){P.alx=P.arx=-.75;P.elx=P.erx=-.75;P.alz=-.2;P.arz=.2;}else if(use.umbrella){P.arx=-1.5;P.erx=-1.1;}else if(use.flashlight){P.arx=-1.2;P.erx=-.3;}
