@@ -41,7 +41,7 @@ function trText(s0){let hit=trCache.get(s0);if(hit!==undefined)return hit;if(!en
     hit=out.replace(/ {2,}/g,' ').replace(/ ([,.!?;:)\]”’])/g,'$1').replace(/([(\[“]) /g,'$1').replace(/([.!?,;:])([A-Za-z“])/g,'$1 $2').replace(/\b1 people\b/g,'1 person').replace(/\b1 times\b/g,'1 time');}
   if(trCache.size>4000)trCache.clear();trCache.set(s0,hit);return hit;}
 // Text painted on the map (a canvas, so the page cannot swap it): the map asks for its words and its font here each time it draws
-const CV_EN={'北':'N'};function cvT(s){return LANG==='en'?(CV_EN[s]||trText(s)):s;}
+const CV_EN={'北':'N'};function cvT(s){return LANG==='en'?(CV_EN[s]||trText(s)):LANG==='zy'?zyFix(s):s;}
 function cvFam(){return LANG==='zy'?'"Bpmf Huninn",system-ui,sans-serif':'system-ui,sans-serif';}
 // Words painted onto pictures inside the 3D world (shop signs, the bus timetable, the TV, the dashboard): in English mode the English is painted instead,
 // squeezed to the width the Chinese would have taken so it still fits its board. A sign is painted once, when the world is built, so signs follow the
@@ -50,28 +50,29 @@ function cvFam(){return LANG==='zy'?'"Bpmf Huninn",system-ui,sans-serif':'system
   P.fillText=function(t,x,y,mw){if(LANG==='en'&&typeof t==='string'&&CJK_RE.test(t)){const [e,w]=en(this,t,mw);return F.call(this,e,x,y,w);}return mw===undefined?F.call(this,t,x,y):F.call(this,t,x,y,mw);};
   P.strokeText=function(t,x,y,mw){if(LANG==='en'&&typeof t==='string'&&CJK_RE.test(t)){const [e,w]=en(this,t,mw);return K.call(this,e,x,y,w);}return mw===undefined?K.call(this,t,x,y):K.call(this,t,x,y,mw);};}
 // From the first time English is chosen: writing text into an element swaps it for English, and reading it back gives the Chinese that was written
+const langFn=()=>LANG==='en'?trText:LANG==='zy'?zyFix:null;   // what is done to Chinese text on its way to the page: English, or zhuyin readings picked by context (04-zhuyin.js)
 function langPatch(){if(langPatched)return;langPatched=true;const D=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
   const rd=n=>{if(n.nodeType===3){const z=zhOf.get(n);return z===undefined?n.nodeValue:z;}let s='';for(let c=n.firstChild;c;c=c.nextSibling)if(c.nodeType===3||c.nodeType===1)s+=rd(c);return s;};
   Object.defineProperty(HTMLElement.prototype,'textContent',{configurable:true,get(){return rd(this);},
-    set(v){v=v==null?'':String(v);D.set.call(this,v);if(LANG==='en'&&v&&CJK_RE.test(v)){const t=this.firstChild;if(t){zhOf.set(t,v);t.nodeValue=trText(v);}}}});
-  langSeen=new MutationObserver(L=>{if(LANG!=='en')return;for(const m of L)for(const a of m.addedNodes)langWalk(a,true);});   // text that arrives some other way (a string appended, a piece of HTML)
+    set(v){v=v==null?'':String(v);D.set.call(this,v);const f=langFn();if(f&&v&&CJK_RE.test(v)){const t=this.firstChild,e=f(v);if(t&&e!==v){zhOf.set(t,v);t.nodeValue=e;}}}});
+  langSeen=new MutationObserver(L=>{const f=langFn();if(!f)return;for(const m of L)for(const a of m.addedNodes)langWalk(a,f);});   // text that arrives some other way (a string appended, a piece of HTML)
   langSeen.observe(document.body,{childList:true,subtree:true});}
-function langWalk(root,en){const one=t=>{const p=t.parentNode;if(p&&(p.nodeName==='SCRIPT'||p.nodeName==='STYLE'))return;
-    if(en){if(zhOf.has(t))return;const z=t.nodeValue;if(z&&CJK_RE.test(z)){zhOf.set(t,z);t.nodeValue=trText(z);}}
+function langWalk(root,en){const enA=en===trText;const one=t=>{const p=t.parentNode;if(p&&(p.nodeName==='SCRIPT'||p.nodeName==='STYLE'))return;
+    if(en){if(zhOf.has(t))return;const z=t.nodeValue;if(z&&CJK_RE.test(z)){const e=en(z);if(e!==z){zhOf.set(t,z);t.nodeValue=e;}}}
     else{const z=zhOf.get(t);if(z!==undefined){t.nodeValue=z;zhOf.delete(t);}}};
   if(root.nodeType===3){one(root);return;}if(root.nodeType!==1)return;
   const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const all=[];for(let t=W.nextNode();t;t=W.nextNode())all.push(t);all.forEach(one);
   for(const el of root.querySelectorAll?[root,...root.querySelectorAll('[aria-label],[title]')]:[])for(const a of['aria-label','title']){if(!el.hasAttribute||!el.hasAttribute(a))continue;const k='zh'+(a==='title'?'Title':'Aria');
-    if(en){const z=el.dataset[k]||el.getAttribute(a);if(CJK_RE.test(z)){el.dataset[k]=z;el.setAttribute(a,trText(z));}}else if(el.dataset[k]){el.setAttribute(a,el.dataset[k]);delete el.dataset[k];}}}
+    if(enA){const z=el.dataset[k]||el.getAttribute(a);if(CJK_RE.test(z)){el.dataset[k]=z;el.setAttribute(a,trText(z));}}else if(!en&&el.dataset[k]){el.setAttribute(a,el.dataset[k]);delete el.dataset[k];}}}
 function setLang(l,quiet){if(!LANG_NAMES[l])l='zh';const was=LANG;LANG=l;const H=document.documentElement;
   if(l==='zy'&&!document.getElementById('zyFont')){const k=document.createElement('link');k.id='zyFont';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Bpmf+Huninn&display=swap';document.head.appendChild(k);
     const st=document.createElement('style');st.textContent='html.zy{--body:"Bpmf Huninn","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;--display:"Bpmf Huninn","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}html.zy .phys,html.zy .talk,html.zy .hint{line-height:1.7}html.zy .bar button,html.zy .panel button,html.zy .acts button,html.zy .talk button{line-height:1.35}';document.head.appendChild(st);}
   H.classList.toggle('zy',l==='zy');H.lang=l==='en'?'en':'zh-Hant';
   if(l==='en'||was==='en'){const h=$('hint');if(h)h.innerHTML=l==='en'&&EN_DICT[HINT_HTML]||HINT_HTML;}   // the opening hint is one piece of HTML (bold key names inside it)
-  if(l==='en'){langPatch();langWalk(document.body,true);}else if(was==='en')langWalk(document.body,false);
+  if(was!==l&&(was==='en'||was==='zy'))langWalk(document.body,null);if(l==='en'||l==='zy'){langPatch();langWalk(document.body,langFn());}
   const b=$('bLang');if(b)b.textContent=LANG_NAMES[l];
   try{localStorage.setItem(LANG_KEY,l);}catch(e){}
-  if(!quiet&&typeof say==='function')say(l==='en'?'🌐 English mode. Shop signs turn English the next time you open the game.':l==='zy'?'🌐 注音模式：每個字旁邊都有注音。（破音字有時候會標錯）':'🌐 中文模式。');
+  if(!quiet&&typeof say==='function')say(l==='en'?'🌐 English mode. Shop signs turn English the next time you open the game.':l==='zy'?'🌐 注音模式：每個字旁邊都有注音。':'🌐 中文模式。');
   try{actKey='';}catch(e){}}   // (at page load the action buttons do not exist yet)
 function nextLang(){setLang(LANG==='zh'?'zy':LANG==='zy'?'en':'zh');}
 {const b=$('bLang');if(b)b.onclick=()=>{nextLang();canvas.focus({preventScroll:true});};

@@ -9,7 +9,7 @@ function add(v,pre,post){if(!CJK.test(v))return;let e=seen.get(v);if(!e){e={zh:v
  for(const m of html.matchAll(/>([^<>]+)</g)){const t=m[1].trim();if(t)add(t,false,false);}
  for(const m of html.matchAll(/(?:aria-label|title|alt|placeholder)="([^"]+)"/g))add(m[1],false,false);}
 const dir=path.join(repo,'src/js');let dictSrc='';
-for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.js')).sort()){const src=fs.readFileSync(path.join(dir,f),'utf8');if(/en-dict/.test(f)){dictSrc=src;continue;}if(/05-lang|en-tpl/.test(f))continue;   // the language module's own labels stay as they are
+for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.js')).sort()){const src=fs.readFileSync(path.join(dir,f),'utf8');if(/en-dict/.test(f)){dictSrc=src;continue;}if(/05-lang|en-tpl|04-zhuyin/.test(f))continue;   // the language module's own labels stay as they are
   const T=[...acorn.tokenizer(src,{ecmaVersion:'latest'})];
   for(let i=0;i<T.length;i++){const t=T[i],lab=t.type.label,p=T[i-1]&&T[i-1].type.label,q=T[i+1]&&T[i+1].type.label;
     if(lab==='string')add(t.value,p==='+/-',q==='+/-');else if(lab==='template'&&typeof t.value==='string')add(t.value,p==='}',q==='${');}}
@@ -36,7 +36,7 @@ console.error(list.length+' pieces of Chinese text, '+miss.length+' without Engl
    if((n.type==='BinaryExpression'&&n.operator==='+')||n.type==='TemplateLiteral'){for(const p of take(n,src))if(p.node)walk(p.node,src);return;}
    for(const k in n){if(k==='type'||k==='start'||k==='end')continue;const v=n[k];if(Array.isArray(v))v.forEach(c=>c&&walk(c,src));else if(v&&typeof v.type==='string')walk(v,src);}};
  let tplSrc='';
- for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.js')).sort()){const src=fs.readFileSync(path.join(dir,f),'utf8');if(/en-tpl/.test(f)){tplSrc=src;continue;}if(/en-dict|05-lang/.test(f))continue;
+ for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.js')).sort()){const src=fs.readFileSync(path.join(dir,f),'utf8');if(/en-tpl/.test(f)){tplSrc=src;continue;}if(/en-dict|05-lang|04-zhuyin/.test(f))continue;
    walk(acorn.parse(src,{ecmaVersion:'latest',allowReturnOutsideFunction:true}),src);}
  const haveT=new Set((tplSrc?new Function(tplSrc+';return EN_TPL')():[]).map(t=>JSON.stringify(t[0])));
  let missT=0;for(const [k,h] of T)if(!haveT.has(k)){missT++;console.log('['+k+',""],   // '+h.map((x,i)=>(i+1)+'='+x).join(' ; '));}
