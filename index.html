@@ -10874,7 +10874,7 @@ function wave(){const now=performance.now()/1000;let k=0;
   for(const n of nearFolk(7)){if(k>=3||(n.wavedAt&&n.wavedAt>now-25)||n.react)continue;n.wavedAt=now;waves++;notify(n,'greet');n.like=Math.min(5,n.like+.05);k++;}
   if(!k&&!bw)say(nearFolk(7).length?'你揮揮手。他們剛剛已經跟你打過招呼了。':'你揮揮手，可是附近沒有人。',true);}
 // --- high five: a quick slap of hands with someone who already likes you (a heart or more) and is standing right next to you ---
-let fiveAt=-99,fiveLow=false;
+let fiveAt=-99,fiveArm=-1.95;
 function fivePal(){if(ride||onBus||seat||aloft||crouch||glide.on)return null;let best=null,bd=2.2;
   for(const n of people){if(n.hidden||n.lie||(n.like<1&&!fiveWants(n))||(n.react&&!n.react.talk&&!fiveWants(n)))continue;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(d<bd){bd=d;best=n;}}return best;}
 // a child who saw a high five and called "me too" waits about 15 seconds for theirs, whether or not they know you yet
@@ -10882,7 +10882,7 @@ const FIVE_WAIT=15,fiveWants=n=>n.fiveWantAt!==undefined&&performance.now()/1000
 function fiveStep(){const now=performance.now()/1000;for(const k of people){if(k.fiveWantAt===undefined||now-k.fiveWantAt<FIVE_WAIT)continue;k.fiveWantAt=undefined;actKey='';   // nobody came: a little let down
     if(k.hidden||k.lie)continue;k.mood=Math.max(0,k.mood-.05);stats.fiveMiss=(stats.fiveMiss||0)+1;if(!k.react)react(k,'唉，沒有擊到……',2,null);
     if(Math.hypot(k.pos.x-pos.x,k.pos.z-pos.z)<20)say('🙁 '+k.o.name+'等不到擊掌，有點失望。下次看到小孩舉著手，走過去跟對方擊掌吧。',true);}}
-function highFive(){const n=fivePal(),now=performance.now()/1000;if(!n||now-fiveAt<1.5)return;fiveAt=now;emote='five';emoteT=1.1;fiveLow=!!n.o.kid;n.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);   // they turn to face you
+function highFive(){const n=fivePal(),now=performance.now()/1000;if(!n||now-fiveAt<1.5)return;fiveAt=now;emote='five';emoteT=1.1;fiveArm=n.o.kid?-1.65:-1.95;n.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);   // they turn to face you
   if(fiveWants(n)){n.fiveWantAt=undefined;n.fiveDay=day;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.1);stats.highFive=(stats.highFive||0)+1;stats.fiveKid=(stats.fiveKid||0)+1;
     react(n,'耶！我也擊到了！',1.8,'five');tone(900,.04,.14,'square');tone(300,.06,.1,'triangle');say('🙌 啪！你也跟'+n.o.name+'擊掌，'+n.o.name+'高興得跳了起來（好感 +0.2）。');actKey='';return;}
   const first=n.fiveDay!==day;n.fiveDay=day;if(first){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);}stats.highFive=(stats.highFive||0)+1;
@@ -16411,7 +16411,7 @@ function updatePets(dt,t){
     const lie=night&&!moving?1:0;d.lie+=(lie-d.lie)*(1-Math.exp(-dt*4));
     d.g.position.set(d.x,-.2*d.lie+(moving?Math.abs(Math.sin(d.ph))*.03:0)+(d.happy>0?Math.abs(Math.sin(t*10))*.08:0),d.z);d.g.rotation.y=d.h+(d.spin>0?(1-d.spin)*Math.PI*2:0);
     d.legs.forEach((L,i)=>{L.rotation.z=moving?Math.sin(d.ph+(i%3?Math.PI:0))*.6:d.lie*1.2*(i<2?-1:1);});
-    if(d.pawT>0)d.pawT-=dt;d.pawK=(d.pawK||0)+((d.pawT>0?1:0)-(d.pawK||0))*(1-Math.exp(-dt*8));d.g.rotation.z=.4*d.pawK;   // shaking hands: sits back on its haunches and holds one front paw out to you
+    if(d.pawT>0){d.pawT-=dt;d.mood='在跟你握手';}d.pawK=(d.pawK||0)+((d.pawT>0?1:0)-(d.pawK||0))*(1-Math.exp(-dt*8));d.g.rotation.z=.4*d.pawK;   // shaking hands: sits back on its haunches and holds one front paw out to you
     if(d.pawK>.01){d.legs[0].rotation.z=(1.25+Math.sin(t*9)*.12)*d.pawK;d.legs[2].rotation.z=d.legs[3].rotation.z=.9*d.pawK;}
     d.tail.rotation.y=Math.sin(t*(d.happy>0||d.mood==='想跟你玩'?14:3))*(d.happy>0?.9:.35);d.head.rotation.z=d.lie*-.4;
     const dp=Math.hypot(d.x-pos.x,d.z-pos.z);d.g.visible=dp<60;
@@ -16644,7 +16644,7 @@ function bumpStep(dt,f,s){dt=Math.min(dt,.1);const B=bump,W=BUMP,r=W.r,C=bumpCar
 const PAW_LEARN=3;
 function pawOk(){const d=pets[0];return !!d&&!ride&&!onBus&&!seat&&!aloft&&!d.lost&&!d.inCar&&!d.carry&&!d.scare&&!(d.pawT>0)&&(stats.dogTreat||0)>=PAW_LEARN&&Math.hypot(d.x-pos.x,d.z-pos.z)<2.2;}
 function dogShake(){if(!pawOk())return false;const d=pets[0],o=d.owner;d.pawT=2.4;d.rest=Math.max(d.rest||0,3);d.h=Math.atan2(-(pos.z-d.z),pos.x-d.x);d.mood='在跟你握手';bark(d);
-  emote='five';emoteT=1.1;fiveLow=true;stats.dogShake=(stats.dogShake||0)+1;const first=d.pawDay!==day;d.pawDay=day;
+  emote='five';emoteT=1.1;fiveArm=-.95;stats.dogShake=(stats.dogShake||0)+1;const first=d.pawDay!==day;d.pawDay=day;
   if(first&&o&&!o.hidden&&!o.lie&&!o.react&&Math.hypot(o.pos.x-d.x,o.pos.z-d.z)<12){o.like=Math.min(5,o.like+.2);stats.dogShakeSeen=(stats.dogShakeSeen||0)+1;react(o,d.name+'會握手了？是你教的嗎？好厲害！',2.6,'wave');}
   say('🐾 '+d.name+'坐下來，把一隻前腳搭在你手上。好乖！');actKey='';return true;}
 ACTS.paw=['🐾 跟小黃握手',()=>dogShake()];
@@ -16769,7 +16769,7 @@ function thirdCam(dt,t){
     P.hlx=s*.28*go;P.hrx=-s*.28*go;P.klx=.2+Math.max(0,-s)*.5*go;P.krx=.2+o*.5;P.yo=0;}
   if(emote==='yawn'){const k=Math.sin(Math.min(1,Math.max(0,(2.2-emoteT)/2.2))*Math.PI);P.alx=P.arx=-2.85*k;P.alz=.35*k;P.arz=-.35*k;P.elx=P.erx=-.7*k;P.nx=-.45*k;P.sx=(P.sx||0)-.1*k;}   // your own big yawn and stretch, seen in third person
   if(emote==='wave'){P.arx=-2.7;P.arz=-.25+Math.sin(t*11)*.35;P.erx=-.35;}
-  if(emote==='five'){const q=Math.min(1,(1.1-emoteT)/.22);P.arx=(fiveLow?-2.45:-2.75)+q*.8;P.arz=.16;P.erx=-.12;}   // your hand swings forward for the high five (lower for a child)
+  if(emote==='five'){const q=Math.min(1,(1.1-emoteT)/.22);P.arx=fiveArm-.8+q*.8;P.arz=.16;P.erx=-.12;}   // your hand swings forward for the high five (fiveArm is where it ends up: level for an adult, a little lower for a child, down low for the dog's paw)
   if(me.cone){const eat=myIceT>0&&!swim&&!climb;me.cone.visible=eat;if(eat){const lk=Math.sin(t*2.2);me.coneScoop.scale.setScalar(Math.max(.3,Math.min(1,myIceT/20)));   // your ice cream: up to the mouth in third person; lower, in front of the chest, when you look through your own eyes
       if(fp){P.alx=-.8+lk*.06;P.elx=-1.3;P.alz=-.12;}else{P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;}}}
   if(me.juiceCup){if(juiceLend>0)juiceLend-=dt;const dr=myJuiceT>0&&!swim&&!climb&&!ride&&!(juiceLend>0);me.juiceCup.visible=dr;if(myJuiceT>0&&!(juiceLend>0))myJuiceT=ride?0:myJuiceT-dt;   // the juice the neighbour gave you: sip, lower, sip, until it is gone

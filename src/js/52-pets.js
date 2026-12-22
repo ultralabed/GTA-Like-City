@@ -324,7 +324,7 @@ function updatePets(dt,t){
     const lie=night&&!moving?1:0;d.lie+=(lie-d.lie)*(1-Math.exp(-dt*4));
     d.g.position.set(d.x,-.2*d.lie+(moving?Math.abs(Math.sin(d.ph))*.03:0)+(d.happy>0?Math.abs(Math.sin(t*10))*.08:0),d.z);d.g.rotation.y=d.h+(d.spin>0?(1-d.spin)*Math.PI*2:0);
     d.legs.forEach((L,i)=>{L.rotation.z=moving?Math.sin(d.ph+(i%3?Math.PI:0))*.6:d.lie*1.2*(i<2?-1:1);});
-    if(d.pawT>0)d.pawT-=dt;d.pawK=(d.pawK||0)+((d.pawT>0?1:0)-(d.pawK||0))*(1-Math.exp(-dt*8));d.g.rotation.z=.4*d.pawK;   // shaking hands: sits back on its haunches and holds one front paw out to you
+    if(d.pawT>0){d.pawT-=dt;d.mood='在跟你握手';}d.pawK=(d.pawK||0)+((d.pawT>0?1:0)-(d.pawK||0))*(1-Math.exp(-dt*8));d.g.rotation.z=.4*d.pawK;   // shaking hands: sits back on its haunches and holds one front paw out to you
     if(d.pawK>.01){d.legs[0].rotation.z=(1.25+Math.sin(t*9)*.12)*d.pawK;d.legs[2].rotation.z=d.legs[3].rotation.z=.9*d.pawK;}
     d.tail.rotation.y=Math.sin(t*(d.happy>0||d.mood==='想跟你玩'?14:3))*(d.happy>0?.9:.35);d.head.rotation.z=d.lie*-.4;
     const dp=Math.hypot(d.x-pos.x,d.z-pos.z);d.g.visible=dp<60;
@@ -557,7 +557,7 @@ function bumpStep(dt,f,s){dt=Math.min(dt,.1);const B=bump,W=BUMP,r=W.r,C=bumpCar
 const PAW_LEARN=3;
 function pawOk(){const d=pets[0];return !!d&&!ride&&!onBus&&!seat&&!aloft&&!d.lost&&!d.inCar&&!d.carry&&!d.scare&&!(d.pawT>0)&&(stats.dogTreat||0)>=PAW_LEARN&&Math.hypot(d.x-pos.x,d.z-pos.z)<2.2;}
 function dogShake(){if(!pawOk())return false;const d=pets[0],o=d.owner;d.pawT=2.4;d.rest=Math.max(d.rest||0,3);d.h=Math.atan2(-(pos.z-d.z),pos.x-d.x);d.mood='在跟你握手';bark(d);
-  emote='five';emoteT=1.1;fiveLow=true;stats.dogShake=(stats.dogShake||0)+1;const first=d.pawDay!==day;d.pawDay=day;
+  emote='five';emoteT=1.1;fiveArm=-.95;stats.dogShake=(stats.dogShake||0)+1;const first=d.pawDay!==day;d.pawDay=day;
   if(first&&o&&!o.hidden&&!o.lie&&!o.react&&Math.hypot(o.pos.x-d.x,o.pos.z-d.z)<12){o.like=Math.min(5,o.like+.2);stats.dogShakeSeen=(stats.dogShakeSeen||0)+1;react(o,d.name+'會握手了？是你教的嗎？好厲害！',2.6,'wave');}
   say('🐾 '+d.name+'坐下來，把一隻前腳搭在你手上。好乖！');actKey='';return true;}
 ACTS.paw=['🐾 跟小黃握手',()=>dogShake()];

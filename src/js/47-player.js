@@ -784,7 +784,7 @@ function wave(){const now=performance.now()/1000;let k=0;
   for(const n of nearFolk(7)){if(k>=3||(n.wavedAt&&n.wavedAt>now-25)||n.react)continue;n.wavedAt=now;waves++;notify(n,'greet');n.like=Math.min(5,n.like+.05);k++;}
   if(!k&&!bw)say(nearFolk(7).length?'你揮揮手。他們剛剛已經跟你打過招呼了。':'你揮揮手，可是附近沒有人。',true);}
 // --- high five: a quick slap of hands with someone who already likes you (a heart or more) and is standing right next to you ---
-let fiveAt=-99,fiveLow=false;
+let fiveAt=-99,fiveArm=-1.95;
 function fivePal(){if(ride||onBus||seat||aloft||crouch||glide.on)return null;let best=null,bd=2.2;
   for(const n of people){if(n.hidden||n.lie||(n.like<1&&!fiveWants(n))||(n.react&&!n.react.talk&&!fiveWants(n)))continue;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(d<bd){bd=d;best=n;}}return best;}
 // a child who saw a high five and called "me too" waits about 15 seconds for theirs, whether or not they know you yet
@@ -792,7 +792,7 @@ const FIVE_WAIT=15,fiveWants=n=>n.fiveWantAt!==undefined&&performance.now()/1000
 function fiveStep(){const now=performance.now()/1000;for(const k of people){if(k.fiveWantAt===undefined||now-k.fiveWantAt<FIVE_WAIT)continue;k.fiveWantAt=undefined;actKey='';   // nobody came: a little let down
     if(k.hidden||k.lie)continue;k.mood=Math.max(0,k.mood-.05);stats.fiveMiss=(stats.fiveMiss||0)+1;if(!k.react)react(k,'唉，沒有擊到……',2,null);
     if(Math.hypot(k.pos.x-pos.x,k.pos.z-pos.z)<20)say('🙁 '+k.o.name+'等不到擊掌，有點失望。下次看到小孩舉著手，走過去跟對方擊掌吧。',true);}}
-function highFive(){const n=fivePal(),now=performance.now()/1000;if(!n||now-fiveAt<1.5)return;fiveAt=now;emote='five';emoteT=1.1;fiveLow=!!n.o.kid;n.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);   // they turn to face you
+function highFive(){const n=fivePal(),now=performance.now()/1000;if(!n||now-fiveAt<1.5)return;fiveAt=now;emote='five';emoteT=1.1;fiveArm=n.o.kid?-1.65:-1.95;n.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);   // they turn to face you
   if(fiveWants(n)){n.fiveWantAt=undefined;n.fiveDay=day;n.like=Math.min(5,n.like+.2);n.mood=Math.min(1,n.mood+.1);stats.highFive=(stats.highFive||0)+1;stats.fiveKid=(stats.fiveKid||0)+1;
     react(n,'耶！我也擊到了！',1.8,'five');tone(900,.04,.14,'square');tone(300,.06,.1,'triangle');say('🙌 啪！你也跟'+n.o.name+'擊掌，'+n.o.name+'高興得跳了起來（好感 +0.2）。');actKey='';return;}
   const first=n.fiveDay!==day;n.fiveDay=day;if(first){n.like=Math.min(5,n.like+.1);n.mood=Math.min(1,n.mood+.05);}stats.highFive=(stats.highFive||0)+1;
