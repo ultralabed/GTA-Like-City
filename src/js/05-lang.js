@@ -8,7 +8,18 @@
 const LANG_KEY='sunsetLang',LANG_NAMES={zh:'🌐 中文',zy:'🌐 注音',en:'🌐 English'};let LANG='zh';
 const CJK_RE=/[\u3400-\u9fff]/,trCache=new Map(),zhOf=new WeakMap();let enIdx=null,langPatched=false,langSeen=null;
 const EN_PUNC={'，':', ','。':'. ','！':'! ','？':'? ','：':': ','；':'; ','、':', ','（':' (','）':') ','「':'“','」':'” ','『':'‘','』':'’ ','～':'~','　':' ','／':'/','－':'-','＋':'+','％':'%','＝':'=','〔':'[','〕':'] ','【':'[','】':'] ','《':'“','》':'” ','‧':'·','・':'·'};
-function enIndex(){enIdx=new Map();for(const k in EN_DICT){const c=k[0];let L=enIdx.get(c);if(!L)enIdx.set(c,L=[]);L.push(k);}for(const L of enIdx.values())L.sort((a,b)=>b.length-a.length);}
+let tplIdx=null;
+// Whole sentence patterns (04-en-tpl.js): the fixed pieces of one glued sentence, in order, with holes between them, and one English sentence with the same holes.
+// So 「你把⟦1⟧載到⟦2⟧了。」 becomes “You drove ⟦1⟧ to ⟦2⟧.” as a whole, instead of piece by piece. What is in a hole (a name, a number, another sentence) is translated on its own.
+function tplAt(s,i){const L=tplIdx.get(s[i]);if(!L)return null;let best=null;
+  for(const t of L){if(!s.startsWith(t.l[0],i))continue;let p=i+t.l[0].length,ok=true,hl=0;const H=[];
+    for(let k=1;k<t.l.length;k++){const j=s.indexOf(t.l[k],p);if(j<0||j-p>t.max){ok=false;break;}H.push(s.slice(p,j));hl+=j-p;p=j+t.l[k].length;}
+    if(!ok)continue;const sc=t.len-.05*hl;if(!best||sc>best.sc)best={t,H,end:p,sc};}
+  return best;}
+function tplOut(m){   // (EN_DAYS is further down: a day of the week glued on after 週)
+  return m.t.e.replace(/⟦(\d+)⟧/g,(x,k)=>{const h=m.H[k-1]||'';if(EN_DAYS[h]&&/(?:週|星期|禮拜)$/.test(m.t.l[k-1]))return EN_DAYS[h];return CJK_RE.test(h)?trText(h).trim():(EN_PUNC[h]||h).trim();});}
+function enIndex(){tplIdx=new Map();if(typeof EN_TPL!=='undefined')for(const [l,e] of EN_TPL){const c=l[0][0],t={l,e,len:l.join('').length,max:l.join('').replace(/[^\u3400-\u9fff]/g,'').length<=3?14:90};let Q=tplIdx.get(c);if(!Q)tplIdx.set(c,Q=[]);Q.push(t);}
+  enIdx=new Map();for(const k in EN_DICT){const c=k[0];let L=enIdx.get(c);if(!L)enIdx.set(c,L=[]);L.push(k);}for(const L of enIdx.values())L.sort((a,b)=>b.length-a.length);}
 // Chinese in, English out. A whole string the dictionary knows is swapped in one go; otherwise the string is read left to right and at each
 // place the longest known piece is taken (the game builds its sentences by gluing pieces and names together, and every piece is in the dictionary).
 const EN_DAYS={'日':'Sun','天':'Sun','一':'Mon','二':'Tue','三':'Wed','四':'Thu','五':'Fri','六':'Sat'};
@@ -16,6 +27,8 @@ function trText(s0){let hit=trCache.get(s0);if(hit!==undefined)return hit;if(!en
   if(EN_DICT[s]!==undefined)hit=EN_DICT[s];
   else{let out='',i=0,wasTr=false;const n=s.length,AN=/[A-Za-z0-9’”)]$/,AN0=/^[A-Za-z0-9“(]/;
     while(i<n){const L=enIdx.get(s[i]);let m=null;if(L)for(const k of L)if(s.startsWith(k,i)){m=k;break;}
+      if(m!==null&&m.length<=2&&!CJK_RE.test(s[i])&&i+1<n){const L2=enIdx.get(s[i+1]);if(L2)for(const k of L2)if(s.startsWith(k,i+1)){if(k.length>=m.length+2)m=null;break;}}   // a tiny piece that starts with a space or a comma must not eat the first character of a longer piece (" 下" before 下雨了)
+      const tm=tplAt(s,i);if(tm&&(m===null||tm.t.len>=m.length)){const e=tplOut(tm);if(out&&AN.test(out)&&AN0.test(e))out+=' ';out+=e;i=tm.end;wasTr=true;continue;}
       const dm=/^(?:週|星期|禮拜)([日天一二三四五六])/.exec(s.substr(i,3));   // 週五 → Fri, unless the dictionary knows a longer piece that starts here
       if(s[i]==='到'&&i>0&&EN_DAYS[s[i-1]]&&/^(?:週|星期|禮拜)?[日天一二三四五六]/.test(s.substr(i+1,3))&&/[週期拜]/.test(s.slice(Math.max(0,i-3),i))){out+=' to ';i++;wasTr=false;}   // 週一到週五 → Mon to Fri
       else if(dm&&(m===null||m.length<dm[0].length)){const e=EN_DAYS[dm[1]];if(out&&AN.test(out))out+=' ';out+=e;i+=dm[0].length;wasTr=true;}
