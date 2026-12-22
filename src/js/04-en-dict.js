@@ -2,6 +2,13 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"🐾 叫小黃轉圈圈":"🐾 Tell Xiao Huang to spin",
+"🐾 小孩看到小黃轉圈圈":"🐾 Kids who saw Xiao Huang spin",
+"🐾 小黃又學會「轉圈圈」了！站在牠旁邊，右下角會出現「叫小黃轉圈圈」。":" 🐾 Xiao Huang has learned to spin too! Stand next to it and “Tell Xiao Huang to spin” shows at the bottom right.",
+"在轉圈圈給你看":"spinning for you",
+"會轉圈圈！好厲害！":" can spin! So cool!",
+"🐾 你用手畫一個圈，":"🐾 You draw a circle with your hand, and ",
+"開心地原地轉了一圈！":" happily spins around once!",
 "🐾 跟小黃握手":"🐾 Shake hands with Xiao Huang",
 "🐾 主人看到小黃會握手":"🐾 Owner saw Xiao Huang shake hands",
 "🐾 小黃學會「握手」了！站在牠旁邊，右下角會出現「跟小黃握手」。":" 🐾 Xiao Huang has learned to shake hands! Stand next to it and “Shake hands with Xiao Huang” shows at the bottom right.",

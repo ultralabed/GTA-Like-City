@@ -2,6 +2,8 @@
 // One line per sentence pattern: the fixed Chinese pieces of the sentence in order (the program puts a name, a number or more text between them),
 // then one English sentence with ⟦1⟧ ⟦2⟧ … where those holes go. The single pieces are still in 04-en-dict.js for everything not listed here.
 const EN_TPL=[
+[["哇，","會轉圈圈！好厲害！"],"Wow, ⟦1⟧ can spin! So cool!"],
+[["🐾 你用手畫一個圈，","開心地原地轉了一圈！"],"🐾 You draw a circle with your hand, and ⟦1⟧ happily spins around once!"],
 [["🐾 ","坐下來，把一隻前腳搭在你手上。好乖！"],"🐾 ⟦1⟧ sits down and puts one front paw in your hand. Good dog!"],
 [["🙁 ","等不到擊掌，有點失望。下次看到小孩舉著手，走過去跟對方擊掌吧。"],"🙁 ⟦1⟧ did not get a high five and is a little sad. Next time a child holds up a hand, walk over and high-five them."],
 [["🙌 啪！你也跟","擊掌，","高興得跳了起來（好感 +0.2）。"],"🙌 Slap! You high-five ⟦1⟧ too, and ⟦2⟧ jumps for joy (friendship +0.2)."],

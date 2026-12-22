@@ -23,7 +23,7 @@ const pets=[];
       if(d.treatN>=3){d.happy=2.5;bark(d);say('小黃今天已經吃了 3 塊餅乾，不能再吃了（吃太多會肚子痛）。摸摸牠就好。');return;}
       dogTreats--;d.treatN++;d.spin=1;d.happy=5;d.rest=Math.max(d.rest,3);bark(d);stats.dogTreat=(stats.dogTreat||0)+1;const o=d.owner;
       if(d.treatN===1&&o&&!o.hidden&&!o.lie&&!o.react&&Math.hypot(o.pos.x-d.x,o.pos.z-d.z)<12){o.like=Math.min(5,o.like+.3);o.mood=Math.min(1,o.mood+.1);stats.dogTreatThanks=(stats.dogTreatThanks||0)+1;react(o,'你還帶餅乾給小黃？牠最喜歡這個了，謝謝你！',2.6,'wave');}
-      say('🦴 你給小黃一塊狗餅乾（還剩 '+dogTreats+' 塊）。小黃開心得原地轉了一圈！'+(stats.dogTreat===PAW_LEARN?'🐾 小黃學會「握手」了！站在牠旁邊，右下角會出現「跟小黃握手」。':''));saveGame();return;}
+      say('🦴 你給小黃一塊狗餅乾（還剩 '+dogTreats+' 塊）。小黃開心得原地轉了一圈！'+(stats.dogTreat===PAW_LEARN?'🐾 小黃學會「握手」了！站在牠旁邊，右下角會出現「跟小黃握手」。':stats.dogTreat===SPIN_LEARN?'🐾 小黃又學會「轉圈圈」了！站在牠旁邊，右下角會出現「叫小黃轉圈圈」。':''));saveGame();return;}
     d.happy=2.5;bark(d);say('小黃搖尾巴：「汪！」');}};interact.push(hit);
   pets.push(d);
 })();
@@ -561,3 +561,10 @@ function dogShake(){if(!pawOk())return false;const d=pets[0],o=d.owner;d.pawT=2.
   if(first&&o&&!o.hidden&&!o.lie&&!o.react&&Math.hypot(o.pos.x-d.x,o.pos.z-d.z)<12){o.like=Math.min(5,o.like+.2);stats.dogShakeSeen=(stats.dogShakeSeen||0)+1;react(o,d.name+'會握手了？是你教的嗎？好厲害！',2.6,'wave');}
   say('🐾 '+d.name+'坐下來，把一隻前腳搭在你手上。好乖！');actKey='';return true;}
 ACTS.paw=['🐾 跟小黃握手',()=>dogShake()];
+// --- second trick, after six biscuits: spin on the spot. A child close by is delighted ---
+const SPIN_LEARN=6;
+function spinOk(){const d=pets[0];return pawOk()&&(stats.dogTreat||0)>=SPIN_LEARN&&!(d.spin>0);}
+function dogSpin(){if(!spinOk())return false;const d=pets[0];d.spin=1;d.happy=2.2;d.rest=Math.max(d.rest||0,2.5);d.mood='在轉圈圈給你看';bark(d);stats.dogSpin=(stats.dogSpin||0)+1;
+  for(const k of people){if(!k.o.kid||k.hidden||k.lie||k.react||Math.hypot(k.pos.x-d.x,k.pos.z-d.z)>8)continue;react(k,'哇，'+d.name+'會轉圈圈！好厲害！',2.2,'wave');k.mood=Math.min(1,k.mood+.08);if(k.dogSpinDay!==day){k.dogSpinDay=day;k.like=Math.min(5,k.like+.1);}stats.dogSpinKid=(stats.dogSpinKid||0)+1;break;}
+  say('🐾 你用手畫一個圈，'+d.name+'開心地原地轉了一圈！');actKey='';return true;}
+ACTS.spin=['🐾 叫小黃轉圈圈',()=>dogSpin()];
