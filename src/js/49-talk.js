@@ -294,6 +294,7 @@ function spillEnd(){const S=spill;spill=null;const H=S.help;
   else if(!n.react)react(n,'呼，總算都撿回來了。',2);}
 let spillJuice=null;   // whoever you helped most recently remembers it, and the next day brings you a cup of juice made from those oranges
 const juiceCupGeo=new THREE.CylinderGeometry(.042,.033,.12,12,1,true),juiceGeo=new THREE.CylinderGeometry(.038,.031,.085,12),juiceCupMat=new THREE.MeshStandardMaterial({color:0xf4f8fb,roughness:.15,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}),juiceMat=new THREE.MeshStandardMaterial({color:0xff7a00,roughness:.4,emissive:0x552200});
+let myJuiceT=0;   // seconds left on the cup of orange juice in your own hand
 function juiceFor(n){if(n.juiceCup)return n.juiceCup;const g=new THREE.Group(),c=new THREE.Mesh(juiceCupGeo,juiceCupMat),j=new THREE.Mesh(juiceGeo,juiceMat);   // a clear cup of orange juice, held up in the left hand
   j.position.y=-.015;j.castShadow=true;g.add(j,c);g.position.set(0,-.36,.05);g.visible=false;n.J.el.add(g);n.juiceCup=g;return g;}
 function spillJuiceStep(){const J=spillJuice;if(!J||day<=J.day)return;const n=J.n;
@@ -301,7 +302,8 @@ function spillJuiceStep(){const J=spillJuice;if(!J||day<=J.day)return;const n=J.
   if(clock<8||clock>20||ride||onBus||n.react||n.lie||n.riding||n.o.job&&n.phase==='work'||!!roomAt(pos.x,pos.z)!==!!roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>4)return;
   spillJuice=null;n.like=Math.min(5,n.like+.1);stam=Math.min(1,stam+.15);stats.spillJuice=(stats.spillJuice||0)+1;stats.spillJuiceDay=day;stats.spillJuiceWho=n.o.name;
   react(n,(day===J.day+1?'昨天':'前幾天')+'謝謝你幫我撿橘子！我把橘子打成果汁，這杯給你喝！',3.2,'give');n.juiceT=3.2;juiceFor(n);
-  tone(660,.08,.05,'sine');setTimeout(()=>say('🧃 '+n.o.name+'記得你幫忙撿橘子，請你喝一杯現打的橘子汁，冰冰涼涼的（體力 +15）。',true),700);}
+  tone(660,.08,.05,'sine');setTimeout(()=>say('🧃 '+n.o.name+'記得你幫忙撿橘子，請你喝一杯現打的橘子汁，冰冰涼涼的（體力 +15）。',true),700);
+  setTimeout(()=>{if(ride||onBus)return;juiceFor(me);myJuiceT=6;},3000);}   // once they hand it over, the cup is in your hand and you drink it up
 function spillStep(dt){spillJuiceStep();
   if(!spill){if(spillDay===day)return;spillAt-=dt;if(spillAt>0)return;spillAt=rnd(40,90);if(dark>.5||rainOn||ride||onBus||myRoom()||clock<8||clock>18.5)return;if(Math.random()<.5)spillStart();return;}
   const S=spill,n=S.n;S.t-=dt;
