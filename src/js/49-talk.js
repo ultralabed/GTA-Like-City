@@ -308,7 +308,10 @@ let juiceLook=0;
 let myJuiceRun=0;
 function juiceSpillMine(dt){if(myJuiceT<=0||ride||onBus||juiceLend>0){myJuiceRun=0;return false;}myJuiceRun=Math.hypot(vel.x,vel.z)>3?myJuiceRun+dt:0;   // like the ice cream: run, jump or fall in the water with a full cup and it goes everywhere
   const why=waterDepth()>1?'掉進水裡':jumpV>2?'一跳':myJuiceRun>1.2?'跑太快':'';if(!why)return false;myJuiceT=0;myJuiceRun=0;if(me.juiceCup)me.juiceCup.visible=false;stats.juiceSpill=(stats.juiceSpill||0)+1;sfxBump();
-  if(why!=='掉進水裡')iceSplatAt(pos.x-Math.sin(yaw)*.5,pos.z-Math.cos(yaw)*.5,juiceMat);say(why==='掉進水裡'?'💧 橘子汁泡進水裡，整杯都沒了……':'嘩！你'+why+'，杯子裡的橘子汁整個灑到地上了……拿著飲料要慢慢走。');return true;}
+  if(why!=='掉進水裡')iceSplatAt(pos.x-Math.sin(yaw)*.5,pos.z-Math.cos(yaw)*.5,juiceMat);say(why==='掉進水裡'?'💧 橘子汁泡進水裡，整杯都沒了……':'嘩！你'+why+'，杯子裡的橘子汁整個灑到地上了……拿著飲料要慢慢走。');juiceSpillSeen();return true;}
+// the nearest neighbour who saw it happen says something (a child gasps, a grown-up tells you to be careful)
+function juiceSpillSeen(){let b=null,bd=7;for(const n of people){if(n.hidden||n.lie||n.riding||n.sleeping||(n.goal&&(n.goal.id==='sleep'||n.goal.id==='hideSeek'))||!!roomAt(n.pos.x,n.pos.z)!==!!roomAt(pos.x,pos.z))continue;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);if(d<bd){b=n;bd=d;}}
+  if(!b)return null;stats.juiceSpillSeen=(stats.juiceSpillSeen||0)+1;react(b,b.o.kid?'啊——！橘子汁灑光了！好可惜喔……':'哎呀，灑了！拿飲料走路要小心喔。',3,null);say('👀 '+b.o.name+'看到你把橘子汁灑了。',true);return b;}
 function juiceEnvyStep(dt){if(juiceSpillMine(dt))return;if(myJuiceT<=1||ride||onBus||(juiceLook-=dt)>0)return;juiceLook=.7;   // a child close by sees the orange juice in your hand and wants some too
   for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.sick||n.react||n.riding||n.juiceEnvyDay===day||!n.goal||n.goal.id==='hideSeek'||n.goal.id==='sleep')continue;
     if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>4.5||!!roomAt(n.pos.x,n.pos.z)!==!!roomAt(pos.x,pos.z))continue;
