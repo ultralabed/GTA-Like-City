@@ -2,6 +2,10 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"便利亭有賣泡泡水（$8）。到外面吹泡泡，小朋友和小黃都會跑來追。":"The kiosk sells bubble mix ($8). Blow bubbles outside, and the kids and Xiao Huang will run after them.",
+"便利亭有賣粉筆（$6）。可以在地上畫畫，還可以畫跳房子來跳。":"The kiosk sells chalk ($6). You can draw on the ground, and draw a hopscotch to hop on.",
+"商店有賣狗餅乾。總共餵小黃 3 塊，牠就學會握手；餵到 6 塊學會轉圈圈。":"The shop sells dog biscuits. Feed Xiao Huang 3 in all and it learns to shake hands; 6 and it learns to spin.",
+"已經喜歡你的鄰居（有一顆愛心），走到對方旁邊，右下角可以按「🙌 擊掌」。":"Walk up to a neighbour who already likes you (one heart) and you can press “🙌 High five” at the bottom right.",
 "🖍️ 前面有東西擋住，這裡畫不下跳房子。找一塊前面 6 公尺都是空地的地方再畫。":"🖍️ Something is in the way, so the hopscotch will not fit here. Find a spot with 6 m of open ground in front of you.",
 "🖍️ 畫跳房子":"🖍️ Hopscotch grids drawn",
 "🎉 跳房子跳到 6":"🎉 Hopscotch: reached 6",

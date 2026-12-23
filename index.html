@@ -216,6 +216,10 @@ $('bSet').onclick=()=>{const p=$('panel');p.hidden=!p.hidden;$('bSet').setAttrib
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"便利亭有賣泡泡水（$8）。到外面吹泡泡，小朋友和小黃都會跑來追。":"The kiosk sells bubble mix ($8). Blow bubbles outside, and the kids and Xiao Huang will run after them.",
+"便利亭有賣粉筆（$6）。可以在地上畫畫，還可以畫跳房子來跳。":"The kiosk sells chalk ($6). You can draw on the ground, and draw a hopscotch to hop on.",
+"商店有賣狗餅乾。總共餵小黃 3 塊，牠就學會握手；餵到 6 塊學會轉圈圈。":"The shop sells dog biscuits. Feed Xiao Huang 3 in all and it learns to shake hands; 6 and it learns to spin.",
+"已經喜歡你的鄰居（有一顆愛心），走到對方旁邊，右下角可以按「🙌 擊掌」。":"Walk up to a neighbour who already likes you (one heart) and you can press “🙌 High five” at the bottom right.",
 "🖍️ 前面有東西擋住，這裡畫不下跳房子。找一塊前面 6 公尺都是空地的地方再畫。":"🖍️ Something is in the way, so the hopscotch will not fit here. Find a spot with 6 m of open ground in front of you.",
 "🖍️ 畫跳房子":"🖍️ Hopscotch grids drawn",
 "🎉 跳房子跳到 6":"🎉 Hopscotch: reached 6",
@@ -13603,6 +13607,10 @@ const getGuide=()=>[
   [()=>!isWeekend()&&day%7!==5,'週五、六、日晚上 6 點海邊有夜市；週六、日晚上 8 點有煙火。可以在設定把時間調快。'],
   [()=>Object.keys(album).length<4,'按 P 進拍照模式，再按 Enter 拍照。把燈塔、碼頭、商店這些景點拍下來可以收進相簿（每張 $25）。'],
   [()=>!bag.kite&&cash>=40,'商店有賣風箏（$40）。風大的時候到外面按 5 放風箏。'],
+  [()=>!stats.bubbleBuy&&cash>=8,'便利亭有賣泡泡水（$8）。到外面吹泡泡，小朋友和小黃都會跑來追。'],
+  [()=>!stats.chalkBuy&&cash>=6,'便利亭有賣粉筆（$6）。可以在地上畫畫，還可以畫跳房子來跳。'],
+  [()=>(stats.dogTreat||0)<6,'商店有賣狗餅乾。總共餵小黃 3 塊，牠就學會握手；餵到 6 塊學會轉圈圈。'],
+  [()=>!stats.highFive&&people.some(n=>n.like>=1&&!n.hidden),'已經喜歡你的鄰居（有一顆愛心），走到對方旁邊，右下角可以按「🙌 擊掌」。'],
   [()=>shells<3,'沙灘上有小貝殼，走過去就能撿起來換錢。'],
   [()=>!stats.done.citizen,(()=>{const L=CITIZEN(),left=L.filter(c=>c[1]<c[2]);return'大目標：成為「榮譽市民」。九件大事還差 '+left.length+' 件'+(left[0]?'，例如：'+left[0][0]+(left[0][2]>1?'（'+left[0][1]+'/'+left[0][2]+'）':''):'')+'。在「我的紀錄」看全部。';})()],
   [()=>people.filter(n=>n.like>=3).length<3,'多跟同一個人聊天、幫對方的忙、請對方喝飲料，對方會變成你的好朋友（♥♥♥），之後會來你家作客。']];
