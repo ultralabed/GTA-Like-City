@@ -61,10 +61,20 @@ function hopLand(){const q=hopSquare(pos.x,pos.z),now=performance.now()/1000;if(
   if(q<=hop.at){hop.at=q;tone(300,.06,.06,'triangle');return;}                                     // the same square or backwards: carry on from here
   hop.at=q;hopAt=now;tone(500+q*90,.07,.09,'triangle');
   if(q>=HOP_N){hop.at=0;stats.hopDone=(stats.hopDone||0)+1;stam=Math.min(1,stam+.05);tone(1200,.12,.1,'triangle');let k=0;
-    for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.react||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>9||roomAt(n.pos.x,n.pos.z))continue;react(n,['好厲害！換我跳！','哇，你跳到 6 了！'][k%2],2.2,'wave');n.mood=Math.min(1,n.mood+.06);if(n.hopDay!==day){n.hopDay=day;n.like=Math.min(5,n.like+.1);}stats.hopKid=(stats.hopKid||0)+1;if(++k>=2)break;}
+    for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.react||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>9||roomAt(n.pos.x,n.pos.z))continue;react(n,['好厲害！換我跳！','哇，你跳到 6 了！'][k%2],2.2,'wave',k?null:()=>hopKidStart(n));n.mood=Math.min(1,n.mood+.06);if(n.hopDay!==day){n.hopDay=day;n.like=Math.min(5,n.like+.1);}stats.hopKid=(stats.hopKid||0)+1;if(++k>=2)break;}
     say('🎉 跳到 6 了！跳房子成功！'+(k?'旁邊的小朋友幫你拍手。':'')+'（一共成功 '+stats.hopDone+' 次）');}
   else say('🖍️ 跳到 '+q+' 了！繼續往前跳。',true);}
-function hopStep(dt){if((hopSyncT-=dt)<=0){hopSyncT=2;const g=stats.hopGrid,have=hop?JSON.stringify([+hop.x.toFixed(2),+hop.z.toFixed(2),+hop.rot.toFixed(3),+hop.m.material.opacity.toFixed(2)]):'null';   // a saved game was loaded: show its grid
+// the first child who cheered takes a turn: walks to square 1, then hops 1…6 (the body bobs in the 'hop' pose; the place along the row is set here)
+let hopKid=null;
+function hopKidStart(n){if(hopKid||!hop||n.hidden||n.lie||rainOn||Math.hypot(n.pos.x-hop.x,n.pos.z-hop.z)>12)return;hopKid={n,t:0,x0:n.pos.x,z0:n.pos.z,sq:0};react(n,'換我跳！一、二、三……',6.4,'hop');}
+function hopKidStep(dt){const K=hopKid,n=K.n;if(!hop||n.hidden||n.lie||!n.react||n.react.pose!=='hop'){hopKid=null;return;}K.t+=dt;const at=k=>[hop.x+hop.fx*(k-.5)*HOP_L,hop.z+hop.fz*(k-.5)*HOP_L],IN=1.4,HT=.62;
+  n.yaw=Math.atan2(hop.fx,hop.fz);
+  if(K.t<IN){const a=at(1),f=K.t/IN;n.pos.x=K.x0+(a[0]-K.x0)*f;n.pos.z=K.z0+(a[1]-K.z0)*f;n.yaw=Math.atan2(a[0]-K.x0,a[1]-K.z0);return;}
+  const u=(K.t-IN)/HT,k=Math.min(HOP_N-1,Math.floor(u)),f=Math.min(1,(u-k)/.7),a=at(k+1),b=at(Math.min(HOP_N,k+2));n.pos.x=a[0]+(b[0]-a[0])*f*(k<HOP_N-1?1:0);n.pos.z=a[1]+(b[1]-a[1])*f*(k<HOP_N-1?1:0);
+  if(k+1>K.sq){K.sq=k+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)tone(500+K.sq*90,.06,.05,'triangle');}
+  if(u>=HOP_N){hopKid=null;stats.hopKidDone=(stats.hopKidDone||0)+1;n.mood=Math.min(1,n.mood+.1);react(n,'耶！我也跳到 6 了！',2.2,'wave');if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)say('🖍️ '+n.o.name+'也跳完了你畫的跳房子，好開心。',true);}}
+function hopStep(dt){if(hopKid)hopKidStep(dt);
+  if((hopSyncT-=dt)<=0){hopSyncT=2;const g=stats.hopGrid,have=hop?JSON.stringify([+hop.x.toFixed(2),+hop.z.toFixed(2),+hop.rot.toFixed(3),+hop.m.material.opacity.toFixed(2)]):'null';   // a saved game was loaded: show its grid
     if(JSON.stringify(g||null)!==have){if(g&&g.length>=4)hopMake(g[0],g[1],g[2],g[3]);else hopClear();hopKeep();}}
   if(!hop)return;const air=jumpY>0&&!ride&&!onBus;if(hopAir&&!air)hopLand();hopAir=air;
   if(air&&hopSquare(pos.x,pos.z)){const sp=Math.hypot(vel.x,vel.z),cap=.55;if(sp>cap){vel.x*=cap/sp;vel.z*=cap/sp;}}   // over the grid you hop, not leap: about one square at a time

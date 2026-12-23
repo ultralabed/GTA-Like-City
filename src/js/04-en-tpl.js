@@ -2,6 +2,7 @@
 // One line per sentence pattern: the fixed Chinese pieces of the sentence in order (the program puts a name, a number or more text between them),
 // then one English sentence with ⟦1⟧ ⟦2⟧ … where those holes go. The single pieces are still in 04-en-dict.js for everything not listed here.
 const EN_TPL=[
+[["🖍️ ","也跳完了你畫的跳房子，好開心。"],"🖍️ ⟦1⟧ hopped all the way along your hopscotch and is so happy."],
 [["哎呀，好可愛的","。"],"Oh my, what a cute ⟦1⟧."],
 [["🖍️ 你在地上畫了一排跳房子（1 到 6）。從 1 那一格開始，一邊往前走一邊按跳，每次都要落在數字更大的格子裡，跳到 6 就成功！（粉筆還剩 "," 次）"],"🖍️ You draw a hopscotch row (1 to 6) on the ground. Start at square 1. Walk forward and jump. Land in a bigger number each time. Reach 6 to win! (⟦1⟧ chalk left)"],
 [["🎉 跳到 6 了！跳房子成功！","（一共成功 "," 次）"],"🎉 You got to 6! Hopscotch done! ⟦1⟧ (⟦2⟧ wins so far)"],

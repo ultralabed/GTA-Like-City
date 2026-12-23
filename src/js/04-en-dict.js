@@ -2,6 +2,10 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"換我跳！一、二、三……":"My turn! One, two, three…",
+"耶！我也跳到 6 了！":"Yay! I got to 6 too!",
+"也跳完了你畫的跳房子，好開心。":" hopped all the way along your hopscotch and is so happy.",
+"🎉 小朋友也跳完你畫的跳房子":"🎉 Kids who finished your hopscotch too",
 "畫得不錯喔！":"Nice drawing!",
 "哎呀，好可愛的":"Oh my, what a cute ",
 "小時候我也這樣畫過。":"I used to draw like this when I was little.",

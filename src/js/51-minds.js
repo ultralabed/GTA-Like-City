@@ -570,6 +570,7 @@ function updNPC(n,dt,t){
     if(R||(dP<2.3&&name!=='dance'))P.ny=Math.max(-1.1,Math.min(1.1,angDiff(R&&R.at?Math.atan2(R.at.pos.x-n.pos.x,R.at.pos.z-n.pos.z):Math.atan2(dpx,dpz),n.yaw)));
     if(R&&R.pose==='dance'){pose(P,'dance',n,t);}
     if(R){if(R.pose==='wave'){P.arx=-2.7;P.arz=-.25+Math.sin(t*11)*.35;P.erx=-.35;}
+      else if(R.pose==='hop'){const b=Math.abs(Math.sin(t*5.1));P.yo=b*.2-.02;P.klx=P.krx=.35*(1-b);P.alx=P.arx=-.5-b*.5;P.alz=.25;P.arz=-.25;}   // hopping on the spot (hopscotch): the body bobs, arms out for balance
       else if(R.pose==='five'){if(R.t0===undefined)R.t0=R.t;const q=Math.min(1,(R.t0-R.t)/.22);P.arx=(n.o.kid?-3:-2.75)+q*(n.o.kid?.5:.8);P.arz=.16;P.erx=-.12;}   // the open hand swings forward to meet yours and stays there (a child reaches up)
       else if(R.pose==='startle'){P.alx=P.arx=-1.9;P.alz=.9;P.arz=-.9;P.elx=P.erx=-1.2;P.yo+=.03;P.sx=-.1;}
       else if(R.pose==='catch'){P.alx=P.arx=-1.35;P.elx=P.erx=-.55;P.alz=.18;P.arz=-.18;P.nx=-.15;}   // both hands up in front, the ball held between them
