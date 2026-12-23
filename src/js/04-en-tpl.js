@@ -1140,5 +1140,7 @@ const EN_TPL=[
 [["🆘 脫困：","沒有可以退回去的地方，所以先讓你下車，站到旁邊空的地方。","還留在原地。"],"🆘 Unstuck: The ⟦1⟧ has no place to go back to, so you get off first and stand in an empty spot nearby. The ⟦2⟧ stays where it is."],
 [["📷 拍到","的照片！鄰居照片 "," 張。跟對方說話可以把照片送給對方。"],"📷 You got a photo of ⟦1⟧! Neighbour photos: ⟦2⟧. Talk to them to give them the photo."],
 [["📸 拍到「","」！相簿 ","/","，+$25"],"📸 You got a photo of “⟦1⟧”! Album ⟦2⟧/⟦3⟧, +$25"],
-[["「","」已經在相簿裡了。"],"“⟦1⟧” is already in the album."]
+[["「","」已經在相簿裡了。"],"“⟦1⟧” is already in the album."],
+[["阿珠：「歡迎！現炒現吃最好吃。」你有 $","。"],"Zhu: “Welcome! It’s best hot from the wok.” You have $⟦1⟧."],
+[["阿珠：「這個要 $"," 喔，錢帶夠再來。」"],"Zhu: “That one is $⟦1⟧. Come back with enough money.”"]
 ];

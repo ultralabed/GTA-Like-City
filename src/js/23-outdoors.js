@@ -111,7 +111,7 @@ let groundFx=null;
   const onLawn=(x,z)=>{
     if(z>S.z0-S.walk-.3&&z<S.z1+S.walk+.3)return false;                                    // road and sidewalks
     if(z>S.z1&&x>SD.x0-S.walk-.3&&x<SD.x1+S.walk+.3)return false;                         // the side street
-    if(z<-5.6||!inWorld(x,z,.6)||roomAt(x,z))return false;                                 // sand, the edge of the map, indoors
+    if(z<-5.6||!inWorld(x,z,.6)||roomAt(x,z)||(x>TOWN_AREA.x0&&x<TOWN_AREA.x1&&z>TOWN_AREA.z0&&z<74.4))return false;                                 // sand, the edge of the map, indoors
     for(const H of houses){const f=H.front;if(!f)continue;                                 // the paved path from each front door
       if(Math.abs(f.dz)>.5){if(Math.abs(x-f.x)<.85&&(z-f.z)*f.dz>-.3&&Math.abs(z-f.z)<4)return false;}else if(Math.abs(z-f.z)<.85&&(x-f.x)*f.dx>-.3&&Math.abs(x-f.x)<7)return false;}
     for(const c of colliders)if(x>c[0]-.25&&x<c[1]+.25&&z>c[2]-.25&&z<c[3]+.25)return false;

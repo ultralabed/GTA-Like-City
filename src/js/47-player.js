@@ -311,6 +311,7 @@ function drawMap(radar){
     if(!radar&&(o.sign||o.type==='school'||o.type==='clinic')){g.fillStyle='#20242c';g.fillText(cvT(o.type==='school'?'🏫小學':o.type==='clinic'?'🏥診所':'公寓'),X(o.x),Y(o.z));}}
   for(const H of houses){for(const r of H.rooms){g.fillStyle='#'+H.mats.ext.color.getHexString();g.fillRect(X(r.x0),Y(r.z0),k*r.w,k*r.d);}
     if(!radar){g.fillStyle='#20242c';g.fillText(H.no,X((H.x0+H.x1)/2),Y((H.z0+H.z1)/2));}}
+  townMap(g,X,Y,k,radar);
   const dot=(x,z,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(X(x),Y(z),r,0,7);g.fill();};
   for(const c2 of cars)if(c2.on&&c2.x>BB.x0&&c2.x<BB.x1&&c2.z<BB.z1){const q=c2.box;g.fillStyle=c2.van?'#ffb7d5':c2.line?'#2f9fb0':c2.bus?'#e8a23a':'#d9d3c8';g.fillRect(X(q[0]),Y(q[2]),k*(q[1]-q[0]),k*(q[3]-q[2]));}
   if(pcar.on){g.fillStyle=Math.floor(performance.now()/250)%2?'#ff4a4a':'#4a7dff';g.beginPath();g.arc(X(pcar.x),Y(pcar.z),k*1.7,0,7);g.fill();}   // the patrol car: a dot that flashes red and blue

@@ -97,7 +97,7 @@ const WORLD={
   // the block: two more roads that close the ring with the main street (north) and the side street (east): one running south from the
   // main street at the far west, one along the top of the block. strips = the ground they add to what you can walk and drive on.
   loop:{zebraMain:-65.5,zebraWest:16.5,zebraSide:72.5,zebraSouth:45.2,   // zebra crossings at the two new junctions (an x, a z, a z, an x)
-    west:{x0:-75,x1:-68},south:{z0:76,z1:83},strips:[{x0:-78,x1:-58,z0:0,z1:86},{x0:-78,x1:67,z0:68,z1:86}]},
+    west:{x0:-75,x1:-68},south:{z0:76,z1:83},strips:[{x0:-78,x1:-58,z0:0,z1:86},{x0:-78,x1:67,z0:68,z1:86},{x0:-56,x1:36,z0:58,z1:72}]},
   isle:{x:-48,z:-52,r:10},                                            // the lighthouse island, out to the north-west: only a boat gets you there
   pier:{x0:19,x1:21.4,z0:-24.6,z1:-12.2},
   rafts:[[-36,-30,1.7],[-12,-30,1.7],[22,-36,1.7]],                 // wooden swimming rafts moored in the bay: x, z, half-width. Somewhere to climb out and get your breath back                           // a wooden pier out over the sea

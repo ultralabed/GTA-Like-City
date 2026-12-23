@@ -6397,7 +6397,27 @@ const EN_DICT={
 "中":"Medium",
 "低":"Low",
 "畫質：":"Picture quality: ",
-"歡迎回來！已經接著上次的進度。":"Welcome back! You continue from where you left off."
+"歡迎回來！已經接著上次的進度。":"Welcome back! You continue from where you left off.",
+"夕陽食堂":"Sunset Diner",
+"你在市中心的":"Downtown, inside ",
+"今日菜單":"Today’s menu",
+"熱炒定食　$45":"Hot set meal　$45",
+"外帶便當　$32":"Takeaway bento　$32",
+"點一下：點餐":"Click: order food",
+"食堂老闆阿珠":"Diner owner Zhu",
+"點一下：跟阿珠點餐":"Click: order from Zhu",
+"先下車，走進食堂再點餐。":"Get out and walk into the diner to order.",
+"走近櫃台一點，才能點餐。":"Go closer to the counter to order.",
+"🍜 夕陽食堂":"🍜 Sunset Diner",
+"食堂休息中。早上 7 點到晚上 10 點營業，颱風天不開。":"The diner is closed. Open 7 am to 10 pm, not on typhoon days.",
+"阿珠：「歡迎！現炒現吃最好吃。」你有 $":"Zhu: “Welcome! It’s best hot from the wok.” You have $",
+"阿珠：「這個要 $":"Zhu: “That one is $",
+" 喔，錢帶夠再來。」":", come back with enough money.”",
+"熱炒定食（在店裡吃：體力補滿，跑步 3 分鐘不累）":"Hot set meal (eat in: full stamina, tireless running for 3 minutes)",
+"熱騰騰的定食上桌，你吃得一粒飯都不剩。（體力補滿，3 分鐘內跑步不會累）":"The meal arrives steaming and you finish every grain of rice. (Full stamina, no tiring for 3 minutes.)",
+"外帶便當":"Takeaway bento",
+"阿珠幫你把便當包好。（放進背包：按 I 可以自己吃，也可以送人）":"Zhu wraps the bento for you. (In your backpack: press I to eat it or give it away.)",
+"🍜 市中心開了「夕陽食堂」（南邊那條路旁）：走進去吃一份熱炒定食，跑步 3 分鐘不會累":"🍜 Sunset Diner has opened downtown (by the south road): walk in for a hot set meal and run for 3 minutes without tiring"
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -7542,7 +7562,9 @@ const EN_TPL=[
 [["🆘 脫困：","沒有可以退回去的地方，所以先讓你下車，站到旁邊空的地方。","還留在原地。"],"🆘 Unstuck: The ⟦1⟧ has no place to go back to, so you get off first and stand in an empty spot nearby. The ⟦2⟧ stays where it is."],
 [["📷 拍到","的照片！鄰居照片 "," 張。跟對方說話可以把照片送給對方。"],"📷 You got a photo of ⟦1⟧! Neighbour photos: ⟦2⟧. Talk to them to give them the photo."],
 [["📸 拍到「","」！相簿 ","/","，+$25"],"📸 You got a photo of “⟦1⟧”! Album ⟦2⟧/⟦3⟧, +$25"],
-[["「","」已經在相簿裡了。"],"“⟦1⟧” is already in the album."]
+[["「","」已經在相簿裡了。"],"“⟦1⟧” is already in the album."],
+[["阿珠：「歡迎！現炒現吃最好吃。」你有 $","。"],"Zhu: “Welcome! It’s best hot from the wok.” You have $⟦1⟧."],
+[["阿珠：「這個要 $"," 喔，錢帶夠再來。」"],"Zhu: “That one is $⟦1⟧. Come back with enough money.”"]
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -7923,7 +7945,7 @@ const WORLD={
   // the block: two more roads that close the ring with the main street (north) and the side street (east): one running south from the
   // main street at the far west, one along the top of the block. strips = the ground they add to what you can walk and drive on.
   loop:{zebraMain:-65.5,zebraWest:16.5,zebraSide:72.5,zebraSouth:45.2,   // zebra crossings at the two new junctions (an x, a z, a z, an x)
-    west:{x0:-75,x1:-68},south:{z0:76,z1:83},strips:[{x0:-78,x1:-58,z0:0,z1:86},{x0:-78,x1:67,z0:68,z1:86}]},
+    west:{x0:-75,x1:-68},south:{z0:76,z1:83},strips:[{x0:-78,x1:-58,z0:0,z1:86},{x0:-78,x1:67,z0:68,z1:86},{x0:-56,x1:36,z0:58,z1:72}]},
   isle:{x:-48,z:-52,r:10},                                            // the lighthouse island, out to the north-west: only a boat gets you there
   pier:{x0:19,x1:21.4,z0:-24.6,z1:-12.2},
   rafts:[[-36,-30,1.7],[-12,-30,1.7],[22,-36,1.7]],                 // wooden swimming rafts moored in the bay: x, z, half-width. Somewhere to climb out and get your breath back                           // a wooden pier out over the sea
@@ -8888,6 +8910,72 @@ function updateDoors(dt){
   }
 }
 
+// --- downtown: the shopping street on the north side of the south road. Each place here is a real room you walk into (its own door, window,
+//     counter and clerk), built from the same walls as the houses. The first one is 夕陽食堂, a little diner: a hot set meal you can only eat there.
+//     To add a place: one more line in TOWN, then whatever it sells. ---
+const TOWN_AREA=WORLD.loop.strips[WORLD.loop.strips.length-1];   // the ground the shopping street stands on (you can walk and drive there)
+const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,accent:0xa8382c,hours:[7,22],icon:'🍜'}];   // x,z = middle of the room; the door faces the south road (+z)
+const townAt={};for(const P of TOWN){P.doorAt=[P.x-2.4,P.z+P.d/2+.9];P.counter=[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
+let townLight=null;
+{const pc=cur,pr=root,T=WALL_T,A=TOWN_AREA,g=new THREE.Group();scene.add(g);root=g;cur=g;
+  flat(A.x1-A.x0,74.2-A.z0,M.concrete,(A.x0+A.x1)/2,-.012,(A.z0+74.2)/2,1.4);                      // the pavement the whole street of shops stands on
+  for(const P of TOWN){
+    const H={no:0,lot:{tpl:'shop',forSale:false},mats:{ext:new THREE.MeshStandardMaterial({color:P.ext,bumpMap:plaster,bumpScale:.004,roughness:.9}),accent:new THREE.MeshStandardMaterial({color:P.accent,roughness:.6}),
+        roof:new THREE.MeshStandardMaterial({color:P.accent,roughness:.8}),doorLeaf:new THREE.MeshStandardMaterial({color:P.accent,roughness:.45})}};
+    const R={id:P.id,name:P.name,house:H,w:P.w,d:P.d,cx:P.x,cz:P.z,x0:P.x-P.w/2,x1:P.x+P.w/2,z0:P.z-P.d/2,z1:P.z+P.d/2,
+      walls:{north:{mat:'wall'},east:{mat:'sage'},west:{mat:'sage'},south:{mat:'wall',open:[{kind:'door',c:-2.4,half:.6,y1:2.2},{kind:'window',c:1.2,half:2,y0:.8,y1:2.2}]}}};
+    H.rooms=[R];H.x0=R.x0-T;H.x1=R.x1+T;H.z0=R.z0-T;H.z1=R.z1+T;rooms.push(R);
+    const fw=P.w+2*T,fd=P.d+2*T;cur=g;
+    box(fw,T,fd,M.floor,P.x,-T/2,P.z);box(fw,T,fd,M.ceil,P.x,RH+T/2,P.z);box(fw+.4,.18,fd+.4,H.mats.roof,P.x,RH+T+.09,P.z);
+    pboxes.push([H.x0-.2,H.x1+.2,RH,RH+T+.18,H.z0-.2,H.z1+.2]);
+    for(const side of['north','east','south','west'])buildWall(R,side,R.walls[side]);
+    cur=g;const front=R.z1+T;
+    box(fw,.5,.14,H.mats.roof,P.x,RH+.55,front-.05);                                                            // the board the name hangs on, above the roof edge
+    {const c=cv(512,96),q=c.getContext('2d');q.fillStyle='#'+new THREE.Color(P.accent).getHexString();q.fillRect(0,0,512,96);q.strokeStyle='#fff0cc';q.lineWidth=5;q.strokeRect(6,6,500,84);
+      q.fillStyle='#fff6dc';q.font='bold 60px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(P.name,256,51);
+      const s=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.79),new THREE.MeshBasicMaterial({map:tex(c,false)}));s.position.set(P.x,RH+.62,front+.04);s.userData.dyn=true;g.add(s);}
+    box(1.9,.08,.8,H.mats.accent,P.x-2.4,2.42,front+.35);box(1.5,.05,.7,M.concrete,P.x-2.4,.025,front+.3);      // a canopy and a step at the door
+    box(1.7,.05,1.7,new THREE.MeshBasicMaterial({color:0xfff0c8}),P.x,RH-.03,P.z,{shadow:false});              // a ceiling lamp panel
+    P.H=H;
+  }
+  // the diner inside: a counter with the menu board behind it, and two tables with stools
+  {const P=townAt.diner,cz=P.counter[1],solid=(x,z,w,d,h)=>{colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);pboxes.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);};
+    cur=g;
+    box(3.6,1,.55,M.walnut,P.counter[0],.5,cz);box(3.8,.06,.68,M.linen,P.counter[0],1.03,cz);solid(P.counter[0],cz,3.8,.68,1.06);
+    for(const dx of[-1.2,-.4]){cyl(.2,.22,.22,M.steel,P.counter[0]+dx,1.17,cz,14);cyl(.21,.21,.03,M.black,P.counter[0]+dx,1.29,cz,14);}   // two soup pots
+    for(const[tx,tz]of[[P.x-1.3,P.z+.9],[P.x+2.2,P.z+.9]]){box(1.1,.06,.8,M.walnut,tx,.74,tz);box(.1,.72,.1,M.black,tx,.36,tz);solid(tx,tz,1.1,.8,.77);
+      cyl(.12,.09,.08,M.trim,tx-.2,.81,tz,12);for(const k of[-1,1]){cyl(.19,.19,.07,M.coral,tx+k*.85,.46,tz,14);cyl(.04,.05,.44,M.black,tx+k*.85,.22,tz,8);}}
+    const c=cv(512,192),q=c.getContext('2d');q.fillStyle='#2b2018';q.fillRect(0,0,512,192);q.fillStyle='#fff3d6';q.textAlign='center';q.textBaseline='middle';
+    q.font='bold 40px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('今日菜單',256,34);q.font='34px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    q.fillText('熱炒定食　$45',256,100);q.fillText('外帶便當　$32',256,152);
+    const b=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.98),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(P.x+.6,1.95,P.z-P.d/2+.02);b.userData.dyn=true;g.add(b);
+    const hit=new THREE.Mesh(new THREE.BoxGeometry(3.8,1.2,.75),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(P.counter[0],.65,cz);hit.userData={dyn:true,tip:'點一下：點餐',act:()=>dinerMenu()};g.add(hit);interact.push(hit);
+  }
+  weldStatic(g);townLight=new THREE.PointLight(0xffe6bc,0,9,2);townLight.position.set(TOWN[0].x,2.3,TOWN[0].z);scene.add(townLight);   // one lamp for the whole street: it goes to whichever shop you are near
+  root=pr;cur=pc;}
+const townOpen=P=>clock>=P.hours[0]&&clock<P.hours[1]&&!typhoonNow();
+// the clerks and the lamp: called every frame
+function townStep(){
+  const P=townAt.diner,d=Math.hypot(P.x-pos.x,P.z-pos.z);
+  if(!P.clerk){const c=makePerson(person('食堂老闆阿珠',1.62,0xe6b08a,0x2a1a14,0xc4453a,0x34303a,0x151515,true,null,null,.8,.6,{}));
+    interact[interact.length-1].userData={tip:'點一下：跟阿珠點餐',act:()=>dinerMenu()};c.root.position.set(P.counter[0]+.5,c.stand,P.counter[1]-.75);c.root.rotation.y=0;c.tag.hidden=true;P.clerk=c;}
+  P.clerk.root.visible=townOpen(P)&&d<45;P.clerk.hidden=!P.clerk.root.visible;
+  townLight.intensity=d<30?.35+.9*dark:0;
+}
+function dinerMenu(line){const P=townAt.diner;if(ride){say('先下車，走進食堂再點餐。');return;}
+  if(Math.hypot(pos.x-P.counter[0],pos.z-P.counter[1])>4){say('走近櫃台一點，才能點餐。');return;}
+  const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🍜 夕陽食堂';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  if(!townOpen(P)){p.textContent='食堂休息中。早上 7 點到晚上 10 點營業，颱風天不開。';add('好',()=>{el.hidden=true;});return;}
+  p.textContent=line||'阿珠：「歡迎！現炒現吃最好吃。」你有 $'+cash+'。';
+  const buy=(name,c,fn)=>add(name+' $'+c,()=>{if(cardShort(c)){dinerMenu('阿珠：「這個要 $'+c+' 喔，錢帶夠再來。」');return;}cash-=c;sfxCoin();fn();actKey='';saveGame();});
+  buy('熱炒定食（在店裡吃：體力補滿，跑步 3 分鐘不累）',45,()=>{stam=1;buzzUntil=performance.now()+180000;stats.diner=(stats.diner||0)+1;dinerMenu('熱騰騰的定食上桌，你吃得一粒飯都不剩。（體力補滿，3 分鐘內跑步不會累）');});
+  buy('外帶便當',32,()=>{food.bento++;stats.dinerOut=(stats.dinerOut||0)+1;dinerMenu('阿珠幫你把便當包好。（放進背包：按 I 可以自己吃，也可以送人）');});
+  add('不用了，謝謝',()=>{el.hidden=true;});}
+// its picture on the two maps
+function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
+  if(!radar){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z));}}}
+
 /* ---------- the street outside ---------- */
 (function(){
   const S=WORLD.street,LEN=400,mid=(S.z0+S.z1)/2;
@@ -9001,7 +9089,7 @@ let groundFx=null;
   const onLawn=(x,z)=>{
     if(z>S.z0-S.walk-.3&&z<S.z1+S.walk+.3)return false;                                    // road and sidewalks
     if(z>S.z1&&x>SD.x0-S.walk-.3&&x<SD.x1+S.walk+.3)return false;                         // the side street
-    if(z<-5.6||!inWorld(x,z,.6)||roomAt(x,z))return false;                                 // sand, the edge of the map, indoors
+    if(z<-5.6||!inWorld(x,z,.6)||roomAt(x,z)||(x>TOWN_AREA.x0&&x<TOWN_AREA.x1&&z>TOWN_AREA.z0&&z<74.4))return false;                                 // sand, the edge of the map, indoors
     for(const H of houses){const f=H.front;if(!f)continue;                                 // the paved path from each front door
       if(Math.abs(f.dz)>.5){if(Math.abs(x-f.x)<.85&&(z-f.z)*f.dz>-.3&&Math.abs(z-f.z)<4)return false;}else if(Math.abs(z-f.z)<.85&&(x-f.x)*f.dx>-.3&&Math.abs(x-f.x)<7)return false;}
     for(const c of colliders)if(x>c[0]-.25&&x<c[1]+.25&&z>c[2]-.25&&z<c[3]+.25)return false;
@@ -9210,7 +9298,7 @@ const midCity=(()=>{const W=64,Hh=128,mk=()=>{const c=document.createElement('ca
   return{mesh,mat,lamps,lit,n:spots.length,spots};})();
 // how many of the lit windows are still on: all of them in the evening, fewer and fewer after 11 pm, a few night owls until 5, then the early risers
 function cityLit(h){return h>=23?1-.7*(h-23)/3:h<2?.77-.7*h/3:h<5?.3:h<7?.3+.3*(h-5)/2:1;}
-function midCityStep(){if(CLINIC.plus)CLINIC.plus.emissiveIntensity=.15+.85*Math.min(1,Math.max(0,(dark-.3)*2));   // the clinic's green plus lights up after dark
+function midCityStep(){townStep();if(CLINIC.plus)CLINIC.plus.emissiveIntensity=.15+.85*Math.min(1,Math.max(0,(dark-.3)*2));   // the clinic's green plus lights up after dark
   midCity.lit.value=cityLit(clock);midCity.mat.emissiveIntensity=Math.min(1,Math.max(0,(dark-.25)*1.6));midCity.lamps.visible=dark>.45&&performance.now()%1600<700;}   // windows come on as it gets dark; the roof lights blink
 
 // --- people on the apartment balconies: in the morning and the evening someone steps out (to stretch, to look at the sunset); wave (X) and they wave back ---
@@ -10630,6 +10718,7 @@ function drawMap(radar){
     if(!radar&&(o.sign||o.type==='school'||o.type==='clinic')){g.fillStyle='#20242c';g.fillText(cvT(o.type==='school'?'🏫小學':o.type==='clinic'?'🏥診所':'公寓'),X(o.x),Y(o.z));}}
   for(const H of houses){for(const r of H.rooms){g.fillStyle='#'+H.mats.ext.color.getHexString();g.fillRect(X(r.x0),Y(r.z0),k*r.w,k*r.d);}
     if(!radar){g.fillStyle='#20242c';g.fillText(H.no,X((H.x0+H.x1)/2),Y((H.z0+H.z1)/2));}}
+  townMap(g,X,Y,k,radar);
   const dot=(x,z,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(X(x),Y(z),r,0,7);g.fill();};
   for(const c2 of cars)if(c2.on&&c2.x>BB.x0&&c2.x<BB.x1&&c2.z<BB.z1){const q=c2.box;g.fillStyle=c2.van?'#ffb7d5':c2.line?'#2f9fb0':c2.bus?'#e8a23a':'#d9d3c8';g.fillRect(X(q[0]),Y(q[2]),k*(q[1]-q[0]),k*(q[3]-q[2]));}
   if(pcar.on){g.fillStyle=Math.floor(performance.now()/250)%2?'#ff4a4a':'#4a7dff';g.beginPath();g.arc(X(pcar.x),Y(pcar.z),k*1.7,0,7);g.fill();}   // the patrol car: a dot that flashes red and blue
@@ -13337,6 +13426,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(!quest&&!rides[0].away)for(const w of liftWaiters().slice(0,2))add('🚏 '+w.o.name+'正在公車站等車：開你的車停到公車站旁邊（7 公尺內、停好），可以順路載對方一程',[w.pos.x,w.pos.z,w.o.name+'等車的公車站'],[()=>!liftWaiters().includes(w)&&!(quest&&quest.from===w),w.o.name+'已經不在公車站等了（可能坐上公車了），導航取消。']);
   const SR=sns.req;if(SR&&SR.day===day&&!SR.done){const at=snsReqAt(SR.subj);add('💌 幫'+SR.who+'拍一張「'+SR.subj+'」：按 P 拍照，再打開手機的夕陽圈貼出來（今天之內，謝禮 $'+SNS_REQ_PAY+'）',at,[()=>sns.req!==SR||!!SR.done||SR.day!==day,()=>SR.done?'照片已經送到'+SR.who+'那裡了，導航關掉。':'這張照片已經不用拍了，導航取消。']);}
   if(power.out)L.unshift({t:'⚡ 停電了！綠色電箱在 3 號前面的人行道上：走過去按 F，站 3 秒就修好（$30、名聲 +1）',at:[POWER.x,POWER.z+.9,'電箱']});
+  if(!stats.diner&&townOpen(townAt.diner))add('🍜 市中心開了「夕陽食堂」（南邊那條路旁）：走進去吃一份熱炒定食，跑步 3 分鐘不會累',[townAt.diner.doorAt[0],townAt.diner.doorAt[1],'夕陽食堂']);
   if(!stats.ferris&&ferrisOpen())add('🎡 街的最西邊有一座摩天輪：走到台階按 F，$3 坐一圈，可以從最高的地方看整條街'+(buddy?'（帶著朋友一起坐，對方會更喜歡你）':''),[FERRIS.bx,FERRIS.bz,'摩天輪']);
   if(!stats.bumpRides&&bumpOpen())add('🚗 海濱草地最西邊有碰碰車場：走到入口按 F，$5 開一分鐘，撞滿 15 下有獎券',[BUMP.gx,BUMP.gz,'碰碰車場']);
   if(!stats.jetRides&&!ride){const J=rides.find(r=>r.jet);if(J)add('🌊 碼頭西邊停著一台水上摩托車：走到碼頭上靠近它按 F 騎上去，比小船快很多',[19.4,J.z,'水上摩托車']);}
@@ -16169,7 +16259,7 @@ function autoHome(){
     if(watching!==H.wantTv){H.wantTv=watching;if(H.S.tv!==watching){H.S.tv=watching;applySwitches();}}}
   updateStreetLamps();neighbourChat();passingHello();for(const m of blockMats)m.emissiveIntensity=dark*1.6;
   const here=myRoom();if(bakeKey()!==bakedKey){envDirty=true;envTimer=0;}                // walked somewhere new: redo the reflections
-  const txt=here?'你在 '+here.house.no+' 號的'+here.name+' · '+(here.house.lot.forSale?(homeOwned?(homeRented?'這是你租的家':'這是你的家'):'這間在賣'):home.length?'在家：'+home.join('、'):'沒有人在家'):taxiLeftText()||guideLeftText()||taxiWaitText()||((onRoofTop&&aloft&&aloft.name?'你在'+aloft.name:aloft===true?'你在燈塔頂':'你在街上')+' · 外面有 '+out+' 個人');
+  const txt=here&&here.house.no===0?'你在市中心的'+here.name:here?'你在 '+here.house.no+' 號的'+here.name+' · '+(here.house.lot.forSale?(homeOwned?(homeRented?'這是你租的家':'這是你的家'):'這間在賣'):home.length?'在家：'+home.join('、'):'沒有人在家'):taxiLeftText()||guideLeftText()||taxiWaitText()||((onRoofTop&&aloft&&aloft.name?'你在'+aloft.name:aloft===true?'你在燈塔頂':'你在街上')+' · 外面有 '+out+' 個人');
   if(txt!==subText){subText=txt;$('sub').textContent=txt;}
   if(!$('minds').hidden)$('minds').textContent=people.filter(n=>!n.hidden).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z)).slice(0,3).map(n=>{const pr=progress(n);
     return n.o.name+' '+moodFace(n)+'　目標：'+(n.sick>0?'感冒，在床上休息 🤒':n.o.kid&&n.goal.id==='work'?'上學':GOALS[n.goal.id].label)+(pr>=0?' '+Math.round(pr*100)+'%':'')+(n.resume?'（之後回去'+GOALS[n.resume.id].label+'）':'')+

@@ -757,6 +757,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(!quest&&!rides[0].away)for(const w of liftWaiters().slice(0,2))add('🚏 '+w.o.name+'正在公車站等車：開你的車停到公車站旁邊（7 公尺內、停好），可以順路載對方一程',[w.pos.x,w.pos.z,w.o.name+'等車的公車站'],[()=>!liftWaiters().includes(w)&&!(quest&&quest.from===w),w.o.name+'已經不在公車站等了（可能坐上公車了），導航取消。']);
   const SR=sns.req;if(SR&&SR.day===day&&!SR.done){const at=snsReqAt(SR.subj);add('💌 幫'+SR.who+'拍一張「'+SR.subj+'」：按 P 拍照，再打開手機的夕陽圈貼出來（今天之內，謝禮 $'+SNS_REQ_PAY+'）',at,[()=>sns.req!==SR||!!SR.done||SR.day!==day,()=>SR.done?'照片已經送到'+SR.who+'那裡了，導航關掉。':'這張照片已經不用拍了，導航取消。']);}
   if(power.out)L.unshift({t:'⚡ 停電了！綠色電箱在 3 號前面的人行道上：走過去按 F，站 3 秒就修好（$30、名聲 +1）',at:[POWER.x,POWER.z+.9,'電箱']});
+  if(!stats.diner&&townOpen(townAt.diner))add('🍜 市中心開了「夕陽食堂」（南邊那條路旁）：走進去吃一份熱炒定食，跑步 3 分鐘不會累',[townAt.diner.doorAt[0],townAt.diner.doorAt[1],'夕陽食堂']);
   if(!stats.ferris&&ferrisOpen())add('🎡 街的最西邊有一座摩天輪：走到台階按 F，$3 坐一圈，可以從最高的地方看整條街'+(buddy?'（帶著朋友一起坐，對方會更喜歡你）':''),[FERRIS.bx,FERRIS.bz,'摩天輪']);
   if(!stats.bumpRides&&bumpOpen())add('🚗 海濱草地最西邊有碰碰車場：走到入口按 F，$5 開一分鐘，撞滿 15 下有獎券',[BUMP.gx,BUMP.gz,'碰碰車場']);
   if(!stats.jetRides&&!ride){const J=rides.find(r=>r.jet);if(J)add('🌊 碼頭西邊停著一台水上摩托車：走到碼頭上靠近它按 F 騎上去，比小船快很多',[19.4,J.z,'水上摩托車']);}
