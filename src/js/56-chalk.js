@@ -66,11 +66,13 @@ function hopLand(){const q=hopSquare(pos.x,pos.z),now=performance.now()/1000;if(
   else say('🖍️ 跳到 '+q+' 了！繼續往前跳。',true);}
 // the first child who cheered takes a turn: walks to square 1, then hops 1…6 (the body bobs in the 'hop' pose; the place along the row is set here)
 let hopKid=null;
-function hopKidStart(n){if(hopKid||!hop||n.hidden||n.lie||rainOn||Math.hypot(n.pos.x-hop.x,n.pos.z-hop.z)>12)return;hopKid={n,t:0,x0:n.pos.x,z0:n.pos.z,sq:0};react(n,'換我跳！一、二、三……',6.4,'hop');}
+function hopKidStart(n){if(hopKid||!hop||n.hidden||n.lie||n.riding||rainOn||!n.goal||UMB_BUSY.includes(n.goal.id)||Math.hypot(n.pos.x-hop.x,n.pos.z-hop.z)>12)return;
+  n.resume=n.goal;setGoal(n,'fiveCome');if(!n.goal||n.goal.id!=='fiveCome')return;   // they get up from whatever they were doing (the same 'come over' goal as for a high five), and go back to it afterwards
+  hopKid={n,t:0,x0:n.pos.x,z0:n.pos.z,sq:0};react(n,'換我跳！一、二、三……',6.4,'hop');}
 function hopKidStep(dt){const K=hopKid,n=K.n;if(!hop||n.hidden||n.lie||!n.react||n.react.pose!=='hop'){hopKid=null;return;}K.t+=dt;const at=k=>[hop.x+hop.fx*(k-.5)*HOP_L,hop.z+hop.fz*(k-.5)*HOP_L],IN=1.4,HT=.62;
   n.yaw=Math.atan2(hop.fx,hop.fz);
-  if(K.t<IN){const a=at(1),f=K.t/IN;n.pos.x=K.x0+(a[0]-K.x0)*f;n.pos.z=K.z0+(a[1]-K.z0)*f;n.yaw=Math.atan2(a[0]-K.x0,a[1]-K.z0);return;}
-  const u=(K.t-IN)/HT,k=Math.min(HOP_N-1,Math.floor(u)),f=Math.min(1,(u-k)/.7),a=at(k+1),b=at(Math.min(HOP_N,k+2));n.pos.x=a[0]+(b[0]-a[0])*f*(k<HOP_N-1?1:0);n.pos.z=a[1]+(b[1]-a[1])*f*(k<HOP_N-1?1:0);
+  if(K.t<IN){const a=at(1),f=K.t/IN;K.px=n.pos.x=K.x0+(a[0]-K.x0)*f;K.pz=n.pos.z=K.z0+(a[1]-K.z0)*f;n.yaw=Math.atan2(a[0]-K.x0,a[1]-K.z0);return;}
+  const u=(K.t-IN)/HT,k=Math.min(HOP_N-1,Math.floor(u)),f=Math.min(1,(u-k)/.7),a=at(k+1),b=at(Math.min(HOP_N,k+2));K.px=n.pos.x=a[0]+(b[0]-a[0])*f*(k<HOP_N-1?1:0);K.pz=n.pos.z=a[1]+(b[1]-a[1])*f*(k<HOP_N-1?1:0);
   if(k+1>K.sq){K.sq=k+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)tone(500+K.sq*90,.06,.05,'triangle');}
   if(u>=HOP_N){hopKid=null;stats.hopKidDone=(stats.hopKidDone||0)+1;n.mood=Math.min(1,n.mood+.1);react(n,'耶！我也跳到 6 了！',2.2,'wave');if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)say('🖍️ '+n.o.name+'也跳完了你畫的跳房子，好開心。',true);}}
 function hopStep(dt){if(hopKid)hopKidStep(dt);
