@@ -2,6 +2,7 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"🖍️ 前面有東西擋住，這裡畫不下跳房子。找一塊前面 6 公尺都是空地的地方再畫。":"🖍️ Something is in the way, so the hopscotch will not fit here. Find a spot with 6 m of open ground in front of you.",
 "🖍️ 畫跳房子":"🖍️ Hopscotch grids drawn",
 "🎉 跳房子跳到 6":"🎉 Hopscotch: reached 6",
 "🎉 小朋友看你跳房子":"🎉 Kids who watched your hopscotch",

@@ -216,6 +216,7 @@ $('bSet').onclick=()=>{const p=$('panel');p.hidden=!p.hidden;$('bSet').setAttrib
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"🖍️ 前面有東西擋住，這裡畫不下跳房子。找一塊前面 6 公尺都是空地的地方再畫。":"🖍️ Something is in the way, so the hopscotch will not fit here. Find a spot with 6 m of open ground in front of you.",
 "🖍️ 畫跳房子":"🖍️ Hopscotch grids drawn",
 "🎉 跳房子跳到 6":"🎉 Hopscotch: reached 6",
 "🎉 小朋友看你跳房子":"🎉 Kids who watched your hopscotch",
@@ -17087,7 +17088,9 @@ function hopClear(){if(hop){scene.remove(hop.m);hop.m.geometry.dispose();hop.m.m
 const hopKeep=()=>{stats.hopGrid=hop?[+hop.x.toFixed(2),+hop.z.toFixed(2),+hop.rot.toFixed(3),+hop.m.material.opacity.toFixed(2)]:null;};
 function hopDrawOk(){return chalkOk()&&(stats.chalkLeft||0)>=3;}
 function hopDraw(){const now=performance.now()/1000;if(!hopDrawOk()||now-chalkAt<1.5)return false;if(rainOn){say('🖍️ 地上是濕的，粉筆畫不上去。等雨停了再畫吧。',true);return false;}
-  chalkAt=now;stats.chalkLeft-=3;stats.hopDraw=(stats.hopDraw||0)+1;const fx=-Math.sin(yaw),fz=-Math.cos(yaw);hopMake(pos.x+fx*.7,pos.z+fz*.7,yaw,.92);hopKeep();castleAt=performance.now();hopRainTold=false;tone(520,.05,.05,'triangle');
+  const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+  for(let k=0;k<=HOP_N;k++){const d=.7+k*HOP_L,x=pos.x+fx*d,z=pos.z+fz*d;if(roomAt(x,z)||!dryAt(x,z)||colliders.some(c=>x>c[0]-.25&&x<c[1]+.25&&z>c[2]-.25&&z<c[3]+.25)){say('🖍️ 前面有東西擋住，這裡畫不下跳房子。找一塊前面 6 公尺都是空地的地方再畫。',true);return false;}}   // the whole row has to fit on open ground
+  chalkAt=now;stats.chalkLeft-=3;stats.hopDraw=(stats.hopDraw||0)+1;hopMake(pos.x+fx*.7,pos.z+fz*.7,yaw,.92);hopKeep();castleAt=performance.now();hopRainTold=false;tone(520,.05,.05,'triangle');
   say('🖍️ 你在地上畫了一排跳房子（1 到 6）。從 1 那一格開始，一邊往前走一邊按跳，每次都要落在數字更大的格子裡，跳到 6 就成功！（粉筆還剩 '+stats.chalkLeft+' 次）');actKey='';saveGame();return true;}
 // which square (1…6) a spot on the ground is in; 0 = not on the grid
 function hopSquare(x,z){if(!hop)return 0;const dx=x-hop.x,dz=z-hop.z,along=dx*hop.fx+dz*hop.fz,side=Math.abs(dx*hop.fz-dz*hop.fx);if(side>HOP_W/2+.12||along<-.1||along>HOP_L*HOP_N+.25)return 0;return Math.min(HOP_N,Math.floor(Math.max(0,along)/HOP_L)+1);}
