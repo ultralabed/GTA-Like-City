@@ -2,6 +2,9 @@
 // One line per sentence pattern: the fixed Chinese pieces of the sentence in order (the program puts a name, a number or more text between them),
 // then one English sentence with ⟦1⟧ ⟦2⟧ … where those holes go. The single pieces are still in 04-en-dict.js for everything not listed here.
 const EN_TPL=[
+[["哇，是","！畫得好漂亮！"],"Wow, it is a ⟦1⟧! So pretty!"],
+[["🖍️ 你蹲下來，用粉筆在地上畫了一個","。","（還剩 "," 次；下雨會被沖掉）"],"🖍️ You crouch down and draw a ⟦1⟧ on the ground with chalk. ⟦2⟧ (⟦3⟧ drawings left; rain will wash it away)"],
+[["🖍️ 用粉筆畫畫（還剩 "," 次）"],"🖍️ Draw with chalk (⟦1⟧ left)"],
 [["🫧 你吹了一口泡泡，可是下雨，泡泡一下就破了。（還剩 "," 次）"],"🫧 You blow bubbles, but it is raining and they pop right away. (⟦1⟧ puffs left)"],
 [["🫧 你吹出一串泡泡，小朋友看到好開心！（還剩 "," 次）"],"🫧 You blow a string of bubbles. The kids are so happy to see them! (⟦1⟧ puffs left)"],
 [["🫧 你吹出一串泡泡，慢慢飄走了。（還剩 "," 次）"],"🫧 You blow a string of bubbles. They float slowly away. (⟦1⟧ puffs left)"],
