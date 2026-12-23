@@ -2,6 +2,23 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"✈️ 跟小朋友比紙飛機":"✈️ Paper plane contests with children",
+"✈️ 紙飛機比賽贏":"✈️ Paper plane contests won",
+"跟你比紙飛機 ✈️":"having a paper plane contest with you ✈️",
+"換我丟！看我的！":"My turn! Watch this!",
+"✈️ 你丟了 ":"✈️ You threw ",
+" 公尺。換":" m. Now it's the turn of ",
+"丟！":"!",
+"我們來比賽誰飛得遠！你先丟！":"Let's see whose plane flies further! You go first!",
+"不比了嗎？下次再比喔！":"Not playing? Let's do it next time!",
+"你贏了！你好厲害！":"You won! You're so good!",
+"一樣遠耶！":"The same distance!",
+"耶！我贏了！":"Yay! I won!",
+"✈️ 比賽結果：你 ":"✈️ Contest result: you ",
+" 公尺，":" m, ",
+"你贏了！":"You win!",
+"平手！":"It's a tie!",
+"贏了！":" wins!",
 "✈️ 小黃幫你叼回紙飛機":"✈️ Paper planes the dog brought back",
 "把紙飛機叼回來給你 ✈️":"bringing your paper plane back ✈️",
 "去撿紙飛機！✈️":"off to get the paper plane! ✈️",

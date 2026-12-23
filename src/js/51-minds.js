@@ -517,7 +517,7 @@ function updNPC(n,dt,t){
       if(cd<2.8){n.path=[];label='在車旁邊等你';}else if(n.repath<=0){n.repath=1;n.path=findPath(n.pos.x,n.pos.z,c.x,c.z)||[];}}
     else if(A.spillHelp){label='幫忙撿橘子 🍊';n.repath-=dt;const q=spillNear(n);   // heading for the nearest orange still on the ground (spillStep does the picking up)
       if(!q)n.path=[];else if(Math.hypot(q.x-n.pos.x,q.z-n.pos.z)<.5)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,q.x,q.z)||[[q.x,q.z]];}}
-    else if(A.hang||A.umbRet){label=A.five?(n.planeGo?'幫你撿紙飛機 ✈️':hopKid&&hopKid.n===n?'在跳跳房子 🖍️':bubWants(n)&&!fiveWants(n)?'追泡泡 🫧':'想跟你擊掌 🙌'):A.umbRet?'去還你雨傘 ☂️':'跟你一起散步';n.repath-=dt;const pg=A.five&&n.planeGo;   // a child fetching your paper plane heads for the plane, not for you (57-plane.js)
+    else if(A.hang||A.umbRet){label=A.five?(n.planeGo?(planeDuel&&planeDuel.kid===n?'跟你比紙飛機 ✈️':'幫你撿紙飛機 ✈️'):hopKid&&hopKid.n===n?'在跳跳房子 🖍️':bubWants(n)&&!fiveWants(n)?'追泡泡 🫧':'想跟你擊掌 🙌'):A.umbRet?'去還你雨傘 ☂️':'跟你一起散步';n.repath-=dt;const pg=A.five&&n.planeGo;   // a child fetching your paper plane heads for the plane, not for you (57-plane.js)
       if(pg){if(Math.hypot(pg.x-n.pos.x,pg.z-n.pos.z)<.55)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,pg.x,pg.z)||[[pg.x,pg.z]];}}
       else if(dP<2.1)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,pos.x,pos.z)||[];}}
     else if(A.catch){label='來找你';n.repath-=dt;                               // the patrol officer walking up to you

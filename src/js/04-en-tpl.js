@@ -2,6 +2,8 @@
 // One line per sentence pattern: the fixed Chinese pieces of the sentence in order (the program puts a name, a number or more text between them),
 // then one English sentence with ⟦1⟧ ⟦2⟧ … where those holes go. The single pieces are still in 04-en-dict.js for everything not listed here.
 const EN_TPL=[
+[["✈️ 你丟了 "," 公尺。換","丟！"],"✈️ You threw ⟦1⟧ m. Now it's ⟦2⟧'s turn!"],
+[["✈️ 比賽結果：你 "," 公尺，"," "," 公尺。"],"✈️ Contest result: you ⟦1⟧ m, ⟦2⟧ ⟦3⟧ m. "],
 [["🐕 ","把紙飛機叼回來給你了，上面有一點口水。（還剩 "," 架）"],"🐕 ⟦1⟧ brought the paper plane back to you, a little slobbery. (⟦2⟧ left)"],
 [["✈️ ","把紙飛機丟回來了，掉在離你 "," 公尺的地方。走過去就可以撿起來。"],"✈️ ⟦1⟧ threw the paper plane back; it landed ⟦2⟧ m from you. Walk over to pick it up."],
 [["✈️ 你把紙飛機撿回來了。（還剩 "," 架）"],"✈️ You picked the paper plane up. (⟦1⟧ left)"],
