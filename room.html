@@ -9921,6 +9921,12 @@ const ROUTES={
   eastSouth:[[-105,LN.e],[46.4,LN.e],[49.9,12.3],[LN.s,15.6],[LN.s,110]],            // along the main street, right into the side street
   westSouth:[[105,LN.w],[58.6,LN.w],[54.2,8.8],[51.7,11.6],[LN.s,16],[LN.s,110]]
 };
+// --- round the block: the lanes of the two new roads (keep to the right, like everywhere else), and two routes that use them ---
+const BL={ws:LP.west.x0+1.75,wn:LP.west.x1-1.75,se:LP.south.z1-1.75,sw:LP.south.z0+1.75};   // south/north-bound on the west road (an x), east/west-bound on the south road (a z)
+// a smooth corner: heading (ax,az) along one lane until (x,z), where it crosses the next one, then heading (bx,bz)
+const bend=(x,z,ax,az,bx,bz)=>[0,1/3,2/3,1].map(t=>{const R=4.8,a=(1-t)*(1-t),b=t*t;return[x-ax*R*a+bx*R*b,z-az*R*a+bz*R*b];});
+ROUTES.westBlock=[[105,LN.w],...bend(BL.ws,LN.w,-1,0,0,1),...bend(BL.ws,BL.se,0,1,1,0),...bend(LN.n,BL.se,1,0,0,-1),...ROUTES.northRight.slice(1)];   // left into the west road, round the block, out to the east
+ROUTES.eastBlock=[...ROUTES.eastSouth.slice(0,4),...bend(LN.s,BL.sw,0,1,-1,0),...bend(BL.wn,BL.sw,-1,0,0,-1),...bend(BL.wn,LN.w,0,-1,-1,0),[-105,LN.w]];   // right into the side street, round the block the other way, out to the west
 // the junction lights. Four turns take the junction one after another, with everything red for a moment in between
 // so the middle can empty: eastbound and westbound together, then westbound plus its left turn, then the side street.
 let jE='g',jW='g',jWL='r',jS='r';
@@ -9970,13 +9976,19 @@ const zebraE={p:[ZEBRA[0]-.7,LN.e],st:()=>sigCars},zebraW={p:[ZEBRA[1]+.7,LN.w],
 const STOPS={east:[loopE,zebraE,{p:[JX0-2.6,LN.e],st:()=>jE,j:JC}],eastSouth:[loopE,zebraE,{p:[JX0-2.6,LN.e],st:()=>jE,j:JC},loopS],
   west:[{p:[JX1+2.6,LN.w],st:()=>jW,j:JC},zebraW,loopW],westSouth:[{p:[JX1+2.6,LN.w],st:()=>jWL,j:JC},loopS],
   northLeft:[loopN,{p:[LN.n,ST.z1+2.6],st:()=>jS,j:JC},zebraW,loopW],northRight:[loopN,{p:[LN.n,ST.z1+2.6],st:()=>jS,j:JC}]};
+// the block routes: the new roads' own stop lines, and turning left off the main street gives way to whoever is coming the other way
+const comingEast=()=>cars.some(o=>o.on&&o.v>1.5&&Math.cos(o.h)>.9&&Math.abs(o.z-LN.e)<1.5&&o.x>LP.west.x0-22&&o.x<LP.west.x1-.5);
+const turnW={p:loopW.p,st:()=>LJ[0].a==='g'&&comingEast()?'r':LJ[0].a,j:loopW.j},
+  blockS={p:[LP.zebraSouth-2.6,BL.se],st:()=>LJ[1].b,j:[JX0,(LP.south.z0+LP.south.z1)/2]},blockN={p:[BL.wn,LP.zebraWest+2.1],st:()=>LJ[0].b,j:[(LP.west.x0+LP.west.x1)/2,ST.z1]};
+STOPS.westBlock=[STOPS.west[0],zebraW,turnW,blockS,STOPS.northRight[1]];
+STOPS.eastBlock=[...STOPS.eastSouth,blockN];
 const onAnyRoad=(x,z)=>onRoad(z)||(x>JX0&&x<JX1&&z>=ST.z1)||(x>LP.west.x0&&x<LP.west.x1&&z>=ST.z1&&z<=LP.south.z1)||(z>LP.south.z0&&z<LP.south.z1&&x>LP.west.x0&&x<JX1);
 // rush hour: on weekday mornings (7 to 9) and evenings (5 to 7) the cars come round far more often
 const rushK=()=>!isWeekend()&&((clock>=7&&clock<9)||(clock>=17&&clock<19))?.38:1;
 function startCar(c){
   if(c.van&&(dark>.45||rainOn))return false;                                          // no ice cream at night or in the rain
   if(typeof typhoonNow==='function'&&typhoonNow()&&(c.bus||c.line||c.taxi||c.van||(!c.truck&&!c.valet&&Math.random()<.75)))return false;   // a typhoon day: buses and taxis are off the road, and only a few cars go out
-  const name=c.taxi&&c.sidePick?'eastSouth':c.van?'east':c.line==='south'?'eastSouth':c.bus||c.taxi||c.valet||c.truck?(c.busDir>0?'east':'west'):['east','west','east','west','northLeft','northRight','eastSouth','westSouth'][Math.floor(Math.random()*8)];
+  const name=c.taxi&&c.sidePick?'eastSouth':c.van?'east':c.line==='south'?'eastSouth':c.bus||c.taxi||c.valet||c.truck?(c.busDir>0?'east':'west'):['east','west','east','west','northLeft','northRight','eastSouth','westSouth','westBlock','eastBlock','westBlock','eastBlock'][Math.floor(Math.random()*12)];
   const R=ROUTES[name];if(cars.some(o=>o!==c&&o.on&&Math.hypot(o.x-R[0][0],o.z-R[0][1])<24))return false;
   c.parkX=null;c.parkDone=false;c.dwellP=0;c.orderCar=false;c.courier=null;                                                     // now and then an ordinary car is only going as far as a house on the street: it pulls up, hazards on, and waits a while
   if(!c.bus&&!c.taxi&&!c.van&&!c.valet&&!c.truck&&!c.line&&(name==='east'||name==='west')&&Math.random()<.3){for(let k=0;k<6;k++){const x=rnd(-30,38);if(x>-4&&x<8)continue;c.parkX=x;break;}}
@@ -10075,7 +10087,7 @@ function updateCars(dt){
     skidMark(c,hardC,c.x,c.z,Math.atan2(-fz,fx),-c.hl*.6,[c.hw*.78,-c.hw*.78],.24);
     if(c.v<.2&&gap<4&&!(c.dwell>0)&&!(c.dwellP>0)&&!(holdGap<8&&holdGap<=gap+.01)&&!c.stops.some(sp=>sp.st()!=='g')){c.wait+=dt;if(c.wait>3.5&&c.honk<=0){c.honk=1.4;sfxHonk(c.x,c.z);c.wait=1.2;if(Math.hypot(c.x-pos.x,c.z-pos.z)<32)say('叭叭！車子在等前面的人讓路。',true);}}else c.wait=0;
     c.honk-=dt;if(c.yellT>0)c.yellT-=dt;
-    {const str8=c.dir!==0||(Math.abs(fz)>.97&&c.z>20&&c.x>JX0&&c.x<JX1),byRide=(rideGap<8&&rideGap<=gap+.01)||(holdGap<8&&holdGap<=gap+.01),stuck=byRide&&c.v<.3;   // str8: on a straight stretch of either street, where there is another lane to pull out into
+    {const str8=c.dir!==0||(Math.abs(fz)>.97&&c.z>20&&c.x>JX0&&c.x<JX1)||(Math.abs(fz)>.97&&c.z>24&&c.z<68&&c.x<LP.west.x1)||(Math.abs(fx)>.97&&c.z>LP.south.z0&&c.x>LP.west.x1+8&&c.x<LP.zebraSouth-8),byRide=(rideGap<8&&rideGap<=gap+.01)||(holdGap<8&&holdGap<=gap+.01),stuck=byRide&&c.v<.3;   // str8: on a straight stretch of any road, where there is another lane to pull out into
      c.rideWait=nearRd>14?0:stuck&&!c.passing?(c.rideWait||0)+dt:(c.rideWait||0);      // overtaking a vehicle standing in my lane
       if(!c.passing){c.blockT=stuck?(c.blockT||0)+dt:0;
         if(c.blockT>2.5&&str8&&!(c.dwell>0)&&!(c.yieldT>0)){let clear=true;const chk=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz,L=dx*fz-dz*fx;if(L>1.6&&L<5.6&&d>-9&&d<62)clear=false;};   // is the other lane empty far enough ahead?
