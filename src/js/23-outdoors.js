@@ -7,17 +7,27 @@
   flat(LEN,S.walk,M.concrete,0,-.012,S.z0-S.walk/2,1.5);flat(LEN,S.walk,M.concrete,0,-.012,S.z1+S.walk/2,1.5);   // sidewalks
   for(let x=-110;x<=110;x+=4)flat(1.7,.14,M.paint,x,-.008,mid);                                  // centre dashes
   {const lane=new THREE.MeshStandardMaterial({color:0x3f8f5a,roughness:.85});                     // bike lanes: a green strip along each kerb, with a white bike painted on it every so often
-    const cuts=[[1.9-3.3-.6,1.9+3.3+.6]],segs=(z,side)=>{let x=-110;const ends=cuts.concat(side?[[WORLD.side.x0-.3,WORLD.side.x1+.3]]:[]).sort((a,b)=>a[0]-b[0]);for(const c of ends){if(c[0]>x)flat(c[0]-x,.9,lane,(x+c[0])/2,-.011,z);x=c[1];}flat(110-x,.9,lane,(x+110)/2,-.011,z);};
+    const cuts=[[1.9-3.3-.6,1.9+3.3+.6],[WORLD.loop.zebraMain-2.1,WORLD.loop.zebraMain+2.1]],segs=(z,side)=>{let x=-110;const ends=cuts.concat(side?[[WORLD.side.x0-.3,WORLD.side.x1+.3]]:[]).sort((a,b)=>a[0]-b[0]);for(const c of ends){if(c[0]>x)flat(c[0]-x,.9,lane,(x+c[0])/2,-.011,z);x=c[1];}flat(110-x,.9,lane,(x+110)/2,-.011,z);};
     segs(S.z0+.55,0);segs(S.z1-.55,1);
     const cv2=cv(64,64),g2=cv2.getContext('2d');g2.strokeStyle='#fff';g2.lineWidth=4;g2.beginPath();g2.arc(16,40,10,0,7);g2.stroke();g2.beginPath();g2.arc(48,40,10,0,7);g2.stroke();
     g2.beginPath();g2.moveTo(16,40);g2.lineTo(28,22);g2.lineTo(44,22);g2.lineTo(48,40);g2.moveTo(28,22);g2.lineTo(34,40);g2.lineTo(44,22);g2.moveTo(26,16);g2.lineTo(32,16);g2.stroke();
     const tex=new THREE.CanvasTexture(cv2),im=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,color:0xf2f2f2}),geo=new THREE.PlaneGeometry(.75,.75);geo.rotateX(-Math.PI/2);
     const xs=[];for(let x=-100;x<=100;x+=16)if(!(x>-3&&x<7)&&!(x>WORLD.side.x0-2&&x<WORLD.side.x1+2))xs.push(x);const ins=new THREE.InstancedMesh(geo,im,xs.length*2),d=new THREE.Object3D();let i=0;
-    for(const x of xs)for(const [z,r] of [[S.z0+.55,Math.PI/2],[S.z1-.55,-Math.PI/2]]){d.position.set(x,-.006,z);d.rotation.set(0,r,0);d.updateMatrix();ins.setMatrixAt(i++,d.matrix);}
+    for(const x of xs.filter(x=>Math.abs(x-WORLD.loop.zebraMain)>2.5))for(const [z,r] of [[S.z0+.55,Math.PI/2],[S.z1-.55,-Math.PI/2]]){d.position.set(x,-.006,z);d.rotation.set(0,r,0);d.updateMatrix();ins.setMatrixAt(i++,d.matrix);}
     ins.receiveShadow=true;scene.add(ins);}
   [S.z0+.25,S.z1-.25].forEach(z=>flat(LEN,.1,M.paint,0,-.008,z));                              // edge lines
   for(let i=0;i<7;i++)flat(.5,S.z1-S.z0-.9,M.paint,1.9-3+i,-.008,mid);
   for(let x=JX0+.55;x<JX1-.2;x+=1)flat(.5,3,M.paint,x,-.006,WORLD.zebra2);                      // and one across the side street                         // zebra crossing in front of number 1
+  {const Z=WORLD.loop,W=Z.west,R=Z.south;                                                          // the crossings and stop lines at the two new junctions
+    for(let x=Z.zebraMain-1.3;x<Z.zebraMain+1.5;x+=.9)flat(.45,S.z1-S.z0-.9,M.paint,x,-.005,mid);    // across the main street, by the west road
+    for(let x=W.x0+.55;x<W.x1-.2;x+=1)flat(.5,3,M.paint,x,-.003,Z.zebraWest);                        // across the mouth of the west road
+    for(let x=JX0+.55;x<JX1-.2;x+=1)flat(.5,3,M.paint,x,-.005,Z.zebraSide);                          // across the side street, by the south road
+    for(let z=R.z0+.55;z<R.z1-.2;z+=1)flat(3,.5,M.paint,Z.zebraSouth,-.003,z);                       // across the end of the south road
+    const hw=(S.z1-S.z0)/2,rw=(R.z1-R.z0)/2,ww=(W.x1-W.x0)/2,sw=(JX1-JX0)/2;
+    flat(.3,hw,M.paint,W.x0-2.3,-.003,S.z1-hw/2);flat(.3,hw,M.paint,Z.zebraMain+2.1,-.003,S.z0+hw/2);
+    flat(ww,.3,M.paint,W.x1-ww/2,-.003,Z.zebraWest+2.1);
+    flat(sw,.3,M.paint,JX0+sw/2,-.003,Z.zebraSide-2.1);flat(sw,.3,M.paint,JX1-sw/2,-.003,R.z1+2.3);
+    flat(.3,rw,M.paint,Z.zebraSouth-2.1,-.003,R.z1-rw/2);}
   for(const H of houses)if(H.front&&Math.abs(H.front.dx)>.5){const f=H.front,edge=f.dx>0?JX0-S.walk:JX1+S.walk;flat(Math.abs(edge-f.x),1.2,M.concrete,(f.x+edge)/2,-.012,f.z,1.2);}   // houses on the side street
   for(const H of houses)if(H.front&&Math.abs(H.front.dx)<=.5){const f=H.front,edge=f.dz>0?S.z0-S.walk:S.z1+S.walk,len=Math.abs(edge-f.z);   // garden path from each front door
     flat(1.2,len,M.concrete,f.x,-.012,(f.z+edge)/2,1.2);}
@@ -55,15 +65,15 @@
   const SZ=S.z1,SL=130;flat(JX1-JX0,SL,M.asphalt,(JX0+JX1)/2,-.02,SZ+SL/2,4);
   flat(JX1-JX0,S.walk+.3,M.asphalt,(JX0+JX1)/2,-.006,SZ+S.walk/2,4);                               // the mouth of the junction, over the sidewalk
   flat(S.walk,SL-S.walk,M.concrete,JX0-S.walk/2,-.012,SZ+S.walk+(SL-S.walk)/2,1.5);flat(S.walk,SL-S.walk,M.concrete,JX1+S.walk/2,-.012,SZ+S.walk+(SL-S.walk)/2,1.5);
-  for(let z=SZ+5;z<SZ+SL;z+=4)if(z<LP.south.z0-1||z>LP.south.z1+1)flat(.14,1.7,M.paint,(JX0+JX1)/2,-.004,z);
+  for(let z=SZ+5;z<SZ+SL;z+=4)if(z<LP.zebraSide-2.5||z>LP.south.z1+3)flat(.14,1.7,M.paint,(JX0+JX1)/2,-.004,z);
   flat(3,.3,M.paint,JX1-1.75,-.004,SZ+2.3);flat(.3,3,M.paint,JX0-2.3,-.008,S.z1-1.75);flat(.3,3,M.paint,JX1+2.3,-.008,S.z0+1.75);   // stop lines
   {const W=LP.west,R=LP.south,w=W.x1-W.x0,d=R.z1-R.z0,wx=(W.x0+W.x1)/2,rz=(R.z0+R.z1)/2,z0=S.z1+S.walk,z1=R.z0-S.walk;   // the other two sides of the block
     flat(w,R.z1-S.z1,M.asphalt,wx,-.007,(S.z1+R.z1)/2,4);                                        // the west road (it covers the main street's far sidewalk where they meet)
     flat(JX0-W.x1,d,M.asphalt,(JX0+W.x1)/2,-.007,rz,4);flat(S.walk,d,M.asphalt,JX1+S.walk/2,-.02,rz,4);   // the south road, up to the side street
     flat(S.walk,R.z1+S.walk-z0,M.concrete,W.x0-S.walk/2,-.012,(z0+R.z1+S.walk)/2,1.5);flat(S.walk,z1-z0,M.concrete,W.x1+S.walk/2,-.012,(z0+z1)/2,1.5);
     const a=W.x1,b=JX0-S.walk;flat(b-a,S.walk,M.concrete,(a+b)/2,-.012,R.z0-S.walk/2,1.5);flat(b-W.x0,S.walk,M.concrete,(W.x0+b)/2,-.012,R.z1+S.walk/2,1.5);
-    for(let z=S.z1+4;z<R.z0-1;z+=4)flat(.14,1.7,M.paint,wx,-.004,z);
-    for(let x=W.x1+2;x<JX0-1;x+=4)flat(1.7,.14,M.paint,x,-.004,rz);}
+    for(let z=S.z1+8;z<R.z0-1;z+=4)flat(.14,1.7,M.paint,wx,-.004,z);
+    for(let x=W.x1+2;x<LP.zebraSouth-3;x+=4)flat(1.7,.14,M.paint,x,-.004,rz);}
   const outG=new THREE.Group();scene.add(outG);root=outG;WORLD.outdoor.forEach(it=>place(it,null));root=scene;weldStatic(outG);   // trees, lamps, benches, big buildings: welded too
 })();
 // three real lights that jump to whichever street lamps are nearest to you, so the street can have any number of lamps

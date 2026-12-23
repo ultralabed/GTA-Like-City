@@ -173,7 +173,7 @@ function dtPath(T,lane,ra){const zc=ST.z1-1.1,K=KIOSK.x;
   const dx=D(0),dz=D(1);return[B(0),B(1),Math.atan2(-dz,dx),Math.min(8,Math.hypot(dx,dz)*6*u*(1-u)/4+1)];}
 // the drive in: from the far west end of the main street (where all eastbound traffic comes from) along the kerb lane, stopping for red lights, the car in front and you, easing to a stop at the window
 function dtIn(P,dt){const zc=ST.z1-1.1,K=KIOSK.x;if(P.dtX==null){P.dtX=-105;P.dtV=9;P.dtStuck=0;}const x=P.dtX;let gap=K-x,gL=1e9;
-  for(const q of[[ZEBRA[0]-.7,sigCars],[JX0-2.6,jE]]){const d=q[0]-x-2.1;if(d<-.3)continue;if(q[1]==='r'||q[1]==='y'&&d>P.dtV*P.dtV/5)gL=Math.min(gL,Math.max(0,d));}gap=Math.min(gap,gL);
+  for(const q of[[loopE.p[0],loopE.st()],[ZEBRA[0]-.7,sigCars],[JX0-2.6,jE]]){const d=q[0]-x-2.1;if(d<-.3)continue;if(q[1]==='r'||q[1]==='y'&&d>P.dtV*P.dtV/5)gL=Math.min(gL,Math.max(0,d));}gap=Math.min(gap,gL);
   for(const c of cars)if(c.on&&Math.abs(c.z-zc)<2.4&&c.x>x)gap=Math.min(gap,c.x-x-5.5);
   if(dtBlocked(x+3.2,zc))gap=0;
   const vt=Math.min(10,Math.sqrt(5*Math.max(0,gap)));P.dtV=Math.max(0,Math.min(vt,P.dtV+3*dt));P.dtX=Math.min(K,x+P.dtV*dt);P.dtStuck=P.dtV<.2&&gL>.5?P.dtStuck+dt:0;   // a red light is not being stuck
@@ -215,7 +215,7 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
     const mA=S?P.m.z:P.m.x,mB=S?P.m.x:P.m.z,lane=S?LN.s:P.m.south?LN.e:LN.w,sd=S?Math.sign(lane-mB):P.m.south?-1:1,dir=S?1:P.m.south?1:-1,base=P.m.south?Math.PI/2:-Math.PI/2,sg=sd*dir,axA=S?'z':'x',axB=S?'x':'z';   // the near lane: north-side cars head west, south-side ones east, side-street ones south out of town
     const gl=L(G.position.x,G.position.z),gA=gl[0],gB=gl[1];
     // the same red lights as everyone else: the stop lines this car meets on its way out and home (the side street's lane south has none)
-    const LINES=S?[]:dir>0?[[ZEBRA[0]-.7,()=>sigCars],[JX0-2.6,()=>jE]]:[[JX1+2.6,()=>jW],[ZEBRA[1]+.7,()=>sigCars]];
+    const LINES=S?[[loopS.p[1],loopS.st]]:mainLines(dir);
     const gapAt=(a,v)=>{let g=1e9,red=false;for(const q of LINES){const d=(q[0]-a)*dir-2.1;if(d<-.3){if(P.yel===q[0])P.yel=null;if(P.oPass===q[0])P.oPass=null;if(P.ystop===q[0])P.ystop=null;continue;}const st=q[1]();if(st==='g'){if(P.ystop===q[0])P.ystop=null;continue;}
         if(st==='o'){if(P.oPass===q[0])continue;if(d<g){g=d;red=true;}if(d<1.2&&P.lv<.2&&(P.oW=(P.oW||0)+dt)>1.4){P.oPass=q[0];P.oW=0;}continue;}   // dark lights: a short stop, then on
         if(st==='y'&&P.ystop!==q[0]){if(P.yel===q[0]||d<v*v/7+.4){P.yel=q[0];continue;}P.ystop=q[0];}   // yellow: decided once, when it first shows: stop if there is room to stop gently, otherwise carry on through
@@ -344,7 +344,7 @@ function truckTurn(c){const nd=-c.busDir,R2=ROUTES[nd>0?'east':'west'],sx=-nd*76
 const SIDE_STOP=38.2;
 {const m=busMesh(0x2f9fb0);m.g.visible=false;const tag=document.createElement('div');tag.className='tag';tag.hidden=true;tag.textContent='叭叭！';$('tags').appendChild(tag);
   cars.push(Object.assign(m,{dir:1,busDir:1,z:0,x:0,h:0,v:0,on:false,t:24,wait:0,honk:0,tag,box:[0,0,0,0],hl:3.5,hw:1.17,bus:true,line:'south',home:1,stopX:BUS_STOP[1],dwell:0,served:false,served2:false}));}
-const kerbX=(x,dir)=>x>ZEBRA[0]-3&&x<ZEBRA[1]+3?(dir>0?ZEBRA[1]+3.5:ZEBRA[0]-3.5):x;      // never pull up on the zebra crossing: go just past it
+const kerbX=(x,dir)=>x>ZEBRA[0]-3&&x<ZEBRA[1]+3?(dir>0?ZEBRA[1]+3.5:ZEBRA[0]-3.5):x>LP.west.x0-3&&x<LP.zebraMain+3?(dir>0?LP.zebraMain+3.5:LP.west.x0-3.5):x;      // never pull up on the zebra crossing: go just past it
 const busAt=dir=>dir===2?cars.some(c=>c.line==='south'&&c.on&&c.dwell>0&&c.served2):cars.some(c=>c.bus&&c.busDir===dir&&c.on&&c.dwell>0&&!c.served2);
 // --- the traffic light at the zebra crossing ---
 // One clock runs it: cars get green, then yellow, then red while the walkers get their green figure.
@@ -420,11 +420,40 @@ function updateJunction(t){const u=(t+11)%52,ph=(a,g,y)=>u>=a&&u<g?'g':u>=g&&u<y
   if(power.out){jE=jW=jWL=jS='o';for(const k in JS)JS[k].color.setRGB(.06,.06,.06);return;}
   const lamp=(m,on,r,g,b)=>m.color.setRGB(on?r:.1,on?g:.04,on?b:.03);
   for(const q of[['e',jE],['w',jW],['s',jS]]){lamp(JS[q[0]+'r'],q[1]==='r',6,.02,.02);lamp(JS[q[0]+'y'],q[1]==='y',5,3.6,.02);lamp(JS[q[0]+'g'],q[1]==='g',.02,5,1.6);}}
+// --- the lights where the two new roads meet the old ones (the main street by the west road, the side street by the south road) ---
+// At each, the old road ("a") has green most of the time, then the new road ("b"), with everything red in between.
+const LJ=[{off:7,a:'g',b:'r'},{off:27,a:'g',b:'r'}];for(const J of LJ)for(const k of['a','b'])J['m'+k]={r:new THREE.MeshBasicMaterial(),y:new THREE.MeshBasicMaterial(),g:new THREE.MeshBasicMaterial(),walk:new THREE.MeshBasicMaterial(),stop:new THREE.MeshBasicMaterial()};
+(function(){cur=scene;const W=LP.west,R=LP.south;
+  const pole=(x,z)=>{cyl(.06,.08,3.4,M.steel,x,1.7,z,10);colliders.push([x-.1,x+.1,z-.1,z+.1]);};
+  const lamps=(x,z,m,ry)=>{box(.3,.95,.3,M.black,x,3.6,z);[['r',3.9],['y',3.6],['g',3.3]].forEach(q=>[0,Math.PI].forEach(a=>{const o=new THREE.Mesh(new THREE.CircleGeometry(.1,16),m[q[0]]);o.rotation.y=ry+a;o.position.set(x+Math.sin(ry+a)*.152,q[1],z+Math.cos(ry+a)*.152);scene.add(o);}));};
+  const man=(x,z,m,ry)=>{box(.22,.5,.22,M.black,x,2.3,z);[['stop',2.42],['walk',2.18]].forEach(q=>[0,Math.PI].forEach(a=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(.14,.18),m[q[0]]);o.rotation.y=ry+a;o.position.set(x+Math.sin(ry+a)*.112,q[1],z+Math.cos(ry+a)*.112);scene.add(o);}));};
+  const[A,B]=LJ,head=(x,z,m,ry)=>{pole(x,z);lamps(x,z,m,ry);};
+  // main street x west road. A walk figure shows the light of the road you are about to cross.
+  head(W.x0-1.2,ST.z1+.4,A.ma,Math.PI/2);head(LP.zebraMain+1.9,ST.z0-.4,A.ma,Math.PI/2);man(LP.zebraMain+1.9,ST.z0-.4,A.ma,0);
+  head(W.x1+.5,LP.zebraWest+2.1,A.mb,0);man(W.x1+.5,LP.zebraWest+2.1,A.mb,Math.PI/2);
+  pole(LP.zebraMain-1.2,ST.z1+1.7);man(LP.zebraMain-1.2,ST.z1+1.7,A.ma,0);pole(W.x0-.5,LP.zebraWest);man(W.x0-.5,LP.zebraWest,A.mb,Math.PI/2);
+  // side street x south road
+  head(JX0-1.2,LP.zebraSide-2.1,B.ma,0);man(JX0-1.2,LP.zebraSide-2.1,B.ma,Math.PI/2);head(JX1+1.2,R.z1+2.4,B.ma,0);
+  head(LP.zebraSouth-2.2,R.z1+.4,B.mb,Math.PI/2);man(LP.zebraSouth-2.2,R.z1+.4,B.mb,0);
+  pole(JX1+.6,LP.zebraSide);man(JX1+.6,LP.zebraSide,B.ma,Math.PI/2);pole(LP.zebraSouth+2.2,R.z0-.4);man(LP.zebraSouth+2.2,R.z0-.4,B.mb,0);
+})();
+function updateLoopLights(t){const lit=(m,on,r,g,b)=>m.color.setRGB(on?r:.1,on?g:.04,on?b:.03);
+  for(const J of LJ){const u=(t+J.off)%40;
+    J.a=u<20?'g':u<23?'y':'r';J.b=u>=25&&u<35?'g':u>=35&&u<38?'y':'r';
+    for(const k of['a','b']){const m=J['m'+k];
+      if(power.out){J[k]='o';for(const c in m)m[c].color.setRGB(.06,.06,.06);continue;}
+      const walk=k==='a'?u>=24&&u<35:u>=1&&u<18;   // walk across a road only while its cars are held
+      lit(m.r,J[k]==='r',6,.02,.02);lit(m.y,J[k]==='y',5,3.6,.02);lit(m.g,J[k]==='g',.02,5,1.6);lit(m.walk,walk,.02,4,1.4);lit(m.stop,!walk,5,.02,.02);}}}
+// the stop lines of the new lights, for each way of travelling
+const loopE={p:[LP.west.x0-2.6,LN.e],st:()=>LJ[0].a,j:[LP.west.x1,ST.z1]},loopW={p:[LP.zebraMain+2.6,LN.w],st:()=>LJ[0].a,j:[LP.west.x1,ST.z1]},
+  loopS={p:[LN.s,LP.zebraSide-2.6],st:()=>LJ[1].a,j:[JX0,LP.south.z0]},loopN={p:[LN.n,LP.south.z1+2.8],st:()=>LJ[1].a,j:[JX0,LP.south.z1]};
+const mainLines=dir=>dir>0?[[loopE.p[0],loopE.st],[ZEBRA[0]-.7,()=>sigCars],[JX0-2.6,()=>jE]]:[[JX1+2.6,()=>jW],[ZEBRA[1]+.7,()=>sigCars],[loopW.p[0],loopW.st]];
 // where each route has to stop, and which light it watches
+const JC=[(JX0+JX1)/2,ST.z1];
 const zebraE={p:[ZEBRA[0]-.7,LN.e],st:()=>sigCars},zebraW={p:[ZEBRA[1]+.7,LN.w],st:()=>sigCars};
-const STOPS={east:[zebraE,{p:[JX0-2.6,LN.e],st:()=>jE,j:1}],eastSouth:[zebraE,{p:[JX0-2.6,LN.e],st:()=>jE,j:1}],
-  west:[{p:[JX1+2.6,LN.w],st:()=>jW,j:1},zebraW],westSouth:[{p:[JX1+2.6,LN.w],st:()=>jWL,j:1}],
-  northLeft:[{p:[LN.n,ST.z1+2.6],st:()=>jS,j:1},zebraW],northRight:[{p:[LN.n,ST.z1+2.6],st:()=>jS,j:1}]};
+const STOPS={east:[loopE,zebraE,{p:[JX0-2.6,LN.e],st:()=>jE,j:JC}],eastSouth:[loopE,zebraE,{p:[JX0-2.6,LN.e],st:()=>jE,j:JC},loopS],
+  west:[{p:[JX1+2.6,LN.w],st:()=>jW,j:JC},zebraW,loopW],westSouth:[{p:[JX1+2.6,LN.w],st:()=>jWL,j:JC},loopS],
+  northLeft:[loopN,{p:[LN.n,ST.z1+2.6],st:()=>jS,j:JC},zebraW,loopW],northRight:[loopN,{p:[LN.n,ST.z1+2.6],st:()=>jS,j:JC}]};
 const onAnyRoad=(x,z)=>onRoad(z)||(x>JX0&&x<JX1&&z>=ST.z1)||(x>LP.west.x0&&x<LP.west.x1&&z>=ST.z1&&z<=LP.south.z1)||(z>LP.south.z0&&z<LP.south.z1&&x>LP.west.x0&&x<JX1);
 // rush hour: on weekday mornings (7 to 9) and evenings (5 to 7) the cars come round far more often
 const rushK=()=>!isWeekend()&&((clock>=7&&clock<9)||(clock>=17&&clock<19))?.38:1;
@@ -451,7 +480,7 @@ function trashDone(n){n.need.care=Math.min(1,n.need.care+.25);endGoal(n,true);re
 const cv3=new THREE.Vector3();
 function updateCars(dt){
   trashStep();
-  carClock+=dt;const now=carClock;updateSignal(now);updateJunction(now);          // the lights run on game time, so they pause when the game does
+  carClock+=dt;const now=carClock;updateSignal(now);updateJunction(now);updateLoopLights(now);          // the lights run on game time, so they pause when the game does
   for(const c of cars){
     if(!c.on){c.t-=dt;if(c.t<=0&&!startCar(c))c.t=2;continue;}
     if(c.towing){c.v=0;continue;}
@@ -491,7 +520,7 @@ function updateCars(dt){
     for(const sp of c.stops){const st=sp.st();if(st==='g')continue;
       if(st==='o'){const dx=sp.p[0]-px0,dz=sp.p[1]-pz0,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)>=2)continue;   // dark lights: stop at the line, wait a moment (and, at the junction, until nobody is driving across it), then go
         c.oDone=c.oDone||new Set();if(d<-.6){c.oDone.delete(sp);continue;}if(c.oDone.has(sp))continue;if(d<gap)gap=d;
-        if(c.v<.2&&d<1.6){c.oWait=(c.oWait||0)+dt;const busy=sp.j&&cars.some(o=>o!==c&&o.on&&o.v>.8&&Math.hypot(o.x-(JX0+JX1)/2,o.z-ST.z1)<9);
+        if(c.v<.2&&d<1.6){c.oWait=(c.oWait||0)+dt;const busy=sp.j&&cars.some(o=>o!==c&&o.on&&o.v>.8&&Math.hypot(o.x-sp.j[0],o.z-sp.j[1])<9);
           if(c.oWait>1.4&&!busy){c.oDone.add(sp);c.oWait=0;stats.darkStops=(stats.darkStops||0)+1;}}continue;}                     // red or yellow light: stop at the line (on yellow only if there is room to stop gently)
       const dx=sp.p[0]-px0,dz=sp.p[1]-pz0,d=dx*fx+dz*fz;if(d>(st==='y'?5:-.6)&&d<gap&&Math.abs(-dx*fz+dz*fx)<2)gap=d;}
     if(c.hold>0){c.hold-=dt;gap=0;}                                                                   // someone ran into it: the driver has stopped to sort it out
@@ -513,7 +542,7 @@ function updateCars(dt){
     if(c.line==='south'&&c.served&&!c.served2&&!(c.dwell>0)&&fz>.9&&Math.abs(c.x-LN.s)<1.5){const d=SIDE_STOP+c.hl-pz0;      // its second stop, on the side street
       if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served2=true;sfxDoor(c.x,c.z);if(c===onBus)say('第二條馬路站到了。要下車請按「下車」。');}}
     if(c.taxi){const g=taxiSideStep(c,fz,pz0);if(g<gap)gap=g;taxiPax(c);taxiChat(c,dt);taxiTipStep(c,dt);const busy=onBus===c||!!c.npcIn;if(c.sign.userData.busy!==busy){c.sign.userData.busy=busy;c.sign.material.color.setRGB(busy?.22:1.5,busy?.16:.85,busy?.06:.05);}}   // the roof sign is lit while it is free, dark with someone aboard
-    if(c===onBus&&busBell&&!(c.dwell>0)&&c.dir!==0&&(c.x<JX0-8||c.x>JX1+8)&&(c.x<ZEBRA[0]-6||c.x>ZEBRA[1]+6)){gap=0;   // you rang the bell: pull up at the next safe bit of kerb
+    if(c===onBus&&busBell&&!(c.dwell>0)&&c.dir!==0&&(c.x<JX0-8||c.x>JX1+8)&&(c.x<ZEBRA[0]-6||c.x>ZEBRA[1]+6)&&(c.x<LP.west.x0-6||c.x>LP.zebraMain+6)){gap=0;   // you rang the bell: pull up at the next safe bit of kerb
       if(c.v<.15){c.dwell=4;busBell=false;sfxDoor(c.x,c.z);leaveBus();}}
     const wk=Math.min(1,wet);   // a wet road: drivers keep their speed down (up to 15% slower) and leave more room to stop (they count on 30% less braking)
     let want=gap<1.3?0:Math.min(CAR_SPEED*(1-.15*wk),Math.sqrt(2*5*(1-.3*wk)*(gap-1.3)));const wantGap=want;                             // the fastest speed that can still stop in time

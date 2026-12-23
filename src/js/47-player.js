@@ -293,6 +293,8 @@ function drawMap(radar){
     g.fillStyle='#9b958c';g.fillRect(X(a),Y(S.z1),k*(W.x1+S.walk-a),k*(b-S.z1));g.fillRect(X(a),Y(R.z0-S.walk),k*(JX0-a),k*(b-R.z0+S.walk));
     g.fillStyle='#34343a';g.fillRect(X(W.x0),Y(S.z1),k*(W.x1-W.x0),k*(R.z1-S.z1));g.fillRect(X(W.x0),Y(R.z0),k*(JX0-W.x0),k*(R.z1-R.z0));}
   g.fillStyle='#9b958c';g.fillRect(W0,Y(S.z0-S.walk),WW,k*(S.z1-S.z0+2*S.walk));g.fillStyle='#34343a';g.fillRect(W0,Y(S.z0),WW,k*(S.z1-S.z0));
+  {g.fillStyle='#e8e4d8';for(let i=0;i<4;i++){const q=i*.8-1.2;g.fillRect(X(LP.zebraMain+q)-k*.2,Y(S.z0),k*.4,k*(S.z1-S.z0));g.fillRect(X((JX0+JX1)/2+q*2)-k*.3,Y(LP.zebraSide-1.5),k*.6,k*3);
+    g.fillRect(X((LP.west.x0+LP.west.x1)/2+q*2)-k*.3,Y(LP.zebraWest-1.5),k*.6,k*3);g.fillRect(X(LP.zebraSouth-1.5),Y((LP.south.z0+LP.south.z1)/2+q*2)-k*.3,k*3,k*.6);}}
   {const A=WORLD.alley;g.fillStyle='#a8a298';g.fillRect(X(A.x0),Y(A.z0),k*(A.x1-A.x0),k*(A.z1-A.z0));g.fillStyle='#8a6a4a';g.fillRect(X(A.x0),Y(A.fence)-1,k*(A.x1-A.x0),2);g.fillStyle='#a8a298';for(const x of A.gates)g.fillRect(X(x-.8),Y(A.fence)-1,k*1.6,2);g.fillStyle='#d8cfc0';g.fillRect(X(A.x0),Y(A.z1+1.1),k*(A.x1-A.x0+12),Math.max(2,k*.25));}   // the back alley, its fence (with gates) and the wall
   g.fillStyle='#e8e4d8';for(let i=0;i<7;i++)g.fillRect(X(-1.1+i)-k*.25,Y(S.z0)+2,k*.5,k*(S.z1-S.z0)-4);
   for(let x=JX0+.55;x<JX1-.2;x+=1)g.fillRect(X(x)-k*.25,Y(WORLD.zebra2-1.5),k*.5,k*3);
@@ -574,8 +576,8 @@ function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下
 // --- kerbside parking: get out of a car pulled up neatly along the kerb (close in, straight, facing the way the lane runs) and you hear how well you did
 let parkHintDay=-1;
 function parkKerb(r){const fx=Math.cos(r.h),fz=-Math.sin(r.h),HW=.9,ST=WORLD.street,SD=WORLD.side;   // which kerb, how far off it, how crooked, and whether the nose points with the traffic
-  if(r.z>ST.z0-.5&&r.z<ST.z1+.5&&!(r.x>SD.x0-1&&r.x<SD.x1+1)){const n=r.z-ST.z0<ST.z1-r.z;return{g:n?r.z-ST.z0-HW:ST.z1-r.z-HW,a:Math.asin(Math.min(1,Math.abs(fz)))*57.3,ok:n?fx<0:fx>0,zebra:r.x>ZEBRA[0]-2.4&&r.x<ZEBRA[1]+2.4};}
-  if(r.x>SD.x0-.5&&r.x<SD.x1+.5&&r.z>ST.z1+3){const w=r.x-SD.x0<SD.x1-r.x;return{g:w?r.x-SD.x0-HW:SD.x1-r.x-HW,a:Math.asin(Math.min(1,Math.abs(fx)))*57.3,ok:w?fz>0:fz<0,zebra:false};}
+  if(r.z>ST.z0-.5&&r.z<ST.z1+.5&&!(r.x>SD.x0-1&&r.x<SD.x1+1)&&!(r.x>LP.west.x0-1&&r.x<LP.west.x1+1&&r.z>(ST.z0+ST.z1)/2)){const n=r.z-ST.z0<ST.z1-r.z;return{g:n?r.z-ST.z0-HW:ST.z1-r.z-HW,a:Math.asin(Math.min(1,Math.abs(fz)))*57.3,ok:n?fx<0:fx>0,zebra:r.x>ZEBRA[0]-2.4&&r.x<ZEBRA[1]+2.4||Math.abs(r.x-LP.zebraMain)<3.9};}
+  if(r.x>SD.x0-.5&&r.x<SD.x1+.5&&r.z>ST.z1+3){const w=r.x-SD.x0<SD.x1-r.x;return{g:w?r.x-SD.x0-HW:SD.x1-r.x-HW,a:Math.asin(Math.min(1,Math.abs(fx)))*57.3,ok:w?fz>0:fz<0,zebra:Math.abs(r.z-LP.zebraSide)<3.9};}
   return null;}
 function parkGrade(r){const k=parkKerb(r);if(!k||k.g<-.25||k.zebra)return;const cm=Math.max(0,Math.round(k.g*100)),deg=Math.round(k.a);
   if(k.g<=.6&&k.a<=10){if(!k.ok){stats.parkWrongWay=(stats.parkWrongWay||0)+1;say('🅿️ 停得很貼路邊（'+cm+' 公分），可是車頭方向反了！路邊停車要跟旁邊車道的方向一樣，不然開出去就變成逆向。');return;}
@@ -694,7 +696,8 @@ function rideStep(dt,f,s){
   if(S.tank&&onRoad(r.z)&&Math.abs(r.v)>3&&!(quest&&quest.type==='race')&&Math.abs(r.x)<46){const mid=(WORLD.street.z0+WORLD.street.z1)/2,fwd=Math.cos(r.h)*Math.sign(r.v),bad=(r.z>mid+.6&&fwd<-.6)||(r.z<mid-.6&&fwd>.6);   // on the wrong side of the main street, against the traffic
     wrongT=bad?wrongT+dt:0;if(wrongT>2.5&&performance.now()/1000-wrongAt>25){wrongAt=performance.now()/1000;wrongT=0;const g=people.find(n=>n.guard);
       if(g&&!g.hidden&&Math.hypot(g.pos.x-r.x,g.pos.z-r.z)<28){stats.wrong=(stats.wrong||0)+1;addRep(-1);say('你逆向行駛，被巡邏員看到了！在夕陽街要靠右邊開。'+'★'.repeat(heat));}else say('你開到對向車道了！在夕陽街要靠右邊開（往東走南邊那一線，往西走北邊那一線）。',true);}}
-  if(sigCars==='r'&&onRoad(r.z)&&r.x>ZEBRA[0]&&r.x<ZEBRA[1]&&Math.abs(r.v)>2&&performance.now()/1000-redAt>20){redAt=performance.now()/1000;if(r===rides[0])safeBreak('闖紅燈');   // driving through on red
+  const ranRed=sigCars==='r'&&onRoad(r.z)&&r.x>ZEBRA[0]&&r.x<ZEBRA[1]||LJ[0].a==='r'&&onRoad(r.z)&&Math.abs(r.x-LP.zebraMain)<1.6||LJ[1].a==='r'&&r.x>JX0&&r.x<JX1&&Math.abs(r.z-LP.zebraSide)<1.6;
+  if(ranRed&&Math.abs(r.v)>2&&performance.now()/1000-redAt>20){redAt=performance.now()/1000;if(r===rides[0])safeBreak('闖紅燈');   // driving through on red
     const g=people.find(n=>n.guard);if(g&&!g.hidden&&Math.hypot(g.pos.x-r.x,g.pos.z-r.z)<32){addRep(-1);say('你闖紅燈，被巡邏員看到了！'+'★'.repeat(heat));}else say('你闖紅燈了。這次巡邏員沒看到。');}
   r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;spinWheels(r,r.v,dt,st);
   if(S.water){const tt=performance.now()/1000;r.g.position.y=-.03+Math.sin(tt*1.7)*.04;r.g.rotation.z=Math.sin(tt*1.3)*.03+Math.min(.12,r.v*.012);}else carBob(r,dt);   // bobs on the waves, nose up when fast
@@ -1183,7 +1186,7 @@ function towStep(dt){if(!towA.on)return;const r=towA.obj||rides[0],T=towTruck;if
   if(t>=3&&t-dt<3)sfxHonk(T.g.position.x,T.g.position.z);
   if(t>60||moved>90)towA.end(r);}
 // the stop lines in the truck's way: only on the main street (the side street's way out has no lights)
-function towLines(){const dx=towA.dx,dz=towA.dz;if(dz||!onRoad(towA.z0))return[];return dx>0?[[ZEBRA[0]-.7,()=>sigCars],[JX0-2.6,()=>jE]]:[[JX1+2.6,()=>jW],[ZEBRA[1]+.7,()=>sigCars]];}
+function towLines(){const dx=towA.dx,dz=towA.dz;if(dz||!onRoad(towA.z0))return[];return mainLines(dx>0?1:-1);}
 // the second time: the tow truck takes it away to the pound; the garage brings it back for the tow fee plus the drive
 function towCar(walk){const r=rides[0];parkTix=0;tow.on=true;tow.n++;stats.towed=(stats.towed||0)+1;sfxHonk();
   r.away=true;r.v=0;towGo(r);
