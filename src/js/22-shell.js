@@ -114,8 +114,9 @@ houses.forEach(H=>{
       const blob=(off,side,y,r,k)=>{const q=at(off,side),m=new THREE.Mesh(lumpG[k%3],leafM[k%3]);m.position.set(q[0],y,q[1]);m.scale.set(r,r*.8,r);m.rotation.y=k*1.7;add(m);};
       bx2(1.0,.03,1.2,M.concrete,1.12,.012,0);bx2(.72,.02,.36,shop?M.teal:M.coral,.3,.08,0);
       [-1,1].forEach(k=>{const q=at(.24,k*(wd/2+.12));cyl(.13,.1,.24,brickMat,q[0],.12,q[1],12);blob(.24,k*(wd/2+.12),.42,.2,k+2);});
-      if(!shop){let n=0;for(let d=1.35;d<4.3;d+=.62)blob(.32,sg*d,.3+((n*7)%3)*.03,.36+((n*5)%3)*.04,n++);
-        const h0=at(.06,sg*1.05),h1=at(.6,sg*4.35);colliders.push([Math.min(h0[0],h1[0]),Math.max(h0[0],h1[0]),Math.min(h0[1],h1[1]),Math.max(h0[1],h1[1])]);
+      if(!shop){const drive=WORLD.rides.some(o=>o.kind==='car'&&Math.abs(o.x-f.x)<5&&Math.abs(o.z-f.z)<2);   // where your car is parked there is no hedge: the car stood inside it and could not be driven at all
+        if(!drive){let n=0;for(let d=1.35;d<4.3;d+=.62)blob(.32,sg*d,.3+((n*7)%3)*.03,.36+((n*5)%3)*.04,n++);
+        const h0=at(.06,sg*1.05),h1=at(.6,sg*4.35);colliders.push([Math.min(h0[0],h1[0]),Math.max(h0[0],h1[0]),Math.min(h0[1],h1[1]),Math.max(h0[1],h1[1])]);}
         const mq=at(1.38,-sg*.78);box(.06,1.0,.06,M.steel,mq[0],.5,mq[1]);const mb=box(along?.36:.2,.2,along?.2:.36,H.mats.accent,mq[0],1.08,mq[1],{r:.04});mb.userData={tip:'點一下：打開信箱',act:()=>mailbox(H)};interact.push(mb);
         {const endD=along?(-sg>0?H.z1-f.z:f.z-H.z0):(-sg>0?H.x1-f.x:f.x-H.x0),lat=-sg*(endD+1.2),p0=at(-.9,lat),p1=at(-3.6,lat);          // a washing line beside the house, at the bedroom end
           if(inWorld(p0[0],p0[1],.3)&&inWorld(p1[0],p1[1],.3)&&!houses.some(o=>o!==H&&houseDist(o,p1[0],p1[1])<.8)){[p0,p1].forEach(q=>{box(.05,1.8,.05,M.steel,q[0],.9,q[1]);box(along?.05:.5,.04,along?.5:.05,M.steel,q[0],1.76,q[1]);});

@@ -262,13 +262,21 @@ let waypoint=null;
 const wpBeam=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,40,12,1,true),new THREE.MeshBasicMaterial({color:0xd86bff,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));wpBeam.visible=false;wpBeam.position.y=20;scene.add(wpBeam);
 function setWaypoint(x,z,name){if(x==null){if(waypoint)say('📍 導航取消了。');waypoint=null;wpBeam.visible=false;return;}
   waypoint={x,z,name:name||'你在地圖上點的地方'};wpBeam.position.set(x,20,z);wpBeam.visible=true;sfxBell();say('📍 導航設好了：'+waypoint.name+'，離你 '+Math.round(Math.hypot(x-pos.x,z-pos.z))+' 公尺。跟著小雷達邊上的紫色點走，遠遠也看得到一道紫色的光。');}
-// the way there along the roads: out to the nearest road, along it (through the junction if the two ends are on different roads), then off to the marker.
-// When that would be a silly detour (both ends in the same park, or a short hop) it is just a straight line.
-function wpRoute(to){const P=[pos.x,pos.z],T=to||[waypoint.x,waypoint.z],S=WORLD.street,mz=(S.z0+S.z1)/2,sx=(JX0+JX1)/2,D=Math.hypot(T[0]-P[0],T[1]-P[1]);
-  const snap=q=>{const da=Math.abs(q[1]-mz),bz=Math.max(mz,q[1]),db=Math.hypot(q[0]-sx,q[1]-bz);return da<=db?{p:[q[0],mz],road:0}:{p:[sx,bz],road:1};};
-  const A=snap(P),B=snap(T),pts=[P,A.p];if(A.road!==B.road)pts.push([sx,mz]);pts.push(B.p,T);
-  let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
-  return D<22||L>D*1.7||T[1]<WORLD.shore?{pts:[P,T],L:D}:{pts,L};}
+// the way there along the roads: out to the nearest road, the shortest way along the four roads (the main street, the side street and the
+// two that close the block), then off to the marker. When that would be a silly detour (both ends in the same park, or a short hop) it is just a straight line.
+const NAV=(()=>{const S=WORLD.street,mz=(S.z0+S.z1)/2,sx=(JX0+JX1)/2,wx=(LP.west.x0+LP.west.x1)/2,sz=(LP.south.z0+LP.south.z1)/2;
+  return{roads:[[[BB.x0,mz],[BB.x1,mz]],[[sx,mz],[sx,BB.z1]],[[wx,mz],[wx,sz]],[[wx,sz],[sx,sz]]],joins:[[sx,mz],[wx,mz],[wx,sz],[sx,sz]]};})();
+function wpRoute(to){const P=[pos.x,pos.z],T=to||[waypoint.x,waypoint.z],D=Math.hypot(T[0]-P[0],T[1]-P[1]),gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const snap=q=>{let best=null;NAV.roads.forEach(([a,b],road)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dz)/(dx*dx+dz*dz))),p=[a[0]+dx*t,a[1]+dz*t],off=gap(q,p);if(!best||off<best.off)best={p,road,off};});return best;};
+  const A=snap(P),B=snap(T),N=[A.p,B.p,...NAV.joins],link=N.map(()=>[]);
+  NAV.roads.forEach(([a,b],road)=>{const on=N.map((q,i)=>i).filter(i=>i===0?A.road===road:i===1?B.road===road:Math.abs(gap(a,N[i])+gap(N[i],b)-gap(a,b))<.01).sort((i,j)=>gap(a,N[i])-gap(a,N[j]));
+    for(let k=1;k<on.length;k++){const i=on[k-1],j=on[k];link[i].push(j);link[j].push(i);}});
+  const far=N.map(()=>1e9),from=[],done=[];far[0]=0;
+  for(;;){let i=-1;for(let k=0;k<N.length;k++)if(!done[k]&&far[k]<1e9&&(i<0||far[k]<far[i]))i=k;if(i<0||i===1)break;done[i]=true;
+    for(const j of link[i]){const d=far[i]+gap(N[i],N[j]);if(d<far[j]){far[j]=d;from[j]=i;}}}
+  const way=[];for(let i=1;i!=null;i=from[i])way.unshift(N[i]);
+  const pts=[P,...way,T];let L=0;for(let i=1;i<pts.length;i++)L+=gap(pts[i-1],pts[i]);
+  return D<22||T[1]<WORLD.shore||L>D*1.7&&Math.max(A.off,B.off)>9?{pts:[P,T],L:D}:{pts,L};}   // (going from one road to another, the long way round the block is the way)
 function waypointStep(){if(!waypoint)return;wpBeam.material.opacity=.5+.14*Math.sin(performance.now()/300);
   if(waypoint.gone&&(waypoint.gk=(waypoint.gk||0)+1)%20===0&&waypoint.gone[0]()){const g=waypoint.gone[1],t=typeof g==='function'?g():g;waypoint=null;wpBeam.visible=false;stats.wayGone=(stats.wayGone||0)+1;say('📍 '+t);return;}   // the person or the job the marker was for is gone
   if(Math.hypot(waypoint.x-pos.x,waypoint.z-pos.z)<(ride?7:4.5)){const n=waypoint.name;waypoint=null;wpBeam.visible=false;sfxCoin();stats.way=(stats.way||0)+1;say('📍 到了：'+n+'。');}}
