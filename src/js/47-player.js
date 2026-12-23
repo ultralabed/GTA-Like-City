@@ -1013,7 +1013,7 @@ function boardBus(){const c=nearBus();if(!c)return;
   if(c.taxi){putDown();standUp();onBus=c;busBell=false;vel.x=vel.z=0;jumpY=jumpV=0;sfxDoor(c.x,c.z);taxiMenu();return;}
   if(cardShort(5)){say('公車票要 $5，你的錢不夠。');return;}
   putDown();standUp();cash-=5;sfxCoin();onBus=c;busBell=false;c.dwell=Math.max(c.dwell,1.5);vel.x=vel.z=0;jumpY=jumpV=0;busTrips++;
-  say(c.line==='south'?'你上了南線公車（藍綠色，車票 $5）。它會右轉進第二條馬路，在那邊的公車站停。':'你上公車了（車票 $5）。到下一站會停；想提早下車就按「下車鈴」。');}
+  say(c.line==='south'?'你上了南線公車（藍綠色，車票 $5）。它會右轉進第二條馬路停一站，再繞到南路停一站。':'你上公車了（車票 $5）。到下一站會停；想提早下車就按「下車鈴」。');}
 let busTrips=0;
 function leaveBus(){const c=onBus;if(!c)return;
   if(!(c.dwell>0)){if(!busBell){busBell=true;sfxBell();say('叮！司機聽到了，會在前面安全的路邊停車。');}return;}

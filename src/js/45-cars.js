@@ -340,12 +340,12 @@ function trashStep(){const c=trashTruck;if(!trashCall&&trashDay!==day&&clock>=18
 function truckTurn(c){const nd=-c.busDir,R2=ROUTES[nd>0?'east':'west'],sx=-nd*76,sz=R2[0][1];if(cars.some(o=>o!==c&&o.on&&Math.abs(o.z-sz)<1.6&&Math.abs(o.x-sx)<16)){c.v=0;return;}
   c.busDir=nd;c.route=R2;c.stops=STOPS[nd>0?'east':'west'];c.wi=1;c.x=sx;c.z=sz;c.h=nd>0?0:Math.PI;c.v=2.8;c.dwell=0;c.dir=nd;c.pass=1;}
 
-// the south line: a teal bus that stops by the park, then turns down the side street and stops there too
-const SIDE_STOP=38.2;
+// the south line: a teal bus that stops by the park, turns down the side street and stops there, then goes on round the block and stops on the south road
+const SIDE_STOP=38.2,SOUTH_STOP=4;   // where its middle stops: a z on the side street, an x on the south road
 {const m=busMesh(0x2f9fb0);m.g.visible=false;const tag=document.createElement('div');tag.className='tag';tag.hidden=true;tag.textContent='叭叭！';$('tags').appendChild(tag);
-  cars.push(Object.assign(m,{dir:1,busDir:1,z:0,x:0,h:0,v:0,on:false,t:24,wait:0,honk:0,tag,box:[0,0,0,0],hl:3.5,hw:1.17,bus:true,line:'south',home:1,stopX:BUS_STOP[1],dwell:0,served:false,served2:false}));}
+  cars.push(Object.assign(m,{dir:1,busDir:1,z:0,x:0,h:0,v:0,on:false,t:24,wait:0,honk:0,tag,box:[0,0,0,0],hl:3.5,hw:1.17,bus:true,line:'south',home:1,stopX:BUS_STOP[1],dwell:0,served:false,served2:false,served3:false}));}
 const kerbX=(x,dir)=>x>ZEBRA[0]-3&&x<ZEBRA[1]+3?(dir>0?ZEBRA[1]+3.5:ZEBRA[0]-3.5):x>LP.west.x0-3&&x<LP.zebraMain+3?(dir>0?LP.zebraMain+3.5:LP.west.x0-3.5):x;      // never pull up on the zebra crossing: go just past it
-const busAt=dir=>dir===2?cars.some(c=>c.line==='south'&&c.on&&c.dwell>0&&c.served2):cars.some(c=>c.bus&&c.busDir===dir&&c.on&&c.dwell>0&&!c.served2);
+const busAt=dir=>dir===2?cars.some(c=>c.line==='south'&&c.on&&c.dwell>0&&c.served2&&!c.served3):cars.some(c=>c.bus&&c.busDir===dir&&c.on&&c.dwell>0&&!c.served2);
 // --- the traffic light at the zebra crossing ---
 // One clock runs it: cars get green, then yellow, then red while the walkers get their green figure.
 let sigCars='g',sigWalk=false;const SIG={r:new THREE.MeshBasicMaterial(),y:new THREE.MeshBasicMaterial(),g:new THREE.MeshBasicMaterial(),walk:new THREE.MeshBasicMaterial(),stop:new THREE.MeshBasicMaterial()};
@@ -472,12 +472,12 @@ const rushK=()=>!isWeekend()&&((clock>=7&&clock<9)||(clock>=17&&clock<19))?.38:1
 function startCar(c){
   if(c.van&&(dark>.45||rainOn))return false;                                          // no ice cream at night or in the rain
   if(typeof typhoonNow==='function'&&typhoonNow()&&(c.bus||c.line||c.taxi||c.van||(!c.truck&&!c.valet&&Math.random()<.75)))return false;   // a typhoon day: buses and taxis are off the road, and only a few cars go out
-  const name=c.taxi&&c.sidePick?'eastSouth':c.van?'east':c.line==='south'?'eastSouth':c.bus||c.taxi||c.valet||c.truck?(c.busDir>0?'east':'west'):['east','west','east','west','northLeft','northRight','eastSouth','westSouth','westBlock','eastBlock','westBlock','eastBlock'][Math.floor(Math.random()*12)];
+  const name=c.taxi&&c.sidePick?'eastSouth':c.van?'east':c.line==='south'?'eastBlock':c.bus||c.taxi||c.valet||c.truck?(c.busDir>0?'east':'west'):['east','west','east','west','northLeft','northRight','eastSouth','westSouth','westBlock','eastBlock','westBlock','eastBlock'][Math.floor(Math.random()*12)];
   const R=ROUTES[name];if(cars.some(o=>o!==c&&o.on&&Math.hypot(o.x-R[0][0],o.z-R[0][1])<24))return false;
   c.parkX=null;c.parkDone=false;c.dwellP=0;c.orderCar=false;c.courier=null;                                                     // now and then an ordinary car is only going as far as a house on the street: it pulls up, hazards on, and waits a while
   if(!c.bus&&!c.taxi&&!c.van&&!c.valet&&!c.truck&&!c.line&&(name==='east'||name==='west')&&Math.random()<.3){for(let k=0;k<6;k++){const x=rnd(-30,38);if(x>-4&&x<8)continue;c.parkX=x;break;}}
   if(!c.bus&&!c.taxi&&!c.van&&!c.valet&&!c.truck&&!c.line)orderCarPick(c,name);
-  c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.broke=false;c.hold=0;c.served=!!(c.taxi||c.valet)&&c.served;if(c.taxi&&!onBus&&!c.sidePick){c.sideZ=null;c.sideN=false;}c.uturn=null;c.served2=false;c.dwell=0;return true;
+  c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.broke=false;c.hold=0;c.served=!!(c.taxi||c.valet)&&c.served;if(c.taxi&&!onBus&&!c.sidePick){c.sideZ=null;c.sideN=false;}c.uturn=null;c.served2=c.served3=false;c.dwell=0;return true;
 }
 // you are aboard: the bus goes round the block off the end of the street and comes back the other way
 function busTurn(c){const nd=-c.busDir,R2=ROUTES[nd>0?'east':'west'],sx=-nd*76,sz=R2[0][1];
@@ -485,6 +485,10 @@ function busTurn(c){const nd=-c.busDir,R2=ROUTES[nd>0?'east':'west'],sx=-nd*76,s
   c.busDir=nd;if(c.bus)c.stopX=BUS_STOP[nd];c.served2=false;c.route=R2;c.stops=STOPS[nd>0?'east':'west'];c.wi=1;c.x=sx;c.z=sz;c.h=nd>0?0:Math.PI;c.v=CAR_SPEED;c.served=false;c.dwell=0;c.dir=nd;
   if(c.taxi&&c.sideZ!=null){c.served=true;if(nd>0)taxiSideRoute(c);}                     // a taxi taking you down the side street: no stop on the main street, turn right at the junction
   camera.position.set(c.x-nd*9,4.6,c.z);say(c.taxi?'計程車在街尾掉頭，往回開。':'公車在街尾繞了一圈，現在往回開，下一站是對面的公車站。');}
+// you are still aboard when the south line leaves town to the west: it comes round again from that end and starts its loop over
+function southAgain(c){const R=ROUTES.eastBlock,sx=R[0][0],sz=R[0][1];if(cars.some(o=>o!==c&&o.on&&Math.abs(o.z-sz)<1.6&&Math.abs(o.x+76)<16)){c.v=0;return;}
+  c.busDir=1;c.stopX=BUS_STOP[1];c.served=c.served2=c.served3=false;c.route=R;c.stops=STOPS.eastBlock;c.wi=1;c.x=-76;c.z=sz;c.h=0;c.v=CAR_SPEED;c.dwell=0;c.dir=1;
+  camera.position.set(c.x-9,4.6,c.z);say('南線公車繞回街的西邊，又從頭開一圈。');}
 let carClock=0;
 for(const H of houses){const f=H.front;if(!f||H.lot.tpl==='shop')continue;const side=Math.abs(f.dz)<.5;                 // a place at the kerb for each house, on whichever street it faces, where its people wait with their rubbish
   ACT['trash'+H.id]={type:'trash',ap:side?[f.dx>0?JX0-.55:JX1+.55,f.z]:[f.x,f.dz>0?ST.z0-.55:ST.z1+.55],yaw:side?(f.dx>0?Math.PI/2:-Math.PI/2):(f.dz>0?0:Math.PI),pose:'idle',label:'提著垃圾等垃圾車',shared:true,house:H.id,owner:-1,room:null};}
@@ -502,7 +506,7 @@ function updateCars(dt){
     if(c.truck&&c.pass===0&&c.dir!==0&&c.x*c.busDir>76){truckTurn(c);continue;}               // the rubbish truck comes back down the other side
     let tp=c.route[c.wi],dist=Math.hypot(tp[0]-c.x,tp[1]-c.z);
     if(dist<1.6+c.v*.12){c.wi++;if(c.wi>=c.route.length){
-      if(c===onBus){busTurn(c);continue;}
+      if(c===onBus){c.wi--;if(c.line==='south')southAgain(c);else busTurn(c);continue;}     // (wi-- keeps a valid point to aim at if the turn has to wait for a gap)
       if(c.bus){c.busDir=c.home;c.stopX=BUS_STOP[c.home];}
       if(c.truck&&c.pass<3){const name=c.pass===1?'eastSouth':'northLeft',R2=ROUTES[name];c.pass=c.pass===1?2:3;c.route=R2;c.stops=STOPS[name];c.wi=1;c.x=R2[0][0];c.z=R2[0][1];c.h=Math.atan2(-(R2[1][1]-c.z),R2[1][0]-c.x);c.v=2.8;c.dwell=0;continue;}   // the rubbish truck's round: east along the main street, back west, then down the side street and back up it
       c.on=false;c.g.visible=false;c.tag.hidden=true;c.t=c.taxi||c.truck||c.valet?1e9:c.van?rnd(150,260):c.line?rnd(45,75):c.bus?rnd(14,26):rnd(4,14)*(1+dark*1.5)*rushK();continue;}tp=c.route[c.wi];}
@@ -553,6 +557,8 @@ function updateCars(dt){
         if(c.v<.25&&d<1.6&&d>-2.4){c.dwell=2.4;sfxDoor(c.x,c.z);for(const m2 of people)if(!m2.hidden&&m2.goal&&m2.goal.id==='trash'&&m2.phase==='at'&&beside(m2.pos.x,m2.pos.z)&&Math.abs(along(m2.pos.x,m2.pos.z))<3.2)trashDone(m2);break;}}}
     if(c.line==='south'&&c.served&&!c.served2&&!(c.dwell>0)&&fz>.9&&Math.abs(c.x-LN.s)<1.5){const d=SIDE_STOP+c.hl-pz0;      // its second stop, on the side street
       if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served2=true;sfxDoor(c.x,c.z);if(c===onBus)say('第二條馬路站到了。要下車請按「下車」。');}}
+    if(c.line==='south'&&c.served2&&!c.served3&&!(c.dwell>0)&&fx<-.9&&Math.abs(c.z-BL.sw)<1.5){const d=px0-(SOUTH_STOP-c.hl);   // its third stop, westbound on the south road
+      if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served3=true;sfxDoor(c.x,c.z);if(c===onBus)say('南路站到了。要下車請按「下車」。');}}
     if(c.taxi){const g=taxiSideStep(c,fz,pz0);if(g<gap)gap=g;taxiPax(c);taxiChat(c,dt);taxiTipStep(c,dt);const busy=onBus===c||!!c.npcIn;if(c.sign.userData.busy!==busy){c.sign.userData.busy=busy;c.sign.material.color.setRGB(busy?.22:1.5,busy?.16:.85,busy?.06:.05);}}   // the roof sign is lit while it is free, dark with someone aboard
     if(c===onBus&&busBell&&!(c.dwell>0)&&c.dir!==0&&(c.x<JX0-8||c.x>JX1+8)&&(c.x<ZEBRA[0]-6||c.x>ZEBRA[1]+6)&&(c.x<LP.west.x0-6||c.x>LP.zebraMain+6)){gap=0;   // you rang the bell: pull up at the next safe bit of kerb
       if(c.v<.15){c.dwell=4;busBell=false;sfxDoor(c.x,c.z);leaveBus();}}
@@ -593,7 +599,7 @@ function updateCars(dt){
     if(c.broke&&!(c.hold>0))c.broke=false;
     const stopd=(((c.bus||c.van)&&c.dwell>0||c.truck)||c.broke)&&Math.hypot(c.x-pos.x,c.z-pos.z)<28;                     // a bus at its stop shows which line it is
     c.tag.hidden=c.honk<=0&&!stopd;
-    {const txt=c.broke?'車子發不動了… 可以幫我推一下嗎？':c.honk>0?(c.yellT>0?c.yellTxt:'叭叭！'):c.truck?'♪ 垃圾車 · 請把垃圾拿出來':c.van?'🍦 冰淇淋車 · 一支 $10':c.line?(c.served2?'南線 · 第二條馬路站':'南線 · 往第二條馬路 →'):c.busDir>0?'公車 · 往東 →':'公車 · ← 往西';if(!c.tag.hidden&&c.tag.textContent!==txt)c.tag.textContent=txt;}
+    {const txt=c.broke?'車子發不動了… 可以幫我推一下嗎？':c.honk>0?(c.yellT>0?c.yellTxt:'叭叭！'):c.truck?'♪ 垃圾車 · 請把垃圾拿出來':c.van?'🍦 冰淇淋車 · 一支 $10':c.line?(c.served3?'南線 · 南路站':c.served2?(c.dwell>0?'南線 · 第二條馬路站':'南線 · 往南路 →'):'南線 · 往第二條馬路 →'):c.busDir>0?'公車 · 往東 →':'公車 · ← 往西';if(!c.tag.hidden&&c.tag.textContent!==txt)c.tag.textContent=txt;}
     if(c.honk>0||stopd){cv3.set(c.x,2,c.z).project(camera);if(cv3.z<1){c.tag.style.left=((cv3.x+1)/2*canvas.clientWidth)+'px';c.tag.style.top=((1-cv3.y)/2*canvas.clientHeight)+'px';}else c.tag.hidden=true;}
   }
 }
