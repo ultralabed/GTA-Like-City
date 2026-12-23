@@ -2,6 +2,11 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"✈️ 小黃幫你叼回紙飛機":"✈️ Paper planes the dog brought back",
+"把紙飛機叼回來給你 ✈️":"bringing your paper plane back ✈️",
+"去撿紙飛機！✈️":"off to get the paper plane! ✈️",
+"把紙飛機撿回來了，好得意":"brought the paper plane back, very proud",
+"把紙飛機叼回來給你了，上面有一點口水。（還剩 ":" brought the paper plane back to you, a little slobbery. (",
 "✈️ 小朋友幫你撿紙飛機":"✈️ Children fetched your paper plane",
 "✈️ 接住丟回來的紙飛機":"✈️ Paper planes caught on the way back",
 "✈️ 自己撿回紙飛機":"✈️ Paper planes you picked up",
