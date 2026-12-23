@@ -7485,8 +7485,11 @@ function tplAt(s,i){const L=tplIdx.get(s[i]);if(!L)return null;let best=null;
     for(let k=1;k<t.l.length;k++){const j=s.indexOf(t.l[k],p);if(j<0||j-p>t.max){ok=false;break;}H.push(s.slice(p,j));hl+=j-p;p=j+t.l[k].length;}
     if(!ok)continue;const sc=t.len-.05*hl;if(!best||sc>best.sc)best={t,H,end:p,sc};}
   return best;}
+// a place dropped into a sentence after "to", "at", "near"… reads better with "the": "to the park", not "to Park"
+const EN_PLACE=/^(park|pier|lighthouse|ferris wheel|beach|cash machine|skate park|school|kiosk|night market|flea market|gas station|clinic|shop|bus stop|bus shelter|island|playground|bank|sea|side street|alley|market|car wash|garage|hoop|basketball hoop)\b/i,EN_PREP=/\b(to|at|in|near|from|by|past|toward|towards|into|behind|of|on|for)\s$/i;
 function tplOut(m){   // (EN_DAYS is further down: a day of the week glued on after 週)
-  return m.t.e.replace(/⟦(\d+)⟧/g,(x,k)=>{const h=m.H[k-1]||'';if(EN_DAYS[h]&&/(?:週|星期|禮拜)$/.test(m.t.l[k-1]))return EN_DAYS[h];return CJK_RE.test(h)?trText(h).trim():(EN_PUNC[h]||h).trim();});}
+  return m.t.e.replace(/⟦(\d+)⟧/g,(x,k,off)=>{const h=m.H[k-1]||'';if(EN_DAYS[h]&&/(?:週|星期|禮拜)$/.test(m.t.l[k-1]))return EN_DAYS[h];let v=CJK_RE.test(h)?trText(h).trim():(EN_PUNC[h]||h).trim();
+    if(EN_PLACE.test(v)&&EN_PREP.test(m.t.e.slice(Math.max(0,off-9),off)))v='the '+v[0].toLowerCase()+v.slice(1);return v;});}
 function enIndex(){tplIdx=new Map();if(typeof EN_TPL!=='undefined')for(const [l,e] of EN_TPL){const c=l[0][0],t={l,e,len:l.join('').length,max:l.join('').replace(/[^\u3400-\u9fff]/g,'').length<=3?14:90};let Q=tplIdx.get(c);if(!Q)tplIdx.set(c,Q=[]);Q.push(t);}
   enIdx=new Map();for(const k in EN_DICT){const c=k[0];let L=enIdx.get(c);if(!L)enIdx.set(c,L=[]);L.push(k);}for(const L of enIdx.values())L.sort((a,b)=>b.length-a.length);}
 // Chinese in, English out. A whole string the dictionary knows is swapped in one go; otherwise the string is read left to right and at each
