@@ -2,6 +2,21 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"✈️ 一疊色紙（可以摺 10 架紙飛機）":"✈️ Pad of coloured paper (folds 10 paper planes)",
+"小林：「色紙給你！摺成紙飛機，到外面丟丟看能飛多遠。」（右下角會出現「✈️ 丟紙飛機」）":"Lin: \"Here's your paper! Fold it into planes and see how far they fly outside.\" (A \"✈️ Throw paper plane\" button appears at the bottom right)",
+"✈️ 丟紙飛機":"✈️ Paper planes thrown",
+"✈️ 紙飛機飛最遠":"✈️ Longest paper plane flight",
+"✈️ 小朋友說你的紙飛機飛好遠":"✈️ Children wowed by your paper plane",
+"便利亭有賣色紙（$5）。摺成紙飛機丟出去，看能飛多遠；跳起來丟、順著風丟，會飛得更遠。":"The kiosk sells coloured paper ($5). Fold it into paper planes and see how far they fly. Throw from a jump, or with the wind behind you, to go further.",
+"哇，飛好遠！":"Wow, it flew so far!",
+"好厲害的紙飛機！":"What a great paper plane!",
+" 架）":" left)",
+"✈️ 紙飛機撞到東西掉下來了，飛了 ":"✈️ The paper plane hit something and dropped after ",
+"✈️ 紙飛機飛了 ":"✈️ The paper plane flew ",
+" 公尺，掉進海裡了。":" m and landed in the sea.",
+"✈️ 下雨，紙飛機濕掉了，只飛了 ":"✈️ It's raining, the paper plane got wet and only flew ",
+" 公尺，是你最遠的一次！":" m, your longest flight yet!",
+"✈️ 丟紙飛機（還剩 ":"✈️ Throw paper plane (",
 "在跳跳房子 🖍️":"playing hopscotch 🖍️",
 "換我跳！一、二、三……":"My turn! One, two, three…",
 "耶！我也跳到 6 了！":"Yay! I got to 6 too!",

@@ -2,6 +2,13 @@
 // One line per sentence pattern: the fixed Chinese pieces of the sentence in order (the program puts a name, a number or more text between them),
 // then one English sentence with ⟦1⟧ ⟦2⟧ … where those holes go. The single pieces are still in 04-en-dict.js for everything not listed here.
 const EN_TPL=[
+[["（還剩 "," 架）"],"(⟦1⟧ left)"],
+[["✈️ 紙飛機撞到東西掉下來了，飛了 "," 公尺。"],"✈️ The paper plane hit something and dropped after ⟦1⟧ m. "],
+[["✈️ 紙飛機飛了 "," 公尺，掉進海裡了。"],"✈️ The paper plane flew ⟦1⟧ m and landed in the sea. "],
+[["✈️ 下雨，紙飛機濕掉了，只飛了 "," 公尺。"],"✈️ It's raining, so the paper plane got wet and only flew ⟦1⟧ m. "],
+[["✈️ 紙飛機飛了 "," 公尺，是你最遠的一次！"],"✈️ The paper plane flew ⟦1⟧ m, your longest flight yet! "],
+[["✈️ 紙飛機飛了 "," 公尺。"],"✈️ The paper plane flew ⟦1⟧ m. "],
+[["✈️ 丟紙飛機（還剩 "," 架）"],"✈️ Throw paper plane (⟦1⟧ left)"],
 [["🖍️ ","也跳完了你畫的跳房子，好開心。"],"🖍️ ⟦1⟧ hopped all the way along your hopscotch and is so happy."],
 [["哎呀，好可愛的","。"],"Oh my, what a cute ⟦1⟧."],
 [["🖍️ 你在地上畫了一排跳房子（1 到 6）。從 1 那一格開始，一邊往前走一邊按跳，每次都要落在數字更大的格子裡，跳到 6 就成功！（粉筆還剩 "," 次）"],"🖍️ You draw a hopscotch row (1 to 6) on the ground. Start at square 1. Walk forward and jump. Land in a bigger number each time. Reach 6 to win! (⟦1⟧ chalk left)"],
