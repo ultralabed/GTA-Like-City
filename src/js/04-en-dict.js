@@ -2,6 +2,10 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"🫧 小朋友跑來追泡泡":"🫧 Kids who ran over to chase bubbles",
+"🫧 被小朋友抓破的泡泡":"🫧 Bubbles popped by kids",
+"追泡泡 🫧":"chasing bubbles 🫧",
+"啵！我抓到了！":"Pop! I got one!",
 "🫧 泡泡水（可以吹 20 次）":"🫧 Bubble mix (20 puffs)",
 "小林：「泡泡水來囉！到外面吹，小朋友最喜歡了。」（右下角會出現「🫧 吹泡泡」）":"Xiao Lin: “Here is your bubble mix! Blow them outside. Kids love them.” (“🫧 Blow bubbles” shows at the bottom right)",
 "🫧 吹泡泡":"🫧 Blew bubbles",
