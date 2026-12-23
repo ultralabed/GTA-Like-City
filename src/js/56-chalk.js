@@ -26,6 +26,8 @@ function drawChalk(){const now=performance.now()/1000;if(!chalkOk()||now-chalkAt
   castleAt=performance.now();chalkRainTold=false;tone(520,.05,.05,'triangle');
   let k=0;for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.react||Math.hypot(n.pos.x-x,n.pos.z-z)>8||roomAt(n.pos.x,n.pos.z))continue;   // children who can see it
     react(n,'哇，是'+CHALK_NAMES[i]+'！畫得好漂亮！',2.4,'wave',k?null:()=>chalkKidDraw(n,x,z,i));n.mood=Math.min(1,n.mood+.06);if(n.chalkDay!==day){n.chalkDay=day;n.like=Math.min(5,n.like+.1);}stats.chalkKid=(stats.chalkKid||0)+1;if(++k>=2)break;}
+  for(const n of people){if(n.o.kid||n.hidden||n.lie||n.react||n.riding||n.chalkSawDay===day||Math.hypot(n.pos.x-x,n.pos.z-z)>5||roomAt(n.pos.x,n.pos.z))continue;   // a grown-up walking past smiles at it, once a day each
+    n.chalkSawDay=day;react(n,['畫得不錯喔！','哎呀，好可愛的'+CHALK_NAMES[i]+'。','小時候我也這樣畫過。'][(stats.chalkAdult||0)%3],2,null);n.mood=Math.min(1,n.mood+.03);n.like=Math.min(5,n.like+.05);stats.chalkAdult=(stats.chalkAdult||0)+1;break;}
   say('🖍️ 你蹲下來，用粉筆在地上畫了一個'+CHALK_NAMES[i]+'。'+(k?'小朋友跑來看，說你畫得好漂亮！':'')+'（還剩 '+stats.chalkLeft+' 次；下雨會被沖掉）');actKey='';saveGame();return true;}
 // the first child who admired it crouches down and adds one of their own beside yours (once a day each)
 function chalkKidDraw(n,x,z,i){if(n.hidden||n.lie||rainOn||roomAt(n.pos.x,n.pos.z)||n.chalkDrawDay===day)return;n.chalkDrawDay=day;const dx=x-n.pos.x,dz=z-n.pos.z,d=Math.hypot(dx,dz)||1,j=(i+1+Math.floor(Math.random()*4))%CHALK_NAMES.length;

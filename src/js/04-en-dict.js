@@ -2,6 +2,10 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"畫得不錯喔！":"Nice drawing!",
+"哎呀，好可愛的":"Oh my, what a cute ",
+"小時候我也這樣畫過。":"I used to draw like this when I was little.",
+"🖍️ 大人路過稱讚粉筆畫":"🖍️ Grown-ups who praised a chalk drawing",
 "便利亭有賣泡泡水（$8）。到外面吹泡泡，小朋友和小黃都會跑來追。":"The kiosk sells bubble mix ($8). Blow bubbles outside, and the kids and Xiao Huang will run after them.",
 "便利亭有賣粉筆（$6）。可以在地上畫畫，還可以畫跳房子來跳。":"The kiosk sells chalk ($6). You can draw on the ground, and draw a hopscotch to hop on.",
 "商店有賣狗餅乾。總共餵小黃 3 塊，牠就學會握手；餵到 6 塊學會轉圈圈。":"The shop sells dog biscuits. Feed Xiao Huang 3 in all and it learns to shake hands; 6 and it learns to spin.",
