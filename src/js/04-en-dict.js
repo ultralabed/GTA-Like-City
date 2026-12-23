@@ -2,6 +2,17 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"🫧 泡泡水（可以吹 20 次）":"🫧 Bubble mix (20 puffs)",
+"小林：「泡泡水來囉！到外面吹，小朋友最喜歡了。」（右下角會出現「🫧 吹泡泡」）":"Xiao Lin: “Here is your bubble mix! Blow them outside. Kids love them.” (“🫧 Blow bubbles” shows at the bottom right)",
+"🫧 吹泡泡":"🫧 Blew bubbles",
+"🫧 小朋友看到泡泡好開心":"🫧 Kids who were happy to see bubbles",
+"哇，泡泡！":"Wow, bubbles!",
+"泡泡！我要抓！":"Bubbles! I want to catch one!",
+"好多泡泡喔！":"So many bubbles!",
+"🫧 你吹了一口泡泡，可是下雨，泡泡一下就破了。（還剩 ":"🫧 You blow bubbles, but it is raining and they pop right away. (Puffs left: ",
+"🫧 你吹出一串泡泡，小朋友看到好開心！（還剩 ":"🫧 You blow a string of bubbles. The kids are so happy to see them! (Puffs left: ",
+"🫧 你吹出一串泡泡，慢慢飄走了。（還剩 ":"🫧 You blow a string of bubbles. They float slowly away. (Puffs left: ",
+"🫧 吹泡泡（還剩 ":"🫧 Blow bubbles (left: ",
 "🐾 叫小黃轉圈圈":"🐾 Tell Xiao Huang to spin",
 "🐾 小孩看到小黃轉圈圈":"🐾 Kids who saw Xiao Huang spin",
 "🐾 小黃又學會「轉圈圈」了！站在牠旁邊，右下角會出現「叫小黃轉圈圈」。":" 🐾 Xiao Huang has learned to spin too! Stand next to it and “Tell Xiao Huang to spin” shows at the bottom right.",
