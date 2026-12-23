@@ -2,6 +2,9 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"🖍️ 小朋友也跟著畫":"🖍️ Kids who drew one too",
+"我也要畫！我畫":"I want to draw too! I will draw a ",
+"也蹲下來，在旁邊畫了一個小小的":" crouches down too and draws a little ",
 "🖍️ 一盒粉筆（可以畫 10 次）":"🖍️ Box of chalk (10 drawings)",
 "小林：「粉筆給你。在外面的地上畫畫吧，下雨就會洗掉，不用擔心。」（到外面，右下角會出現「🖍️ 用粉筆畫畫」）":"Xiao Lin: “Here is your chalk. Draw on the ground outside. The rain washes it off, so do not worry.” (Go outside and “🖍️ Draw with chalk” shows at the bottom right)",
 "🖍️ 用粉筆在地上畫畫":"🖍️ Chalk drawings on the ground",

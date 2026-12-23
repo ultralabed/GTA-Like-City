@@ -2,6 +2,8 @@
 // One line per sentence pattern: the fixed Chinese pieces of the sentence in order (the program puts a name, a number or more text between them),
 // then one English sentence with ⟦1⟧ ⟦2⟧ … where those holes go. The single pieces are still in 04-en-dict.js for everything not listed here.
 const EN_TPL=[
+[["我也要畫！我畫","！"],"I want to draw too! I will draw a ⟦1⟧!"],
+[["🖍️ ","也蹲下來，在旁邊畫了一個小小的","。"],"🖍️ ⟦1⟧ crouches down too and draws a little ⟦2⟧ next to yours."],
 [["哇，是","！畫得好漂亮！"],"Wow, it is a ⟦1⟧! So pretty!"],
 [["🖍️ 你蹲下來，用粉筆在地上畫了一個","。","（還剩 "," 次；下雨會被沖掉）"],"🖍️ You crouch down and draw a ⟦1⟧ on the ground with chalk. ⟦2⟧ (⟦3⟧ drawings left; rain will wash it away)"],
 [["🖍️ 用粉筆畫畫（還剩 "," 次）"],"🖍️ Draw with chalk (⟦1⟧ left)"],
