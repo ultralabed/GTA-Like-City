@@ -55,8 +55,15 @@
   const SZ=S.z1,SL=130;flat(JX1-JX0,SL,M.asphalt,(JX0+JX1)/2,-.02,SZ+SL/2,4);
   flat(JX1-JX0,S.walk+.3,M.asphalt,(JX0+JX1)/2,-.006,SZ+S.walk/2,4);                               // the mouth of the junction, over the sidewalk
   flat(S.walk,SL-S.walk,M.concrete,JX0-S.walk/2,-.012,SZ+S.walk+(SL-S.walk)/2,1.5);flat(S.walk,SL-S.walk,M.concrete,JX1+S.walk/2,-.012,SZ+S.walk+(SL-S.walk)/2,1.5);
-  for(let z=SZ+5;z<SZ+SL;z+=4)flat(.14,1.7,M.paint,(JX0+JX1)/2,-.004,z);
+  for(let z=SZ+5;z<SZ+SL;z+=4)if(z<LP.south.z0-1||z>LP.south.z1+1)flat(.14,1.7,M.paint,(JX0+JX1)/2,-.004,z);
   flat(3,.3,M.paint,JX1-1.75,-.004,SZ+2.3);flat(.3,3,M.paint,JX0-2.3,-.008,S.z1-1.75);flat(.3,3,M.paint,JX1+2.3,-.008,S.z0+1.75);   // stop lines
+  {const W=LP.west,R=LP.south,w=W.x1-W.x0,d=R.z1-R.z0,wx=(W.x0+W.x1)/2,rz=(R.z0+R.z1)/2,z0=S.z1+S.walk,z1=R.z0-S.walk;   // the other two sides of the block
+    flat(w,R.z1-S.z1,M.asphalt,wx,-.007,(S.z1+R.z1)/2,4);                                        // the west road (it covers the main street's far sidewalk where they meet)
+    flat(JX0-W.x1,d,M.asphalt,(JX0+W.x1)/2,-.007,rz,4);flat(S.walk,d,M.asphalt,JX1+S.walk/2,-.02,rz,4);   // the south road, up to the side street
+    flat(S.walk,R.z1+S.walk-z0,M.concrete,W.x0-S.walk/2,-.012,(z0+R.z1+S.walk)/2,1.5);flat(S.walk,z1-z0,M.concrete,W.x1+S.walk/2,-.012,(z0+z1)/2,1.5);
+    const a=W.x1,b=JX0-S.walk;flat(b-a,S.walk,M.concrete,(a+b)/2,-.012,R.z0-S.walk/2,1.5);flat(b-W.x0,S.walk,M.concrete,(W.x0+b)/2,-.012,R.z1+S.walk/2,1.5);
+    for(let z=S.z1+4;z<R.z0-1;z+=4)flat(.14,1.7,M.paint,wx,-.004,z);
+    for(let x=W.x1+2;x<JX0-1;x+=4)flat(1.7,.14,M.paint,x,-.004,rz);}
   const outG=new THREE.Group();scene.add(outG);root=outG;WORLD.outdoor.forEach(it=>place(it,null));root=scene;weldStatic(outG);   // trees, lamps, benches, big buildings: welded too
 })();
 // three real lights that jump to whichever street lamps are nearest to you, so the street can have any number of lamps
@@ -115,7 +122,7 @@ let groundFx=null;
   // the road: a kerb line each side, manhole covers, drain grates, darker patches where it was mended
   const prev=cur;cur=scene;
   const kerb=new THREE.MeshStandardMaterial({color:0x8d8a84,roughness:.9,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
-  flat(400,.16,kerb,0,-.006,S.z0-.08);flat(SD.x0+200,.16,kerb,(SD.x0-200)/2,-.006,S.z1+.08);flat(200-SD.x1,.16,kerb,(SD.x1+200)/2,-.006,S.z1+.08);
+  flat(400,.16,kerb,0,-.006,S.z0-.08);flat(LP.west.x0+200,.16,kerb,(LP.west.x0-200)/2,-.006,S.z1+.08);flat(SD.x0-LP.west.x1,.16,kerb,(SD.x0+LP.west.x1)/2,-.006,S.z1+.08);flat(200-SD.x1,.16,kerb,(SD.x1+200)/2,-.006,S.z1+.08);
   const cover=cardMat(1,1,(g,W,H)=>{g.fillStyle='#3a3c40';g.beginPath();g.arc(W/2,H/2,W/2-2,0,7);g.fill();g.strokeStyle='#23252a';g.lineWidth=7;g.beginPath();g.arc(W/2,H/2,W/2-12,0,7);g.stroke();g.lineWidth=5;
     for(let k=-3;k<=3;k++){g.beginPath();g.moveTo(W/2+k*26,34);g.lineTo(W/2+k*26,H-34);g.stroke();g.beginPath();g.moveTo(34,H/2+k*26);g.lineTo(W-34,H/2+k*26);g.stroke();}},{px:128});
   cover.alphaTest=.5;cover.polygonOffset=true;cover.polygonOffsetFactor=-5;cover.polygonOffsetUnits=-5;cover.roughness=.6;cover.metalness=.5;

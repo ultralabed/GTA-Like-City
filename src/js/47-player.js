@@ -289,6 +289,9 @@ function drawMap(radar){
   g.fillStyle='#a07c52';for(const q of WORLD.rafts)g.fillRect(X(q[0]-q[2]),Y(q[1]-q[2]),k*q[2]*2,k*q[2]*2);                         // the swimming rafts
   {const P=WORLD.pier;g.fillStyle='#8a6a4a';g.fillRect(X(P.x0),Y(P.z0),k*(P.x1-P.x0),k*(P.z1-P.z0+.6));}
   g.fillStyle='#9b958c';g.fillRect(X(JX0-S.walk),Y(S.z1),k*(JX1-JX0+2*S.walk),HH);g.fillStyle='#34343a';g.fillRect(X(JX0),Y(S.z1),k*(JX1-JX0),HH);   // the side street
+  {const W=LP.west,R=LP.south,a=W.x0-S.walk,b=R.z1+S.walk;                                              // the two roads that close the block
+    g.fillStyle='#9b958c';g.fillRect(X(a),Y(S.z1),k*(W.x1+S.walk-a),k*(b-S.z1));g.fillRect(X(a),Y(R.z0-S.walk),k*(JX0-a),k*(b-R.z0+S.walk));
+    g.fillStyle='#34343a';g.fillRect(X(W.x0),Y(S.z1),k*(W.x1-W.x0),k*(R.z1-S.z1));g.fillRect(X(W.x0),Y(R.z0),k*(JX0-W.x0),k*(R.z1-R.z0));}
   g.fillStyle='#9b958c';g.fillRect(W0,Y(S.z0-S.walk),WW,k*(S.z1-S.z0+2*S.walk));g.fillStyle='#34343a';g.fillRect(W0,Y(S.z0),WW,k*(S.z1-S.z0));
   {const A=WORLD.alley;g.fillStyle='#a8a298';g.fillRect(X(A.x0),Y(A.z0),k*(A.x1-A.x0),k*(A.z1-A.z0));g.fillStyle='#8a6a4a';g.fillRect(X(A.x0),Y(A.fence)-1,k*(A.x1-A.x0),2);g.fillStyle='#a8a298';for(const x of A.gates)g.fillRect(X(x-.8),Y(A.fence)-1,k*1.6,2);g.fillStyle='#d8cfc0';g.fillRect(X(A.x0),Y(A.z1+1.1),k*(A.x1-A.x0+12),Math.max(2,k*.25));}   // the back alley, its fence (with gates) and the wall
   g.fillStyle='#e8e4d8';for(let i=0;i<7;i++)g.fillRect(X(-1.1+i)-k*.25,Y(S.z0)+2,k*.5,k*(S.z1-S.z0)-4);
@@ -539,7 +542,7 @@ function crashStep(dt){const k=crash;if(!k)return;const c=k.c;if(!c.on){crash=nu
 let cabin=false,cabLook=0;                                                    // the view from inside your own car (V while driving)
 // the roads carry on out of town between the city blocks, but you cannot follow them (yet): say so, instead of just stopping dead
 let edgeAt=-1e9;
-function edgeSay(x,z){if(!(x<WORLD.bounds.x0+2||x>WORLD.east.x1-2||z>WORLD.east.z1-2)||!onAnyRoad(x,z))return;   // at the very edge of the map, on one of the roads that go on
+function edgeSay(x,z){if(!(x<BB.x0+2||x>BB.x1-2||z>BB.z1-2)||!onAnyRoad(x,z))return;   // at the very edge of the map, on one of the roads that go on
   const t=performance.now();if(t-edgeAt<45000)return;edgeAt=t;stats.edgeHits=(stats.edgeHits||0)+1;
   say('🚧 前面就是大城市的市區了，路一直通過去，不過這一版還沒開放進去。先在夕陽街逛逛吧！');}
 function rideHit(r,x,z,h){hitCar=null;hitParked=null;

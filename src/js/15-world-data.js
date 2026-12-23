@@ -94,6 +94,9 @@ const WORLD={
   east:{x0:40.3,x1:67,z0:-8,z1:74},                                 // the strip with the junction and the side street
   side:{x0:49,x1:56},                                              // the side street runs south from the main street between these x
   shore:-12.5,
+  // the block: two more roads that close the ring with the main street (north) and the side street (east): one running south from the
+  // main street at the far west, one along the top of the block. strips = the ground they add to what you can walk and drive on.
+  loop:{west:{x0:-75,x1:-68},south:{z0:76,z1:83},strips:[{x0:-78,x1:-58,z0:0,z1:86},{x0:-78,x1:67,z0:68,z1:86}]},
   isle:{x:-48,z:-52,r:10},                                            // the lighthouse island, out to the north-west: only a boat gets you there
   pier:{x0:19,x1:21.4,z0:-24.6,z1:-12.2},
   rafts:[[-36,-30,1.7],[-12,-30,1.7],[22,-36,1.7]],                 // wooden swimming rafts moored in the bay: x, z, half-width. Somewhere to climb out and get your breath back                           // a wooden pier out over the sea
@@ -166,6 +169,9 @@ const WORLD={
     {type:'school',x:62.3,z:69,w:7,d:9,h:6.5,col:0xf0e2c4},
     {type:'clinic',x:61.5,z:-3.2,w:8,d:6,h:6,col:0xeef1ec},      // 夕陽診所: on the grass north of the main road, east of the junction, doors facing the road   // 夕陽小學: the street's children walk here on school days (it stands where a plain block used to)
     {type:'apartment',x:43.8,z:69.2,w:5.4,d:7.4,h:10.5,floors:3,cols:[-2,2],col:0xe6d6bf,sign:'夕陽公寓'},   // a three-storey block of flats at the top of the side street, balconies facing the road
+    // lamps along the two roads that close the block
+    ...[24,46,66].flatMap(z=>[{type:'streetLamp',x:-76.2,z,rot:1},{type:'streetLamp',x:-66.8,z:z+10,rot:3}]),
+    ...[-56,-32,-8,16,40].flatMap(x=>[{type:'streetLamp',x,z:74.8},{type:'streetLamp',x:x+12,z:84.2,rot:2}]),
     {type:'streetLamp',x:48.2,z:22,rot:1},{type:'streetLamp',x:48.2,z:40,rot:1},{type:'streetLamp',x:56.8,z:31,rot:3},{type:'streetLamp',x:56.8,z:52,rot:3},
     // trees
     {type:'tree',x:-15.6,z:3.4},{type:'tree',x:-8.4,z:3.5,s:.85},{type:'tree',x:4.6,z:3.4,s:.9},{type:'tree',x:18.6,z:3.4},{type:'tree',x:36.6,z:2.8,s:1.15},{type:'tree',x:-35.8,z:-2.5,s:1.1},{type:'tree',x:40.5,z:-3,s:.9},
@@ -261,7 +267,8 @@ let onRoofTop=false;function myRoom(){return onRoofTop?null:roomAt(pos.x,pos.z);
 function roomAt(x,z){for(const r of rooms)if(x>=r.x0-WALL_T&&x<=r.x1+WALL_T&&z>=r.z0-WALL_T&&z<=r.z1+WALL_T)return r;return null;}   // doorways count as inside
 // the town proper (where everybody lives and walks), plus a strip to the east with the junction and the side street, for you and your vehicles
 const EB=WORLD.east,JX0=WORLD.side.x0,JX1=WORLD.side.x1;
-const BB={x0:Math.min(WB.x0,EB.x0),x1:Math.max(WB.x1,EB.x1),z0:Math.min(WB.z0,EB.z0),z1:Math.max(WB.z1,EB.z1)};   // a box around everything
+const LP=WORLD.loop,AREAS=[WB,EB,...LP.strips];
+const BB={x0:Math.min(...AREAS.map(a=>a.x0)),x1:Math.max(...AREAS.map(a=>a.x1)),z0:Math.min(...AREAS.map(a=>a.z0)),z1:Math.max(...AREAS.map(a=>a.z1))};   // a box around everything
 function inTown(x,z,m){return x>WB.x0+m&&x<WB.x1-m&&z>WB.z0+m&&z<WB.z1-m;}
-function inWorld(x,z,m){return inTown(x,z,m)||(x>EB.x0+m&&x<EB.x1-m&&z>EB.z0+m&&z<EB.z1-m);}
+function inWorld(x,z,m){return inTown(x,z,m)||AREAS.some(a=>x>a.x0+m&&x<a.x1-m&&z>a.z0+m&&z<a.z1-m);}
 function houseDist(H,x,z){return Math.hypot(Math.max(H.x0-x,0,x-H.x1),Math.max(H.z0-z,0,z-H.z1));}

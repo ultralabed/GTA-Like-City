@@ -14,7 +14,7 @@ const midCity=(()=>{const W=64,Hh=128,mk=()=>{const c=document.createElement('ca
     sh.uniforms.uLit=lit;sh.fragmentShader='uniform float uLit;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     { vec2 c=floor(vUv*vec2(6.4,12.8)); float h=fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453); totalEmissiveRadiance*=step(h,uLit); }`);};   // each window has its own bedtime   // windows the same size on every block (6 across 12 m, a floor every 3 m); plain roofs
   const spots=[],B=WORLD.bounds,E=WORLD.east;
-  const inTownish=(x,z,m)=>(x>B.x0-m&&x<B.x1+m&&z>B.z0-m&&z<B.z1+m)||(x>E.x0-m&&x<E.x1+m&&z>E.z0-m&&z<E.z1+m);
+  const inTownish=(x,z,m)=>(x>B.x0-m&&x<B.x1+m&&z>B.z0-m&&z<B.z1+m)||(x>E.x0-m&&x<E.x1+m&&z>E.z0-m&&z<E.z1+m)||LP.strips.some(a=>x>a.x0-8&&x<a.x1+8&&z>a.z0-8&&z<a.z1+8);   // none on (or right against) the roads round the block
   const band=(x0,x1,z0,z1)=>{for(let x=x0;x<x1;x+=17)for(let z=z0;z<z1;z+=17){if(r()<.2)continue;const px=x+r()*6,pz=z+r()*6;if(inTownish(px,pz,16)||pz<WORLD.shore+6)continue;
     if((pz>-4&&pz<23)||(px>39&&px<66&&pz>55))continue;   // keep clear of the roads that carry on out of town (the traffic drives on to x ±105 and down the side street to z 110): the blocks line them instead
     const far=Math.min(1,Math.max(0,(Math.hypot(px,pz-10)-50)/90));spots.push([px,pz,9+r()*7,9+r()*7,10+r()*14+far*26]);}};   // further out, taller

@@ -425,7 +425,7 @@ const zebraE={p:[ZEBRA[0]-.7,LN.e],st:()=>sigCars},zebraW={p:[ZEBRA[1]+.7,LN.w],
 const STOPS={east:[zebraE,{p:[JX0-2.6,LN.e],st:()=>jE,j:1}],eastSouth:[zebraE,{p:[JX0-2.6,LN.e],st:()=>jE,j:1}],
   west:[{p:[JX1+2.6,LN.w],st:()=>jW,j:1},zebraW],westSouth:[{p:[JX1+2.6,LN.w],st:()=>jWL,j:1}],
   northLeft:[{p:[LN.n,ST.z1+2.6],st:()=>jS,j:1},zebraW],northRight:[{p:[LN.n,ST.z1+2.6],st:()=>jS,j:1}]};
-const onAnyRoad=(x,z)=>onRoad(z)||(x>JX0&&x<JX1&&z>=ST.z1);
+const onAnyRoad=(x,z)=>onRoad(z)||(x>JX0&&x<JX1&&z>=ST.z1)||(x>LP.west.x0&&x<LP.west.x1&&z>=ST.z1&&z<=LP.south.z1)||(z>LP.south.z0&&z<LP.south.z1&&x>LP.west.x0&&x<JX1);
 // rush hour: on weekday mornings (7 to 9) and evenings (5 to 7) the cars come round far more often
 const rushK=()=>!isWeekend()&&((clock>=7&&clock<9)||(clock>=17&&clock<19))?.38:1;
 function startCar(c){
