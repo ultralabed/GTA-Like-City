@@ -44,7 +44,7 @@ function trText(s0){let hit=trCache.get(s0);if(hit!==undefined)return hit;if(!en
       else{let c=EN_PUNC[s[i]]||s[i];const d=EN_DAYS[s[i]];
         if(d&&i>0&&'週期拜、到'.includes(s[i-1])&&(s[i-1]!=='到'&&s[i-1]!=='、'||/[週期拜]/.test(s.slice(Math.max(0,i-6),i))))c=d;   // a bare day of the week left over after 週 / 星期 (the game glues the day on from a list)
         else if((s[i]==='週'||s[i]==='拜')&&EN_DAYS[s[i+1]]){i++;continue;}else if(s.startsWith('星期',i)&&EN_DAYS[s[i+2]]){i+=2;continue;}else if(s.startsWith('禮拜',i)&&EN_DAYS[s[i+2]]){i+=2;continue;}if(wasTr&&AN.test(out)&&AN0.test(c))out+=' ';out+=c;i++;wasTr=false;}}
-    hit=out.replace(/ {2,}/g,' ').replace(/ ([,.!?;:)\]”’])/g,'$1').replace(/([(\[“]) /g,'$1').replace(/([.!?,;:])([A-Za-z“])/g,'$1 $2').replace(/\b1 people\b/g,'1 person').replace(/\b1 times\b/g,'1 time');}
+    hit=out.replace(/ {2,}/g,' ').replace(/ ([,.!?;:)\]”’])/g,'$1').replace(/([(\[“]) /g,'$1').replace(/([.!?,;:])([A-Za-z“])/g,'$1 $2').replace(/([a-z)”]{2}[.!?]) ([a-z])(?=[a-z ])/g,(x,a,b)=>/No\.$/.test(a)?x:a+' '+b.toUpperCase()).replace(/\b1 people\b/g,'1 person').replace(/\b1 times\b/g,'1 time');}
   if(trCache.size>4000)trCache.clear();trCache.set(s0,hit);return hit;}
 // Text painted on the map (a canvas, so the page cannot swap it): the map asks for its words and its font here each time it draws
 const CV_EN={'北':'N'};function cvT(s){return LANG==='en'?(CV_EN[s]||trText(s)):LANG==='zy'?zyFix(s):s;}
