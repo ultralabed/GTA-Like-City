@@ -35,8 +35,8 @@ function planeLand(P,why){P.land=true;P.t=0;const m=m0=>Math.round(m0*10)/10,p=P
 function planeStep(dt){const P=paperPl;if(!P)return;dt=Math.min(dt,.1);P.t+=dt;const p=P.m.position;
   if(P.land){const n=P.kid;
     if(n&&(!planeWants(n)||n.hidden||n.lie||!n.goal||n.goal.id!=='fiveCome'))planeFree(P);                  // the child gave up or was called away
-    else if(n&&P.st==='fetch'&&Math.hypot(n.pos.x-p.x,n.pos.z-p.z)<.75){P.st='hold';P.holdT=1.3;n.planeGo={x:n.pos.x,z:n.pos.z};react(n,'撿到了！接好喔！',1.2,'wave');}   // picked it up
-    else if(n&&P.st==='hold'){const dx=pos.x-n.pos.x,dz=pos.z-n.pos.z,dd=Math.hypot(dx,dz)||1;n.yaw=Math.atan2(dx,dz);p.set(n.pos.x+dx/dd*.25,1.05,n.pos.z+dz/dd*.25);P.m.rotation.set(.2,Math.atan2(-dx,-dz),0);
+    else if(n&&P.st==='fetch'&&Math.hypot(n.pos.x-p.x,n.pos.z-p.z)<.75){P.st='hold';P.holdT=1.3;n.planeGo={x:n.pos.x,z:n.pos.z};react(n,'撿到了！接好喔！',1.6,'wave');}   // picked it up
+    else if(n&&P.st==='hold'){const dx=pos.x-n.pos.x,dz=pos.z-n.pos.z,dd=Math.hypot(dx,dz)||1;n.yaw=Math.atan2(dx,dz);p.set(n.pos.x+dx/dd*.14,1.47,n.pos.z+dz/dd*.14);P.m.rotation.set(.35,Math.atan2(-dx,-dz),0);   // held up in the raised hand (the 'wave' pose), nose toward you
       if((P.holdT-=dt)<=0){const sp=Math.max(2.6,Math.min(9,dd*.78+1));P.st='';P.land=false;P.back=true;P.by=n.o.name;P.hit=false;P.t=0;P.vx=dx/dd*sp;P.vz=dz/dd*sp;P.vy=.9;planeFree(P);stats.planeBack=(stats.planeBack||0)+1;tone(900,.05,.04,'triangle');}}   // and throws it back to you
     if(paperPl===P&&P.land&&P.st!=='hold'&&!P.sea&&!P.wet&&!ride&&!onBus&&P.t>.6&&Math.hypot(pos.x-p.x,pos.z-p.z)<.8){planeGone();stats.planeLeft=(stats.planeLeft||0)+1;stats.planePick=(stats.planePick||0)+1;actKey='';say('✈️ 你把紙飛機撿回來了。（還剩 '+stats.planeLeft+' 架）',true);tone(1100,.05,.04,'triangle');return;}   // walk over it to pick it up again
     if(paperPl===P&&P.land&&!P.kid&&P.t>40)planeGone();return;}   // a landed plane lies there for a while
