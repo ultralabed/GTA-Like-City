@@ -2,6 +2,7 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"咬到三顆泡泡，心滿意足":"snapped three bubbles and is happy",
 "🖍️ 小朋友也跟著畫":"🖍️ Kids who drew one too",
 "我也要畫！我畫":"I want to draw too! I will draw a ",
 "也蹲下來，在旁邊畫了一個小小的":" crouches down too and draws a little ",
