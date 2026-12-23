@@ -2,6 +2,17 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"✈️ 小朋友幫你撿紙飛機":"✈️ Children fetched your paper plane",
+"✈️ 接住丟回來的紙飛機":"✈️ Paper planes caught on the way back",
+"✈️ 自己撿回紙飛機":"✈️ Paper planes you picked up",
+"幫你撿紙飛機 ✈️":"fetching your paper plane ✈️",
+"把紙飛機丟回來了，掉在離你 ":" threw the paper plane back; it landed ",
+" 公尺的地方。走過去就可以撿起來。":" m from you. Walk over to pick it up.",
+"哇，飛好遠！我幫你撿！":"Wow, it flew so far! I'll get it!",
+"我幫你撿！":"I'll get it for you!",
+"撿到了！接好喔！":"Got it! Catch!",
+"✈️ 你把紙飛機撿回來了。（還剩 ":"✈️ You picked the paper plane up. (",
+"把紙飛機丟回來，你接住了！（還剩 ":" threw the paper plane back and you caught it! (",
 "✈️ 一疊色紙（可以摺 10 架紙飛機）":"✈️ Pad of coloured paper (folds 10 paper planes)",
 "小林：「色紙給你！摺成紙飛機，到外面丟丟看能飛多遠。」（右下角會出現「✈️ 丟紙飛機」）":"Lin: \"Here's your paper! Fold it into planes and see how far they fly outside.\" (A \"✈️ Throw paper plane\" button appears at the bottom right)",
 "✈️ 丟紙飛機":"✈️ Paper planes thrown",

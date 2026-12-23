@@ -2,29 +2,46 @@
 // A pad of coloured paper from the kiosk folds into 10 paper planes. Throw one outdoors and it glides the way you are facing: it slows down, sinks,
 // drifts with the wind, and stops dead if it flies into a wall. Throwing it from a jump (or with the wind behind you) carries it further.
 // The game tells you how far it went and remembers your best throw. One plane in the air at a time; a landed plane lies there until the next throw.
+// Walk over a landed plane to pick it up again. A child close by may run to fetch it and throw it back: walk into its path to catch it.
 const PLANE_COLS=[0xfafafa,0xffe08a,0xa8dcff,0xffb3c7,0xb9f0b0];
 let paperPl=null,planeGeo=null,planeAt=-99;
 function planeOk(){return (stats.planeLeft||0)>0&&!ride&&!onBus&&!seat&&!glide.on&&!drone.on&&!(waterDepth()>.8)&&!roomAt(pos.x,pos.z)&&!(paperPl&&!paperPl.land);}
 function throwPlane(){const now=performance.now()/1000;if(!planeOk()||now-planeAt<.6)return false;planeAt=now;stats.planeLeft--;stats.planeThrow=(stats.planeThrow||0)+1;
   if(!planeGeo){planeGeo=new THREE.BufferGeometry();   // a folded dart: two wings and a keel, nose toward -z
     planeGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-.17, -.1,.012,.11, 0,0,.11,  0,0,-.17, 0,0,.11, .1,.012,.11,  0,0,-.17, 0,0,.11, 0,-.045,.11],3));planeGeo.computeVertexNormals();}
-  if(paperPl){scene.remove(paperPl.m);paperPl.m.material.dispose();}
+  planeGone();
   const fx=-Math.sin(yaw),fz=-Math.cos(yaw),m=new THREE.Mesh(planeGeo,new THREE.MeshStandardMaterial({color:PLANE_COLS[(stats.planeThrow-1)%PLANE_COLS.length],side:THREE.DoubleSide,roughness:.9}));
   m.rotation.order='YXZ';m.scale.setScalar(1.7);m.position.set(pos.x+fx*.4,1.5+(jumpY||0)-(crouch?.5:0),pos.z+fz*.4);scene.add(m);
   const wet=rainOn,sp=wet?3.2:6.4;
   paperPl={m,x0:pos.x,z0:pos.z,vx:fx*sp,vz:fz*sp,vy:wet?0:.9,t:0,wet,land:false,hit:false,ph:rnd(0,6)};
   tone(900,.05,.05,'triangle');tone(1250,.08,.04,'triangle');actKey='';return true;}
-function planeLand(P,why){P.land=true;P.t=0;const m=m0=>Math.round(m0*10)/10,d=m(Math.hypot(P.m.position.x-P.x0,P.m.position.z-P.z0)),sea=P.m.position.z<WORLD.shore-.5;
-  P.m.position.y=sea?-.02:.03;P.m.rotation.x=0;P.m.rotation.z=sea?.5:.12;
-  const best=d>(stats.planeBest||0);if(best)stats.planeBest=d;
-  let kid=null;if(d>=8&&!sea)for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.react||roomAt(n.pos.x,n.pos.z))continue;if(Math.min(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z),Math.hypot(n.pos.x-P.m.position.x,n.pos.z-P.m.position.z))<10){kid=n;break;}}
-  if(kid){react(kid,['哇，飛好遠！','好厲害的紙飛機！'][stats.planeThrow%2],1.8,'wave');kid.mood=Math.min(1,kid.mood+.05);stats.planeKid=(stats.planeKid||0)+1;}
+// a child fetching your plane (walking to it, or holding it ready to throw it back)
+function planeWants(n){const P=paperPl;return !!P&&P.kid===n&&performance.now()/1000-P.kidAt<25;}
+function planeFree(P){if(P&&P.kid){P.kid.planeGo=null;P.kid=null;}}
+function planeGone(){const P=paperPl;if(!P)return;planeFree(P);scene.remove(P.m);P.m.material.dispose();paperPl=null;}
+function planeLand(P,why){P.land=true;P.t=0;const m=m0=>Math.round(m0*10)/10,p=P.m.position,sea=p.z<WORLD.shore-.5;P.sea=sea;
+  p.y=sea?-.02:.03;P.m.rotation.x=0;P.m.rotation.z=sea?.5:.12;tone(500,.04,.04,'triangle');
+  if(P.back){P.back=false;say('✈️ '+P.by+'把紙飛機丟回來了，掉在離你 '+m(Math.hypot(p.x-pos.x,p.z-pos.z))+' 公尺的地方。走過去就可以撿起來。',true);return;}   // thrown back by a child and not caught
+  const d=m(Math.hypot(p.x-P.x0,p.z-P.z0)),best=d>(stats.planeBest||0);if(best)stats.planeBest=d;
+  let kid=null;if(!sea)for(const n of people){if(!n.o.kid||n.hidden||n.lie||n.react||n.riding||roomAt(n.pos.x,n.pos.z))continue;if(Math.min(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z),Math.hypot(n.pos.x-p.x,n.pos.z-p.z))<10){kid=n;break;}}
+  if(kid){if(kid.planeDay!==day){kid.planeDay=day;kid.planeN=0;}
+    const fetch=d>=4&&!P.wet&&kid.planeN<4&&kid.goal&&!UMB_BUSY.includes(kid.goal.id);   // far enough to be worth a walk, dry, and the child is free (and not worn out: four fetches a day)
+    if(fetch||d>=8){react(kid,fetch?(d>=8?'哇，飛好遠！我幫你撿！':'我幫你撿！'):['哇，飛好遠！','好厲害的紙飛機！'][stats.planeThrow%2],fetch?1.2:1.8,'wave',fetch?()=>{if(paperPl!==P||!P.land||kid.hidden||kid.lie||kid.riding||!kid.goal||UMB_BUSY.includes(kid.goal.id))return;
+        P.kid=kid;P.kidAt=performance.now()/1000;P.st='fetch';kid.planeGo={x:p.x,z:p.z};kid.resume=kid.goal;setGoal(kid,'fiveCome');if(!kid.goal||kid.goal.id!=='fiveCome'){planeFree(P);return;}kid.planeN++;stats.planeFetch=(stats.planeFetch||0)+1;}:undefined);
+      kid.mood=Math.min(1,kid.mood+.05);if(d>=8)stats.planeKid=(stats.planeKid||0)+1;}}
   const left='（還剩 '+(stats.planeLeft||0)+' 架）';
   say(why==='wall'?'✈️ 紙飛機撞到東西掉下來了，飛了 '+d+' 公尺。'+left:sea?'✈️ 紙飛機飛了 '+d+' 公尺，掉進海裡了。'+left:P.wet?'✈️ 下雨，紙飛機濕掉了，只飛了 '+d+' 公尺。'+left:best&&d>=3?'✈️ 紙飛機飛了 '+d+' 公尺，是你最遠的一次！'+left:'✈️ 紙飛機飛了 '+d+' 公尺。'+left,true);
-  tone(500,.04,.04,'triangle');saveGame();}
-function planeStep(dt){const P=paperPl;if(!P)return;dt=Math.min(dt,.1);P.t+=dt;
-  if(P.land){if(P.t>40){scene.remove(P.m);P.m.material.dispose();paperPl=null;}return;}   // a landed plane lies there for a while
-  const p=P.m.position,k=Math.exp(-dt*.42);P.vx*=k;P.vz*=k;
+  saveGame();}
+function planeStep(dt){const P=paperPl;if(!P)return;dt=Math.min(dt,.1);P.t+=dt;const p=P.m.position;
+  if(P.land){const n=P.kid;
+    if(n&&(!planeWants(n)||n.hidden||n.lie||!n.goal||n.goal.id!=='fiveCome'))planeFree(P);                  // the child gave up or was called away
+    else if(n&&P.st==='fetch'&&Math.hypot(n.pos.x-p.x,n.pos.z-p.z)<.75){P.st='hold';P.holdT=1.3;n.planeGo={x:n.pos.x,z:n.pos.z};react(n,'撿到了！接好喔！',1.2,'wave');}   // picked it up
+    else if(n&&P.st==='hold'){const dx=pos.x-n.pos.x,dz=pos.z-n.pos.z,dd=Math.hypot(dx,dz)||1;n.yaw=Math.atan2(dx,dz);p.set(n.pos.x+dx/dd*.25,1.05,n.pos.z+dz/dd*.25);P.m.rotation.set(.2,Math.atan2(-dx,-dz),0);
+      if((P.holdT-=dt)<=0){const sp=Math.max(2.6,Math.min(9,dd*.78+1));P.st='';P.land=false;P.back=true;P.by=n.o.name;P.hit=false;P.t=0;P.vx=dx/dd*sp;P.vz=dz/dd*sp;P.vy=.9;planeFree(P);stats.planeBack=(stats.planeBack||0)+1;tone(900,.05,.04,'triangle');}}   // and throws it back to you
+    if(paperPl===P&&P.land&&P.st!=='hold'&&!P.sea&&!P.wet&&!ride&&!onBus&&P.t>.6&&Math.hypot(pos.x-p.x,pos.z-p.z)<.8){planeGone();stats.planeLeft=(stats.planeLeft||0)+1;stats.planePick=(stats.planePick||0)+1;actKey='';say('✈️ 你把紙飛機撿回來了。（還剩 '+stats.planeLeft+' 架）',true);tone(1100,.05,.04,'triangle');return;}   // walk over it to pick it up again
+    if(paperPl===P&&P.land&&!P.kid&&P.t>40)planeGone();return;}   // a landed plane lies there for a while
+  if(P.back&&p.y<2.2&&!ride&&!onBus&&Math.hypot(pos.x-p.x,pos.z-p.z)<.9){const by=P.by;planeGone();stats.planeLeft=(stats.planeLeft||0)+1;stats.planeCatch=(stats.planeCatch||0)+1;actKey='';say('✈️ '+by+'把紙飛機丟回來，你接住了！（還剩 '+stats.planeLeft+' 架）',true);tone(1100,.05,.05,'triangle');tone(1500,.07,.04,'triangle');saveGame();return;}   // caught it
+  const k=Math.exp(-dt*.42);P.vx*=k;P.vz*=k;
   if(windS>.5){P.vx+=(windX*.45-P.vx)*dt*.25;P.vz+=(windZ*.45-P.vz)*dt*.25;}        // the wind carries it along (or holds it back)
   P.vy+=((P.wet?-2.2:-.8)-P.vy)*dt*1.3;                                                 // it settles into a steady sink; a wet one just drops
   const nx=p.x+P.vx*dt,nz=p.z+P.vz*dt;

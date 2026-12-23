@@ -347,7 +347,7 @@ function brain(n,dt){
           if(k2){k2.wantCrumbDay=day;stats.kidWantCrumb=(stats.kidWantCrumb||0)+1;react(k2,'我也想餵鴿子！',2.6,'wave');if(Math.hypot(pos.x-n.pos.x,pos.z-n.pos.z)<30)say('🍞 '+k2.o.name+'看到'+n.o.name+'在餵鴿子，也想餵。'+(crumbs>0?'你還有 '+crumbs+' 把，可以去分一把。':'可惜你的麵包屑用完了。'));}}}
       else if((g.fed+=dt)>10.5||!PIG.feed){n.like=Math.min(5,n.like+.2);n.need.fun=Math.min(1,n.need.fun+.3);endGoal(n,true);react(n,'牠們吃光光了！好好玩！',2.4,'wave');say('🕊 '+n.o.name+'餵完鴿子了，笑得好開心。');return;}}}
   if(g.id==='spillHelp'){if(!spill||spill.help!==n)endGoal(n,true);return;}   // helping with the oranges until they are all picked up (spillStep and spillEnd run it)
-  if(g.id==='fiveCome'){const hopping=hopKid&&hopKid.n===n;if(!(fiveWants(n)||bubWants(n)||hopping)||(!hopping&&(ride||onBus))){endGoal(n,true);}return;}   // a child walking over for their high five: it ends when they get it, or when the wait runs out (fiveStep)
+  if(g.id==='fiveCome'){const hopping=hopKid&&hopKid.n===n;if(!(fiveWants(n)||bubWants(n)||hopping||planeWants(n))||(!hopping&&(ride||onBus))){endGoal(n,true);}return;}   // a child walking over for their high five: it ends when they get it, or when the wait runs out (fiveStep)
   if(g.id==='umbRet'){g.t=(g.t||0)+dt;const d=Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z);   // walking over to give your umbrella back (the handing over itself is umbStep's job, once they are beside you)
     if(!n.umbLoan){endGoal(n,true);return;}
     if(rainOn||ride||onBus||d>70||g.t>45){n.umbTryAt=performance.now()+12e4;stats.umbComeMiss=(stats.umbComeMiss||0)+1;endGoal(n,false);if(d<25&&!rainOn)react(n,'咦，走遠了……傘下次再還好了。',2,null);}   // you drove off, went too far, or it started raining again: another time
@@ -517,7 +517,9 @@ function updNPC(n,dt,t){
       if(cd<2.8){n.path=[];label='在車旁邊等你';}else if(n.repath<=0){n.repath=1;n.path=findPath(n.pos.x,n.pos.z,c.x,c.z)||[];}}
     else if(A.spillHelp){label='幫忙撿橘子 🍊';n.repath-=dt;const q=spillNear(n);   // heading for the nearest orange still on the ground (spillStep does the picking up)
       if(!q)n.path=[];else if(Math.hypot(q.x-n.pos.x,q.z-n.pos.z)<.5)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,q.x,q.z)||[[q.x,q.z]];}}
-    else if(A.hang||A.umbRet){label=A.five?(hopKid&&hopKid.n===n?'在跳跳房子 🖍️':bubWants(n)&&!fiveWants(n)?'追泡泡 🫧':'想跟你擊掌 🙌'):A.umbRet?'去還你雨傘 ☂️':'跟你一起散步';n.repath-=dt;if(dP<2.1)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,pos.x,pos.z)||[];}}
+    else if(A.hang||A.umbRet){label=A.five?(n.planeGo?'幫你撿紙飛機 ✈️':hopKid&&hopKid.n===n?'在跳跳房子 🖍️':bubWants(n)&&!fiveWants(n)?'追泡泡 🫧':'想跟你擊掌 🙌'):A.umbRet?'去還你雨傘 ☂️':'跟你一起散步';n.repath-=dt;const pg=A.five&&n.planeGo;   // a child fetching your paper plane heads for the plane, not for you (57-plane.js)
+      if(pg){if(Math.hypot(pg.x-n.pos.x,pg.z-n.pos.z)<.55)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,pg.x,pg.z)||[[pg.x,pg.z]];}}
+      else if(dP<2.1)n.path=[];else if(n.repath<=0){n.repath=.5;n.path=findPath(n.pos.x,n.pos.z,pos.x,pos.z)||[];}}
     else if(A.catch){label='來找你';n.repath-=dt;                               // the patrol officer walking up to you
       if(dP<1.5){n.path=[];if(heat>0)fine(n);}else if(n.repath<=0){n.repath=.7;n.path=findPath(n.pos.x,n.pos.z,pos.x,pos.z)||[];}}
     else if(A.chase&&houses[n.home].basket.inTrunk){if(!n.react){n.cool.ball=1;endGoal(n,false);stats.trunkBallStop=(stats.trunkBallStop||0)+1;react(n,n.o.kid?'咦？我們家的籃球被關進車子裡了，不能玩了……':'籃球被收進車子後車廂了，今天先不踢了。',2.4);}label=A.label;n.path=[];}
