@@ -16950,14 +16950,16 @@ $('bUnstuck').onclick=()=>{unstuck();canvas.focus({preventScroll:true});};
 /* ---------- soap bubbles ---------- */
 // A bottle of bubble mix from the kiosk (20 puffs). Each puff sends a handful of bubbles drifting away from your mouth; they wobble, rise a little and
 // pop after a few seconds (almost at once in the rain). Children close by are delighted, and the dog jumps at them.
-const BUB_MAX=60,BUB_CHASE=10,bubs=[];let bubGeo=null,bubMat=null,bubAt=-99;
+const BUB_MAX=60,BUB_CHASE=10,bubs=[];let bubGeo=null,bubMat=null,bubRim=null,bubShine=null,bubAt=-99;
 // a child who saw the bubbles runs over to catch them for about ten seconds (the same walking-over goal as for a high five), popping any they reach
 const bubWants=n=>n.bubWantAt!==undefined&&performance.now()/1000-n.bubWantAt<BUB_CHASE;
 function bubbleOk(){return (stats.bubbleLeft||0)>0&&!ride&&!onBus&&!glide.on&&!drone.on&&!(waterDepth()>.8);}
 function blowBubbles(){const now=performance.now()/1000;if(!bubbleOk()||now-bubAt<.8)return false;bubAt=now;stats.bubbleLeft--;stats.bubbleBlow=(stats.bubbleBlow||0)+1;
-  if(!bubGeo){bubGeo=new THREE.SphereGeometry(1,14,10);bubMat=new THREE.MeshBasicMaterial({color:0xcfeaff,transparent:true,opacity:.38,depthWrite:false});}
+  if(!bubGeo){bubGeo=new THREE.SphereGeometry(1,14,10);bubMat=new THREE.MeshBasicMaterial({color:0xd8f0ff,transparent:true,opacity:.2,depthWrite:false});   // a bubble is three pieces: a faint clear ball,
+    bubRim=new THREE.MeshBasicMaterial({color:0xff9fe0,transparent:true,opacity:.3,depthWrite:false,side:THREE.BackSide});                             // a pinkish edge (the back faces of a slightly bigger ball),
+    bubShine=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthWrite:false});}                                                 // and a small white glint near the top
   const fx=-Math.sin(yaw),fz=-Math.cos(yaw),inRain=rainOn&&!roomAt(pos.x,pos.z);
-  for(let i=0;i<7&&bubs.length<BUB_MAX;i++){const m=new THREE.Mesh(bubGeo,bubMat),r=rnd(.045,.11),sp=rnd(.5,1.3),a=rnd(-.5,.5);m.scale.setScalar(r);
+  for(let i=0;i<7&&bubs.length<BUB_MAX;i++){const m=new THREE.Mesh(bubGeo,bubMat),rim=new THREE.Mesh(bubGeo,bubRim),sh=new THREE.Mesh(bubGeo,bubShine),r=rnd(.045,.11),sp=rnd(.5,1.3),a=rnd(-.5,.5);rim.scale.setScalar(1.06);sh.scale.setScalar(.17);sh.position.set(-.42,.52,.42);m.add(rim,sh);m.scale.setScalar(r);
     m.position.set(pos.x+fx*.45,1.42+(jumpY||0)-(crouch?.5:0)+rnd(-.05,.08),pos.z+fz*.45);scene.add(m);
     bubs.push({m,r,vx:(fx*Math.cos(a)-fz*Math.sin(a))*sp,vz:(fz*Math.cos(a)+fx*Math.sin(a))*sp,vy:rnd(.05,.3),t:0,life:inRain?rnd(.5,1.2):rnd(3.5,7),ph:rnd(0,6)});}
   tone(1300,.05,.05,'sine');tone(1700,.07,.04,'sine');
