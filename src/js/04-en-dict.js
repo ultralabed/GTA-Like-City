@@ -2,6 +2,9 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"🫧 小黃追泡泡":"🫧 Xiao Huang chased bubbles",
+"🫧 被小黃咬破的泡泡":"🫧 Bubbles snapped by Xiao Huang",
+"追泡泡！🫧":"chasing bubbles! 🫧",
 "🫧 小朋友跑來追泡泡":"🫧 Kids who ran over to chase bubbles",
 "🫧 被小朋友抓破的泡泡":"🫧 Bubbles popped by kids",
 "追泡泡 🫧":"chasing bubbles 🫧",

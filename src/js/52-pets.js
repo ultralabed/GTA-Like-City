@@ -283,6 +283,7 @@ function updatePets(dt,t){
           const k=people.find(n=>n.o.kid&&!n.hidden&&!n.lie&&!n.react&&!n.riding&&n.dogCarDay!==day&&!roomAt(n.pos.x,n.pos.z)&&Math.hypot(n.pos.x-d.x,n.pos.z-d.z)<8);
           if(k){k.dogCarDay=day;k.like=Math.min(5,k.like+.05);d.happy=2;bark(d);stats.dogCarWave=(stats.dogCarWave||0)+1;react(k,['是小黃！小黃坐車耶！','小黃～～！（用力揮手）','哇，小黃在兜風！好好喔！'][Math.floor(Math.random()*3)],2.4,'wave');}}
         continue;}}
+    if(d.bubT>0){d.bubT-=dt;d.think=Math.min(d.think,.5);if(!bubs.length||ride||onBus)d.bubT=0;}
     if(d.called>0){d.called-=dt;if(d.called<=0||ride||onBus)d.called=0;
       else if(Math.hypot(pos.x-d.x,pos.z-d.z)<1.8){d.called=0;d.happy=3;d.rest=4;d.think=1.5;d.mood='跑到你身邊了，搖尾巴！';bark(d);stats.whistleDog=(stats.whistleDog||0)+1;d.heel=60;stats.dogHeel=(stats.dogHeel||0)+1;say('🐕 '+d.name+'聽到口哨，一路跑到你腳邊，尾巴搖個不停！接下來牠會跟著你走一會兒。');}}
     if(d.heel>0&&!(d.carNo>0)&&ride&&ride===rides[0]&&ride.kind==='car'&&!d.inCar&&Math.hypot(ride.x-d.x,ride.z-d.z)<6){d.inCar=ride;d.winSaid=false;d.cruise=0;d.happy=3;bark(d);stats.dogCar=(stats.dogCar||0)+1;setTimeout(()=>say('🐕 '+d.name+'跳上副駕駛座，要跟你一起去兜風！'),1800);continue;}
@@ -297,6 +298,7 @@ function updatePets(dt,t){
       else if(d.lead){tx=pos.x;tz=pos.z;near=1.5;d.mood=d.walk?'跟你去散步':'跟著你回家';}
       else if(d.carry){tx=pos.x;tz=pos.z;near=1.4;d.mood='把球撿回來給你';d.near=near;d.path=findPath(d.x,d.z,tx,tz)||[];}
       else if(d.called>0&&!d.walk&&!night&&!ride&&!onBus){tx=pos.x;tz=pos.z;near=1.3;d.mood='聽到口哨，跑過來了！🎵';}   // you whistled for him
+      else if(d.bubT>0&&bubs.length&&!d.walk&&!ride&&!onBus){const q=bubs[bubs.length-1].m.position;tx=q.x;tz=q.z;near=.3;d.mood='追泡泡！🫧';}   // soap bubbles: chase the nearest-blown one and jump at it
       else if(iceSplat&&!d.walk&&!night&&!roomAt(iceSplat.x,iceSplat.z)&&Math.hypot(iceSplat.x-d.x,iceSplat.z-d.z)<30){tx=iceSplat.x;tz=iceSplat.z;near=.4;d.mood='聞到冰淇淋了！🍦';}   // a dropped scoop: nothing else matters
       else
       if(!night){
@@ -311,7 +313,7 @@ function updatePets(dt,t){
       }
       d.near=near;const dist=Math.hypot(tx-d.x,tz-d.z);
       d.path=dist>near?(findPath(d.x,d.z,tx,tz)||[]):[];}
-    const run=d.tgt?3.4:d.called?3.2:d.heel>0&&Math.hypot(pos.x-d.x,pos.z-d.z)>3.5?3:d.walk&&Math.hypot(pos.x-d.x,pos.z-d.z)>3.5?3:1.7;let moving=false;
+    const run=d.tgt?3.4:d.called?3.2:d.bubT>0?3:d.heel>0&&Math.hypot(pos.x-d.x,pos.z-d.z)>3.5?3:d.walk&&Math.hypot(pos.x-d.x,pos.z-d.z)>3.5?3:1.7;let moving=false;
     if(d.path.length){const q=d.path[0],dx=q[0]-d.x,dz=q[1]-d.z,L=Math.hypot(dx,dz),st=run*dt;
       const crossing=z=>z>S.z0&&z<S.z1;                                   // he waits at the kerb for cars, like the people do
       if(!crossing(d.z)&&crossing(q[1])&&cars.some(c=>c.on&&c.dir&&c.v>1&&(d.x-c.x)*c.dir>-2&&(d.x-c.x)*c.dir<c.v*3+4)){d.mood='等車子過';}
