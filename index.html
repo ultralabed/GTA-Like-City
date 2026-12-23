@@ -17113,6 +17113,7 @@ function hopLand(){const q=hopSquare(pos.x,pos.z),now=performance.now()/1000;if(
 function hopStep(dt){if((hopSyncT-=dt)<=0){hopSyncT=2;const g=stats.hopGrid,have=hop?JSON.stringify([+hop.x.toFixed(2),+hop.z.toFixed(2),+hop.rot.toFixed(3),+hop.m.material.opacity.toFixed(2)]):'null';   // a saved game was loaded: show its grid
     if(JSON.stringify(g||null)!==have){if(g&&g.length>=4)hopMake(g[0],g[1],g[2],g[3]);else hopClear();hopKeep();}}
   if(!hop)return;const air=jumpY>0&&!ride&&!onBus;if(hopAir&&!air)hopLand();hopAir=air;
+  if(air&&hopSquare(pos.x,pos.z)){const sp=Math.hypot(vel.x,vel.z),cap=.55;if(sp>cap){vel.x*=cap/sp;vel.z*=cap/sp;}}   // over the grid you hop, not leap: about one square at a time
   if(rainOn){hop.m.material.opacity-=dt*.12;if(hop.m.material.opacity<=0){hopClear();stats.chalkWashed=(stats.chalkWashed||0)+1;}hopKeep();
     if(hop&&!hopRainTold&&Math.hypot(hop.x-pos.x,hop.z-pos.z)<30){hopRainTold=true;say('🌧️ 下雨了，地上的跳房子慢慢被沖掉了。');}}}
 ACTS.hopDraw=['🖍️ 畫跳房子（用 3 次粉筆）',()=>hopDraw()];
