@@ -9427,7 +9427,7 @@ function hitPerson(b,px,pz,rad,top,svx,svz,M,who){
 function physStep(dt){
   const g=GMODES[gIdx][0];
   for(const b of bodies){if(b.held)continue;b.v.y-=g*dt;b.v.multiplyScalar(Math.exp(-b.drag*dt));
-    if(windS>.5&&!roomAt(b.p.x,b.p.z)){const rx=windX-b.v.x,rz=windZ-b.v.z,rel=Math.hypot(rx,rz);          // wind: the push grows with the ball's size and with speed squared, and matters most to light balls
+    if(windS>.5&&!(b.roofLost&&b.ground)&&!roomAt(b.p.x,b.p.z)){const rx=windX-b.v.x,rz=windZ-b.v.z,rel=Math.hypot(rx,rz);          // wind: the push grows with the ball's size and with speed squared, and matters most to light balls (a ball stuck on the school roof stays put: otherwise it creeps to the edge and falls off by itself)
       if(rel>.01){const a=Math.min(.22*b.r*b.r/b.m*rel*rel*dt,rel*.5)/rel;b.v.x+=rx*a;b.v.z+=rz*a;}}}
   if(G.orb)for(const orb of orbs)for(const b of bodies){if(b===orb)continue;            // attraction: F = G·m1·m2 / r², on both, opposite ways
     const dx=orb.p.x-b.p.x,dy=orb.p.y-b.p.y,dz=orb.p.z-b.p.z,min=orb.r+b.r,r2=Math.max(dx*dx+dy*dy+dz*dz,min*min),r=Math.sqrt(r2);
@@ -10405,7 +10405,8 @@ function roofCatch(R,dt){roofCallUp(R);roofDash(R,dt);const c=R.catching;if(c){c
     b.held=true;R.catching={b,k,t:1.3};react(k,'接到了！',1.3,'catch');k.react.at={pos:{x:b.p.x,z:b.p.z}};return;}}
 // a lost ball from the school roof lands down on the ground in the daytime with a child nearby: they are delighted to have it back
 function lostBallStep(dt){const R=SCHOOL_ROOF;if(!R)return;npcBallFetch(R,dt);roofCatch(R,dt);lostBallAsk(R);lostBallKick(R);roofKickFly(R,dt||.016);flagWave(R);for(const b of R.lost){if(!b.roofLost||b.held||b.p.y>1||!b.ground)continue;b.roofLost=false;if(b.npcDrop){const who=b.npcDrop;b.npcDrop=null;stats.npcRoofBall=(stats.npcRoofBall||0)+1;const cg=!!b.caughtBy,k=b.caughtBy||people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18);b.caughtBy=null;if(cg)stats.npcRoofCatch=(stats.npcRoofCatch||0)+1;   // a child who caught the grown-up's throw is not your catch
-      if(k&&(!k.react||cg)){react(k,cg?'接到了！謝謝'+who+'！':'謝謝'+who+'！球終於拿下來了！',2.6,'wave');const a=people.find(n=>n.o.name===who&&!n.hidden);if(a&&R.replyDay!==day){R.replyDay=day;R.reply={a,t:2.8};}}if(Math.hypot(pos.x-b.p.x,pos.z-b.p.z)<35)say('🎾 '+who+'從學校屋頂把'+b.name+'丟下來了'+(k?cg?'，'+k.o.name+'在下面接住了！':'，'+k.o.name+'跑過去撿。':'。'));continue;}stats.roofBalls=(stats.roofBalls||0)+1;
+      if(k&&(!k.react||cg)){react(k,cg?'接到了！謝謝'+who+'！':'謝謝'+who+'！球終於拿下來了！',2.6,'wave');const a=people.find(n=>n.o.name===who&&!n.hidden);if(a&&R.replyDay!==day){R.replyDay=day;R.reply={a,t:2.8};}}if(Math.hypot(pos.x-b.p.x,pos.z-b.p.z)<35)say('🎾 '+who+'從學校屋頂把'+b.name+'丟下來了'+(k?cg?'，'+k.o.name+'在下面接住了！':'，'+k.o.name+'跑過去撿。':'。'));continue;}if(Math.hypot(pos.x-b.p.x,pos.z-b.p.z)>45)continue;   // came down with you nowhere near: not your doing, so no message and no credit
+    stats.roofBalls=(stats.roofBalls||0)+1;
     const k=b.caughtBy||people.find(n=>n.o.kid&&!n.hidden&&!n.riding&&!n.lie&&Math.hypot(n.pos.x-b.p.x,n.pos.z-b.p.z)<18),cg=!!b.caughtBy;b.caughtBy=null;
     if(k&&cg){k.like=Math.min(5,k.like+.5);stats.roofCatch=(stats.roofCatch||0)+1;react(k,'好球！我接到了！謝謝你幫我們拿下來！',3,'wave');say('🙌 '+k.o.name+'在下面接住了你丟下來的'+b.name+'！');}
     else if(k){k.like=Math.min(5,k.like+.3);react(k,b.kind==='basket'?'哇！是我們上次投到屋頂上的籃球！謝謝你幫我們拿下來！':'那是我的網球！卡在屋頂上好久了，謝謝你！',3,'wave');say('🎾 你把卡在學校屋頂上的'+b.name+'丟下來了，'+k.o.name+'好開心！');}
