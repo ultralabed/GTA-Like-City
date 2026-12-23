@@ -2,6 +2,20 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"🖍️ 畫跳房子":"🖍️ Hopscotch grids drawn",
+"🎉 跳房子跳到 6":"🎉 Hopscotch: reached 6",
+"🎉 小朋友看你跳房子":"🎉 Kids who watched your hopscotch",
+"🖍️ 你在地上畫了一排跳房子（1 到 6）。從 1 那一格開始，一邊往前走一邊按跳，每次都要落在數字更大的格子裡，跳到 6 就成功！（粉筆還剩 ":"🖍️ You draw a hopscotch row (1 to 6) on the ground. Start at square 1. Walk forward and jump. Land in a bigger number each time. Reach 6 to win! (Chalk left: ",
+"🖍️ 踩到格子外面了，從 1 重新開始吧。":"🖍️ You stepped outside the squares. Start again from 1.",
+"好厲害！換我跳！":"So good! My turn to hop!",
+"哇，你跳到 6 了！":"Wow, you got to 6!",
+"🎉 跳到 6 了！跳房子成功！":"🎉 You got to 6! Hopscotch done! ",
+"旁邊的小朋友幫你拍手。":"The kids nearby clap for you.",
+"（一共成功 ":" (wins so far: ",
+"🖍️ 跳到 ":"🖍️ You reached ",
+" 了！繼續往前跳。":"! Keep hopping forward.",
+"🌧️ 下雨了，地上的跳房子慢慢被沖掉了。":"🌧️ It is raining. The hopscotch on the ground is slowly washing away.",
+"🖍️ 畫跳房子（用 3 次粉筆）":"🖍️ Draw hopscotch (uses 3 chalk)",
 "咬到三顆泡泡，心滿意足":"snapped three bubbles and is happy",
 "🖍️ 小朋友也跟著畫":"🖍️ Kids who drew one too",
 "我也要畫！我畫":"I want to draw too! I will draw a ",
