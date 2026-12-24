@@ -9566,6 +9566,23 @@ for(const o of WORLD.outdoor)if(o.type==='apartment'){const m=new THREE.Mesh(new
     g.fillStyle='#fff';g.font='bold 18px sans-serif';g.fillText('夕陽街',12,24);
     const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const m=new THREE.Mesh(new THREE.PlaneGeometry(6,2.1),new THREE.MeshStandardMaterial({map:t,roughness:.9}));m.position.set(-10,1.15,A.z1+1.05);m.rotation.y=Math.PI;scene.add(m);}
   cur=prev;})();
+// low brick walls and rows of wooden crates across the gaps between buildings: nothing you must cross (you can always walk round), but the short way is over the top
+(function(){const prev=cur,g=new THREE.Group();scene.add(g);cur=g;
+  const std=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  const bc=cv(256,128),q=bc.getContext('2d');q.fillStyle='#cdbfae';q.fillRect(0,0,256,128);   // one metre of brickwork: offset courses with pale mortar
+  for(let r=0;r<6;r++)for(let i=-1;i<4;i++){q.fillStyle=['#a9503a','#b45a40','#9c4834'][(i+r*2+6)%3];q.fillRect(i*64+(r%2)*32+3,r*128/6+3,58,128/6-5);}
+  const brick=new THREE.MeshStandardMaterial({map:tex(bc,true),roughness:.92}),cap=std(0xb9b0a2,.9),wood=std(0xb98a52,.85),slat=std(0x7a5430,.85);
+  const gap=(a,b)=>[townAt[a].H.x1,townAt[b].H.x0];   // wall to wall between two shops
+  const solid=(x0,x1,z,d,h)=>{lowWall([x0,x1,z-d/2,z+d/2],h);pboxes.push([x0,x1,0,h,z-d/2,z+d/2]);};
+  const wall=([x0,x1],z)=>{const w=x1-x0,x=(x0+x1)/2;box(w,.84,.24,brick,x,.42,z);box(w,.07,.32,cap,x,.875,z);solid(x0,x1,z,.3,.91);};
+  const crates=([x0,x1],z)=>{const n=Math.max(1,Math.round((x1-x0)/.95)),w=(x1-x0)/n;
+    for(let i=0;i<n;i++){const x=x0+w*(i+.5),s=w-.04;box(s,.86,.78,wood,x,.43,z);box(s+.02,.08,.82,slat,x,.86,z);box(s+.02,.08,.82,slat,x,.04,z);
+      for(const f of[-1,1]){for(const k of[-1,1])box(.08,.82,.03,slat,x+k*(s/2-.05),.43,z+f*.4);box(.07,Math.hypot(s,.7)-.16,.025,slat,x,.43,z+f*.397,{rz:(i%2?1:-1)*Math.atan2(s-.14,.66)});}}   // corner posts and a diagonal brace
+    solid(x0,x1,z,.8,.9);};
+  crates(gap('garage','diner'),64.6);crates(gap('diner','boutique'),65.2);
+  wall(gap('boutique','clinicB'),64.8);wall(gap('clinicB','aptHall'),65.2);
+  wall([-6.18,-3.16],.2);                                   // between number 5 and number 1: the short cut from your door to the beach side
+  weldStatic(g);cur=prev;})();
 
 /* ---------- outside: sky, far city, sun and moon ---------- */
 renderer.localClippingEnabled=true;
