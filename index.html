@@ -1964,6 +1964,9 @@ const EN_DICT={
 "拍了拍沙子（":" pat the sand (",
 "很開心。":" is very happy.",
 "空白":"Space",
+"翻過去":"Climb over",
+"這個不高，可以翻過去：面向它，按「翻過去」。":"This is low enough to climb over: face it and press “Climb over”.",
+"這個不高，可以翻過去：面向它，按空白鍵（手把按 A）。":"This is low enough to climb over: face it and press Space (A on a controller).",
 "點畫面":"tap the screen",
 "收音機：":"Radio: ",
 "夕陽街新聞台（會播報天氣、活動和街上發生的事）":"Sunset Street News (tells the weather, events and what is going on in town)",
@@ -8307,6 +8310,8 @@ function houseDist(H,x,z){return Math.hypot(Math.max(H.x0-x,0,x-H.x1),Math.max(H
 /* ---------- builders ---------- */
 // Lists the rest of the game reads. Furniture fills them in when it is placed.
 const colliders=[];          // floor areas you cannot walk through   [x0,x1,z0,z1]
+const vaultables=[];         // the low ones among the colliders (walls and fences up to 1.2 m) that you can climb over
+const lowWall=(r,h)=>{r.vaultH=h;colliders.push(r);vaultables.push(r);};
 const pboxes=[];             // shapes balls bounce off               [x0,x1,y0,y1,z0,z1]
 const interact=[];           // things you can click
 const ACT={};                // places a person can do something, by name (tv1, tv2, sleep1, read1 ...)
@@ -9552,7 +9557,7 @@ for(const o of WORLD.outdoor)if(o.type==='apartment'){const m=new THREE.Mesh(new
   flat(A.x1-A.x0,A.z1-A.z0,M.concrete,(A.x0+A.x1)/2,-.011,(A.z0+A.z1)/2,1.2);
   const wood=new THREE.MeshStandardMaterial({color:0x8a6a4a,roughness:.85}),z=A.fence;let x=A.x0;
   const cuts=A.gates.map(g=>[g-.8,g+.8]).concat([[A.x1,A.x1]]);
-  for(const c of cuts){const L=c[0]-x;if(L>.3){const m=(x+c[0])/2;box(L,.07,.05,wood,m,.45,z);box(L,.07,.05,wood,m,.85,z);colliders.push([x,c[0],z-.1,z+.1]);
+  for(const c of cuts){const L=c[0]-x;if(L>.3){const m=(x+c[0])/2;box(L,.07,.05,wood,m,.45,z);box(L,.07,.05,wood,m,.85,z);lowWall([x,c[0],z-.1,z+.1],1.05);
       for(let px=x;px<=c[0]+.01;px+=Math.min(2,L))box(.09,1.05,.09,wood,Math.min(px,c[0]),.52,z);}
     x=c[1];}
   const wm=new THREE.MeshStandardMaterial({color:0xb9b0a2,roughness:.92});box(A.x1-A.x0+12,2.3,.25,wm,(A.x0+A.x1)/2+6,1.15,A.z1+1.2);box(A.x1-A.x0+12,.08,.32,M.trim,(A.x0+A.x1)/2+6,2.32,A.z1+1.2);   // the tall back wall
@@ -11048,7 +11053,29 @@ function nearTower(){const I=WORLD.isle;return!ride&&!onBus&&!seat&&!aloft&&Math
 function climbTower(){if(onRoofTop||nearLadder()){climbRoof();return;}const I=WORLD.isle;if(!aloft&&!nearTower())return;const up=!aloft;canvas.style.transition='opacity .4s';canvas.style.opacity=0;sfxDoor(pos.x,pos.z);
   setTimeout(()=>{aloft=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=I.x;pos.z=I.z+(up?1.17:2.5);yaw=up?Math.PI:0;pitch=up?-.18:-.05;actKey='';canvas.style.opacity=1;
     if(up){const first=!stats.tower;stats.tower=(stats.tower||0)+1;say(first?'你爬了 42 階樓梯，到燈塔頂了！整條夕陽街都看得到。繞著燈走一圈看看，按 L 下去。想飛的話，按 9 背上滑翔翼跳出去！':'你又爬上燈塔頂了。按 L 下去，或按 9 背上滑翔翼飛出去。');}else say('你走下燈塔，回到島上。');},450);}
-function jump(){if(climb){letGo();return;}if(seat&&seat.A.pv){swingJump();return;}if(jumpY===0&&!ride&&!seat&&!aloft&&waterDepth()<.5){jumpV=4.2;jolt(1);}}
+// --- vaulting: face a wall or fence no higher than 1.2 m and press jump: hands on top, legs over, down on the other side ---
+let vault=null;const VAULT_T=.75;
+const vaultHands=[-1,1].map(k=>{const skin=new THREE.MeshStandardMaterial({color:0xb9805c,roughness:.8}),m=new THREE.Mesh(new THREE.BoxGeometry(.12,.06,.19),skin),arm=new THREE.Mesh(new THREE.BoxGeometry(.085,.085,.46),skin);
+  arm.position.set(k*.04,.17,-.23);arm.rotation.set(.72,-k*.12,0);m.add(arm);m.visible=false;m.userData.k=k;m.userData.dyn=true;scene.add(m);return m;});   // your own two hands and arms, seen on top of the thing you climb
+// Is there something to get over right in front of you? Walk a line forward: the first thing on it must be low and within reach, everything on it must be low, and there must be room to land.
+function vaultPlan(){if(vault||ride||onBus||seat||aloft||climb||held||decorHeld||glide.on||ferris.on||bump.on||drone.on||jumpY>0||boarding()||waterDepth()>.3)return null;
+  if(!vaultables.some(c=>pos.x>c[0]-1.3&&pos.x<c[1]+1.3&&pos.z>c[2]-1.3&&pos.z<c[3]+1.3))return null;
+  const dx=-Math.sin(yaw),dz=-Math.cos(yaw);let h=0,near=0;
+  for(let d=0;d<=2.6;d+=.05){const x=pos.x+dx*d,z=pos.z+dz*d,hit=colliders.filter(c=>x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR);
+    if(hit.length){if(hit.some(c=>!(c.vaultH<=1.2)))return null;if(!h){if(d>.9)return null;near=d;}h=Math.max(h,...hit.map(c=>c.vaultH));}
+    else if(h){const x1=pos.x+dx*(d+.1),z1=pos.z+dz*(d+.1);return blocked(x1,z1)?null:{h,near,dx,dz,x0:pos.x,z0:pos.z,x1,z1,t:0,px:pos.x,pz:pos.z};}}
+  return null;}
+function vaultStart(){const V=vaultPlan();if(!V)return false;vault=V;crouch=false;runLock=false;vel.x=vel.z=0;jumpV=0;actKey='';stats.vaults=(stats.vaults||0)+1;tone(220,.08,.07,'square');
+  const e=V.near+PR+.06;for(const m of vaultHands){m.position.set(V.x0+V.dx*e-V.dz*.24*m.userData.k,V.h+.03,V.z0+V.dz*e+V.dx*.24*m.userData.k);m.rotation.y=Math.atan2(V.dx,V.dz);}return true;}
+function vaultEnd(){vault=null;jumpY=jumpV=0;actKey='';for(const m of vaultHands)m.visible=false;}
+function vaultStep(dt){const V=vault;if(ride||onBus||seat||aloft||Math.hypot(pos.x-V.px,pos.z-V.pz)>.05){vaultEnd();return false;}   // taken away half way (a car, being moved): just let go
+  V.t+=dt;const k=Math.min(1,V.t/VAULT_T),m=k*k*(3-2*k),arc=Math.sin(Math.PI*k),w=reduce?0:Math.min(1,arc*1.4);
+  pos.x=V.px=V.x0+(V.x1-V.x0)*m;pos.z=V.pz=V.z0+(V.z1-V.z0)*m;vel.x=vel.z=0;jumpV=0;jumpY=arc*(V.h*.6+.15);
+  for(const h of vaultHands)h.visible=!third&&k<.7;
+  camera.position.set(pos.x,pos.y+jumpY,pos.z);camera.rotation.set(pitch*(1-w)-1.02*w,yaw,reduce?0:arc*.12);       // you look down at your hands and lean over sideways
+  if(k>=1){vaultEnd();sfxStep();jolt(1);return false;}return true;}
+function vaultHint(){if(stats.vaultTold||!vaultPlan())return;stats.vaultTold=1;say(isTouch?'這個不高，可以翻過去：面向它，按「翻過去」。':'這個不高，可以翻過去：面向它，按空白鍵（手把按 A）。');}
+function jump(){if(vault)return;if(climb){letGo();return;}if(seat&&seat.A.pv){swingJump();return;}if(vaultStart())return;if(jumpY===0&&!ride&&!seat&&!aloft&&waterDepth()<.5){jumpV=4.2;jolt(1);}}
 // --- the sea ---
 // The ground is really flat, so wading is faked: the further out you go, the lower your eyes sink, as if the seabed sloped away.
 function waterDepth(){return glide.on||ferris.on||bump.on||ride||onPier(pos.x,pos.z)||onIsle(pos.x,pos.z,-1)||onRaft(pos.x,pos.z,-.3)?0:Math.max(0,Math.min(1.32,(WORLD.shore-pos.z)*.3));}
@@ -12288,6 +12315,7 @@ function playerStep(dt,f,s){
   for(const r of rides)if(r.kind==='car'){carLights(r,ride===r&&f<-.1);if(r.myFlashT>0){r.myFlashT-=dt;r.headMat.color.setRGB(10,9.4,7.6);}lockStep(r,dt);ridePax(r);
     if(ride===r){sigStep(r);const now=performance.now(),tn=Math.abs(r.st||0)>.5&&Math.abs(r.v)>.8&&Math.abs(r.v)<10;if(tn){r.blDir=r.st>0?-1:1;r.blAt=now;}       // your own indicators come on by themselves in a slow turn, and stay on a moment after
       carBlink(r,crash||(hazard&&r===rides[0])?2:manSig?manSig:now-(r.blAt||-1e9)<900?r.blDir:0);}else carBlink(r,(hazard||r.lockBlT>0)&&r===rides[0]&&!r.away?2:0);}
+  if(vault&&vaultStep(dt))return true;
   if(climb&&ladderStep(dt,f))return true;
   if(onBus){busStep(dt);if(onBus)return true;}
   if(ride){rideStep(dt,f,s);return true;}
@@ -12910,10 +12938,10 @@ function updateActs(){
     if(fish||atShore())list.push('fish');
     if(!seat&&onSand(pos.x,pos.z))list.push('sand');}
   const what=it?ITEM[it.item].name:nb?nb.name:held?held.name:'',fp=fivePal();if(fp)list.push('five');if(pawOk()){list.push('paw');if(spinOk())list.push('spin');}if(bubbleOk())list.push('bubble');if(planeOk())list.push('plane');if(chalkOk()){list.push('chalk');if(hopDrawOk())list.push('hopDraw');}
-  const key=list.join(',')+(fp?fp.o.name:'')+(stats.bubbleLeft||0)+'c'+(stats.chalkLeft||0)+'p'+(stats.planeLeft||0)+(hazard?'H':'')+(kidAskOk()?'h':'')+(sorryOk()?'s':'')+(dogSorryOk()?'D':'')+(yawnOk()?'y':'')+(whistleOk()?'w':'')+(trunkPutOk()?'T':trunkTakeOk()?'t'+rides[0].trunk.length:'')+(danceJoinOk()?'j':'')+(lockOk()?'k':findOk()?'f':'')+manSig+(highBeam?'B':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on;
+  const key=list.join(',')+(fp?fp.o.name:'')+(stats.bubbleLeft||0)+'c'+(stats.chalkLeft||0)+'p'+(stats.planeLeft||0)+(hazard?'H':'')+(kidAskOk()?'h':'')+(sorryOk()?'s':'')+(dogSorryOk()?'D':'')+(yawnOk()?'y':'')+(whistleOk()?'w':'')+(trunkPutOk()?'T':trunkTakeOk()?'t'+rides[0].trunk.length:'')+(danceJoinOk()?'j':'')+(lockOk()?'k':findOk()?'f':'')+manSig+(highBeam?'B':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on+(list.includes('jump')&&vaultPlan()?'V':'');
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?'抓著梯子（W 上、S 下、空白鍵放手）':onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='jump'&&vaultPlan()?'翻過去':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?'抓著梯子（W 上、S 下、空白鍵放手）':onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));
@@ -17540,7 +17568,7 @@ function thirdCam(dt,t){
   riderStep(dt,t);
   deck.visible=third&&boarding();if(deck.visible){deck.position.set(pos.x,jumpY,pos.z);deck.rotation.y=meYaw-Math.PI/2;}
   const on=third&&!ride&&!onBus&&aloft!==true&&!ferris.on&&!bump.on,fp=!third&&!ride&&!onBus&&aloft!==true&&!ferris.on&&!bump.on&&!seat&&waterDepth()<=1&&qIdx<2;   // fp: in first person you still have a body — look down and there are your legs, and you cast a shadow
-  me.root.visible=on||fp;hand.visible=!on;
+  me.root.visible=on||(fp&&!vault);hand.visible=!on&&!vault;
   if(!on&&!fp&&!(mirrorOn&&!ride&&!onBus&&!aloft))return;
   const RY=onRoofTop?aloft.y:0;                                                  // up on the shop roof your feet are on the roof, not on the street                        // otherwise (sitting, swimming) the body is only worked out while a mirror can see it
   if(!third)meYaw=yaw+Math.PI;
@@ -17555,6 +17583,7 @@ function thirdCam(dt,t){
   pose(P,name,me,t);
   if(climb){const k=Math.sin(climb.h/.3*Math.PI),g=climb.moving?1:.25;meYaw=climb.R.ls>0?Math.PI:0;   // on a ladder: both arms up on the rails, hands and feet taking it in turns rung by rung
     P.alx=-2.55-k*.35*g;P.arx=-2.55+k*.35*g;P.elx=P.erx=-.55;P.alz=.12;P.arz=-.12;P.hlx=-.55-Math.max(0,k)*.6*g;P.hrx=-.55-Math.max(0,-k)*.6*g;P.klx=.7+Math.max(0,k)*.7*g;P.krx=.7+Math.max(0,-k)*.7*g;P.sx=.05;}
+  if(vault){const k=Math.sin(Math.PI*Math.min(1,vault.t/VAULT_T));meYaw=Math.atan2(vault.dx,vault.dz);P.alx=P.arx=-.95;P.elx=P.erx=-.15;P.alz=.15;P.arz=-.15;P.hlx=-1.5*k;P.hrx=-1.15*k;P.klx=1.7*k;P.krx=1.2*k;P.sx=.45*k;}   // vaulting: hands down on the top, knees tucked up
   if(crouchK>.02&&!seat){const k=crouchK;P.hlx-=1.25*k;P.hrx-=1.25*k;P.klx+=2.0*k;P.krx+=2.0*k;P.sx=(P.sx||0)+.28*k;y-=.4*k;hy-=.55*k;}
   const swim=wd>1&&!seat&&!lieQ2;                                              // out of your depth: stretch out flat on the water and swim breaststroke
   if(swim){const s=Math.sin(t*4.2),go=sp>.2?1:0,o=Math.max(0,s)*go;y=-.15+Math.sin(t*2.2)*.03;hy=Math.max(hy,.7);P.sx=0;P.nx=-1.0;P.alx=P.arx=-2.75+s*.4*go;P.alz=.2+o*.75+(go?0:.5);P.arz=-.2-o*.75-(go?0:.5);P.elx=P.erx=-.15;
@@ -18163,8 +18192,8 @@ function tickBody(now){
   unstuckStep(dt,f,s);fiveStep();bubbleStep(dt);chalkStep(dt);hopStep(dt);planeStep(dt);
   if(!playerStep(dt,f,s)){
   windPushStep(sp>0&&tl>.05);const e=1-Math.exp(-dt*10);vel.x+=(tx*sp+windPush.x-vel.x)*e;vel.z+=(tz*sp+windPush.z-vel.z)*e;
-  const nx=pos.x+vel.x*dt;if(!blocked(nx,pos.z))pos.x=nx;else{vel.x=0;edgeSay(nx,pos.z);}
-  const nz=pos.z+vel.z*dt;if(!blocked(pos.x,nz))pos.z=nz;else{vel.z=0;edgeSay(pos.x,nz);}
+  const nx=pos.x+vel.x*dt;if(!blocked(nx,pos.z))pos.x=nx;else{vel.x=0;edgeSay(nx,pos.z);vaultHint();}
+  const nz=pos.z+vel.z*dt;if(!blocked(pos.x,nz))pos.z=nz;else{vel.z=0;edgeSay(pos.x,nz);vaultHint();}
   const v=Math.hypot(vel.x,vel.z);bob+=v*dt*3.6;
   {const base=camera.aspect<1?82:68,want=scope&&aloft?(camera.aspect<1?26:20):base+(v>2.6?7:0);if(Math.abs(camera.fov-want)>.1){camera.fov+=(want-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix();}}   // the view widens a little when you run
   if(v>.6&&jumpY===0){const sn2=Math.floor(bob*2/Math.PI);if(sn2!==stepNo){stepNo=sn2;sfxStep();}}

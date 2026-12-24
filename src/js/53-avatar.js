@@ -97,7 +97,7 @@ function thirdCam(dt,t){
   riderStep(dt,t);
   deck.visible=third&&boarding();if(deck.visible){deck.position.set(pos.x,jumpY,pos.z);deck.rotation.y=meYaw-Math.PI/2;}
   const on=third&&!ride&&!onBus&&aloft!==true&&!ferris.on&&!bump.on,fp=!third&&!ride&&!onBus&&aloft!==true&&!ferris.on&&!bump.on&&!seat&&waterDepth()<=1&&qIdx<2;   // fp: in first person you still have a body — look down and there are your legs, and you cast a shadow
-  me.root.visible=on||fp;hand.visible=!on;
+  me.root.visible=on||(fp&&!vault);hand.visible=!on&&!vault;
   if(!on&&!fp&&!(mirrorOn&&!ride&&!onBus&&!aloft))return;
   const RY=onRoofTop?aloft.y:0;                                                  // up on the shop roof your feet are on the roof, not on the street                        // otherwise (sitting, swimming) the body is only worked out while a mirror can see it
   if(!third)meYaw=yaw+Math.PI;
@@ -112,6 +112,7 @@ function thirdCam(dt,t){
   pose(P,name,me,t);
   if(climb){const k=Math.sin(climb.h/.3*Math.PI),g=climb.moving?1:.25;meYaw=climb.R.ls>0?Math.PI:0;   // on a ladder: both arms up on the rails, hands and feet taking it in turns rung by rung
     P.alx=-2.55-k*.35*g;P.arx=-2.55+k*.35*g;P.elx=P.erx=-.55;P.alz=.12;P.arz=-.12;P.hlx=-.55-Math.max(0,k)*.6*g;P.hrx=-.55-Math.max(0,-k)*.6*g;P.klx=.7+Math.max(0,k)*.7*g;P.krx=.7+Math.max(0,-k)*.7*g;P.sx=.05;}
+  if(vault){const k=Math.sin(Math.PI*Math.min(1,vault.t/VAULT_T));meYaw=Math.atan2(vault.dx,vault.dz);P.alx=P.arx=-.95;P.elx=P.erx=-.15;P.alz=.15;P.arz=-.15;P.hlx=-1.5*k;P.hrx=-1.15*k;P.klx=1.7*k;P.krx=1.2*k;P.sx=.45*k;}   // vaulting: hands down on the top, knees tucked up
   if(crouchK>.02&&!seat){const k=crouchK;P.hlx-=1.25*k;P.hrx-=1.25*k;P.klx+=2.0*k;P.krx+=2.0*k;P.sx=(P.sx||0)+.28*k;y-=.4*k;hy-=.55*k;}
   const swim=wd>1&&!seat&&!lieQ2;                                              // out of your depth: stretch out flat on the water and swim breaststroke
   if(swim){const s=Math.sin(t*4.2),go=sp>.2?1:0,o=Math.max(0,s)*go;y=-.15+Math.sin(t*2.2)*.03;hy=Math.max(hy,.7);P.sx=0;P.nx=-1.0;P.alx=P.arx=-2.75+s*.4*go;P.alz=.2+o*.75+(go?0:.5);P.arz=-.2-o*.75-(go?0:.5);P.elx=P.erx=-.15;

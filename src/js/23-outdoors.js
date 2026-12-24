@@ -151,7 +151,7 @@ for(const o of WORLD.outdoor)if(o.type==='apartment'){const m=new THREE.Mesh(new
   flat(A.x1-A.x0,A.z1-A.z0,M.concrete,(A.x0+A.x1)/2,-.011,(A.z0+A.z1)/2,1.2);
   const wood=new THREE.MeshStandardMaterial({color:0x8a6a4a,roughness:.85}),z=A.fence;let x=A.x0;
   const cuts=A.gates.map(g=>[g-.8,g+.8]).concat([[A.x1,A.x1]]);
-  for(const c of cuts){const L=c[0]-x;if(L>.3){const m=(x+c[0])/2;box(L,.07,.05,wood,m,.45,z);box(L,.07,.05,wood,m,.85,z);colliders.push([x,c[0],z-.1,z+.1]);
+  for(const c of cuts){const L=c[0]-x;if(L>.3){const m=(x+c[0])/2;box(L,.07,.05,wood,m,.45,z);box(L,.07,.05,wood,m,.85,z);lowWall([x,c[0],z-.1,z+.1],1.05);
       for(let px=x;px<=c[0]+.01;px+=Math.min(2,L))box(.09,1.05,.09,wood,Math.min(px,c[0]),.52,z);}
     x=c[1];}
   const wm=new THREE.MeshStandardMaterial({color:0xb9b0a2,roughness:.92});box(A.x1-A.x0+12,2.3,.25,wm,(A.x0+A.x1)/2+6,1.15,A.z1+1.2);box(A.x1-A.x0+12,.08,.32,M.trim,(A.x0+A.x1)/2+6,2.32,A.z1+1.2);   // the tall back wall
