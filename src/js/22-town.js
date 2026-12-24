@@ -8,7 +8,9 @@ const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,acce
     doctor:{x:8.4,z:63,staff:['分院王醫生',1.72,0xe6b08a,0x3a3a40,0xf7f7f2,0x34303a],tip:'點一下：給王醫生看診',menu:l=>doctorMenu(l)}},
   {id:'aptHall',name:'晚風公寓',x:19,z:65,w:8,d:6,ext:0xe6d6bf,accent:0x2d5a68,hours:[6,23],icon:'🏢',counter:[17,63.8],menu:l=>aptMenu(l),staff:['公寓管理員老陳',1.7,0xd9a074,0x6a6a6a,0x5a6b78,0x2e3038],tip:'點一下：跟老陳說話'},
   // the garage sits further back than the others, so there is room for a car on the concrete in front; dx = where its people door is
-  {id:'garage',name:'夕陽修車廠',x:-34,z:63,w:10,d:6,dx:-3.4,ext:0xd5d9dc,accent:0x2b4f7a,hours:[8,19],icon:'🔧',counter:[-35.4,62],menu:l=>garageMenu(l),staff:['修車廠技師阿坤',1.74,0xc68e65,0x1c1a18,0x2f5d8a,0x2b3a55],tip:'點一下：跟阿坤說話'}];
+  {id:'garage',name:'夕陽修車廠',x:-34,z:63,w:10,d:6,dx:-3.4,ext:0xd5d9dc,accent:0x2b4f7a,hours:[8,19],icon:'🔧',counter:[-35.4,62],menu:l=>garageMenu(l),staff:['修車廠技師阿坤',1.74,0xc68e65,0x1c1a18,0x2f5d8a,0x2b3a55],tip:'點一下：跟阿坤說話'},
+  // the petrol station's little shop, behind the canopy (the station's own name is on the canopy and the map, so no second map label)
+  {id:'gasShop',name:'加油站小舖',x:-48,z:61,w:8,d:5,ext:0xdfe9e6,accent:0x1f6a6e,hours:[6,22],icon:'⛽',noLabel:true,counter:[-46.8,60],menu:l=>gasMenu(l),staff:['加油站店員阿芬',1.63,0xe6b08a,0x2a1a14,0x1f7f8c,0x2e3038],tip:'點一下：跟阿芬買東西'}];
 // clothes you can only get at the boutique (same shape as SHOP_WEAR: name, top, bottom, shoes, cut, price)
 const TOWN_WEAR=[['天藍襯衫、米色長褲',0x8ecdf0,0xd8c9a4,0x7a5a3a,'shirt',95],['酒紅外套、灰褲子',0x8c2f45,0x55565e,0x1c1c22,'jacket',130],['芥末黃帽 T、墨綠褲子',0xd9a521,0x2f4a3c,0xf2f2f2,'hoodie',110]];   // x,z = middle of the room; the door faces the south road (+z)
 const townAt={};for(const P of TOWN){if(P.dx==null)P.dx=-2.4;P.doorAt=[P.x+P.dx,P.z+P.d/2+.9];P.counter=P.counter||[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
@@ -124,6 +126,23 @@ let townLight=null;
     q.font='bold 44px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('夕陽修車廠',256,42);q.font='34px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
     q.fillText('營業　8:00–19:00',256,112);q.fillText('停車請停黃線內',256,162);
     const b=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.72),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(P.x-3.2,1.75,back+.02);b.userData.dyn=true;g.add(b);
+  }
+  // the station shop inside: the counter, shelves of snacks and oil, and the stack of spare fuel cans
+  {const P=townAt.gasShop,[cx,cz]=P.counter,back=P.z-P.d/2,solid=(x,z,w,d,h)=>{colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);pboxes.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);};
+    const hit=(w,h,d,x,y,z,tip,act)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({visible:false}));q.position.set(x,y,z);q.userData={dyn:true,tip,act};g.add(q);interact.push(q);};
+    const std=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7}),red=std(0xc0392b),teal=std(0x1f7f8c),gold=std(0xe0a828);
+    cur=g;
+    box(2,1,.55,teal,cx,.5,cz);box(2.15,.06,.68,M.linen,cx,1.03,cz);solid(cx,cz,2.15,.68,1.06);box(.3,.22,.04,M.black,cx-.6,1.18,cz);
+    hit(2.15,1.2,.75,cx,.65,cz,'點一下：跟阿芬買東西',()=>gasMenu());
+    const sx=P.x-P.w/2+.3;for(const y of[.4,.9,1.4]){box(.5,.05,2.2,M.walnut,sx,y,60.4);for(let i=0;i<6;i++)box(.24,.26,.22,[red,teal,gold][(i+Math.round(y*2))%3],sx,y+.16,59.55+i*.34);}   // shelves along the west wall
+    for(const k of[-1,1])box(.5,1.45,.06,M.steel,sx,.725,60.4+k*1.13);solid(sx,60.4,.5,2.32,1.5);
+    const ex=P.x+P.w/2-.35;box(.6,.3,1.6,M.walnut,ex,.15,61.6);
+    for(let i=0;i<3;i++){const z=61.1+i*.5;box(.24,.46,.36,red,ex,.53,z);box(.06,.07,.2,M.black,ex,.8,z-.04);cyl(.04,.04,.09,M.black,ex,.8,z+.12,8);}
+    solid(ex,61.6,.6,1.6,.85);hit(.65,.95,1.65,ex,.5,61.6,'點一下：看備用油桶',()=>gasMenu());
+    const c=cv(512,192),q=c.getContext('2d');q.fillStyle='#14484b';q.fillRect(0,0,512,192);q.fillStyle='#fff0cc';q.textAlign='center';q.textBaseline='middle';
+    q.font='bold 44px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('備用油桶　$25',256,56);q.font='34px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    q.fillText('半路沒油也不怕',256,120);q.fillText('每人限帶一桶',256,164);
+    const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.9),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(cx-.4,1.95,back+.02);b.userData.dyn=true;g.add(b);
   }
   {const std=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.7:r}),teal=std(0x1f7f8c,.6),white=std(0xf4f1e8,.8),line=std(0xf4f1e8,.9),tar=std(0x77767a,.95);
     cur=g;
@@ -261,7 +280,19 @@ function neonMenu(line){const P=townAt.garage;if(ride||!inShop(P)||!townOpen(P))
       cash-=c;neonCol=i;neonStep();sfxCoin();stats.neon=(stats.neon||0)+1;actKey='';saveGame();neonMenu(NEON_DONE_TXT[i]);});});
     if(neonCol>=0)add('拆掉彩燈（免費）',()=>{neonCol=-1;neonStep();saveGame();neonMenu('阿坤把燈拆了下來：「想裝再來找我。」');});}
   add('回上一頁',()=>garageMenu());}
+// the station shop sells what only it has: one spare can of petrol to carry (you can only hold one). When your car or scooter has run low
+// anywhere, stand beside it and pour the can in.
+let fuelCan=false;const CAN_PRICE=25,CAN_ADD=.35;
+const pourCar=()=>fuelCan&&!ride&&!onBus&&!seat&&rides.find(r=>r.S.tank&&!r.S.water&&!r.away&&r.fuel<=.15&&Math.hypot(r.x-pos.x,r.z-pos.z)<3);
+function pourCan(){const r=pourCar();if(!r)return;fuelCan=false;r.fuel=Math.min(1,r.fuel+CAN_ADD);sfxDoor(pos.x,pos.z);stats.canPoured=(stats.canPoured||0)+1;actKey='';saveGame();
+  say('🛢️ 你把備用油倒進去了，'+r.S.name+'的油現在 '+Math.round(r.fuel*100)+'%。');}
+function gasMenu(line){const P=townAt.gasShop;if(ride){say('先下車，走進加油站小舖再買東西。');return;}
+  if(!inShop(P)){say('走進加油站小舖裡，才能買東西。');return;}
+  if(!townOpen(P)){clinicTalk('⛽ 加油站小舖','小舖打烊了。早上 6 點到晚上 10 點營業，颱風天不開。加油機還是可以用。')('好',()=>{$('talk').hidden=true;});return;}
+  const add=clinicTalk('⛽ 加油站小舖',line||(fuelCan?'阿芬：「你手上已經有一桶了。車子沒油的時候，站在車旁倒進去就好。」':'阿芬：「備用油桶 $25，一次只能帶一桶。半路沒油，下車站在車旁就能倒。」你有 $'+cash+'。'));
+  if(!fuelCan)add('買備用油桶 $25',()=>{if(cardShort(CAN_PRICE)){gasMenu('阿芬：「一桶 $25，錢帶夠再來喔。」');return;}cash-=CAN_PRICE;fuelCan=true;sfxCoin();stats.gasShop=(stats.gasShop||0)+1;actKey='';saveGame();gasMenu('阿芬遞給你一桶油：「拿好喔，用掉了再來買。」');});
+  add(fuelCan?'好':'不用了，謝謝',()=>{$('talk').hidden=true;});}
 // its picture on the two maps
 function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
-  if(!radar){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}
+  if(!radar&&!P.noLabel){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}
   if(!radar){g.fillStyle='#fff';g.fillText(cvT('⛽夕陽加油站'),X(GAS.x),Y(GAS.z-3));}}

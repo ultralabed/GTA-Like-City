@@ -2,6 +2,9 @@
 // One line per sentence pattern: the fixed Chinese pieces of the sentence in order (the program puts a name, a number or more text between them),
 // then one English sentence with ⟦1⟧ ⟦2⟧ … where those holes go. The single pieces are still in 04-en-dict.js for everything not listed here.
 const EN_TPL=[
+[["🛢️ 你把備用油倒進去了，","的油現在 ","%。"],"🛢️ You pour in the spare can. The ⟦1⟧ now has ⟦2⟧% fuel."],
+[["阿芬：「備用油桶 $25，一次只能帶一桶。半路沒油，下車站在車旁就能倒。」你有 $","。"],"Fen: “A spare can is $25, one at a time. If you run dry, get out and pour it in beside the car.” You have $⟦1⟧."],
+[["沒油了。等","停下來，下車站在旁邊，把備用油倒進去。"],"Out of fuel. When the ⟦1⟧ stops, get out, stand beside it and pour in the spare can."],
 [["✈️ 你丟了 "," 公尺。換","丟！"],"✈️ You threw ⟦1⟧ m. Now it's ⟦2⟧'s turn!"],
 [["✈️ 比賽結果：你 "," 公尺，"," "," 公尺。"],"✈️ Contest result: you ⟦1⟧ m, ⟦2⟧ ⟦3⟧ m. "],
 [["🐕 ","把紙飛機叼回來給你了，上面有一點口水。（還剩 "," 架）"],"🐕 ⟦1⟧ brought the paper plane back to you, a little slobbery. (⟦2⟧ left)"],
