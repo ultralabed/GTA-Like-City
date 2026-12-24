@@ -276,7 +276,9 @@ function wpRoute(to){const P=[pos.x,pos.z],T=to||[waypoint.x,waypoint.z],D=Math.
     for(const j of link[i]){const d=far[i]+gap(N[i],N[j]);if(d<far[j]){far[j]=d;from[j]=i;}}}
   const way=[];for(let i=1;i!=null;i=from[i])way.unshift(N[i]);
   const pts=[P,...way,T];let L=0;for(let i=1;i<pts.length;i++)L+=gap(pts[i-1],pts[i]);
-  return D<22||T[1]<WORLD.shore||L>D*1.7&&Math.max(A.off,B.off)>9?{pts:[P,T],L:D}:{pts,L};}   // (going from one road to another, the long way round the block is the way)
+  // the shopping street is set back from its road, and a straight line to it from the town cuts through houses: go round by the roads
+  const onStreet=q=>q[0]>TOWN_AREA.x0&&q[0]<TOWN_AREA.x1&&q[1]>TOWN_AREA.z0&&q[1]<LP.south.z0;
+  return D<22||T[1]<WORLD.shore||L>D*1.7&&Math.max(A.off,B.off)>9&&onStreet(P)===onStreet(T)?{pts:[P,T],L:D}:{pts,L};}   // (going from one road to another, the long way round the block is the way)
 function waypointStep(){if(!waypoint)return;wpBeam.material.opacity=.5+.14*Math.sin(performance.now()/300);
   if(waypoint.gone&&(waypoint.gk=(waypoint.gk||0)+1)%20===0&&waypoint.gone[0]()){const g=waypoint.gone[1],t=typeof g==='function'?g():g;waypoint=null;wpBeam.visible=false;stats.wayGone=(stats.wayGone||0)+1;say('📍 '+t);return;}   // the person or the job the marker was for is gone
   if(Math.hypot(waypoint.x-pos.x,waypoint.z-pos.z)<(ride?7:4.5)){const n=waypoint.name;waypoint=null;wpBeam.visible=false;sfxCoin();stats.way=(stats.way||0)+1;say('📍 到了：'+n+'。');}}

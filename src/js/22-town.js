@@ -158,19 +158,28 @@ let townLight=null;
     q.fillStyle='#fff6dc';q.font='bold 58px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText('夕陽加油站',256,51);
     const s=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.79),new THREE.MeshBasicMaterial({map:tex(c,false)}));s.position.set(GAS.x,4.14,71.8);s.userData.dyn=true;g.add(s);
   }
+  // what stands inside each shop goes into its own group, drawn only when you come close (see townStep); walls, roof and signs stay
+  g.updateMatrixWorld(true);
+  for(const P of TOWN){const inner=new THREE.Group(),b=new THREE.Box3(),x0=P.x-P.w/2-.01,x1=P.x+P.w/2+.01,z0=P.z-P.d/2-.01,z1=P.z+P.d/2+.01;
+    for(const o of g.children.slice()){if(!o.isMesh||o.userData.act)continue;b.setFromObject(o);if(b.min.x>=x0&&b.max.x<=x1&&b.min.z>=z0&&b.max.z<=z1&&b.max.y<RH)inner.add(o);}
+    inner.userData.dyn=true;g.add(inner);weldStatic(inner);P.inner=inner;}
   weldStatic(g);townLight=new THREE.PointLight(0xffe6bc,0,9,2);townLight.position.set(TOWN[0].x,2.3,TOWN[0].z);scene.add(townLight);   // one lamp for the whole street: it goes to whichever shop you are near
   root=pr;cur=pc;}
 const townOpen=P=>clock>=P.hours[0]&&clock<P.hours[1]&&!typhoonNow();
 // the clerks and the lamp: called every frame
+// (they stand under a roof all day, so their shadows are never worth drawing)
+const noShade=c=>c.root.traverse(o=>{o.castShadow=false;});
 function townStep(){
   let near=null,nd=30;
   for(const P of TOWN){const d=Math.hypot(P.x-pos.x,P.z-pos.z);if(d<nd){nd=d;near=P;}
+    P.inner.visible=Math.hypot(Math.max(0,Math.abs(P.x-pos.x)-P.w/2),Math.max(0,Math.abs(P.z-pos.z)-P.d/2))<10;
     if(!P.clerk){const S=P.staff,c=makePerson(person(S[0],S[1],S[2],S[3],S[4],S[5],0x151515,true,null,null,.8,.6,{}));
-      interact[interact.length-1].userData={tip:P.tip,act:()=>P.menu()};c.root.position.set(P.counter[0]+.3,c.stand,P.counter[1]-.75);c.root.rotation.y=0;c.tag.hidden=true;P.clerk=c;}
-    P.clerk.root.visible=townOpen(P)&&d<45;P.clerk.hidden=!P.clerk.root.visible;
+      interact[interact.length-1].userData={tip:P.tip,act:()=>P.menu()};c.root.position.set(P.counter[0]+.3,c.stand,P.counter[1]-.75);c.root.rotation.y=0;c.tag.hidden=true;noShade(c);P.clerk=c;}
+    // a clerk is some twenty-five pieces: only drawn once you are close enough to make them out through the window
+    P.clerk.root.visible=townOpen(P)&&d<14;P.clerk.hidden=!P.clerk.root.visible;
     const D=P.doctor;if(!D)continue;
     if(!D.who){const S=D.staff,c=makePerson(person(S[0],S[1],S[2],S[3],S[4],S[5],0x151515,true,null,null,.8,.6,{}));
-      interact[interact.length-1].userData={tip:D.tip,act:D.menu};c.root.position.set(D.x,c.stand,D.z);c.root.rotation.y=0;c.tag.hidden=true;D.who=c;}
+      interact[interact.length-1].userData={tip:D.tip,act:D.menu};c.root.position.set(D.x,c.stand,D.z);c.root.rotation.y=0;c.tag.hidden=true;noShade(c);D.who=c;}
     D.who.root.visible=P.clerk.root.visible;D.who.hidden=P.clerk.hidden;}
   neonStep();
   if(near)townLight.position.set(near.x,2.3,near.z);townLight.intensity=near?.35+.9*dark:0;
