@@ -761,6 +761,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(!stats.boutique&&townOpen(townAt.boutique))add('👗 市中心的「晚霞衣舖」有三套別的地方買不到的衣服：走進去可以先試穿',[townAt.boutique.doorAt[0],townAt.boutique.doorAt[1],'晚霞衣舖']);
   if(!stats.clinicB&&townOpen(townAt.clinicB))add('🏥 市中心開了「夕陽診所分院」：掛號看醫生，也可以打感冒預防針',[townAt.clinicB.doorAt[0],townAt.clinicB.doorAt[1],'夕陽診所分院']);
   if(!stats.aptMail&&townOpen(townAt.aptHall))add('🏢 市中心的「晚風公寓」大廳有你的信箱：每天可以領一封鄰居寫來的信',[townAt.aptHall.doorAt[0],townAt.aptHall.doorAt[1],'晚風公寓']);
+  if(!stats.garage&&townOpen(townAt.garage))add('🔧 市中心最西邊開了「夕陽修車廠」：走進去跟技師阿坤打聲招呼',[townAt.garage.doorAt[0],townAt.garage.doorAt[1],'夕陽修車廠']);
   if(!stats.ferris&&ferrisOpen())add('🎡 街的最西邊有一座摩天輪：走到台階按 F，$3 坐一圈，可以從最高的地方看整條街'+(buddy?'（帶著朋友一起坐，對方會更喜歡你）':''),[FERRIS.bx,FERRIS.bz,'摩天輪']);
   if(!stats.bumpRides&&bumpOpen())add('🚗 海濱草地最西邊有碰碰車場：走到入口按 F，$5 開一分鐘，撞滿 15 下有獎券',[BUMP.gx,BUMP.gz,'碰碰車場']);
   if(!stats.jetRides&&!ride){const J=rides.find(r=>r.jet);if(J)add('🌊 碼頭西邊停著一台水上摩托車：走到碼頭上靠近它按 F 騎上去，比小船快很多',[19.4,J.z,'水上摩托車']);}

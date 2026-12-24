@@ -6306,5 +6306,21 @@ const EN_DICT={
 "開我的信箱":"Open my mailbox",
 "看租屋公告":"Read the notice board",
 "沒事，再見":"Nothing, goodbye",
-"🏢 市中心的「晚風公寓」大廳有你的信箱：每天可以領一封鄰居寫來的信":"🏢 You have a mailbox in the Evening Breeze lobby downtown: pick up a neighbour’s letter every day"
+"🏢 市中心的「晚風公寓」大廳有你的信箱：每天可以領一封鄰居寫來的信":"🏢 You have a mailbox in the Evening Breeze lobby downtown: pick up a neighbour’s letter every day",
+"夕陽修車廠":"Sunset Garage",
+"修車廠技師阿坤":"Kun the mechanic",
+"點一下：跟阿坤說話":"Click to talk to Kun",
+"營業　8:00–19:00":"Open  8:00–19:00",
+"停車請停黃線內":"Park inside the yellow lines",
+"先下車，走進修車廠再找阿坤。":"Get out and walk into the garage to see Kun.",
+"走進修車廠裡，才能跟阿坤說話。":"Walk into the garage to talk to Kun.",
+"🔧 夕陽修車廠":"🔧 Sunset Garage",
+"修車廠打烊了。早上 8 點到晚上 7 點營業，颱風天不開。":"The garage is closed. Open 8 am to 7 pm, not on typhoon days.",
+"阿坤：「喔，來啦！要看車嗎？」":"Kun: “Oh, hello there! Here about a car?”",
+"打聲招呼":"Say hello",
+"阿坤放下扳手：「你好啊！我是阿坤，這間修車廠我顧的。車子有什麼事，停到門口來找我。」":"Kun puts down the spanner: “Hi! I’m Kun, I look after this garage. Any trouble with your car, park out front and come find me.”",
+"問營業時間":"Ask about opening hours",
+"阿坤：「早上 8 點開到晚上 7 點，颱風天休息。」":"Kun: “Open 8 in the morning to 7 at night. Closed on typhoon days.”",
+"先走了，掰掰":"I’m off, bye",
+"🔧 市中心最西邊開了「夕陽修車廠」：走進去跟技師阿坤打聲招呼":"🔧 Sunset Garage has opened at the west end of downtown: walk in and say hello to Kun the mechanic"
 };

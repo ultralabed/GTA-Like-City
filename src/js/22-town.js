@@ -6,10 +6,12 @@ const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,acce
   {id:'boutique',name:'晚霞衣舖',x:-7,z:65,w:8,d:6,ext:0xe9d8e4,accent:0x6d3a68,hours:[10,21],icon:'👗',counter:[-4.6,63.8],menu:l=>boutiqueMenu(l),staff:['衣舖店長小雯',1.66,0xf0c4a0,0x4a2a1c,0x6d3a68,0x232328],tip:'點一下：跟小雯看衣服'},
   {id:'clinicB',name:'夕陽診所分院',x:6,z:65,w:8,d:6,ext:0xeef1ec,accent:0x2f7d5a,hours:[8.5,18],icon:'🏥',counter:[3.6,63.8],menu:l=>regMenu(l),staff:['分院護理師小琪',1.6,0xf0c4a0,0x2a1a14,0xf4f6f4,0x3c8f7a],tip:'點一下：跟小琪掛號',
     doctor:{x:8.4,z:63,staff:['分院王醫生',1.72,0xe6b08a,0x3a3a40,0xf7f7f2,0x34303a],tip:'點一下：給王醫生看診',menu:l=>doctorMenu(l)}},
-  {id:'aptHall',name:'晚風公寓',x:19,z:65,w:8,d:6,ext:0xe6d6bf,accent:0x2d5a68,hours:[6,23],icon:'🏢',counter:[17,63.8],menu:l=>aptMenu(l),staff:['公寓管理員老陳',1.7,0xd9a074,0x6a6a6a,0x5a6b78,0x2e3038],tip:'點一下：跟老陳說話'}];
+  {id:'aptHall',name:'晚風公寓',x:19,z:65,w:8,d:6,ext:0xe6d6bf,accent:0x2d5a68,hours:[6,23],icon:'🏢',counter:[17,63.8],menu:l=>aptMenu(l),staff:['公寓管理員老陳',1.7,0xd9a074,0x6a6a6a,0x5a6b78,0x2e3038],tip:'點一下：跟老陳說話'},
+  // the garage sits further back than the others, so there is room for a car on the concrete in front; dx = where its people door is
+  {id:'garage',name:'夕陽修車廠',x:-34,z:63,w:10,d:6,dx:-3.4,ext:0xd5d9dc,accent:0x2b4f7a,hours:[8,19],icon:'🔧',counter:[-35.4,62],menu:l=>garageMenu(l),staff:['修車廠技師阿坤',1.74,0xc68e65,0x1c1a18,0x2f5d8a,0x2b3a55],tip:'點一下：跟阿坤說話'}];
 // clothes you can only get at the boutique (same shape as SHOP_WEAR: name, top, bottom, shoes, cut, price)
 const TOWN_WEAR=[['天藍襯衫、米色長褲',0x8ecdf0,0xd8c9a4,0x7a5a3a,'shirt',95],['酒紅外套、灰褲子',0x8c2f45,0x55565e,0x1c1c22,'jacket',130],['芥末黃帽 T、墨綠褲子',0xd9a521,0x2f4a3c,0xf2f2f2,'hoodie',110]];   // x,z = middle of the room; the door faces the south road (+z)
-const townAt={};for(const P of TOWN){P.doorAt=[P.x-2.4,P.z+P.d/2+.9];P.counter=P.counter||[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
+const townAt={};for(const P of TOWN){if(P.dx==null)P.dx=-2.4;P.doorAt=[P.x+P.dx,P.z+P.d/2+.9];P.counter=P.counter||[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
 let townLight=null;
 {const pc=cur,pr=root,T=WALL_T,A=TOWN_AREA,g=new THREE.Group();scene.add(g);root=g;cur=g;
   flat(A.x1-A.x0,74.2-A.z0,M.concrete,(A.x0+A.x1)/2,-.012,(A.z0+74.2)/2,1.4);                      // the pavement the whole street of shops stands on
@@ -17,7 +19,7 @@ let townLight=null;
     const H={no:0,lot:{tpl:'shop',forSale:false},mats:{ext:new THREE.MeshStandardMaterial({color:P.ext,bumpMap:plaster,bumpScale:.004,roughness:.9}),accent:new THREE.MeshStandardMaterial({color:P.accent,roughness:.6}),
         roof:new THREE.MeshStandardMaterial({color:P.accent,roughness:.8}),doorLeaf:new THREE.MeshStandardMaterial({color:P.accent,roughness:.45})}};
     const R={id:P.id,name:P.name,house:H,w:P.w,d:P.d,cx:P.x,cz:P.z,x0:P.x-P.w/2,x1:P.x+P.w/2,z0:P.z-P.d/2,z1:P.z+P.d/2,
-      walls:{north:{mat:'wall'},east:{mat:'sage'},west:{mat:'sage'},south:{mat:'wall',open:[{kind:'door',c:-2.4,half:.6,y1:2.2},{kind:'window',c:1.2,half:2,y0:.8,y1:2.2}]}}};
+      walls:{north:{mat:'wall'},east:{mat:'sage'},west:{mat:'sage'},south:{mat:'wall',open:[{kind:'door',c:P.dx,half:.6,y1:2.2}].concat(P.id==='garage'?[]:[{kind:'window',c:1.2,half:2,y0:.8,y1:2.2}])}}};
     H.rooms=[R];H.x0=R.x0-T;H.x1=R.x1+T;H.z0=R.z0-T;H.z1=R.z1+T;rooms.push(R);
     const fw=P.w+2*T,fd=P.d+2*T;cur=g;
     box(fw,T,fd,M.floor,P.x,-T/2,P.z);box(fw,T,fd,M.ceil,P.x,RH+T/2,P.z);box(fw+.4,.18,fd+.4,H.mats.roof,P.x,RH+T+.09,P.z);
@@ -28,7 +30,7 @@ let townLight=null;
     {const c=cv(512,96),q=c.getContext('2d');q.fillStyle='#'+new THREE.Color(P.accent).getHexString();q.fillRect(0,0,512,96);q.strokeStyle='#fff0cc';q.lineWidth=5;q.strokeRect(6,6,500,84);
       q.fillStyle='#fff6dc';q.font='bold 60px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(P.name,256,51);
       const s=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.79),new THREE.MeshBasicMaterial({map:tex(c,false)}));s.position.set(P.x,RH+.62,front+.04);s.userData.dyn=true;g.add(s);}
-    box(1.9,.08,.8,H.mats.accent,P.x-2.4,2.42,front+.35);box(1.5,.05,.7,M.concrete,P.x-2.4,.025,front+.3);      // a canopy and a step at the door
+    box(1.9,.08,.8,H.mats.accent,P.x+P.dx,2.42,front+.35);box(1.5,.05,.7,M.concrete,P.x+P.dx,.025,front+.3);      // a canopy and a step at the door
     box(1.7,.05,1.7,new THREE.MeshBasicMaterial({color:0xfff0c8}),P.x,RH-.03,P.z,{shadow:false});              // a ceiling lamp panel
     P.H=H;
   }
@@ -96,6 +98,29 @@ let townLight=null;
     hit(.15,1.1,1.5,ex-.09,1.5,65.4,'點一下：看租屋公告',()=>aptBoard());
     box(1.6,.08,.45,M.walnut,21,.45,67.55);for(const k of[-1,1])box(.08,.42,.4,M.black,21+k*.7,.21,67.55);box(1.6,.4,.06,M.walnut,21,.78,67.74);solid(21,67.55,1.6,.45,.5);
     cyl(.2,.15,.38,M.coral,22.5,.19,62.5,12);cyl(.03,.03,.6,M.walnut,22.5,.65,62.5,6);for(const[dx,dy,dz]of[[0,1.05,0],[.14,.82,.05],[-.12,.9,-.06]]){const m=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),new THREE.MeshStandardMaterial({color:0x3f7a46,roughness:.9}));m.position.set(22.5+dx,dy,62.5+dz);g.add(m);}solid(22.5,62.5,.45,.45,1.2);
+  }
+  // the garage: a big roll-up door painted shut beside the people door and a concrete apron you can drive on; inside, a workbench, the tool wall,
+  // a trolley jack under a spare wheel and a stack of tyres
+  {const P=townAt.garage,[cx,cz]=P.counter,back=P.z-P.d/2,front=P.z+P.d/2+T,gx=P.x+1.2,solid=(x,z,w,d,h)=>{colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);pboxes.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);};
+    const std=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.7:r}),shut=std(0xb9c0c6,.5),red=std(0xc0392b,.5),tyre=std(0x1d1d20,.9),yellow=std(0xf2c230,.8),H=P.H;
+    cur=g;
+    for(const[z,face]of[[front,1],[P.z+P.d/2,-1]]){box(4.8,2.4,.05,shut,gx,1.2,z+face*.015);for(let y=.3;y<2.3;y+=.3)box(4.8,.025,.02,M.steel,gx,y,z+face*.045);
+      for(const k of[-1,1])box(.14,2.5,.1,H.mats.accent,gx+k*2.47,1.25,z+face*.04);box(5.08,.14,.1,H.mats.accent,gx,2.47,z+face*.04);box(.5,.06,.06,M.black,gx,.55,z+face*.07);}
+    flat(5.6,74-front,std(0x8b8883,.95),gx,-.008,(front+74)/2);for(const k of[-1,1])flat(.12,5.4,yellow,gx+k*2.1,-.004,front+3);flat(4.32,.12,yellow,gx,-.004,front+.5);
+    box(2.2,.9,.6,H.mats.accent,cx,.45,cz);box(2.35,.08,.72,M.walnut,cx,.94,cz);solid(cx,cz,2.35,.72,.98);
+    box(.34,.2,.22,red,cx-.75,1.08,cz);box(.22,.03,.03,M.black,cx-.75,1.21,cz);cyl(.1,.1,.18,M.steel,cx+.8,1.07,cz,12);
+    const hit=new THREE.Mesh(new THREE.BoxGeometry(2.35,1.1,.8),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(cx,.6,cz);hit.userData={dyn:true,tip:'點一下：跟阿坤說話',act:()=>garageMenu()};g.add(hit);interact.push(hit);
+    const tx=cx+1;box(3.2,1.3,.05,M.walnut,tx,1.6,back+.025);
+    for(let i=0;i<7;i++){const x=tx-1.3+i*.3,len=.62-i*.05;box(.05,len,.04,M.steel,x,1.95-len/2,back+.07);box(.14,.1,.04,M.steel,x,1.97,back+.07);}                    // a row of spanners, big to small
+    for(const[x,m]of[[tx+.95,red],[tx+1.3,yellow]]){box(.06,.5,.05,M.walnut,x,1.55,back+.07);box(.24,.12,.08,m,x,1.82,back+.08);}                                  // two hammers
+    for(let i=0;i<5;i++)box(.07,.26,.05,i%2?red:yellow,tx-1.2+i*.28,1.15,back+.075);                                                                                // screwdrivers
+    const jx=P.x+2.6,jz=P.z-.2;box(1.1,.14,.5,red,jx,.16,jz);for(const x of[-.42,.42])for(const z of[-.28,.28])box(.16,.16,.08,tyre,jx+x,.08,jz+z);            // the trolley jack
+    box(.7,.09,.14,M.steel,jx-.12,.34,jz);cyl(.13,.13,.07,M.black,jx-.45,.42,jz,14);box(.06,.8,.06,M.steel,jx+.75,.55,jz);box(.08,.08,.34,M.black,jx+.75,.96,jz);solid(jx+.1,jz,1.5,.66,.5);
+    for(let i=0;i<4;i++){cyl(.36,.36,.22,tyre,P.x+4.4,.11+i*.23,back+.6,18);cyl(.17,.17,.225,M.steel,P.x+4.4,.11+i*.23,back+.6,14);}solid(P.x+4.4,back+.6,.74,.74,.92);
+    const c=cv(512,192),q=c.getContext('2d');q.fillStyle='#1d3550';q.fillRect(0,0,512,192);q.fillStyle='#fff0cc';q.textAlign='center';q.textBaseline='middle';
+    q.font='bold 44px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('夕陽修車廠',256,42);q.font='34px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    q.fillText('營業　8:00–19:00',256,112);q.fillText('停車請停黃線內',256,162);
+    const b=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.72),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(P.x-3.2,1.75,back+.02);b.userData.dyn=true;g.add(b);
   }
   weldStatic(g);townLight=new THREE.PointLight(0xffe6bc,0,9,2);townLight.position.set(TOWN[0].x,2.3,TOWN[0].z);scene.add(townLight);   // one lamp for the whole street: it goes to whichever shop you are near
   root=pr;cur=pc;}
@@ -186,6 +211,14 @@ function aptMenu(line){if(!aptIn())return;
   if(!townOpen(townAt.aptHall)){clinicTalk('🏢 晚風公寓','管理員下班了。早上 6 點到晚上 11 點在櫃台，颱風天不上班。信箱隨時可以開。')('好',aptClose);return;}
   const add=clinicTalk('🏢 晚風公寓',line||(aptMailDay===day?'老陳：「今天的信你拿過了。牆上有租屋公告，有興趣可以看看。」':'老陳：「回來啦！你的信箱好像有信喔，牆上黃銅色那一格。」'));
   add('開我的信箱',()=>aptMailbox());add('看租屋公告',()=>aptBoard());add('沒事，再見',aptClose);}
+// the garage: for now the mechanic only says hello and tells you the opening hours
+function garageMenu(line){const P=townAt.garage;if(ride){say('先下車，走進修車廠再找阿坤。');return;}
+  if(!inShop(P)){say('走進修車廠裡，才能跟阿坤說話。');return;}
+  if(!townOpen(P)){clinicTalk('🔧 夕陽修車廠','修車廠打烊了。早上 8 點到晚上 7 點營業，颱風天不開。')('好',()=>{$('talk').hidden=true;});return;}
+  const add=clinicTalk('🔧 夕陽修車廠',line||'阿坤：「喔，來啦！要看車嗎？」');
+  add('打聲招呼',()=>{stats.garage=(stats.garage||0)+1;actKey='';saveGame();garageMenu('阿坤放下扳手：「你好啊！我是阿坤，這間修車廠我顧的。車子有什麼事，停到門口來找我。」');});
+  add('問營業時間',()=>garageMenu('阿坤：「早上 8 點開到晚上 7 點，颱風天休息。」'));
+  add('先走了，掰掰',()=>{$('talk').hidden=true;});}
 // its picture on the two maps
 function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
   if(!radar){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}}
