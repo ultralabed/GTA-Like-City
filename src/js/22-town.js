@@ -12,6 +12,9 @@ const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,acce
 // clothes you can only get at the boutique (same shape as SHOP_WEAR: name, top, bottom, shoes, cut, price)
 const TOWN_WEAR=[['天藍襯衫、米色長褲',0x8ecdf0,0xd8c9a4,0x7a5a3a,'shirt',95],['酒紅外套、灰褲子',0x8c2f45,0x55565e,0x1c1c22,'jacket',130],['芥末黃帽 T、墨綠褲子',0xd9a521,0x2f4a3c,0xf2f2f2,'hoodie',110]];   // x,z = middle of the room; the door faces the south road (+z)
 const townAt={};for(const P of TOWN){if(P.dx==null)P.dx=-2.4;P.doorAt=[P.x+P.dx,P.z+P.d/2+.9];P.counter=P.counter||[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
+// the petrol station at the west end: two pumps under a canopy (x, which way the pump's screen faces), painted bays to pull into.
+// refuel() in 47-player.js takes these and the old pump by the park alike; washing, painting and tuning stay at the old one.
+const GAS={x:-48,z:68.2},GAS_PUMPS=[[-50.5,Math.PI/2],[-45.5,-Math.PI/2]];
 let townLight=null;
 {const pc=cur,pr=root,T=WALL_T,A=TOWN_AREA,g=new THREE.Group();scene.add(g);root=g;cur=g;
   flat(A.x1-A.x0,74.2-A.z0,M.concrete,(A.x0+A.x1)/2,-.012,(A.z0+74.2)/2,1.4);                      // the pavement the whole street of shops stands on
@@ -121,6 +124,20 @@ let townLight=null;
     q.font='bold 44px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('夕陽修車廠',256,42);q.font='34px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
     q.fillText('營業　8:00–19:00',256,112);q.fillText('停車請停黃線內',256,162);
     const b=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.72),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(P.x-3.2,1.75,back+.02);b.userData.dyn=true;g.add(b);
+  }
+  {const std=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.7:r}),teal=std(0x1f7f8c,.6),white=std(0xf4f1e8,.8),line=std(0xf4f1e8,.9),tar=std(0x77767a,.95);
+    cur=g;
+    flat(14,74-64.4,tar,GAS.x,-.008,(64.4+74)/2);
+    for(const x of[-53,-48,-43]){for(const k of[-1,1])flat(.12,4.8,line,x+k*1.3,-.004,GAS.z);flat(2.72,.12,line,x,-.003,GAS.z-2.4);}   // three bays, open towards the road
+    for(const[x,yaw]of GAS_PUMPS){const q=new THREE.Group();q.position.set(x,0,GAS.z);q.rotation.y=yaw;g.add(q);cur=q;PREFAB.pump();cur=g;
+      colliders.push([x-.35,x+.35,GAS.z-.5,GAS.z+.5]);pboxes.push([x-.25,x+.25,0,1.8,GAS.z-.35,GAS.z+.35]);}
+    for(const x of[-54.6,-41.4])for(const z of[65.2,71.2]){box(.24,3.7,.24,white,x,1.85,z);colliders.push([x-.14,x+.14,z-.14,z+.14]);pboxes.push([x-.12,x+.12,0,3.7,z-.12,z+.12]);}
+    box(14,.28,7,white,GAS.x,3.84,68.2);box(14.1,.34,.1,teal,GAS.x,3.84,71.72);box(14.1,.34,.1,teal,GAS.x,3.84,64.68);for(const k of[-1,1])box(.1,.34,7,teal,GAS.x+k*7.02,3.84,68.2);
+    pboxes.push([-55,-41,3.7,3.98,64.7,71.7]);
+    for(const x of[-50.5,-45.5])box(1.6,.04,.9,new THREE.MeshBasicMaterial({color:0xfff0c8}),x,3.69,GAS.z,{shadow:false});   // lamps under the canopy
+    const c=cv(512,96),q=c.getContext('2d');q.fillStyle='#1f6a6e';q.fillRect(0,0,512,96);q.strokeStyle='#fff0cc';q.lineWidth=5;q.strokeRect(6,6,500,84);
+    q.fillStyle='#fff6dc';q.font='bold 58px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText('夕陽加油站',256,51);
+    const s=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.79),new THREE.MeshBasicMaterial({map:tex(c,false)}));s.position.set(GAS.x,4.14,71.8);s.userData.dyn=true;g.add(s);
   }
   weldStatic(g);townLight=new THREE.PointLight(0xffe6bc,0,9,2);townLight.position.set(TOWN[0].x,2.3,TOWN[0].z);scene.add(townLight);   // one lamp for the whole street: it goes to whichever shop you are near
   root=pr;cur=pc;}
@@ -246,4 +263,5 @@ function neonMenu(line){const P=townAt.garage;if(ride||!inShop(P)||!townOpen(P))
   add('回上一頁',()=>garageMenu());}
 // its picture on the two maps
 function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
-  if(!radar){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}}
+  if(!radar){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}
+  if(!radar){g.fillStyle='#fff';g.fillText(cvT('⛽夕陽加油站'),X(GAS.x),Y(GAS.z-3));}}
