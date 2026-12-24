@@ -1149,5 +1149,10 @@ const EN_TPL=[
 [["小雯：「歡迎！這三套只有我們店裡有，都可以試穿。」你有 $","。"],"Wen: “Welcome! These three are only sold here, and you can try them all.” You have $⟦1⟧."],
 [["小雯：「這套要 $"," 喔，錢帶夠再來。」"],"Wen: “This outfit is $⟦1⟧. Come back with enough money.”"],
 [["穿上：","（已買）"],"Put on: ⟦1⟧ (owned)"],
-[["試穿："," $"],"Try on: ⟦1⟧ $"]
+[["試穿："," $"],"Try on: ⟦1⟧ $"],
+[["小琪：「你好，今天哪裡不舒服？先掛號，再讓王醫生看看。」你有 $","。"],"Qi: “Hello, what’s wrong today? Register first, then Dr. Wang will take a look.” You have $⟦1⟧."],
+[["小琪：「掛好了，你是 "," 號。往右邊走，王醫生在等你。」"],"Qi: “All set, you’re number ⟦1⟧. Head to the right; Dr. Wang is waiting.”"],
+[["王醫生：「請坐。今天想看什麼？」你有 $","。"],"Dr. Wang: “Have a seat. What can I do for you?” You have $⟦1⟧."],
+[["打感冒預防針 $30（"," 天淋雨不會感冒）"],"Flu shot $30 (⟦1⟧ days with no cold from rain)"],
+[["王醫生：「好了，一點點痛而已。」（"," 天內淋雨不會感冒）"],"Dr. Wang: “Done, just a little pinch.” (⟦1⟧ days with no cold from rain)"]
 ];

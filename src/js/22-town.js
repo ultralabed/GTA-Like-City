@@ -3,7 +3,9 @@
 //     To add a place: one more line in TOWN, then whatever it sells. ---
 const TOWN_AREA=WORLD.loop.strips[WORLD.loop.strips.length-1];   // the ground the shopping street stands on (you can walk and drive there)
 const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,accent:0xa8382c,hours:[7,22],icon:'🍜',menu:l=>dinerMenu(l),staff:['食堂老闆阿珠',1.62,0xe6b08a,0x2a1a14,0xc4453a,0x34303a],tip:'點一下：跟阿珠點餐'},
-  {id:'boutique',name:'晚霞衣舖',x:-7,z:65,w:8,d:6,ext:0xe9d8e4,accent:0x6d3a68,hours:[10,21],icon:'👗',counter:[-4.6,63.8],menu:l=>boutiqueMenu(l),staff:['衣舖店長小雯',1.66,0xf0c4a0,0x4a2a1c,0x6d3a68,0x232328],tip:'點一下：跟小雯看衣服'}];
+  {id:'boutique',name:'晚霞衣舖',x:-7,z:65,w:8,d:6,ext:0xe9d8e4,accent:0x6d3a68,hours:[10,21],icon:'👗',counter:[-4.6,63.8],menu:l=>boutiqueMenu(l),staff:['衣舖店長小雯',1.66,0xf0c4a0,0x4a2a1c,0x6d3a68,0x232328],tip:'點一下：跟小雯看衣服'},
+  {id:'clinicB',name:'夕陽診所分院',x:6,z:65,w:8,d:6,ext:0xeef1ec,accent:0x2f7d5a,hours:[8.5,18],icon:'🏥',counter:[3.6,63.8],menu:l=>regMenu(l),staff:['分院護理師小琪',1.6,0xf0c4a0,0x2a1a14,0xf4f6f4,0x3c8f7a],tip:'點一下：跟小琪掛號',
+    doctor:{x:8.4,z:63,staff:['分院王醫生',1.72,0xe6b08a,0x3a3a40,0xf7f7f2,0x34303a],tip:'點一下：給王醫生看診',menu:l=>doctorMenu(l)}}];
 // clothes you can only get at the boutique (same shape as SHOP_WEAR: name, top, bottom, shoes, cut, price)
 const TOWN_WEAR=[['天藍襯衫、米色長褲',0x8ecdf0,0xd8c9a4,0x7a5a3a,'shirt',95],['酒紅外套、灰褲子',0x8c2f45,0x55565e,0x1c1c22,'jacket',130],['芥末黃帽 T、墨綠褲子',0xd9a521,0x2f4a3c,0xf2f2f2,'hoodie',110]];   // x,z = middle of the room; the door faces the south road (+z)
 const townAt={};for(const P of TOWN){P.doorAt=[P.x-2.4,P.z+P.d/2+.9];P.counter=P.counter||[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
@@ -58,6 +60,22 @@ let townLight=null;
     const mg=new THREE.PlaneGeometry(.86,1.82),uv=mg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
     const mm=new THREE.Mesh(mg,mirrorMat);mm.position.set(mx,1.06,back+.045);mm.userData={dyn:true,tip:'試衣鏡：看看自己',act:()=>boutiqueMenu()};g.add(mm);interact.push(mm);mirrors.push({mesh:mm,hw:.43,hh:.91});
   }
+  // the clinic branch inside: the registration desk with the hours behind it, the doctor's desk and stool, an exam bed and a waiting bench
+  {const P=townAt.clinicB,[cx,cz]=P.counter,D=P.doctor,back=P.z-P.d/2,solid=(x,z,w,d,h)=>{colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);pboxes.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);};
+    const hit=(w,h,d,x,y,z,tip,act)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({visible:false}));q.position.set(x,y,z);q.userData={dyn:true,tip,act};g.add(q);interact.push(q);};
+    cur=g;
+    box(2,1,.55,M.trim,cx,.5,cz);box(2.15,.06,.68,M.linen,cx,1.03,cz);solid(cx,cz,2.15,.68,1.06);box(.3,.22,.04,M.black,cx-.6,1.18,cz);
+    hit(2.15,1.2,.75,cx,.65,cz,'點一下：掛號',()=>regMenu());
+    box(1.3,.06,.7,M.walnut,D.x,.76,D.z+.75);for(const k of[-1,1])box(.08,.74,.6,M.steel,D.x+k*.58,.37,D.z+.75);solid(D.x,D.z+.75,1.3,.7,.8);
+    box(.34,.24,.04,M.black,D.x+.35,.95,D.z+.7);hit(1.3,.5,.75,D.x,.95,D.z+.75,D.tip,D.menu);
+    cyl(.22,.22,.08,M.coral,D.x,.47,D.z+1.55,14);cyl(.04,.05,.44,M.steel,D.x,.22,D.z+1.55,8);
+    box(.8,.45,1.9,M.steel,9.5,.23,65.9);box(.82,.1,1.92,M.linen,9.5,.5,65.9);box(.6,.1,.4,M.trim,9.5,.6,65.2);solid(9.5,65.9,.82,1.92,.56);
+    box(1.8,.08,.45,M.walnut,7.2,.45,67.55);for(const k of[-1,1])box(.08,.42,.4,M.black,7.2+k*.8,.21,67.55);box(1.8,.4,.06,M.walnut,7.2,.78,67.74);solid(7.2,67.55,1.8,.45,.5);
+    const c=cv(512,192),q=c.getContext('2d');q.fillStyle='#1f4a38';q.fillRect(0,0,512,192);q.fillStyle='#8fd8b0';q.fillRect(30,66,60,20);q.fillRect(50,46,20,60);q.textAlign='center';q.textBaseline='middle';
+    q.font='bold 40px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('掛號處',296,36);q.fillStyle='#e4efe6';q.font='32px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    q.fillText('看診　8:30–18:00',296,100);q.fillText('掛號 $15　預防針 $30',296,152);
+    const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.9),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(cx+.3,1.95,back+.02);b.userData.dyn=true;g.add(b);
+  }
   weldStatic(g);townLight=new THREE.PointLight(0xffe6bc,0,9,2);townLight.position.set(TOWN[0].x,2.3,TOWN[0].z);scene.add(townLight);   // one lamp for the whole street: it goes to whichever shop you are near
   root=pr;cur=pc;}
 const townOpen=P=>clock>=P.hours[0]&&clock<P.hours[1]&&!typhoonNow();
@@ -67,7 +85,11 @@ function townStep(){
   for(const P of TOWN){const d=Math.hypot(P.x-pos.x,P.z-pos.z);if(d<nd){nd=d;near=P;}
     if(!P.clerk){const S=P.staff,c=makePerson(person(S[0],S[1],S[2],S[3],S[4],S[5],0x151515,true,null,null,.8,.6,{}));
       interact[interact.length-1].userData={tip:P.tip,act:()=>P.menu()};c.root.position.set(P.counter[0]+.3,c.stand,P.counter[1]-.75);c.root.rotation.y=0;c.tag.hidden=true;P.clerk=c;}
-    P.clerk.root.visible=townOpen(P)&&d<45;P.clerk.hidden=!P.clerk.root.visible;}
+    P.clerk.root.visible=townOpen(P)&&d<45;P.clerk.hidden=!P.clerk.root.visible;
+    const D=P.doctor;if(!D)continue;
+    if(!D.who){const S=D.staff,c=makePerson(person(S[0],S[1],S[2],S[3],S[4],S[5],0x151515,true,null,null,.8,.6,{}));
+      interact[interact.length-1].userData={tip:D.tip,act:D.menu};c.root.position.set(D.x,c.stand,D.z);c.root.rotation.y=0;c.tag.hidden=true;D.who=c;}
+    D.who.root.visible=P.clerk.root.visible;D.who.hidden=P.clerk.hidden;}
   if(near)townLight.position.set(near.x,2.3,near.z);townLight.intensity=near?.35+.9*dark:0;
   // trying something on ends when the menu goes away (closed, or taken over by another talk) or you leave the shop
   if(tryOn&&(!tryOn.p.isConnected||$('talk').hidden||ride||!inShop(townAt.boutique)||!townOpen(townAt.boutique))){if(tryOn.p.isConnected)$('talk').hidden=true;endTry();}
@@ -102,6 +124,29 @@ function dinerMenu(line){const P=townAt.diner;if(ride){say('先下車，走進�
   buy('熱炒定食（在店裡吃：體力補滿，跑步 3 分鐘不累）',45,()=>{stam=1;buzzUntil=performance.now()+180000;stats.diner=(stats.diner||0)+1;dinerMenu('熱騰騰的定食上桌，你吃得一粒飯都不剩。（體力補滿，3 分鐘內跑步不會累）');});
   buy('外帶便當',32,()=>{food.bento++;stats.dinerOut=(stats.dinerOut||0)+1;dinerMenu('阿珠幫你把便當包好。（放進背包：按 I 可以自己吃，也可以送人）');});
   add('不用了，謝謝',()=>{el.hidden=true;});}
+// the clinic branch: pay at the desk for a number, then walk over to the doctor. One number is good for one visit, today only.
+// What you can only get here is the flu shot: for three days a soaking in the cold rain does not give you a cold.
+let clinicReg=-1,fluShot=-9;const FLU_DAYS=3;
+const fluSafe=()=>day>=fluShot&&day<fluShot+FLU_DAYS;
+function clinicTalk(title,line){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent=title;const p=document.createElement('p');p.textContent=line;el.append(h,p);
+  return(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};}
+function clinicReady(){const P=townAt.clinicB;if(ride){say('先下車，走進診所分院再看病。');return false;}
+  if(!inShop(P)){say('走進診所分院裡，才能掛號看病。');return false;}
+  if(!townOpen(P)){clinicTalk('🏥 夕陽診所分院','分院休息中。早上 8 點半到晚上 6 點看診，颱風天不開。')('好',()=>{$('talk').hidden=true;});return false;}
+  return true;}
+function regMenu(line){if(!clinicReady())return;const done=clinicReg===day;
+  const add=clinicTalk('🏥 掛號櫃台',line||(done?'小琪：「你已經掛號了，直接去找王醫生就可以。」':'小琪：「你好，今天哪裡不舒服？先掛號，再讓王醫生看看。」你有 $'+cash+'。'));
+  if(!done)add('掛號 $15',()=>{if(cardShort(15)){regMenu('小琪：「掛號費 $15，錢帶夠再來喔。」');return;}cash-=15;clinicReg=day;sfxCoin();stats.clinicB=(stats.clinicB||0)+1;actKey='';saveGame();regMenu('小琪：「掛好了，你是 '+(3+stats.clinicB)+' 號。往右邊走，王醫生在等你。」');});
+  add(done?'好':'不用了，謝謝',()=>{$('talk').hidden=true;});}
+function doctorMenu(line){if(!clinicReady())return;
+  if(!line&&clinicReg!==day){clinicTalk('🏥 王醫生','王醫生：「請先到櫃台掛號喔。」')('好',()=>{$('talk').hidden=true;});return;}
+  const add=clinicTalk('🏥 王醫生',line||'王醫生：「請坐。今天想看什麼？」你有 $'+cash+'。');
+  const done=t=>{clinicReg=-1;actKey='';saveGame();doctorMenu(t);};
+  if(clinicReg===day){
+    if(meCold)add('看感冒（掛號費已付）',()=>{meCold=null;stam=1;stats.clinicBCold=(stats.clinicBCold||0)+1;done('王醫生：「淋雨著涼了。藥拿回去吃，今天就會舒服了。」（感冒好了，體力回滿）');});
+    else{add('健康檢查（掛號費已付）',()=>{stam=1;stats.clinicBCheck=(stats.clinicBCheck||0)+1;done('王醫生量了血壓、聽了心跳：「很健康！喝口水，休息一下就有精神了。」（體力回滿）');});
+      if(!fluSafe())add('打感冒預防針 $30（'+FLU_DAYS+' 天淋雨不會感冒）',()=>{if(cardShort(30)){doctorMenu('王醫生：「預防針要 $30，錢帶夠再打。掛號還算數。」');return;}cash-=30;fluShot=day;soakLong=0;sfxCoin();stats.fluShot=(stats.fluShot||0)+1;done('王醫生：「好了，一點點痛而已。」（'+FLU_DAYS+' 天內淋雨不會感冒）');});}}
+  add('謝謝醫生',()=>{$('talk').hidden=true;});}
 // its picture on the two maps
 function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
-  if(!radar){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z));}}}
+  if(!radar){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}}
