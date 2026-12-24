@@ -6476,7 +6476,43 @@ const EN_DICT={
 "王醫生：「好了，一點點痛而已。」（":"Dr. Wang: “Done, just a little pinch.” (",
 " 天內淋雨不會感冒）":" days with no cold from rain)",
 "謝謝醫生":"Thank you, doctor",
-"🏥 市中心開了「夕陽診所分院」：掛號看醫生，也可以打感冒預防針":"🏥 The Sunset Clinic Branch is open downtown: register to see a doctor, or get a flu shot"
+"🏥 市中心開了「夕陽診所分院」：掛號看醫生，也可以打感冒預防針":"🏥 The Sunset Clinic Branch is open downtown: register to see a doctor, or get a flu shot",
+"晚風公寓":"Evening Breeze Apartments",
+"公寓管理員老陳":"Mr. Chen, the manager",
+"點一下：跟老陳說話":"Click to talk to Mr. Chen",
+"住戶信箱":"Mailboxes",
+"點一下：開你的信箱":"Click to open your mailbox",
+"租屋公告":"Flats to let",
+"套房　每週 $60":"Studio  $60 a week",
+"兩房一廳　每週 $95":"Two-bed  $95 a week",
+"目前客滿":"No vacancies",
+"點一下：看租屋公告":"Click to read the notice board",
+"「最近天氣多變，出門記得帶傘喔。」":"“The weather keeps changing, so take an umbrella when you go out.”",
+"「上次謝謝你跟我打招呼，心情好了一整天。一點小意思，拿去喝飲料。」":"“Thank you for saying hello the other day, it cheered me up all day. Here’s a little something for a drink.”",
+"「傍晚的海邊很漂亮，有空去走走吧。」":"“The seaside is lovely in the evening. Go for a walk when you can.”",
+"「整理抽屜找到之前欠你的零錢，現在還你。」":"“I found the change I owed you while tidying a drawer. Here it is.”",
+"「市中心愈來愈熱鬧了，改天一起去食堂吃飯！」":"“Downtown is getting lively. Let’s eat at the diner together some day!”",
+"「我中了一點小獎，分你沾沾喜氣。」":"“I won a small prize, so here’s a share of the luck.”",
+"「晚上早點睡，不要太累了。」":"“Get to bed early and don’t wear yourself out.”",
+"先下車，走進公寓大廳再說。":"Get out first and walk into the lobby.",
+"走進晚風公寓的大廳裡，才能用這個。":"Walk into the Evening Breeze lobby to use this.",
+"📮 你的信箱":"📮 Your mailbox",
+"信箱是空的，明天再來看看。":"The box is empty. Try again tomorrow.",
+"寫給你的信：":" wrote to you: ",
+"（信封裡有 $":" (There’s $",
+"，你現在有 $":" in the envelope; you now have $",
+"收好了":"Put it away",
+"📋 租屋公告":"📋 Flats to let",
+"套房：每週 $60。兩房一廳：每週 $95。目前客滿，暫時不開放承租。":"Studio: $60 a week. Two-bed: $95 a week. No vacancies, nothing to rent for now.",
+"知道了":"OK",
+"🏢 晚風公寓":"🏢 Evening Breeze Apartments",
+"管理員下班了。早上 6 點到晚上 11 點在櫃台，颱風天不上班。信箱隨時可以開。":"The manager is off duty. At the desk 6am to 11pm, not on typhoon days. Your mailbox is always open.",
+"老陳：「今天的信你拿過了。牆上有租屋公告，有興趣可以看看。」":"Mr. Chen: “You’ve had today’s letter. The flats to let are on the board if you’re curious.”",
+"老陳：「回來啦！你的信箱好像有信喔，牆上黃銅色那一格。」":"Mr. Chen: “Welcome back! I think there’s a letter for you, in the brass box on the wall.”",
+"開我的信箱":"Open my mailbox",
+"看租屋公告":"Read the notice board",
+"沒事，再見":"Nothing, goodbye",
+"🏢 市中心的「晚風公寓」大廳有你的信箱：每天可以領一封鄰居寫來的信":"🏢 You have a mailbox in the Evening Breeze lobby downtown: pick up a neighbour’s letter every day"
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -7635,7 +7671,8 @@ const EN_TPL=[
 [["小琪：「掛好了，你是 "," 號。往右邊走，王醫生在等你。」"],"Qi: “All set, you’re number ⟦1⟧. Head to the right; Dr. Wang is waiting.”"],
 [["王醫生：「請坐。今天想看什麼？」你有 $","。"],"Dr. Wang: “Have a seat. What can I do for you?” You have $⟦1⟧."],
 [["打感冒預防針 $30（"," 天淋雨不會感冒）"],"Flu shot $30 (⟦1⟧ days with no cold from rain)"],
-[["王醫生：「好了，一點點痛而已。」（"," 天內淋雨不會感冒）"],"Dr. Wang: “Done, just a little pinch.” (⟦1⟧ days with no cold from rain)"]
+[["王醫生：「好了，一點點痛而已。」（"," 天內淋雨不會感冒）"],"Dr. Wang: “Done, just a little pinch.” (⟦1⟧ days with no cold from rain)"],
+[["（信封裡有 $","，你現在有 $","）"]," (There’s $⟦1⟧ in the envelope; you now have $⟦2⟧.)"]
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -8988,7 +9025,8 @@ const TOWN_AREA=WORLD.loop.strips[WORLD.loop.strips.length-1];   // the ground t
 const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,accent:0xa8382c,hours:[7,22],icon:'🍜',menu:l=>dinerMenu(l),staff:['食堂老闆阿珠',1.62,0xe6b08a,0x2a1a14,0xc4453a,0x34303a],tip:'點一下：跟阿珠點餐'},
   {id:'boutique',name:'晚霞衣舖',x:-7,z:65,w:8,d:6,ext:0xe9d8e4,accent:0x6d3a68,hours:[10,21],icon:'👗',counter:[-4.6,63.8],menu:l=>boutiqueMenu(l),staff:['衣舖店長小雯',1.66,0xf0c4a0,0x4a2a1c,0x6d3a68,0x232328],tip:'點一下：跟小雯看衣服'},
   {id:'clinicB',name:'夕陽診所分院',x:6,z:65,w:8,d:6,ext:0xeef1ec,accent:0x2f7d5a,hours:[8.5,18],icon:'🏥',counter:[3.6,63.8],menu:l=>regMenu(l),staff:['分院護理師小琪',1.6,0xf0c4a0,0x2a1a14,0xf4f6f4,0x3c8f7a],tip:'點一下：跟小琪掛號',
-    doctor:{x:8.4,z:63,staff:['分院王醫生',1.72,0xe6b08a,0x3a3a40,0xf7f7f2,0x34303a],tip:'點一下：給王醫生看診',menu:l=>doctorMenu(l)}}];
+    doctor:{x:8.4,z:63,staff:['分院王醫生',1.72,0xe6b08a,0x3a3a40,0xf7f7f2,0x34303a],tip:'點一下：給王醫生看診',menu:l=>doctorMenu(l)}},
+  {id:'aptHall',name:'晚風公寓',x:19,z:65,w:8,d:6,ext:0xe6d6bf,accent:0x2d5a68,hours:[6,23],icon:'🏢',counter:[17,63.8],menu:l=>aptMenu(l),staff:['公寓管理員老陳',1.7,0xd9a074,0x6a6a6a,0x5a6b78,0x2e3038],tip:'點一下：跟老陳說話'}];
 // clothes you can only get at the boutique (same shape as SHOP_WEAR: name, top, bottom, shoes, cut, price)
 const TOWN_WEAR=[['天藍襯衫、米色長褲',0x8ecdf0,0xd8c9a4,0x7a5a3a,'shirt',95],['酒紅外套、灰褲子',0x8c2f45,0x55565e,0x1c1c22,'jacket',130],['芥末黃帽 T、墨綠褲子',0xd9a521,0x2f4a3c,0xf2f2f2,'hoodie',110]];   // x,z = middle of the room; the door faces the south road (+z)
 const townAt={};for(const P of TOWN){P.doorAt=[P.x-2.4,P.z+P.d/2+.9];P.counter=P.counter||[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
@@ -9058,6 +9096,26 @@ let townLight=null;
     q.font='bold 40px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('掛號處',296,36);q.fillStyle='#e4efe6';q.font='32px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
     q.fillText('看診　8:30–18:00',296,100);q.fillText('掛號 $15　預防針 $30',296,152);
     const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.9),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(cx+.3,1.95,back+.02);b.userData.dyn=true;g.add(b);
+  }
+  // the flats' lobby inside: the manager's desk, a wall of mailboxes (yours is the brass one), the to-let notice board and a bench
+  {const P=townAt.aptHall,[cx,cz]=P.counter,back=P.z-P.d/2,solid=(x,z,w,d,h)=>{colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);pboxes.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);};
+    const hit=(w,h,d,x,y,z,tip,act)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({visible:false}));q.position.set(x,y,z);q.userData={dyn:true,tip,act};g.add(q);interact.push(q);};
+    const sheet=(w,h,pw,ph,paint,x,y,z,ry)=>{const c=cv(pw,ph),q=c.getContext('2d');q.textAlign='center';q.textBaseline='middle';paint(q);const b=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(x,y,z);b.rotation.y=ry;b.userData.dyn=true;g.add(b);};
+    cur=g;
+    box(2,1,.55,M.walnut,cx,.5,cz);box(2.15,.06,.68,M.linen,cx,1.03,cz);solid(cx,cz,2.15,.68,1.06);box(.34,.06,.24,M.coral,cx-.6,1.09,cz);
+    hit(2.15,1.2,.75,cx,.65,cz,'點一下：跟老陳說話',()=>aptMenu());
+    const mx=20.6;box(3,1.38,.07,M.walnut,mx,1.25,back+.035);
+    const gold=new THREE.MeshStandardMaterial({color:0xe0a828,roughness:.5}),tin=new THREE.MeshStandardMaterial({color:0x9aa6ac,roughness:.6});
+    for(let r=0;r<3;r++)for(let k=0;k<6;k++){const x=mx-1.2+k*.48,y=.82+r*.43,mine=r===1&&k===2;box(.43,.38,.05,mine?gold:tin,x,y,back+.09);box(.2,.025,.01,M.black,x,y+.08,back+.12);}
+    sheet(.36,.16,144,64,q=>{q.fillStyle='#8a2f22';q.fillRect(0,0,144,64);q.fillStyle='#fff6dc';q.font='bold 46px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('你的',72,34);},mx-.24,1.18,back+.125,0);
+    sheet(1.2,.26,384,84,q=>{q.fillStyle='#2d5a68';q.fillRect(0,0,384,84);q.fillStyle='#fff6dc';q.font='bold 52px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('住戶信箱',192,44);},mx,2.12,back+.02,0);
+    hit(3,1.4,.2,mx,1.25,back+.14,'點一下：開你的信箱',()=>aptMailbox());
+    const ex=P.x+P.w/2;box(.05,1.1,1.5,M.walnut,ex-.025,1.5,65.4);
+    sheet(1.36,.96,512,360,q=>{q.fillStyle='#f3ead2';q.fillRect(0,0,512,360);q.fillStyle='#8a2f22';q.font='bold 52px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('租屋公告',256,50);q.fillStyle='#2b2620';q.font='38px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+      q.fillText('套房　每週 $60',256,140);q.fillText('兩房一廳　每週 $95',256,210);q.fillText('目前客滿',256,290);},ex-.06,1.5,65.4,-Math.PI/2);
+    hit(.15,1.1,1.5,ex-.09,1.5,65.4,'點一下：看租屋公告',()=>aptBoard());
+    box(1.6,.08,.45,M.walnut,21,.45,67.55);for(const k of[-1,1])box(.08,.42,.4,M.black,21+k*.7,.21,67.55);box(1.6,.4,.06,M.walnut,21,.78,67.74);solid(21,67.55,1.6,.45,.5);
+    cyl(.2,.15,.38,M.coral,22.5,.19,62.5,12);cyl(.03,.03,.6,M.walnut,22.5,.65,62.5,6);for(const[dx,dy,dz]of[[0,1.05,0],[.14,.82,.05],[-.12,.9,-.06]]){const m=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),new THREE.MeshStandardMaterial({color:0x3f7a46,roughness:.9}));m.position.set(22.5+dx,dy,62.5+dz);g.add(m);}solid(22.5,62.5,.45,.45,1.2);
   }
   weldStatic(g);townLight=new THREE.PointLight(0xffe6bc,0,9,2);townLight.position.set(TOWN[0].x,2.3,TOWN[0].z);scene.add(townLight);   // one lamp for the whole street: it goes to whichever shop you are near
   root=pr;cur=pc;}
@@ -9130,6 +9188,24 @@ function doctorMenu(line){if(!clinicReady())return;
     else{add('健康檢查（掛號費已付）',()=>{stam=1;stats.clinicBCheck=(stats.clinicBCheck||0)+1;done('王醫生量了血壓、聽了心跳：「很健康！喝口水，休息一下就有精神了。」（體力回滿）');});
       if(!fluSafe())add('打感冒預防針 $30（'+FLU_DAYS+' 天淋雨不會感冒）',()=>{if(cardShort(30)){doctorMenu('王醫生：「預防針要 $30，錢帶夠再打。掛號還算數。」');return;}cash-=30;fluShot=day;soakLong=0;sfxCoin();stats.fluShot=(stats.fluShot||0)+1;done('王醫生：「好了，一點點痛而已。」（'+FLU_DAYS+' 天內淋雨不會感冒）');});}}
   add('謝謝醫生',()=>{$('talk').hidden=true;});}
+// 晚風公寓's lobby: your own mailbox holds one new letter each game day (a neighbour's hello, sometimes with a little money in it);
+// the notice board only tells you what the flats cost (none is free to rent).
+let aptMailDay=-9;
+const APT_LETTERS=[['「最近天氣多變，出門記得帶傘喔。」',0],['「上次謝謝你跟我打招呼，心情好了一整天。一點小意思，拿去喝飲料。」',10],['「傍晚的海邊很漂亮，有空去走走吧。」',0],
+  ['「整理抽屜找到之前欠你的零錢，現在還你。」',6],['「市中心愈來愈熱鬧了，改天一起去食堂吃飯！」',0],['「我中了一點小獎，分你沾沾喜氣。」',15],['「晚上早點睡，不要太累了。」',0]];
+function aptIn(){if(ride){say('先下車，走進公寓大廳再說。');return false;}if(!inShop(townAt.aptHall)){say('走進晚風公寓的大廳裡，才能用這個。');return false;}return true;}
+const aptClose=()=>{$('talk').hidden=true;};
+function aptMailbox(){if(!aptIn())return;
+  if(aptMailDay===day){clinicTalk('📮 你的信箱','信箱是空的，明天再來看看。')('好',aptClose);return;}
+  const L=people.filter(n=>!n.o.kid),who=L[(day*5+2)%L.length].o.name,[text,gift]=APT_LETTERS[day%APT_LETTERS.length];
+  aptMailDay=day;cash+=gift;if(gift)sfxCoin();else sfxDoor(pos.x,pos.z);stats.aptMail=(stats.aptMail||0)+1;actKey='';saveGame();
+  clinicTalk('📮 你的信箱',who+'寫給你的信：'+text+(gift?'（信封裡有 $'+gift+'，你現在有 $'+cash+'）':''))('收好了',aptClose);}
+function aptBoard(){if(!aptIn())return;
+  clinicTalk('📋 租屋公告','套房：每週 $60。兩房一廳：每週 $95。目前客滿，暫時不開放承租。')('知道了',aptClose);}
+function aptMenu(line){if(!aptIn())return;
+  if(!townOpen(townAt.aptHall)){clinicTalk('🏢 晚風公寓','管理員下班了。早上 6 點到晚上 11 點在櫃台，颱風天不上班。信箱隨時可以開。')('好',aptClose);return;}
+  const add=clinicTalk('🏢 晚風公寓',line||(aptMailDay===day?'老陳：「今天的信你拿過了。牆上有租屋公告，有興趣可以看看。」':'老陳：「回來啦！你的信箱好像有信喔，牆上黃銅色那一格。」'));
+  add('開我的信箱',()=>aptMailbox());add('看租屋公告',()=>aptBoard());add('沒事，再見',aptClose);}
 // its picture on the two maps
 function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
   if(!radar){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}}
@@ -13396,11 +13472,11 @@ function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>
   c.lost=d>(onAnyRoad(tx,tz)?60:24)?c.lost+dt:0;if(heat===0||c.lost>9){                           // on the road it sees you from far off; off the road (lawns, beach, sea) you only need to get 24 m clear
 if(heat)say('你甩掉巡邏車了。不過星星還在，再被看到違規它會再來。');c.on=false;c.g.visible=false;c.offAt=now;}}
 const SAVE_KEY='sunset-street-save-1';
-function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clinicReg,fluShot,coldWarm:!!(meCold&&meCold.warm),cold:meCold?meCold.day:null,coldDay:meColdDay,wetMe:+meWet.toFixed(2),stools:stoolSave(),chairs:chairSave(),trunk:trunkSave(),whistled:people.filter(n=>n.whistleDay!=null).map(n=>[n.o.name,n.whistleDay]),roofb:roofBallSave(),spillMem:[spillDay,spillJuice?[spillJuice.n.o.name,spillJuice.day]:null],dogScare:people.filter(n=>n.dogScareDay===day).map(n=>[n.o.name,day,n.dogScareTold===day?1:0]),dogHome:pets[0]&&pets[0].scareHome?day:null,carLocked:!!(rides[0]&&rides[0].locked&&!rides[0].away),danceDays:people.filter(n=>n.carDanceDay===day||n.carBobDay===day).map(n=>[n.o.name,n.carDanceDay===day?1:0,n.carBobDay===day?1:0,day]),woke:people.filter(n=>n.wokeDay!=null).map(n=>[n.o.name,n.wokeDay,n.wokeSaid?1:0]),honkMem:people.filter(n=>n.honkMem!=null).map(n=>[n.o.name,n.honkMem,n.honkMemSaid?1:0,n.hornHiDay==null?-1:n.hornHiDay]),peekDays:[kidCarDay,kidPeekDay,npcPeekDay],clock,cash,rep,drinks,plush,clawMiss:claw.miss,kioskBears,kioskLotDay,kioskLotWho,bearBack:lostBearHeld?[lostBearHeld.n.o.name,lostBearHeld.ci]:null,bearLost:lostBear?[lostBear.n.o.name,+lostBear.x.toFixed(2),+lostBear.z.toFixed(2),lostBear.ci,lostBear.day]:null,cheap:[kioskCheap.night,kioskCheap.left],stamps:kioskStamps,sns:[sns.f,sns.posts,sns.likes,sns.feed,sns.npc,sns.req],food,houseKeys,alarmH,stam,bag,order:orderSave(),kept:KEPT,share:shareSave(),hire:hireSave(),castle:castleSave(),kidc:kidCastleSave(),seajob:seaJobSave(),stk:stkSave(),air:airSave(),bank:bankSave(),tre:treSave(),derby:derbySave(),x:onRoofTop?aloft.fx:pos.x,z:onRoofTop?aloft.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit:tryOn?tryOn.was:outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,treats:dogTreats,crumbs,walkDay:dogWalkDay,kgDay:kidGameDay,catFedDay:cat.fedDay||0,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,insUntil,safeM,fares,daily,waves,homeOwned,rent:[homeRented,rentDay],stallOwned,stallTill,stallSold,decorOwn,decorAt,starGot,raceBest,seaBest,jetBest,rivalWins,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like])),owe:people.filter(n=>n.owesDrink).map(n=>n.o.name),kidPlay:Object.fromEntries(people.filter(n=>n.seekDay!=null||n.hideDay!=null||n.kidFeedDay!=null||n.iceDay!=null||n.iceBiteDay!=null||n.plushDay!=null||n.clawDay!=null).map(n=>[n.o.name,[n.seekDay==null?-1:n.seekDay,n.hideDay==null?-1:n.hideDay,n.kidFeedDay==null?-1:n.kidFeedDay,n.iceDay==null?-1:n.iceDay,n.iceBiteDay==null?-1:n.iceBiteDay,n.plushDay==null?-1:n.plushDay,n.clawDay==null?-1:n.clawDay]])),pdaily:Object.fromEntries(people.map(n=>[n.o.name,[n.picDay,n.wayDay,n.sunPicDay,n.sunBuddyDay,n.sunSend,n.sunSent,n.sunThank?1:null]]).filter(e=>e[1].some(v=>v!=null))),fav:Object.fromEntries(people.filter(n=>n.favKnown||n.askLook!=null).map(n=>[n.o.name,[n.favKnown?1:0,n.askLook==null?-1:n.askLook]])),look:Object.fromEntries(people.filter(n=>n.lookSeen!=null).map(n=>[n.o.name,n.lookSeen])),sawChase:Object.fromEntries(people.filter(n=>n.sawChase!=null).map(n=>[n.o.name,n.sawChase])),scare:Object.fromEntries(people.filter(n=>n.scaredBy).map(n=>[n.o.name,[n.scaredBy.day,n.scaredBy.why,n.scaredBy.moto?1:0,n.scaredSaid?1:0]])),dents:parked.filter(P=>P.dent).map(P=>[P.m.owner,P.dentFee||30]),tvAsk:[forgotDay,forgot?[forgot.H.id,forgot.n.o.name]:null,tvLeft?tvLeft.H.id:null]}));}catch(e){}}
+function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clinicReg,fluShot,aptMailDay,coldWarm:!!(meCold&&meCold.warm),cold:meCold?meCold.day:null,coldDay:meColdDay,wetMe:+meWet.toFixed(2),stools:stoolSave(),chairs:chairSave(),trunk:trunkSave(),whistled:people.filter(n=>n.whistleDay!=null).map(n=>[n.o.name,n.whistleDay]),roofb:roofBallSave(),spillMem:[spillDay,spillJuice?[spillJuice.n.o.name,spillJuice.day]:null],dogScare:people.filter(n=>n.dogScareDay===day).map(n=>[n.o.name,day,n.dogScareTold===day?1:0]),dogHome:pets[0]&&pets[0].scareHome?day:null,carLocked:!!(rides[0]&&rides[0].locked&&!rides[0].away),danceDays:people.filter(n=>n.carDanceDay===day||n.carBobDay===day).map(n=>[n.o.name,n.carDanceDay===day?1:0,n.carBobDay===day?1:0,day]),woke:people.filter(n=>n.wokeDay!=null).map(n=>[n.o.name,n.wokeDay,n.wokeSaid?1:0]),honkMem:people.filter(n=>n.honkMem!=null).map(n=>[n.o.name,n.honkMem,n.honkMemSaid?1:0,n.hornHiDay==null?-1:n.hornHiDay]),peekDays:[kidCarDay,kidPeekDay,npcPeekDay],clock,cash,rep,drinks,plush,clawMiss:claw.miss,kioskBears,kioskLotDay,kioskLotWho,bearBack:lostBearHeld?[lostBearHeld.n.o.name,lostBearHeld.ci]:null,bearLost:lostBear?[lostBear.n.o.name,+lostBear.x.toFixed(2),+lostBear.z.toFixed(2),lostBear.ci,lostBear.day]:null,cheap:[kioskCheap.night,kioskCheap.left],stamps:kioskStamps,sns:[sns.f,sns.posts,sns.likes,sns.feed,sns.npc,sns.req],food,houseKeys,alarmH,stam,bag,order:orderSave(),kept:KEPT,share:shareSave(),hire:hireSave(),castle:castleSave(),kidc:kidCastleSave(),seajob:seaJobSave(),stk:stkSave(),air:airSave(),bank:bankSave(),tre:treSave(),derby:derbySave(),x:onRoofTop?aloft.fx:pos.x,z:onRoofTop?aloft.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit:tryOn?tryOn.was:outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,treats:dogTreats,crumbs,walkDay:dogWalkDay,kgDay:kidGameDay,catFedDay:cat.fedDay||0,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,insUntil,safeM,fares,daily,waves,homeOwned,rent:[homeRented,rentDay],stallOwned,stallTill,stallSold,decorOwn,decorAt,starGot,raceBest,seaBest,jetBest,rivalWins,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like])),owe:people.filter(n=>n.owesDrink).map(n=>n.o.name),kidPlay:Object.fromEntries(people.filter(n=>n.seekDay!=null||n.hideDay!=null||n.kidFeedDay!=null||n.iceDay!=null||n.iceBiteDay!=null||n.plushDay!=null||n.clawDay!=null).map(n=>[n.o.name,[n.seekDay==null?-1:n.seekDay,n.hideDay==null?-1:n.hideDay,n.kidFeedDay==null?-1:n.kidFeedDay,n.iceDay==null?-1:n.iceDay,n.iceBiteDay==null?-1:n.iceBiteDay,n.plushDay==null?-1:n.plushDay,n.clawDay==null?-1:n.clawDay]])),pdaily:Object.fromEntries(people.map(n=>[n.o.name,[n.picDay,n.wayDay,n.sunPicDay,n.sunBuddyDay,n.sunSend,n.sunSent,n.sunThank?1:null]]).filter(e=>e[1].some(v=>v!=null))),fav:Object.fromEntries(people.filter(n=>n.favKnown||n.askLook!=null).map(n=>[n.o.name,[n.favKnown?1:0,n.askLook==null?-1:n.askLook]])),look:Object.fromEntries(people.filter(n=>n.lookSeen!=null).map(n=>[n.o.name,n.lookSeen])),sawChase:Object.fromEntries(people.filter(n=>n.sawChase!=null).map(n=>[n.o.name,n.sawChase])),scare:Object.fromEntries(people.filter(n=>n.scaredBy).map(n=>[n.o.name,[n.scaredBy.day,n.scaredBy.why,n.scaredBy.moto?1:0,n.scaredSaid?1:0]])),dents:parked.filter(P=>P.dent).map(P=>[P.m.owner,P.dentFee||30]),tvAsk:[forgotDay,forgot?[forgot.H.id,forgot.n.o.name]:null,tvLeft?tvLeft.H.id:null]}));}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d.cash!=='number')return false;if(Array.isArray(d.stools))stoolLoad(d.stools);if(Array.isArray(d.chairs))chairLoad(d.chairs);if(Array.isArray(d.trunk))trunkLoad(d.trunk);if(Array.isArray(d.whistled))for(const e of d.whistled){const n=Array.isArray(e)&&people.find(m=>m.o.name===e[0]);if(n&&typeof e[1]==='number')n.whistleDay=e[1];}if(Array.isArray(d.roofb))roofBallLoad(d.roofb);
   if(Array.isArray(d.spillMem)){if(typeof d.spillMem[0]==='number')spillDay=d.spillMem[0];const J=d.spillMem[1],n=Array.isArray(J)&&people.find(m=>m.o.name===J[0]);spillJuice=n&&typeof J[1]==='number'?{n,day:J[1]}:null;}   // who still owes you a juice for the oranges
   if(Array.isArray(d.dogScare))for(const e of d.dogScare){const n=Array.isArray(e)&&people.find(m=>m.o.name===e[0]);if(n&&typeof e[1]==='number'){n.dogScareDay=e[1];if(e[2])n.dogScareTold=e[1];}}   // the owner still remembers you scared 小黃 today
-  if(pets[0]&&typeof d.dogHome==='number'&&d.dogHome===d.day)pets[0].scareHome=true;meCold=typeof d.cold==='number'?{day:d.cold,warm:!!d.coldWarm}:null;meColdDay=typeof d.coldDay==='number'?d.coldDay:-1;clinicReg=typeof d.clinicReg==='number'?d.clinicReg:-1;fluShot=typeof d.fluShot==='number'?d.fluShot:-9;meWet=typeof d.wetMe==='number'?Math.max(0,Math.min(1,d.wetMe)):0;soakSaid=meWet>.5;
+  if(pets[0]&&typeof d.dogHome==='number'&&d.dogHome===d.day)pets[0].scareHome=true;meCold=typeof d.cold==='number'?{day:d.cold,warm:!!d.coldWarm}:null;meColdDay=typeof d.coldDay==='number'?d.coldDay:-1;clinicReg=typeof d.clinicReg==='number'?d.clinicReg:-1;fluShot=typeof d.fluShot==='number'?d.fluShot:-9;aptMailDay=typeof d.aptMailDay==='number'?d.aptMailDay:-9;meWet=typeof d.wetMe==='number'?Math.max(0,Math.min(1,d.wetMe)):0;soakSaid=meWet>.5;
   clock=d.clock;cash=d.cash;rep=d.rep;if(rides[0])rides[0].locked=!!d.carLocked;if(Array.isArray(d.danceDays))for(const[nm,dc,bb,dd]of d.danceDays){const n=people.find(m=>m.o.name===nm);if(n&&typeof dd==='number'){if(dc)n.carDanceDay=dd;if(bb)n.carBobDay=dd;}}if(Array.isArray(d.woke))for(const[nm,dd,sd]of d.woke){const n=people.find(m=>m.o.name===nm);if(n&&typeof dd==='number'){n.wokeDay=dd;n.wokeSaid=!!sd;}}if(Array.isArray(d.honkMem))for(const[nm,dd,sd,hh]of d.honkMem){const n=people.find(m=>m.o.name===nm);if(n&&typeof dd==='number'){n.honkMem=dd;n.honkMemSaid=!!sd;if(typeof hh==='number'&&hh>=0)n.hornHiDay=hh;}}if(Array.isArray(d.peekDays)){[kidCarDay,kidPeekDay,npcPeekDay]=d.peekDays.map(v=>typeof v==='number'?v:-1);}drinks=d.drinks||0;plush=d.plush||0;claw.miss=d.clawMiss||0;kioskBears=Math.max(0,Math.min(20,d.kioskBears|0));kioskLotDay=typeof d.kioskLotDay==='number'?d.kioskLotDay:-1;kioskLotWho=typeof d.kioskLotWho==='string'&&people.some(n=>n.o.name===d.kioskLotWho)?d.kioskLotWho:'';kioskLedgeShow();{const B=Array.isArray(d.bearBack)&&people.find(n=>n.o.name===d.bearBack[0]);lostBearHeld=B?{n:B,ci:(d.bearBack[1]|0)%5}:null;}
   lostBearGone();{const A=d.bearLost;const n=Array.isArray(A)&&people.find(m=>m.o.name===A[0]);if(n&&A[4]===day&&isFinite(A[1])&&isFinite(A[2])){const ci=(A[3]|0)%5,g=plushMesh(ci);g.position.set(A[1],.07,A[2]);g.rotation.set(0,1,1.35);scene.add(g);lostBear={n,g,x:A[1],z:A[2],t:8,ci,day,said:1};}}   // a bear left lying on the ground today is still there (the child already knows it is gone)
   if(Array.isArray(d.sns)){sns.f=Math.max(0,d.sns[0]|0);sns.posts=Math.max(0,d.sns[1]|0);sns.likes=Math.max(0,d.sns[2]|0);if(Array.isArray(d.sns[3]))sns.feed=d.sns[3].filter(q=>q&&typeof q==='object'&&Array.isArray(q.cm)).slice(-6);const rq=d.sns[5];if(rq&&typeof rq==='object'&&typeof rq.who==='string'&&SNS_REQ_SUBJ.includes(rq.subj))sns.req={who:rq.who,subj:rq.subj,day:rq.day|0,done:rq.done?1:0,warned:rq.warned?1:0};if(Array.isArray(d.sns[4]))sns.npc=d.sns[4].filter(q=>q&&typeof q==='object'&&typeof q.who==='string').slice(-5);}
@@ -13587,6 +13663,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(!stats.diner&&townOpen(townAt.diner))add('🍜 市中心開了「夕陽食堂」（南邊那條路旁）：走進去吃一份熱炒定食，跑步 3 分鐘不會累',[townAt.diner.doorAt[0],townAt.diner.doorAt[1],'夕陽食堂']);
   if(!stats.boutique&&townOpen(townAt.boutique))add('👗 市中心的「晚霞衣舖」有三套別的地方買不到的衣服：走進去可以先試穿',[townAt.boutique.doorAt[0],townAt.boutique.doorAt[1],'晚霞衣舖']);
   if(!stats.clinicB&&townOpen(townAt.clinicB))add('🏥 市中心開了「夕陽診所分院」：掛號看醫生，也可以打感冒預防針',[townAt.clinicB.doorAt[0],townAt.clinicB.doorAt[1],'夕陽診所分院']);
+  if(!stats.aptMail&&townOpen(townAt.aptHall))add('🏢 市中心的「晚風公寓」大廳有你的信箱：每天可以領一封鄰居寫來的信',[townAt.aptHall.doorAt[0],townAt.aptHall.doorAt[1],'晚風公寓']);
   if(!stats.ferris&&ferrisOpen())add('🎡 街的最西邊有一座摩天輪：走到台階按 F，$3 坐一圈，可以從最高的地方看整條街'+(buddy?'（帶著朋友一起坐，對方會更喜歡你）':''),[FERRIS.bx,FERRIS.bz,'摩天輪']);
   if(!stats.bumpRides&&bumpOpen())add('🚗 海濱草地最西邊有碰碰車場：走到入口按 F，$5 開一分鐘，撞滿 15 下有獎券',[BUMP.gx,BUMP.gz,'碰碰車場']);
   if(!stats.jetRides&&!ride){const J=rides.find(r=>r.jet);if(J)add('🌊 碼頭西邊停著一台水上摩托車：走到碼頭上靠近它按 F 騎上去，比小船快很多',[19.4,J.z,'水上摩托車']);}

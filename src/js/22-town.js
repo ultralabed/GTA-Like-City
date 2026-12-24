@@ -5,7 +5,8 @@ const TOWN_AREA=WORLD.loop.strips[WORLD.loop.strips.length-1];   // the ground t
 const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,accent:0xa8382c,hours:[7,22],icon:'🍜',menu:l=>dinerMenu(l),staff:['食堂老闆阿珠',1.62,0xe6b08a,0x2a1a14,0xc4453a,0x34303a],tip:'點一下：跟阿珠點餐'},
   {id:'boutique',name:'晚霞衣舖',x:-7,z:65,w:8,d:6,ext:0xe9d8e4,accent:0x6d3a68,hours:[10,21],icon:'👗',counter:[-4.6,63.8],menu:l=>boutiqueMenu(l),staff:['衣舖店長小雯',1.66,0xf0c4a0,0x4a2a1c,0x6d3a68,0x232328],tip:'點一下：跟小雯看衣服'},
   {id:'clinicB',name:'夕陽診所分院',x:6,z:65,w:8,d:6,ext:0xeef1ec,accent:0x2f7d5a,hours:[8.5,18],icon:'🏥',counter:[3.6,63.8],menu:l=>regMenu(l),staff:['分院護理師小琪',1.6,0xf0c4a0,0x2a1a14,0xf4f6f4,0x3c8f7a],tip:'點一下：跟小琪掛號',
-    doctor:{x:8.4,z:63,staff:['分院王醫生',1.72,0xe6b08a,0x3a3a40,0xf7f7f2,0x34303a],tip:'點一下：給王醫生看診',menu:l=>doctorMenu(l)}}];
+    doctor:{x:8.4,z:63,staff:['分院王醫生',1.72,0xe6b08a,0x3a3a40,0xf7f7f2,0x34303a],tip:'點一下：給王醫生看診',menu:l=>doctorMenu(l)}},
+  {id:'aptHall',name:'晚風公寓',x:19,z:65,w:8,d:6,ext:0xe6d6bf,accent:0x2d5a68,hours:[6,23],icon:'🏢',counter:[17,63.8],menu:l=>aptMenu(l),staff:['公寓管理員老陳',1.7,0xd9a074,0x6a6a6a,0x5a6b78,0x2e3038],tip:'點一下：跟老陳說話'}];
 // clothes you can only get at the boutique (same shape as SHOP_WEAR: name, top, bottom, shoes, cut, price)
 const TOWN_WEAR=[['天藍襯衫、米色長褲',0x8ecdf0,0xd8c9a4,0x7a5a3a,'shirt',95],['酒紅外套、灰褲子',0x8c2f45,0x55565e,0x1c1c22,'jacket',130],['芥末黃帽 T、墨綠褲子',0xd9a521,0x2f4a3c,0xf2f2f2,'hoodie',110]];   // x,z = middle of the room; the door faces the south road (+z)
 const townAt={};for(const P of TOWN){P.doorAt=[P.x-2.4,P.z+P.d/2+.9];P.counter=P.counter||[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
@@ -75,6 +76,26 @@ let townLight=null;
     q.font='bold 40px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('掛號處',296,36);q.fillStyle='#e4efe6';q.font='32px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
     q.fillText('看診　8:30–18:00',296,100);q.fillText('掛號 $15　預防針 $30',296,152);
     const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.9),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(cx+.3,1.95,back+.02);b.userData.dyn=true;g.add(b);
+  }
+  // the flats' lobby inside: the manager's desk, a wall of mailboxes (yours is the brass one), the to-let notice board and a bench
+  {const P=townAt.aptHall,[cx,cz]=P.counter,back=P.z-P.d/2,solid=(x,z,w,d,h)=>{colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);pboxes.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);};
+    const hit=(w,h,d,x,y,z,tip,act)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({visible:false}));q.position.set(x,y,z);q.userData={dyn:true,tip,act};g.add(q);interact.push(q);};
+    const sheet=(w,h,pw,ph,paint,x,y,z,ry)=>{const c=cv(pw,ph),q=c.getContext('2d');q.textAlign='center';q.textBaseline='middle';paint(q);const b=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(x,y,z);b.rotation.y=ry;b.userData.dyn=true;g.add(b);};
+    cur=g;
+    box(2,1,.55,M.walnut,cx,.5,cz);box(2.15,.06,.68,M.linen,cx,1.03,cz);solid(cx,cz,2.15,.68,1.06);box(.34,.06,.24,M.coral,cx-.6,1.09,cz);
+    hit(2.15,1.2,.75,cx,.65,cz,'點一下：跟老陳說話',()=>aptMenu());
+    const mx=20.6;box(3,1.38,.07,M.walnut,mx,1.25,back+.035);
+    const gold=new THREE.MeshStandardMaterial({color:0xe0a828,roughness:.5}),tin=new THREE.MeshStandardMaterial({color:0x9aa6ac,roughness:.6});
+    for(let r=0;r<3;r++)for(let k=0;k<6;k++){const x=mx-1.2+k*.48,y=.82+r*.43,mine=r===1&&k===2;box(.43,.38,.05,mine?gold:tin,x,y,back+.09);box(.2,.025,.01,M.black,x,y+.08,back+.12);}
+    sheet(.36,.16,144,64,q=>{q.fillStyle='#8a2f22';q.fillRect(0,0,144,64);q.fillStyle='#fff6dc';q.font='bold 46px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('你的',72,34);},mx-.24,1.18,back+.125,0);
+    sheet(1.2,.26,384,84,q=>{q.fillStyle='#2d5a68';q.fillRect(0,0,384,84);q.fillStyle='#fff6dc';q.font='bold 52px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('住戶信箱',192,44);},mx,2.12,back+.02,0);
+    hit(3,1.4,.2,mx,1.25,back+.14,'點一下：開你的信箱',()=>aptMailbox());
+    const ex=P.x+P.w/2;box(.05,1.1,1.5,M.walnut,ex-.025,1.5,65.4);
+    sheet(1.36,.96,512,360,q=>{q.fillStyle='#f3ead2';q.fillRect(0,0,512,360);q.fillStyle='#8a2f22';q.font='bold 52px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('租屋公告',256,50);q.fillStyle='#2b2620';q.font='38px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+      q.fillText('套房　每週 $60',256,140);q.fillText('兩房一廳　每週 $95',256,210);q.fillText('目前客滿',256,290);},ex-.06,1.5,65.4,-Math.PI/2);
+    hit(.15,1.1,1.5,ex-.09,1.5,65.4,'點一下：看租屋公告',()=>aptBoard());
+    box(1.6,.08,.45,M.walnut,21,.45,67.55);for(const k of[-1,1])box(.08,.42,.4,M.black,21+k*.7,.21,67.55);box(1.6,.4,.06,M.walnut,21,.78,67.74);solid(21,67.55,1.6,.45,.5);
+    cyl(.2,.15,.38,M.coral,22.5,.19,62.5,12);cyl(.03,.03,.6,M.walnut,22.5,.65,62.5,6);for(const[dx,dy,dz]of[[0,1.05,0],[.14,.82,.05],[-.12,.9,-.06]]){const m=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),new THREE.MeshStandardMaterial({color:0x3f7a46,roughness:.9}));m.position.set(22.5+dx,dy,62.5+dz);g.add(m);}solid(22.5,62.5,.45,.45,1.2);
   }
   weldStatic(g);townLight=new THREE.PointLight(0xffe6bc,0,9,2);townLight.position.set(TOWN[0].x,2.3,TOWN[0].z);scene.add(townLight);   // one lamp for the whole street: it goes to whichever shop you are near
   root=pr;cur=pc;}
@@ -147,6 +168,24 @@ function doctorMenu(line){if(!clinicReady())return;
     else{add('健康檢查（掛號費已付）',()=>{stam=1;stats.clinicBCheck=(stats.clinicBCheck||0)+1;done('王醫生量了血壓、聽了心跳：「很健康！喝口水，休息一下就有精神了。」（體力回滿）');});
       if(!fluSafe())add('打感冒預防針 $30（'+FLU_DAYS+' 天淋雨不會感冒）',()=>{if(cardShort(30)){doctorMenu('王醫生：「預防針要 $30，錢帶夠再打。掛號還算數。」');return;}cash-=30;fluShot=day;soakLong=0;sfxCoin();stats.fluShot=(stats.fluShot||0)+1;done('王醫生：「好了，一點點痛而已。」（'+FLU_DAYS+' 天內淋雨不會感冒）');});}}
   add('謝謝醫生',()=>{$('talk').hidden=true;});}
+// 晚風公寓's lobby: your own mailbox holds one new letter each game day (a neighbour's hello, sometimes with a little money in it);
+// the notice board only tells you what the flats cost (none is free to rent).
+let aptMailDay=-9;
+const APT_LETTERS=[['「最近天氣多變，出門記得帶傘喔。」',0],['「上次謝謝你跟我打招呼，心情好了一整天。一點小意思，拿去喝飲料。」',10],['「傍晚的海邊很漂亮，有空去走走吧。」',0],
+  ['「整理抽屜找到之前欠你的零錢，現在還你。」',6],['「市中心愈來愈熱鬧了，改天一起去食堂吃飯！」',0],['「我中了一點小獎，分你沾沾喜氣。」',15],['「晚上早點睡，不要太累了。」',0]];
+function aptIn(){if(ride){say('先下車，走進公寓大廳再說。');return false;}if(!inShop(townAt.aptHall)){say('走進晚風公寓的大廳裡，才能用這個。');return false;}return true;}
+const aptClose=()=>{$('talk').hidden=true;};
+function aptMailbox(){if(!aptIn())return;
+  if(aptMailDay===day){clinicTalk('📮 你的信箱','信箱是空的，明天再來看看。')('好',aptClose);return;}
+  const L=people.filter(n=>!n.o.kid),who=L[(day*5+2)%L.length].o.name,[text,gift]=APT_LETTERS[day%APT_LETTERS.length];
+  aptMailDay=day;cash+=gift;if(gift)sfxCoin();else sfxDoor(pos.x,pos.z);stats.aptMail=(stats.aptMail||0)+1;actKey='';saveGame();
+  clinicTalk('📮 你的信箱',who+'寫給你的信：'+text+(gift?'（信封裡有 $'+gift+'，你現在有 $'+cash+'）':''))('收好了',aptClose);}
+function aptBoard(){if(!aptIn())return;
+  clinicTalk('📋 租屋公告','套房：每週 $60。兩房一廳：每週 $95。目前客滿，暫時不開放承租。')('知道了',aptClose);}
+function aptMenu(line){if(!aptIn())return;
+  if(!townOpen(townAt.aptHall)){clinicTalk('🏢 晚風公寓','管理員下班了。早上 6 點到晚上 11 點在櫃台，颱風天不上班。信箱隨時可以開。')('好',aptClose);return;}
+  const add=clinicTalk('🏢 晚風公寓',line||(aptMailDay===day?'老陳：「今天的信你拿過了。牆上有租屋公告，有興趣可以看看。」':'老陳：「回來啦！你的信箱好像有信喔，牆上黃銅色那一格。」'));
+  add('開我的信箱',()=>aptMailbox());add('看租屋公告',()=>aptBoard());add('沒事，再見',aptClose);}
 // its picture on the two maps
 function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
   if(!radar){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}}

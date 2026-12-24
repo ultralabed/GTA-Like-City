@@ -1154,5 +1154,6 @@ const EN_TPL=[
 [["小琪：「掛好了，你是 "," 號。往右邊走，王醫生在等你。」"],"Qi: “All set, you’re number ⟦1⟧. Head to the right; Dr. Wang is waiting.”"],
 [["王醫生：「請坐。今天想看什麼？」你有 $","。"],"Dr. Wang: “Have a seat. What can I do for you?” You have $⟦1⟧."],
 [["打感冒預防針 $30（"," 天淋雨不會感冒）"],"Flu shot $30 (⟦1⟧ days with no cold from rain)"],
-[["王醫生：「好了，一點點痛而已。」（"," 天內淋雨不會感冒）"],"Dr. Wang: “Done, just a little pinch.” (⟦1⟧ days with no cold from rain)"]
+[["王醫生：「好了，一點點痛而已。」（"," 天內淋雨不會感冒）"],"Dr. Wang: “Done, just a little pinch.” (⟦1⟧ days with no cold from rain)"],
+[["（信封裡有 $","，你現在有 $","）"]," (There’s $⟦1⟧ in the envelope; you now have $⟦2⟧.)"]
 ];
