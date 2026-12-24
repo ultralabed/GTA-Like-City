@@ -2,8 +2,11 @@
 //     counter and clerk), built from the same walls as the houses. The first one is 夕陽食堂, a little diner: a hot set meal you can only eat there.
 //     To add a place: one more line in TOWN, then whatever it sells. ---
 const TOWN_AREA=WORLD.loop.strips[WORLD.loop.strips.length-1];   // the ground the shopping street stands on (you can walk and drive there)
-const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,accent:0xa8382c,hours:[7,22],icon:'🍜'}];   // x,z = middle of the room; the door faces the south road (+z)
-const townAt={};for(const P of TOWN){P.doorAt=[P.x-2.4,P.z+P.d/2+.9];P.counter=[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
+const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,accent:0xa8382c,hours:[7,22],icon:'🍜',menu:l=>dinerMenu(l),staff:['食堂老闆阿珠',1.62,0xe6b08a,0x2a1a14,0xc4453a,0x34303a],tip:'點一下：跟阿珠點餐'},
+  {id:'boutique',name:'晚霞衣舖',x:-7,z:65,w:8,d:6,ext:0xe9d8e4,accent:0x6d3a68,hours:[10,21],icon:'👗',counter:[-4.6,63.8],menu:l=>boutiqueMenu(l),staff:['衣舖店長小雯',1.66,0xf0c4a0,0x4a2a1c,0x6d3a68,0x232328],tip:'點一下：跟小雯看衣服'}];
+// clothes you can only get at the boutique (same shape as SHOP_WEAR: name, top, bottom, shoes, cut, price)
+const TOWN_WEAR=[['天藍襯衫、米色長褲',0x8ecdf0,0xd8c9a4,0x7a5a3a,'shirt',95],['酒紅外套、灰褲子',0x8c2f45,0x55565e,0x1c1c22,'jacket',130],['芥末黃帽 T、墨綠褲子',0xd9a521,0x2f4a3c,0xf2f2f2,'hoodie',110]];   // x,z = middle of the room; the door faces the south road (+z)
+const townAt={};for(const P of TOWN){P.doorAt=[P.x-2.4,P.z+P.d/2+.9];P.counter=P.counter||[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
 let townLight=null;
 {const pc=cur,pr=root,T=WALL_T,A=TOWN_AREA,g=new THREE.Group();scene.add(g);root=g;cur=g;
   flat(A.x1-A.x0,74.2-A.z0,M.concrete,(A.x0+A.x1)/2,-.012,(A.z0+74.2)/2,1.4);                      // the pavement the whole street of shops stands on
@@ -39,17 +42,56 @@ let townLight=null;
     const b=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.98),new THREE.MeshBasicMaterial({map:tex(c,false)}));b.position.set(P.x+.6,1.95,P.z-P.d/2+.02);b.userData.dyn=true;g.add(b);
     const hit=new THREE.Mesh(new THREE.BoxGeometry(3.8,1.2,.75),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(P.counter[0],.65,cz);hit.userData={dyn:true,tip:'點一下：點餐',act:()=>dinerMenu()};g.add(hit);interact.push(hit);
   }
+  // the boutique inside: three dressed mannequins, a tall fitting mirror, and the counter
+  {const P=townAt.boutique,[cx,cz]=P.counter,back=P.z-P.d/2,solid=(x,z,w,d,h)=>{colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);pboxes.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);};
+    const hit=(w,h,d,x,y,z,tip,act)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({visible:false}));q.position.set(x,y,z);q.userData={dyn:true,tip,act};g.add(q);interact.push(q);};
+    cur=g;
+    box(2,1,.55,M.walnut,cx,.5,cz);box(2.15,.06,.68,M.linen,cx,1.03,cz);solid(cx,cz,2.15,.68,1.06);
+    hit(2.15,1.2,.75,cx,.65,cz,'點一下：看衣服',()=>boutiqueMenu());
+    TOWN_WEAR.forEach((W,i)=>{const x=P.x-3.1+i*1.15,z=back+.65,m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),top=m(W[1]),bot=m(W[2]),shoe=m(W[3]);
+      cyl(.32,.34,.05,M.walnut,x,.025,z,18);
+      for(const k of[-1,1]){box(.13,.78,.16,bot,x+k*.09,.5,z);box(.14,.08,.26,shoe,x+k*.09,.09,z+.04);box(.09,.62,.11,top,x+k*.27,1.17,z);}
+      box(.42,.64,.23,top,x,1.21,z);cyl(.05,.05,.1,M.linen,x,1.58,z,10);cyl(.12,.1,.24,M.linen,x,1.74,z,14);
+      if(W[4]==='jacket')box(.1,.56,.02,M.trim,x,1.22,z+.12);else if(W[4]==='shirt')box(.03,.56,.02,M.trim,x,1.22,z+.12);else box(.24,.12,.12,top,x,1.55,z-.09);
+      solid(x,z,.7,.6,1.85);hit(.72,1.9,.65,x,.95,z,'點一下：試穿（'+W[0]+'）',()=>boutiqueMenu(null,i));});
+    const mx=P.x+.7;box(1.02,2,.04,M.walnut,mx,1.05,back+.02);
+    const mg=new THREE.PlaneGeometry(.86,1.82),uv=mg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
+    const mm=new THREE.Mesh(mg,mirrorMat);mm.position.set(mx,1.06,back+.045);mm.userData={dyn:true,tip:'試衣鏡：看看自己',act:()=>boutiqueMenu()};g.add(mm);interact.push(mm);mirrors.push({mesh:mm,hw:.43,hh:.91});
+  }
   weldStatic(g);townLight=new THREE.PointLight(0xffe6bc,0,9,2);townLight.position.set(TOWN[0].x,2.3,TOWN[0].z);scene.add(townLight);   // one lamp for the whole street: it goes to whichever shop you are near
   root=pr;cur=pc;}
 const townOpen=P=>clock>=P.hours[0]&&clock<P.hours[1]&&!typhoonNow();
 // the clerks and the lamp: called every frame
 function townStep(){
-  const P=townAt.diner,d=Math.hypot(P.x-pos.x,P.z-pos.z);
-  if(!P.clerk){const c=makePerson(person('食堂老闆阿珠',1.62,0xe6b08a,0x2a1a14,0xc4453a,0x34303a,0x151515,true,null,null,.8,.6,{}));
-    interact[interact.length-1].userData={tip:'點一下：跟阿珠點餐',act:()=>dinerMenu()};c.root.position.set(P.counter[0]+.5,c.stand,P.counter[1]-.75);c.root.rotation.y=0;c.tag.hidden=true;P.clerk=c;}
-  P.clerk.root.visible=townOpen(P)&&d<45;P.clerk.hidden=!P.clerk.root.visible;
-  townLight.intensity=d<30?.35+.9*dark:0;
+  let near=null,nd=30;
+  for(const P of TOWN){const d=Math.hypot(P.x-pos.x,P.z-pos.z);if(d<nd){nd=d;near=P;}
+    if(!P.clerk){const S=P.staff,c=makePerson(person(S[0],S[1],S[2],S[3],S[4],S[5],0x151515,true,null,null,.8,.6,{}));
+      interact[interact.length-1].userData={tip:P.tip,act:()=>P.menu()};c.root.position.set(P.counter[0]+.3,c.stand,P.counter[1]-.75);c.root.rotation.y=0;c.tag.hidden=true;P.clerk=c;}
+    P.clerk.root.visible=townOpen(P)&&d<45;P.clerk.hidden=!P.clerk.root.visible;}
+  if(near)townLight.position.set(near.x,2.3,near.z);townLight.intensity=near?.35+.9*dark:0;
+  // trying something on ends when the menu goes away (closed, or taken over by another talk) or you leave the shop
+  if(tryOn&&(!tryOn.p.isConnected||$('talk').hidden||ride||!inShop(townAt.boutique)||!townOpen(townAt.boutique))){if(tryOn.p.isConnected)$('talk').hidden=true;endTry();}
 }
+const inShop=P=>Math.abs(pos.x-P.x)<P.w/2&&Math.abs(pos.z-P.z)<P.d/2;
+let tryOn=null;   // {was: the outfit you came in with, p: the line in the menu that belongs to this fitting}
+function endTry(){if(!tryOn)return;const was=tryOn.was;tryOn=null;wear(was);say('你把試穿的衣服換下來了。');}
+function boutiqueMenu(line,pick){const P=townAt.boutique;if(ride){say('先下車，走進衣舖再看衣服。');return;}
+  if(!inShop(P)){say('走進衣舖裡，才能看衣服。');return;}
+  const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='👗 晚霞衣舖';const p=document.createElement('p');el.append(h,p);
+  const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
+  if(!townOpen(P)){p.textContent='衣舖休息中。早上 10 點到晚上 9 點營業，颱風天不開。';add('好',()=>{el.hidden=true;});return;}
+  const mine=i=>wearOwned.includes(SHOP_WEAR.length+i),id=i=>WEAR_FREE+SHOP_WEAR.length+i;
+  if(pick!=null){const was=tryOn?tryOn.was:outfit;wear(id(pick));
+    if(mine(pick)){tryOn=null;line='你換上了自己的「'+TOWN_WEAR[pick][0]+'」。';}
+    else{tryOn={was,i:pick,p};line='小雯：「你穿起來很有精神！鏡子在旁邊，喜歡再買。」（試穿中：'+TOWN_WEAR[pick][0]+'）';}}
+  else if(tryOn)tryOn.p=p;
+  p.textContent=line||'小雯：「歡迎！這三套只有我們店裡有，都可以試穿。」你有 $'+cash+'。';
+  if(tryOn){const i=tryOn.i,W=TOWN_WEAR[i],c=W[5];
+    add('買下這套 $'+c,()=>{if(cardShort(c)){boutiqueMenu('小雯：「這套要 $'+c+' 喔，錢帶夠再來。」');return;}
+      cash-=c;wearOwned.push(SHOP_WEAR.length+i);tryOn=null;sfxCoin();stats.boutique=(stats.boutique||0)+1;actKey='';saveGame();boutiqueMenu('小雯：「謝謝光臨！」這套是你的了，回家點衣櫃左邊的門也換得到。');});
+    add('換回原本的衣服',()=>{endTry();boutiqueMenu();});}
+  TOWN_WEAR.forEach((W,i)=>{if(tryOn&&tryOn.i===i||outfit===id(i))return;add(mine(i)?'穿上：'+W[0]+'（已買）':'試穿：'+W[0]+' $'+W[5],()=>boutiqueMenu(null,i));});
+  add('不用了，謝謝',()=>{endTry();el.hidden=true;});}
 function dinerMenu(line){const P=townAt.diner;if(ride){say('先下車，走進食堂再點餐。');return;}
   if(Math.hypot(pos.x-P.counter[0],pos.z-P.counter[1])>4){say('走近櫃台一點，才能點餐。');return;}
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🍜 夕陽食堂';const p=document.createElement('p');el.append(h,p);

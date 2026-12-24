@@ -167,8 +167,8 @@ function mirrorStep(){
   me.root.visible=rv;hand.visible=hv;best.mesh.visible=true;renderer.shadowMap.autoUpdate=au;mirrorDraws++;
 }
 // --- clothes: click any wardrobe to change ---
-const OUTFITS=[['黃色 T 恤、藍褲子',0xf2c23d,0x2b3a67,0xffffff,'tee'],['紅外套、黑褲子',0xc4553b,0x1c1c22,0x202024,'jacket'],['綠 T 恤、卡其褲',0x3f8a5a,0xc9b48a,0x5a3a26,'tee'],['白襯衫、灰褲子',0xf2efe8,0x6a6a72,0x2a2420,'shirt'],['紫色帽 T 運動服',0x7a4ab0,0x7a4ab0,0xf4f0e8,'hoodie'],['藍格子襯衫、牛仔褲',0x4f7fb8,0x34486a,0x8a5a34,'shirt'],['灰色帽 T、黑褲子',0x8d9098,0x232328,0xf2f2f2,'hoodie'],['卡其外套、深藍褲子',0xb89a66,0x2a3350,0x3a2a1c,'jacket']].concat(SHOP_WEAR.map(W=>W.slice(0,5)));   // the last five have to be bought at the shop
-const WEAR_FREE=OUTFITS.length-SHOP_WEAR.length;let wearOwned=[];                       // which of the shop's outfits (0..4) are yours
+const OUTFITS=[['黃色 T 恤、藍褲子',0xf2c23d,0x2b3a67,0xffffff,'tee'],['紅外套、黑褲子',0xc4553b,0x1c1c22,0x202024,'jacket'],['綠 T 恤、卡其褲',0x3f8a5a,0xc9b48a,0x5a3a26,'tee'],['白襯衫、灰褲子',0xf2efe8,0x6a6a72,0x2a2420,'shirt'],['紫色帽 T 運動服',0x7a4ab0,0x7a4ab0,0xf4f0e8,'hoodie'],['藍格子襯衫、牛仔褲',0x4f7fb8,0x34486a,0x8a5a34,'shirt'],['灰色帽 T、黑褲子',0x8d9098,0x232328,0xf2f2f2,'hoodie'],['卡其外套、深藍褲子',0xb89a66,0x2a3350,0x3a2a1c,'jacket']].concat(SHOP_WEAR.concat(TOWN_WEAR).map(W=>W.slice(0,5)));   // the bought ones come last: the shop's five, then the boutique's
+const WEAR_FREE=OUTFITS.length-SHOP_WEAR.length-TOWN_WEAR.length;let wearOwned=[];    // which bought outfits are yours (0..4 the shop's, 5 and up the boutique's)
 function railSync(){for(const r of wearRail)r.g.position.y=wearOwned.includes(r.i)?-9:0;}
 let outfit=0;
 function wear(i){outfit=i%OUTFITS.length;const O=OUTFITS[outfit],Q=me.mats;Q.top.color.set(O[1]);Q.bot.color.set(O[2]);Q.shoe.color.set(O[3]);Q.pale.color.set(O[1]).lerp(wearWhite,.55);Q.deep.color.set(O[1]).multiplyScalar(.62);

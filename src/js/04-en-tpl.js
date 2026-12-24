@@ -1142,5 +1142,12 @@ const EN_TPL=[
 [["📸 拍到「","」！相簿 ","/","，+$25"],"📸 You got a photo of “⟦1⟧”! Album ⟦2⟧/⟦3⟧, +$25"],
 [["「","」已經在相簿裡了。"],"“⟦1⟧” is already in the album."],
 [["阿珠：「歡迎！現炒現吃最好吃。」你有 $","。"],"Zhu: “Welcome! It’s best hot from the wok.” You have $⟦1⟧."],
-[["阿珠：「這個要 $"," 喔，錢帶夠再來。」"],"Zhu: “That one is $⟦1⟧. Come back with enough money.”"]
+[["阿珠：「這個要 $"," 喔，錢帶夠再來。」"],"Zhu: “That one is $⟦1⟧. Come back with enough money.”"],
+[["點一下：試穿（","）"],"Click: try on (⟦1⟧)"],
+[["你換上了自己的「","」。"],"You changed into your own ⟦1⟧."],
+[["小雯：「你穿起來很有精神！鏡子在旁邊，喜歡再買。」（試穿中：","）"],"Wen: “It looks lively on you! The mirror is right there; buy it only if you like it.” (Trying on: ⟦1⟧)"],
+[["小雯：「歡迎！這三套只有我們店裡有，都可以試穿。」你有 $","。"],"Wen: “Welcome! These three are only sold here, and you can try them all.” You have $⟦1⟧."],
+[["小雯：「這套要 $"," 喔，錢帶夠再來。」"],"Wen: “This outfit is $⟦1⟧. Come back with enough money.”"],
+[["穿上：","（已買）"],"Put on: ⟦1⟧ (owned)"],
+[["試穿："," $"],"Try on: ⟦1⟧ $"]
 ];
