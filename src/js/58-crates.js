@@ -25,12 +25,13 @@ function setCrate(b,x,z){const h=CRATE_S/2;b.p.set(x,h,z);b.mesh.position.copy(b
 function unsetCrate(b){for(const[list,q]of[[colliders,b.col],[vaultables,b.col],[pboxes,b.box],[interact,b.mesh]]){const i=list.indexOf(q);if(i>=0)list.splice(i,1);}}
 function carrying(){return!!held&&held.kind==='crate';}
 // what you cannot do with your arms full: says so and answers true
-function crateNo(what){if(!carrying())return false;say('手上抱著木箱，不能'+what+'。先把箱子放下（E）。');return true;}
+function crateNo(what){if(!carrying())return false;const no='手上抱著木箱，不能'+what;
+  say(isTouch?no+'。先按「放下木箱」。':padLive()?no+'。先按下右搖桿把箱子放下。':no+'。先把箱子放下（E）。');return true;}
 function nearCrate(){if(held||ride||onBus||seat||aloft||onRoofTop||climb||vault)return null;let best=null,bd=1.4;
   for(const b of crates){const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd){bd=d;best=b;}}return best;}
 function liftCrate(b){unsetCrate(b);held=b;b.held=true;runLock=false;crouch=false;use.flashlight=use.umbrella=use.board=use.kite=false;showItems();actKey='';
   b.mesh.scale.setScalar(.7);stats.crateLift=(stats.crateLift||0)+1;sfxStep();
-  say(isTouch?'你用雙手搬起木箱。抱著箱子只能慢慢走。要放下就按「放下」。':'你用雙手搬起木箱。抱著箱子只能慢慢走。再按 E 放在面前。');}
+  say(isTouch?'你用雙手搬起木箱。抱著箱子只能慢慢走。要放下就按「放下木箱」。':padLive()?'你用雙手搬起木箱。抱著箱子只能慢慢走。再按下右搖桿放在面前。':'你用雙手搬起木箱。抱著箱子只能慢慢走。再按 E 放在面前。');}
 // Why the crate cannot go down at (x,z), or null when it can
 function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[2]&&z-h<q[3];
   if(aloft||onRoofTop||seat||ride||onBus)return'這裡不能放箱子。';

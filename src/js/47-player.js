@@ -2128,7 +2128,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;
   if(drone.on&&e.code!=='Digit8'&&e.code!=='KeyM'&&e.code!=='KeyP')return;                // while it is up, the keys fly the drone
   if(e.code==='Space')jump();
   else if(e.code==='Backspace'){e.preventDefault();unstuck();}
-  else if(e.code==='KeyE'){if(nearDrive())kioskMenu();else if(decorHeld)dropDecor();else if(held)putDown();else pickUp();}
+  else if(e.code==='KeyE'){if(carrying())putDown();else if(nearDrive())kioskMenu();else if(decorHeld)dropDecor();else if(held)putDown();else pickUp();}
   else if(e.code==='KeyF'){if(onBus)leaveBus();else if(ride)getOut();else if(clerkCustomer())clerkServe();else if(nearFlat())tireStart();else if(power.out&&nearPower())powerFixStart();else if(gateNear()&&gateOpen())gateStart();else if(nearFerris())ferrisBoard();else if(nearBump())bumpStart();else if(nearClaw()||claw.phase==='move')clawPress();else if(nearVan())buyIce();else if(nearBus())boardBus();else getIn();}
   else if(e.code==='KeyQ'){if(seat)standUp();else sitDown();}
   else if(e.code==='KeyZ'){if(seat)standUp();else lieDown();}

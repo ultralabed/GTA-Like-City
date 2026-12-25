@@ -6606,7 +6606,10 @@ const EN_DICT={
 "點一下：搬起木箱":"Click: lift the crate",
 "手上抱著木箱，不能":"Your arms are full with the crate, so you can't ",
 "。先把箱子放下（E）。":". Put the crate down first (E).",
-"你用雙手搬起木箱。抱著箱子只能慢慢走。要放下就按「放下」。":"You lift the crate with both hands. You can only walk slowly while carrying it. Press “Put down” to set it down.",
+"。先按「放下木箱」。":". Press “Put down crate” first.",
+"。先按下右搖桿把箱子放下。":". Click the right stick to put the crate down first.",
+"你用雙手搬起木箱。抱著箱子只能慢慢走。要放下就按「放下木箱」。":"You lift the crate with both hands. You can only walk slowly while carrying it. Press “Put down crate” to set it down.",
+"你用雙手搬起木箱。抱著箱子只能慢慢走。再按下右搖桿放在面前。":"You lift the crate with both hands. You can only walk slowly while carrying it. Click the right stick again to set it down in front of you.",
 "你用雙手搬起木箱。抱著箱子只能慢慢走。再按 E 放在面前。":"You lift the crate with both hands. You can only walk slowly while carrying it. Press E again to set it down in front of you.",
 "這裡不能放箱子。":"You can't put the crate down here.",
 "不能放在馬路上，會擋到車。":"Not on the road: it would block the traffic.",
@@ -7778,7 +7781,9 @@ const EN_TPL=[
 [["打感冒預防針 $30（"," 天淋雨不會感冒）"],"Flu shot $30 (⟦1⟧ days with no cold from rain)"],
 [["王醫生：「好了，一點點痛而已。」（"," 天內淋雨不會感冒）"],"Dr. Wang: “Done, just a little pinch.” (⟦1⟧ days with no cold from rain)"],
 [["（信封裡有 $","，你現在有 $","）"]," (There’s $⟦1⟧ in the envelope; you now have $⟦2⟧.)"],
-[["手上抱著木箱，不能","。先把箱子放下（E）。"],"Your arms are full with the crate, so you can't ⟦1⟧. Put the crate down first (E)."]
+[["手上抱著木箱，不能","。先把箱子放下（E）。"],"Your arms are full with the crate, so you can't ⟦1⟧. Put the crate down first (E)."],
+[["手上抱著木箱，不能","。先按「放下木箱」。"],"Your arms are full with the crate, so you can't ⟦1⟧. Press “Put down crate” first."],
+[["手上抱著木箱，不能","。先按下右搖桿把箱子放下。"],"Your arms are full with the crate, so you can't ⟦1⟧. Click the right stick to put the crate down first."]
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -13021,7 +13026,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;
   if(drone.on&&e.code!=='Digit8'&&e.code!=='KeyM'&&e.code!=='KeyP')return;                // while it is up, the keys fly the drone
   if(e.code==='Space')jump();
   else if(e.code==='Backspace'){e.preventDefault();unstuck();}
-  else if(e.code==='KeyE'){if(nearDrive())kioskMenu();else if(decorHeld)dropDecor();else if(held)putDown();else pickUp();}
+  else if(e.code==='KeyE'){if(carrying())putDown();else if(nearDrive())kioskMenu();else if(decorHeld)dropDecor();else if(held)putDown();else pickUp();}
   else if(e.code==='KeyF'){if(onBus)leaveBus();else if(ride)getOut();else if(clerkCustomer())clerkServe();else if(nearFlat())tireStart();else if(power.out&&nearPower())powerFixStart();else if(gateNear()&&gateOpen())gateStart();else if(nearFerris())ferrisBoard();else if(nearBump())bumpStart();else if(nearClaw()||claw.phase==='move')clawPress();else if(nearVan())buyIce();else if(nearBus())boardBus();else getIn();}
   else if(e.code==='KeyQ'){if(seat)standUp();else sitDown();}
   else if(e.code==='KeyZ'){if(seat)standUp();else lieDown();}
@@ -17665,7 +17670,8 @@ function thirdCam(dt,t){
       me.juiceCup.rotation.x=-(me.J.al.rotation.x+me.J.el.rotation.x)+(sip&&!fp?.5:0);me.juiceCup.children[0].scale.y=Math.max(.12,Math.min(1,myJuiceT/JUICE_T));}}
   if(me.toy){const hug=myPlushOut&&!swim&&!climb&&!ride;me.toy.visible=hug&&!fp;if(hug&&!fp){P.arx=-.75;P.erx=-1.75;}}   // a toy bear from the claw machine held in the right arm
   const ck=held||fp||!on?null:carryKind();for(const k in carryG)carryG[k].visible=k===ck;
-  if(held){P.alx=P.arx=-1.15;P.elx=P.erx=-.7;}else if(ck){P.alx=P.arx=-.75;P.elx=P.erx=-.75;P.alz=-.2;P.arz=.2;}else if(use.umbrella){P.arx=-1.5;P.erx=-1.1;}else if(use.flashlight){P.arx=-1.2;P.erx=-.3;}
+  if(carrying()){P.alx=P.arx=-.5;P.elx=P.erx=-1.05;P.alz=.07;P.arz=-.07;}                                       // a crate: elbows by your sides, forearms forward, a hand on each side of it
+  else if(held){P.alx=P.arx=-1.15;P.elx=P.erx=-.7;}else if(ck){P.alx=P.arx=-.75;P.elx=P.erx=-.75;P.alz=-.2;P.arz=.2;}else if(use.umbrella){P.arx=-1.5;P.erx=-1.1;}else if(use.flashlight){P.arx=-1.2;P.erx=-.3;}
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>me.cur[k]+=(P[k]-me.cur[k])*kp);
   const c=me.cur,J=me.J;
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);
@@ -17683,7 +17689,7 @@ function thirdCam(dt,t){
   dist=Math.max(.45,dist-.12);const lift=seat?.55:.25;
   if(seat)dist=Math.max(dist,1.9);                                           // the seat itself would count as a wall: stay back and look over it
   camera.position.set(pos.x+bx*dist,Math.min(hy+by*dist+lift,indoors?RH-.15:99),pos.z+bz*dist);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
-  if(held){held.p.set(pos.x+Math.sin(meYaw)*.42,y+.18,pos.z+Math.cos(meYaw)*.42);held.v.set(vel.x,0,vel.z);held.mesh.position.copy(held.p);}   // the ball goes in your hands, not in front of the camera
+  if(held){held.p.set(pos.x+Math.sin(meYaw)*.42,y+.18,pos.z+Math.cos(meYaw)*.42);held.v.set(vel.x,0,vel.z);held.mesh.position.copy(held.p);if(carrying())held.mesh.rotation.y=meYaw;}   // the ball goes in your hands, not in front of the camera
 }
 // --- the wardrobe mirror: a second little camera sits where your eye would be on the other side of the glass and looks back into the room through the mirror's outline ---
 const mirCam=new THREE.PerspectiveCamera();mirCam.matrixAutoUpdate=false;mirCam.matrixWorldAutoUpdate=false;let mirrorOn=false,mirrorInit=false,mirrorDraws=0;
@@ -18033,12 +18039,13 @@ function setCrate(b,x,z){const h=CRATE_S/2;b.p.set(x,h,z);b.mesh.position.copy(b
 function unsetCrate(b){for(const[list,q]of[[colliders,b.col],[vaultables,b.col],[pboxes,b.box],[interact,b.mesh]]){const i=list.indexOf(q);if(i>=0)list.splice(i,1);}}
 function carrying(){return!!held&&held.kind==='crate';}
 // what you cannot do with your arms full: says so and answers true
-function crateNo(what){if(!carrying())return false;say('手上抱著木箱，不能'+what+'。先把箱子放下（E）。');return true;}
+function crateNo(what){if(!carrying())return false;const no='手上抱著木箱，不能'+what;
+  say(isTouch?no+'。先按「放下木箱」。':padLive()?no+'。先按下右搖桿把箱子放下。':no+'。先把箱子放下（E）。');return true;}
 function nearCrate(){if(held||ride||onBus||seat||aloft||onRoofTop||climb||vault)return null;let best=null,bd=1.4;
   for(const b of crates){const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd){bd=d;best=b;}}return best;}
 function liftCrate(b){unsetCrate(b);held=b;b.held=true;runLock=false;crouch=false;use.flashlight=use.umbrella=use.board=use.kite=false;showItems();actKey='';
   b.mesh.scale.setScalar(.7);stats.crateLift=(stats.crateLift||0)+1;sfxStep();
-  say(isTouch?'你用雙手搬起木箱。抱著箱子只能慢慢走。要放下就按「放下」。':'你用雙手搬起木箱。抱著箱子只能慢慢走。再按 E 放在面前。');}
+  say(isTouch?'你用雙手搬起木箱。抱著箱子只能慢慢走。要放下就按「放下木箱」。':padLive()?'你用雙手搬起木箱。抱著箱子只能慢慢走。再按下右搖桿放在面前。':'你用雙手搬起木箱。抱著箱子只能慢慢走。再按 E 放在面前。');}
 // Why the crate cannot go down at (x,z), or null when it can
 function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[2]&&z-h<q[3];
   if(aloft||onRoofTop||seat||ride||onBus)return'這裡不能放箱子。';

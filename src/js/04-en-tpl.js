@@ -1159,5 +1159,7 @@ const EN_TPL=[
 [["打感冒預防針 $30（"," 天淋雨不會感冒）"],"Flu shot $30 (⟦1⟧ days with no cold from rain)"],
 [["王醫生：「好了，一點點痛而已。」（"," 天內淋雨不會感冒）"],"Dr. Wang: “Done, just a little pinch.” (⟦1⟧ days with no cold from rain)"],
 [["（信封裡有 $","，你現在有 $","）"]," (There’s $⟦1⟧ in the envelope; you now have $⟦2⟧.)"],
-[["手上抱著木箱，不能","。先把箱子放下（E）。"],"Your arms are full with the crate, so you can't ⟦1⟧. Put the crate down first (E)."]
+[["手上抱著木箱，不能","。先把箱子放下（E）。"],"Your arms are full with the crate, so you can't ⟦1⟧. Put the crate down first (E)."],
+[["手上抱著木箱，不能","。先按「放下木箱」。"],"Your arms are full with the crate, so you can't ⟦1⟧. Press “Put down crate” first."],
+[["手上抱著木箱，不能","。先按下右搖桿把箱子放下。"],"Your arms are full with the crate, so you can't ⟦1⟧. Click the right stick to put the crate down first."]
 ];

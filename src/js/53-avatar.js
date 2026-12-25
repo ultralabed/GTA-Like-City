@@ -127,7 +127,8 @@ function thirdCam(dt,t){
       me.juiceCup.rotation.x=-(me.J.al.rotation.x+me.J.el.rotation.x)+(sip&&!fp?.5:0);me.juiceCup.children[0].scale.y=Math.max(.12,Math.min(1,myJuiceT/JUICE_T));}}
   if(me.toy){const hug=myPlushOut&&!swim&&!climb&&!ride;me.toy.visible=hug&&!fp;if(hug&&!fp){P.arx=-.75;P.erx=-1.75;}}   // a toy bear from the claw machine held in the right arm
   const ck=held||fp||!on?null:carryKind();for(const k in carryG)carryG[k].visible=k===ck;
-  if(held){P.alx=P.arx=-1.15;P.elx=P.erx=-.7;}else if(ck){P.alx=P.arx=-.75;P.elx=P.erx=-.75;P.alz=-.2;P.arz=.2;}else if(use.umbrella){P.arx=-1.5;P.erx=-1.1;}else if(use.flashlight){P.arx=-1.2;P.erx=-.3;}
+  if(carrying()){P.alx=P.arx=-.5;P.elx=P.erx=-1.05;P.alz=.07;P.arz=-.07;}                                       // a crate: elbows by your sides, forearms forward, a hand on each side of it
+  else if(held){P.alx=P.arx=-1.15;P.elx=P.erx=-.7;}else if(ck){P.alx=P.arx=-.75;P.elx=P.erx=-.75;P.alz=-.2;P.arz=.2;}else if(use.umbrella){P.arx=-1.5;P.erx=-1.1;}else if(use.flashlight){P.arx=-1.2;P.erx=-.3;}
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>me.cur[k]+=(P[k]-me.cur[k])*kp);
   const c=me.cur,J=me.J;
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);
@@ -145,7 +146,7 @@ function thirdCam(dt,t){
   dist=Math.max(.45,dist-.12);const lift=seat?.55:.25;
   if(seat)dist=Math.max(dist,1.9);                                           // the seat itself would count as a wall: stay back and look over it
   camera.position.set(pos.x+bx*dist,Math.min(hy+by*dist+lift,indoors?RH-.15:99),pos.z+bz*dist);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
-  if(held){held.p.set(pos.x+Math.sin(meYaw)*.42,y+.18,pos.z+Math.cos(meYaw)*.42);held.v.set(vel.x,0,vel.z);held.mesh.position.copy(held.p);}   // the ball goes in your hands, not in front of the camera
+  if(held){held.p.set(pos.x+Math.sin(meYaw)*.42,y+.18,pos.z+Math.cos(meYaw)*.42);held.v.set(vel.x,0,vel.z);held.mesh.position.copy(held.p);if(carrying())held.mesh.rotation.y=meYaw;}   // the ball goes in your hands, not in front of the camera
 }
 // --- the wardrobe mirror: a second little camera sits where your eye would be on the other side of the glass and looks back into the room through the mirror's outline ---
 const mirCam=new THREE.PerspectiveCamera();mirCam.matrixAutoUpdate=false;mirCam.matrixWorldAutoUpdate=false;let mirrorOn=false,mirrorInit=false,mirrorDraws=0;
