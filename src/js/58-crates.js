@@ -18,11 +18,29 @@ const CRATE_S=.6,CRATE_AHEAD=.9,crates=[];
       part(.1,.11,.26,skin,e+.075,.14,.23,.38,.2);part(.12,.13,.3,sleeve,e+.12,.01,.47,.45,.16);h.visible=false;mesh.add(h);return h;});
     const b={kind:'crate',name:'木箱',m:8,r:CRATE_S/2,held:false,p:new THREE.Vector3(x,CRATE_S/2,z),v:new THREE.Vector3(),mesh,hands,col:[0,0,0,0],box:[0,0,0,0,0,0]};
     mesh.userData={tip:'點一下：搬起木箱',act:()=>{if(!held&&!decorHeld&&nearCrate()===b)liftCrate(b);}};
-    crates.push(b);setCrate(b,x,z);}
+    b.home=[x,z];b.cells=[];crates.push(b);setCrate(b,x,z);}
 })();
 function setCrate(b,x,z){const h=CRATE_S/2;b.p.set(x,h,z);b.mesh.position.copy(b.p);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(1);for(const q of b.hands)q.visible=false;
-  b.col.splice(0,4,x-h,x+h,z-h,z+h);lowWall(b.col,CRATE_S);b.box.splice(0,6,x-h,x+h,0,CRATE_S,z-h,z+h);pboxes.push(b.box);interact.push(b.mesh);}
-function unsetCrate(b){for(const[list,q]of[[colliders,b.col],[vaultables,b.col],[pboxes,b.box],[interact,b.mesh]]){const i=list.indexOf(q);if(i>=0)list.splice(i,1);}}
+  b.col.splice(0,4,x-h,x+h,z-h,z+h);lowWall(b.col,CRATE_S);b.box.splice(0,6,x-h,x+h,0,CRATE_S,z-h,z+h);pboxes.push(b.box);interact.push(b.mesh);crateGrid(b);}
+function unsetCrate(b){for(const[list,q]of[[colliders,b.col],[vaultables,b.col],[pboxes,b.box],[interact,b.mesh]]){const i=list.indexOf(q);if(i>=0)list.splice(i,1);}
+  for(const k of b.cells)grid[k]=0;b.cells=[];for(const c of crates)if(c!==b&&colliders.includes(c.col))crateGrid(c);}
+// the neighbours' walking map (50-people.js) is made once at the start, so a set-down crate is marked on it, and taken off again
+function crateGrid(b){const c=b.col;for(let j=cellZ(c[2]-NR);j<=cellZ(c[3]+NR);j++)for(let i=cellX(c[0]-NR);i<=cellX(c[1]+NR);i++){const x=BB.x0+(i+.5)*GC,z=BB.z0+(j+.5)*GC,k=j*GW+i;
+  if(!grid[k]&&x>c[0]-NR&&x<c[1]+NR&&z>c[2]-NR&&z<c[3]+NR){grid[k]=1;b.cells.push(k);}}}
+// anyone already walking a route through the spot where you just put a crate thinks again
+function crateReroute(b){const c=b.col,thru=(x0,z0,x1,z1)=>{const m=Math.ceil(Math.hypot(x1-x0,z1-z0)/.1)||1;for(let i=0;i<=m;i++){const x=x0+(x1-x0)*i/m,z=z0+(z1-z0)*i/m;if(x>c[0]-NR&&x<c[1]+NR&&z>c[2]-NR&&z<c[3]+NR)return true;}return false;};
+  for(const n of people){if(n.hidden||!n.path||!n.path.length)continue;let x=n.pos.x,z=n.pos.z;
+    for(const q of n.path){if(thru(x,z,q[0],q[1])){const e=n.path[n.path.length-1],P=findPath(n.pos.x,n.pos.z,e[0],e[1]);if(P){n.path=P;stats.crateDetour=(stats.crateDetour||0)+1;}break;}x=q[0];z=q[1];}}}
+// saved: where each crate stands. One in your arms is saved where you last picked it up.
+function crateSave(){return crates.map(b=>[+((b.col[0]+b.col[1])/2).toFixed(2),+((b.col[2]+b.col[3])/2).toFixed(2)]);}
+// back where they were; never on a road, inside each other or on top of you (then back by your door instead)
+function crateLoad(list){for(const b of crates)unsetCrate(b);const h=CRATE_S/2,done=[];
+  const ok=(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&inWorld(x,z,h)&&!onAnyRoad(x,z)&&!(Math.abs(x-pos.x)<h+PR+.05&&Math.abs(z-pos.z)<h+PR+.05)&&!done.some(q=>Math.abs(x-q[0])<CRATE_S&&Math.abs(z-q[1])<CRATE_S);
+  crates.forEach((b,i)=>{const s=Array.isArray(list)&&list[i],[hx,hz]=b.home,at=[s,[hx,hz],[hx,hz+1],[hx,hz-1],[hx-1,hz],[hx+1,hz]].find(q=>q&&ok(q[0],q[1]))||b.home;
+    done.push(at);setCrate(b,at[0],at[1]);});}
+// carrying, you stay outside: the doorway stops you (70-controls.js)
+let crateDoorAt=-1e9;
+function crateDoor(){const now=performance.now();if(now-crateDoorAt<2500)return;crateDoorAt=now;stats.crateDoor=(stats.crateDoor||0)+1;crateNo('進門');}
 function carrying(){return!!held&&held.kind==='crate';}
 // what you cannot do with your arms full: says so and answers true
 function crateNo(what){if(!carrying())return false;const no='手上抱著木箱，不能'+what;
@@ -37,6 +55,7 @@ function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[
   if(aloft||onRoofTop||seat||ride||onBus)return'這裡不能放箱子。';
   if([-h,h].some(dx=>[-h,h].some(dz=>onAnyRoad(x+dx,z+dz))))return'不能放在馬路上，會擋到車。';
   if(!inWorld(x,z,h)||z-h<WORLD.shore)return'這裡不能放箱子。';
+  if(roomAt(x,z)&&!roomAt(pos.x,pos.z))return'箱子不能放進屋裡。';
   if(people.some(n=>!n.hidden&&Math.hypot(n.pos.x-x,n.pos.z-z)<h+.35))return'那裡有人，箱子放不下去。';
   if(colliders.some(hits)||doors.some(d=>hits(doorArea(d))))return'那裡擋住了，箱子放不下。找個空一點的地方。';
   for(let i=1;i<10;i++){const a=pos.x+(x-pos.x)*i/10,c=pos.z+(z-pos.z)*i/10;if(colliders.some(q=>a>q[0]&&a<q[1]&&c>q[2]&&c<q[3]))return'中間隔著東西，箱子放不過去。';}
@@ -44,7 +63,7 @@ function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[
   return null;}
 function placeCrate(){if(!carrying())return false;const b=held,x=pos.x-Math.sin(yaw)*CRATE_AHEAD,z=pos.z-Math.cos(yaw)*CRATE_AHEAD,why=cratePlaceWhy(x,z);
   if(why){stats.crateRefused=(stats.crateRefused||0)+1;say(why);return false;}
-  held=null;b.held=false;setCrate(b,x,z);actKey='';stats.cratePut=(stats.cratePut||0)+1;sfxBump();say('你把木箱放下了。');return true;}
+  held=null;b.held=false;setCrate(b,x,z);crateReroute(b);actKey='';stats.cratePut=(stats.cratePut||0)+1;sfxBump();say('你把木箱放下了。');saveGame();return true;}
 // in your arms: in front of your chest, turning with you (not with where you look)
 function carryCrate(){const b=held;b.p.set(camera.position.x-Math.sin(yaw)*.72,camera.position.y-.55,camera.position.z-Math.cos(yaw)*.72);
   b.mesh.position.copy(b.p);b.mesh.rotation.set(0,yaw,0);for(const q of b.hands)q.visible=!third;}

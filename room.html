@@ -6609,7 +6609,12 @@ const EN_DICT={
 "那裡擋住了，箱子放不下。找個空一點的地方。":"Something is in the way there. Find a clearer spot for the crate.",
 "中間隔著東西，箱子放不過去。":"Something is between you and that spot.",
 "那裡有車，箱子放不下。":"There's a vehicle there, so the crate can't go down.",
-"你把木箱放下了。":"You put the crate down."
+"你把木箱放下了。":"You put the crate down.",
+"進門":"go through the door",
+"坐下來":"sit down",
+"躺下睡覺":"lie down to sleep",
+"搭車或騎車":"get in or on anything",
+"箱子不能放進屋裡。":"The crate can't go indoors."
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -11291,7 +11296,7 @@ function nearSpot(pose){let best=null,bd=1.6;
     const d=Math.min(Math.hypot(A.ap[0]-pos.x,A.ap[1]-pos.z),Math.hypot(A.an[0]-pos.x,A.an[2]-pos.z));if(d<bd){bd=d;best=k;}}
   return best;}
 const nearSeat=()=>nearSpot('sit'),nearBed=()=>nearSpot('lie');
-function sitDown(){const k=nearSeat();if(!k)return;seat={k,A:ACT[k]};vel.x=vel.z=0;yaw=seat.A.yaw+Math.PI;pitch=-.05;seatTaken(k);sitHosts();
+function sitDown(){const k=nearSeat();if(!k||crateNo('坐下來'))return;seat={k,A:ACT[k]};vel.x=vel.z=0;yaw=seat.A.yaw+Math.PI;pitch=-.05;seatTaken(k);sitHosts();
   if(seat.A.roof){const first=!stats.roofBench;stats.roofBench=(stats.roofBench||0)+1;if(first)stam=Math.min(1,stam+.3);
     say(first?'你坐在公寓頂樓的長椅上。風吹過來，整條支線街、大馬路的車和遠遠的海都在你眼前。坐一下就覺得好放鬆。（體力 +30%）':dark>.5?'你坐在頂樓看夜景，街燈一盞一盞亮著。':'你坐在頂樓的長椅上，看著下面的街。');}}
 // stay sitting in somebody else's home long enough and they start to hint it is time to go: sooner at night, sooner still if they don't like you, never for a good friend in the daytime
@@ -11327,7 +11332,7 @@ function seatTaken(k){for(const m of people){if(m.want!==k||m.hidden||m.lie||m.p
 // lying down: time runs fast until morning (or until you move), and you wake up rested
 let napSpeed=-1;
 let napFrom=0;
-function lieDown(){const k=nearBed();if(!k)return;seat={k,A:ACT[k],lie:true};napFrom=clock;vel.x=vel.z=0;pitch=1.15;napSpeed=speedIdx;speedIdx=2;$('bSpeed').textContent='時間：'+SPEEDS[2][1];
+function lieDown(){const k=nearBed();if(!k||crateNo('躺下睡覺'))return;seat={k,A:ACT[k],lie:true};napFrom=clock;vel.x=vel.z=0;pitch=1.15;napSpeed=speedIdx;speedIdx=2;$('bSpeed').textContent='時間：'+SPEEDS[2][1];
   say('你躺下來睡覺了。時間會過得很快，鬧鐘 '+alarmH+' 點會叫你起床（點床頭的鬧鐘可以改時間）；動一下也會醒。');}
 function standUp(){if(!seat)return;if(seat.lie){speedIdx=napSpeed<0?1:napSpeed;$('bSpeed').textContent='時間：'+SPEEDS[speedIdx][1];stam=1;pitch=-.05;let extra='';
     {const H=houses.find(h=>h.lot.forSale),c=rides[0];                       // your own car parked outside your own home: it gets looked after while you sleep
@@ -11486,7 +11491,7 @@ function rideHit(r,x,z,h){hitCar=null;hitParked=null;
   return false;
 }
 function nearRide(){let best=null,bd=1e9;for(const r of rides){if(r.away)continue;const d=Math.hypot(r.x-pos.x,r.z-pos.z)-r.S.R;if(d<2&&d<bd){bd=d;best=r;}}return best;}
-function getIn(){const r=nearRide();if(!r||ride||crateNo('上車'))return;putDown();standUp();ride=r;r.v=0;vel.x=vel.z=0;jumpY=jumpV=0;if(r.rider)r.rider.visible=true;showItems();
+function getIn(){const r=nearRide();if(!r||ride||crateNo('搭車或騎車'))return;putDown();standUp();ride=r;r.v=0;vel.x=vel.z=0;jumpY=jumpV=0;if(r.rider)r.rider.visible=true;showItems();
   say(r.kind==='car'?'你上車了。先按 0 繫安全帶。W 或往前推是油門，S 是煞車和倒車，A D 是方向盤。':r.kind==='moto'?'你騎上機車了。W 催油門，S 煞車，A D 轉彎。它比車子還快，小心騎。':r.jet?(stats.jetRides=(stats.jetRides||0)+1,'')+'你騎上水上摩托車了。W 催油門，S 煞車和倒退，A D 轉彎。它比小船快很多，轉彎也快。要下來請騎回沙灘或碼頭旁邊。':r.kind==='boat'?'你坐上小船了。W 往前，S 煞車和倒退，A D 轉彎。船在水上會滑比較久才停。要下船請開回沙灘旁邊。':'你騎上腳踏車了。W 踩踏板，S 煞車，A D 轉彎。腳踏車可以騎上人行道。');}
 function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下來再下車。');return;}manSig=0;
   if(r.S.water){const P=WORLD.pier,px=Math.max(P.x0+.5,Math.min(P.x1-.5,r.x)),pz=Math.max(P.z0+.6,Math.min(P.z1,r.z));
@@ -11941,7 +11946,7 @@ function skidMark(o,on,x0,z0,h,back,offs,w){if(!o.skidCur)o.skidCur=[];if(!on){o
 function skidStep(dt){const k=rainOn?3:1;for(const m of skids){if(!m.mesh.visible)continue;m.age+=dt*k;const o=.65*Math.max(0,1-m.age/90);m.mesh.material.opacity=o;if(o<=0)m.mesh.visible=false;}}
 let onBus=null,busBell=false,isleSeen=false,hbT=0,skidT=0,toldHb=false;
 function nearBus(){if(ride||onBus)return null;for(const c of cars)if((c.bus||c.taxi&&!c.fare&&!c.npcIn)&&c.on&&c.dwell>0&&Math.hypot(c.x-pos.x,c.z-pos.z)<(c.taxi&&c.x>JX0&&c.z>ST.z1+4?9.2:5.2))return c;return null;}   // on the side street you can get in from either pavement
-function boardBus(){const c=nearBus();if(!c||crateNo('上車'))return;
+function boardBus(){const c=nearBus();if(!c||crateNo('搭車或騎車'))return;
   if(c.taxi){putDown();standUp();onBus=c;busBell=false;vel.x=vel.z=0;jumpY=jumpV=0;sfxDoor(c.x,c.z);taxiMenu();return;}
   if(cardShort(5)){say('公車票要 $5，你的錢不夠。');return;}
   putDown();standUp();cash-=5;sfxCoin();onBus=c;busBell=false;c.dwell=Math.max(c.dwell,1.5);vel.x=vel.z=0;jumpY=jumpV=0;busTrips++;
@@ -13760,7 +13765,7 @@ function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>
   c.lost=d>(onAnyRoad(tx,tz)?60:24)?c.lost+dt:0;if(heat===0||c.lost>9){                           // on the road it sees you from far off; off the road (lawns, beach, sea) you only need to get 24 m clear
 if(heat)say('你甩掉巡邏車了。不過星星還在，再被看到違規它會再來。');c.on=false;c.g.visible=false;c.offAt=now;}}
 const SAVE_KEY='sunset-street-save-1';
-function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({clinicReg,fluShot,aptMailDay,neonCol,fuelCan,coldWarm:!!(meCold&&meCold.warm),cold:meCold?meCold.day:null,coldDay:meColdDay,wetMe:+meWet.toFixed(2),stools:stoolSave(),chairs:chairSave(),trunk:trunkSave(),whistled:people.filter(n=>n.whistleDay!=null).map(n=>[n.o.name,n.whistleDay]),roofb:roofBallSave(),spillMem:[spillDay,spillJuice?[spillJuice.n.o.name,spillJuice.day]:null],dogScare:people.filter(n=>n.dogScareDay===day).map(n=>[n.o.name,day,n.dogScareTold===day?1:0]),dogHome:pets[0]&&pets[0].scareHome?day:null,carLocked:!!(rides[0]&&rides[0].locked&&!rides[0].away),danceDays:people.filter(n=>n.carDanceDay===day||n.carBobDay===day).map(n=>[n.o.name,n.carDanceDay===day?1:0,n.carBobDay===day?1:0,day]),woke:people.filter(n=>n.wokeDay!=null).map(n=>[n.o.name,n.wokeDay,n.wokeSaid?1:0]),honkMem:people.filter(n=>n.honkMem!=null).map(n=>[n.o.name,n.honkMem,n.honkMemSaid?1:0,n.hornHiDay==null?-1:n.hornHiDay]),peekDays:[kidCarDay,kidPeekDay,npcPeekDay],clock,cash,rep,drinks,plush,clawMiss:claw.miss,kioskBears,kioskLotDay,kioskLotWho,bearBack:lostBearHeld?[lostBearHeld.n.o.name,lostBearHeld.ci]:null,bearLost:lostBear?[lostBear.n.o.name,+lostBear.x.toFixed(2),+lostBear.z.toFixed(2),lostBear.ci,lostBear.day]:null,cheap:[kioskCheap.night,kioskCheap.left],stamps:kioskStamps,sns:[sns.f,sns.posts,sns.likes,sns.feed,sns.npc,sns.req],food,houseKeys,alarmH,stam,bag,order:orderSave(),kept:KEPT,share:shareSave(),hire:hireSave(),castle:castleSave(),kidc:kidCastleSave(),seajob:seaJobSave(),stk:stkSave(),air:airSave(),bank:bankSave(),tre:treSave(),derby:derbySave(),x:onRoofTop?aloft.fx:pos.x,z:onRoofTop?aloft.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit:tryOn?tryOn.was:outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,treats:dogTreats,crumbs,walkDay:dogWalkDay,kgDay:kidGameDay,catFedDay:cat.fedDay||0,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,insUntil,safeM,fares,daily,waves,homeOwned,rent:[homeRented,rentDay],stallOwned,stallTill,stallSold,decorOwn,decorAt,starGot,raceBest,seaBest,jetBest,rivalWins,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like])),owe:people.filter(n=>n.owesDrink).map(n=>n.o.name),kidPlay:Object.fromEntries(people.filter(n=>n.seekDay!=null||n.hideDay!=null||n.kidFeedDay!=null||n.iceDay!=null||n.iceBiteDay!=null||n.plushDay!=null||n.clawDay!=null).map(n=>[n.o.name,[n.seekDay==null?-1:n.seekDay,n.hideDay==null?-1:n.hideDay,n.kidFeedDay==null?-1:n.kidFeedDay,n.iceDay==null?-1:n.iceDay,n.iceBiteDay==null?-1:n.iceBiteDay,n.plushDay==null?-1:n.plushDay,n.clawDay==null?-1:n.clawDay]])),pdaily:Object.fromEntries(people.map(n=>[n.o.name,[n.picDay,n.wayDay,n.sunPicDay,n.sunBuddyDay,n.sunSend,n.sunSent,n.sunThank?1:null]]).filter(e=>e[1].some(v=>v!=null))),fav:Object.fromEntries(people.filter(n=>n.favKnown||n.askLook!=null).map(n=>[n.o.name,[n.favKnown?1:0,n.askLook==null?-1:n.askLook]])),look:Object.fromEntries(people.filter(n=>n.lookSeen!=null).map(n=>[n.o.name,n.lookSeen])),sawChase:Object.fromEntries(people.filter(n=>n.sawChase!=null).map(n=>[n.o.name,n.sawChase])),scare:Object.fromEntries(people.filter(n=>n.scaredBy).map(n=>[n.o.name,[n.scaredBy.day,n.scaredBy.why,n.scaredBy.moto?1:0,n.scaredSaid?1:0]])),dents:parked.filter(P=>P.dent).map(P=>[P.m.owner,P.dentFee||30]),tvAsk:[forgotDay,forgot?[forgot.H.id,forgot.n.o.name]:null,tvLeft?tvLeft.H.id:null]}));}catch(e){}}
+function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({crates:crateSave(),clinicReg,fluShot,aptMailDay,neonCol,fuelCan,coldWarm:!!(meCold&&meCold.warm),cold:meCold?meCold.day:null,coldDay:meColdDay,wetMe:+meWet.toFixed(2),stools:stoolSave(),chairs:chairSave(),trunk:trunkSave(),whistled:people.filter(n=>n.whistleDay!=null).map(n=>[n.o.name,n.whistleDay]),roofb:roofBallSave(),spillMem:[spillDay,spillJuice?[spillJuice.n.o.name,spillJuice.day]:null],dogScare:people.filter(n=>n.dogScareDay===day).map(n=>[n.o.name,day,n.dogScareTold===day?1:0]),dogHome:pets[0]&&pets[0].scareHome?day:null,carLocked:!!(rides[0]&&rides[0].locked&&!rides[0].away),danceDays:people.filter(n=>n.carDanceDay===day||n.carBobDay===day).map(n=>[n.o.name,n.carDanceDay===day?1:0,n.carBobDay===day?1:0,day]),woke:people.filter(n=>n.wokeDay!=null).map(n=>[n.o.name,n.wokeDay,n.wokeSaid?1:0]),honkMem:people.filter(n=>n.honkMem!=null).map(n=>[n.o.name,n.honkMem,n.honkMemSaid?1:0,n.hornHiDay==null?-1:n.hornHiDay]),peekDays:[kidCarDay,kidPeekDay,npcPeekDay],clock,cash,rep,drinks,plush,clawMiss:claw.miss,kioskBears,kioskLotDay,kioskLotWho,bearBack:lostBearHeld?[lostBearHeld.n.o.name,lostBearHeld.ci]:null,bearLost:lostBear?[lostBear.n.o.name,+lostBear.x.toFixed(2),+lostBear.z.toFixed(2),lostBear.ci,lostBear.day]:null,cheap:[kioskCheap.night,kioskCheap.left],stamps:kioskStamps,sns:[sns.f,sns.posts,sns.likes,sns.feed,sns.npc,sns.req],food,houseKeys,alarmH,stam,bag,order:orderSave(),kept:KEPT,share:shareSave(),hire:hireSave(),castle:castleSave(),kidc:kidCastleSave(),seajob:seaJobSave(),stk:stkSave(),air:airSave(),bank:bankSave(),tre:treSave(),derby:derbySave(),x:onRoofTop?aloft.fx:pos.x,z:onRoofTop?aloft.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,rides:rides.map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit:tryOn?tryOn.was:outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,treats:dogTreats,crumbs,walkDay:dogWalkDay,kgDay:kidGameDay,catFedDay:cat.fedDay||0,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,carDirt,insUntil,safeM,fares,daily,waves,homeOwned,rent:[homeRented,rentDay],stallOwned,stallTill,stallSold,decorOwn,decorAt,starGot,raceBest,seaBest,jetBest,rivalWins,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like])),owe:people.filter(n=>n.owesDrink).map(n=>n.o.name),kidPlay:Object.fromEntries(people.filter(n=>n.seekDay!=null||n.hideDay!=null||n.kidFeedDay!=null||n.iceDay!=null||n.iceBiteDay!=null||n.plushDay!=null||n.clawDay!=null).map(n=>[n.o.name,[n.seekDay==null?-1:n.seekDay,n.hideDay==null?-1:n.hideDay,n.kidFeedDay==null?-1:n.kidFeedDay,n.iceDay==null?-1:n.iceDay,n.iceBiteDay==null?-1:n.iceBiteDay,n.plushDay==null?-1:n.plushDay,n.clawDay==null?-1:n.clawDay]])),pdaily:Object.fromEntries(people.map(n=>[n.o.name,[n.picDay,n.wayDay,n.sunPicDay,n.sunBuddyDay,n.sunSend,n.sunSent,n.sunThank?1:null]]).filter(e=>e[1].some(v=>v!=null))),fav:Object.fromEntries(people.filter(n=>n.favKnown||n.askLook!=null).map(n=>[n.o.name,[n.favKnown?1:0,n.askLook==null?-1:n.askLook]])),look:Object.fromEntries(people.filter(n=>n.lookSeen!=null).map(n=>[n.o.name,n.lookSeen])),sawChase:Object.fromEntries(people.filter(n=>n.sawChase!=null).map(n=>[n.o.name,n.sawChase])),scare:Object.fromEntries(people.filter(n=>n.scaredBy).map(n=>[n.o.name,[n.scaredBy.day,n.scaredBy.why,n.scaredBy.moto?1:0,n.scaredSaid?1:0]])),dents:parked.filter(P=>P.dent).map(P=>[P.m.owner,P.dentFee||30]),tvAsk:[forgotDay,forgot?[forgot.H.id,forgot.n.o.name]:null,tvLeft?tvLeft.H.id:null]}));}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d.cash!=='number')return false;if(Array.isArray(d.stools))stoolLoad(d.stools);if(Array.isArray(d.chairs))chairLoad(d.chairs);if(Array.isArray(d.trunk))trunkLoad(d.trunk);if(Array.isArray(d.whistled))for(const e of d.whistled){const n=Array.isArray(e)&&people.find(m=>m.o.name===e[0]);if(n&&typeof e[1]==='number')n.whistleDay=e[1];}if(Array.isArray(d.roofb))roofBallLoad(d.roofb);
   if(Array.isArray(d.spillMem)){if(typeof d.spillMem[0]==='number')spillDay=d.spillMem[0];const J=d.spillMem[1],n=Array.isArray(J)&&people.find(m=>m.o.name===J[0]);spillJuice=n&&typeof J[1]==='number'?{n,day:J[1]}:null;}   // who still owes you a juice for the oranges
   if(Array.isArray(d.dogScare))for(const e of d.dogScare){const n=Array.isArray(e)&&people.find(m=>m.o.name===e[0]);if(n&&typeof e[1]==='number'){n.dogScareDay=e[1];if(e[2])n.dogScareTold=e[1];}}   // the owner still remembers you scared 小黃 today
@@ -13775,7 +13780,7 @@ function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null
   (d.dents||[]).forEach(q=>{const P=parked.find(p=>p.m.owner===q[0]);if(P){P.dent=true;P.dentFee=q[1];dentShow(P,true);}});   // a dent nobody owned up to is still there
   if(d.tvAsk&&d.tvAsk[0]===day){forgotDay=day;const f=d.tvAsk[1],H=f&&houses[f[0]],n=f&&people.find(m=>m.o.name===f[1]);   // a TV favour asked today is still waiting after a reload
     if(H&&n){forgot={H,n};H.S.tv=true;H.wantTv=false;applySwitches();}else if(d.tvAsk[2]!=null&&houses[d.tvAsk[2]]){const T=houses[d.tvAsk[2]];tvLeft={H:T};T.S.tv=true;T.wantTv=false;applySwitches();}}   // wantTv: so the house's own TV keeper does not switch it off on the first frame
-  (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r){r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});hireLoad(d.hire);return true;}catch(e){return false;}}
+  (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r){r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});hireLoad(d.hire);crateLoad(d.crates);return true;}catch(e){return false;}}
 let noSave=false;
 // --- your record: how far you have gone and what you have done; reaching a mark earns a badge and a little money ---
 const stats={walk:0,drive:0,jobs:0,earned:0,done:{}};let stLast=null,stCash=null,stQuest=null;
@@ -18024,11 +18029,29 @@ const CRATE_S=.6,CRATE_AHEAD=.9,crates=[];
       part(.1,.11,.26,skin,e+.075,.14,.23,.38,.2);part(.12,.13,.3,sleeve,e+.12,.01,.47,.45,.16);h.visible=false;mesh.add(h);return h;});
     const b={kind:'crate',name:'木箱',m:8,r:CRATE_S/2,held:false,p:new THREE.Vector3(x,CRATE_S/2,z),v:new THREE.Vector3(),mesh,hands,col:[0,0,0,0],box:[0,0,0,0,0,0]};
     mesh.userData={tip:'點一下：搬起木箱',act:()=>{if(!held&&!decorHeld&&nearCrate()===b)liftCrate(b);}};
-    crates.push(b);setCrate(b,x,z);}
+    b.home=[x,z];b.cells=[];crates.push(b);setCrate(b,x,z);}
 })();
 function setCrate(b,x,z){const h=CRATE_S/2;b.p.set(x,h,z);b.mesh.position.copy(b.p);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(1);for(const q of b.hands)q.visible=false;
-  b.col.splice(0,4,x-h,x+h,z-h,z+h);lowWall(b.col,CRATE_S);b.box.splice(0,6,x-h,x+h,0,CRATE_S,z-h,z+h);pboxes.push(b.box);interact.push(b.mesh);}
-function unsetCrate(b){for(const[list,q]of[[colliders,b.col],[vaultables,b.col],[pboxes,b.box],[interact,b.mesh]]){const i=list.indexOf(q);if(i>=0)list.splice(i,1);}}
+  b.col.splice(0,4,x-h,x+h,z-h,z+h);lowWall(b.col,CRATE_S);b.box.splice(0,6,x-h,x+h,0,CRATE_S,z-h,z+h);pboxes.push(b.box);interact.push(b.mesh);crateGrid(b);}
+function unsetCrate(b){for(const[list,q]of[[colliders,b.col],[vaultables,b.col],[pboxes,b.box],[interact,b.mesh]]){const i=list.indexOf(q);if(i>=0)list.splice(i,1);}
+  for(const k of b.cells)grid[k]=0;b.cells=[];for(const c of crates)if(c!==b&&colliders.includes(c.col))crateGrid(c);}
+// the neighbours' walking map (50-people.js) is made once at the start, so a set-down crate is marked on it, and taken off again
+function crateGrid(b){const c=b.col;for(let j=cellZ(c[2]-NR);j<=cellZ(c[3]+NR);j++)for(let i=cellX(c[0]-NR);i<=cellX(c[1]+NR);i++){const x=BB.x0+(i+.5)*GC,z=BB.z0+(j+.5)*GC,k=j*GW+i;
+  if(!grid[k]&&x>c[0]-NR&&x<c[1]+NR&&z>c[2]-NR&&z<c[3]+NR){grid[k]=1;b.cells.push(k);}}}
+// anyone already walking a route through the spot where you just put a crate thinks again
+function crateReroute(b){const c=b.col,thru=(x0,z0,x1,z1)=>{const m=Math.ceil(Math.hypot(x1-x0,z1-z0)/.1)||1;for(let i=0;i<=m;i++){const x=x0+(x1-x0)*i/m,z=z0+(z1-z0)*i/m;if(x>c[0]-NR&&x<c[1]+NR&&z>c[2]-NR&&z<c[3]+NR)return true;}return false;};
+  for(const n of people){if(n.hidden||!n.path||!n.path.length)continue;let x=n.pos.x,z=n.pos.z;
+    for(const q of n.path){if(thru(x,z,q[0],q[1])){const e=n.path[n.path.length-1],P=findPath(n.pos.x,n.pos.z,e[0],e[1]);if(P){n.path=P;stats.crateDetour=(stats.crateDetour||0)+1;}break;}x=q[0];z=q[1];}}}
+// saved: where each crate stands. One in your arms is saved where you last picked it up.
+function crateSave(){return crates.map(b=>[+((b.col[0]+b.col[1])/2).toFixed(2),+((b.col[2]+b.col[3])/2).toFixed(2)]);}
+// back where they were; never on a road, inside each other or on top of you (then back by your door instead)
+function crateLoad(list){for(const b of crates)unsetCrate(b);const h=CRATE_S/2,done=[];
+  const ok=(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&inWorld(x,z,h)&&!onAnyRoad(x,z)&&!(Math.abs(x-pos.x)<h+PR+.05&&Math.abs(z-pos.z)<h+PR+.05)&&!done.some(q=>Math.abs(x-q[0])<CRATE_S&&Math.abs(z-q[1])<CRATE_S);
+  crates.forEach((b,i)=>{const s=Array.isArray(list)&&list[i],[hx,hz]=b.home,at=[s,[hx,hz],[hx,hz+1],[hx,hz-1],[hx-1,hz],[hx+1,hz]].find(q=>q&&ok(q[0],q[1]))||b.home;
+    done.push(at);setCrate(b,at[0],at[1]);});}
+// carrying, you stay outside: the doorway stops you (70-controls.js)
+let crateDoorAt=-1e9;
+function crateDoor(){const now=performance.now();if(now-crateDoorAt<2500)return;crateDoorAt=now;stats.crateDoor=(stats.crateDoor||0)+1;crateNo('進門');}
 function carrying(){return!!held&&held.kind==='crate';}
 // what you cannot do with your arms full: says so and answers true
 function crateNo(what){if(!carrying())return false;const no='手上抱著木箱，不能'+what;
@@ -18043,6 +18066,7 @@ function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[
   if(aloft||onRoofTop||seat||ride||onBus)return'這裡不能放箱子。';
   if([-h,h].some(dx=>[-h,h].some(dz=>onAnyRoad(x+dx,z+dz))))return'不能放在馬路上，會擋到車。';
   if(!inWorld(x,z,h)||z-h<WORLD.shore)return'這裡不能放箱子。';
+  if(roomAt(x,z)&&!roomAt(pos.x,pos.z))return'箱子不能放進屋裡。';
   if(people.some(n=>!n.hidden&&Math.hypot(n.pos.x-x,n.pos.z-z)<h+.35))return'那裡有人，箱子放不下去。';
   if(colliders.some(hits)||doors.some(d=>hits(doorArea(d))))return'那裡擋住了，箱子放不下。找個空一點的地方。';
   for(let i=1;i<10;i++){const a=pos.x+(x-pos.x)*i/10,c=pos.z+(z-pos.z)*i/10;if(colliders.some(q=>a>q[0]&&a<q[1]&&c>q[2]&&c<q[3]))return'中間隔著東西，箱子放不過去。';}
@@ -18050,7 +18074,7 @@ function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[
   return null;}
 function placeCrate(){if(!carrying())return false;const b=held,x=pos.x-Math.sin(yaw)*CRATE_AHEAD,z=pos.z-Math.cos(yaw)*CRATE_AHEAD,why=cratePlaceWhy(x,z);
   if(why){stats.crateRefused=(stats.crateRefused||0)+1;say(why);return false;}
-  held=null;b.held=false;setCrate(b,x,z);actKey='';stats.cratePut=(stats.cratePut||0)+1;sfxBump();say('你把木箱放下了。');return true;}
+  held=null;b.held=false;setCrate(b,x,z);crateReroute(b);actKey='';stats.cratePut=(stats.cratePut||0)+1;sfxBump();say('你把木箱放下了。');saveGame();return true;}
 // in your arms: in front of your chest, turning with you (not with where you look)
 function carryCrate(){const b=held;b.p.set(camera.position.x-Math.sin(yaw)*.72,camera.position.y-.55,camera.position.z-Math.cos(yaw)*.72);
   b.mesh.position.copy(b.p);b.mesh.rotation.set(0,yaw,0);for(const q of b.hands)q.visible=!third;}
@@ -18156,6 +18180,7 @@ function blocked(x,z){
   if(aloft){const d=Math.hypot(x-WORLD.isle.x,z-WORLD.isle.z);return d<.97||d>1.36;}
   {const h=skateFloor(x,z);if(h-skateFloor(pos.x,pos.z)>.35&&jumpY<h-.35)return true;}                 // the tall back of a skate ramp is a wall, unless you are already in the air above it                 // on the lighthouse walkway: a ring round the lamp, with a rail
   if(!inWorld(x,z,PR)&&!onIsle(x,z,PR+.3)&&!inSea(x,z))return true;                               // the town, the island, or out in the sea (swimming)
+  if(carrying()&&roomAt(x,z)&&!roomAt(pos.x,pos.z)){crateDoor();return true;}
   for(const d of doors){const c=doorArea(d),hit=(a,b)=>a>c[0]-PR&&a<c[1]+PR&&b>c[2]-PR&&b<c[3]+PR;
     if(hit(x,z)&&!hit(pos.x,pos.z))return true;}                              // a door stops you, but never traps you if it moved onto you
   for(const c of colliders)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR&&!(c.crawl&&crouch))return true;   // crouched, you fit under a low rail

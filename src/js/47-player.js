@@ -401,7 +401,7 @@ function nearSpot(pose){let best=null,bd=1.6;
     const d=Math.min(Math.hypot(A.ap[0]-pos.x,A.ap[1]-pos.z),Math.hypot(A.an[0]-pos.x,A.an[2]-pos.z));if(d<bd){bd=d;best=k;}}
   return best;}
 const nearSeat=()=>nearSpot('sit'),nearBed=()=>nearSpot('lie');
-function sitDown(){const k=nearSeat();if(!k)return;seat={k,A:ACT[k]};vel.x=vel.z=0;yaw=seat.A.yaw+Math.PI;pitch=-.05;seatTaken(k);sitHosts();
+function sitDown(){const k=nearSeat();if(!k||crateNo('坐下來'))return;seat={k,A:ACT[k]};vel.x=vel.z=0;yaw=seat.A.yaw+Math.PI;pitch=-.05;seatTaken(k);sitHosts();
   if(seat.A.roof){const first=!stats.roofBench;stats.roofBench=(stats.roofBench||0)+1;if(first)stam=Math.min(1,stam+.3);
     say(first?'你坐在公寓頂樓的長椅上。風吹過來，整條支線街、大馬路的車和遠遠的海都在你眼前。坐一下就覺得好放鬆。（體力 +30%）':dark>.5?'你坐在頂樓看夜景，街燈一盞一盞亮著。':'你坐在頂樓的長椅上，看著下面的街。');}}
 // stay sitting in somebody else's home long enough and they start to hint it is time to go: sooner at night, sooner still if they don't like you, never for a good friend in the daytime
@@ -437,7 +437,7 @@ function seatTaken(k){for(const m of people){if(m.want!==k||m.hidden||m.lie||m.p
 // lying down: time runs fast until morning (or until you move), and you wake up rested
 let napSpeed=-1;
 let napFrom=0;
-function lieDown(){const k=nearBed();if(!k)return;seat={k,A:ACT[k],lie:true};napFrom=clock;vel.x=vel.z=0;pitch=1.15;napSpeed=speedIdx;speedIdx=2;$('bSpeed').textContent='時間：'+SPEEDS[2][1];
+function lieDown(){const k=nearBed();if(!k||crateNo('躺下睡覺'))return;seat={k,A:ACT[k],lie:true};napFrom=clock;vel.x=vel.z=0;pitch=1.15;napSpeed=speedIdx;speedIdx=2;$('bSpeed').textContent='時間：'+SPEEDS[2][1];
   say('你躺下來睡覺了。時間會過得很快，鬧鐘 '+alarmH+' 點會叫你起床（點床頭的鬧鐘可以改時間）；動一下也會醒。');}
 function standUp(){if(!seat)return;if(seat.lie){speedIdx=napSpeed<0?1:napSpeed;$('bSpeed').textContent='時間：'+SPEEDS[speedIdx][1];stam=1;pitch=-.05;let extra='';
     {const H=houses.find(h=>h.lot.forSale),c=rides[0];                       // your own car parked outside your own home: it gets looked after while you sleep
@@ -596,7 +596,7 @@ function rideHit(r,x,z,h){hitCar=null;hitParked=null;
   return false;
 }
 function nearRide(){let best=null,bd=1e9;for(const r of rides){if(r.away)continue;const d=Math.hypot(r.x-pos.x,r.z-pos.z)-r.S.R;if(d<2&&d<bd){bd=d;best=r;}}return best;}
-function getIn(){const r=nearRide();if(!r||ride||crateNo('上車'))return;putDown();standUp();ride=r;r.v=0;vel.x=vel.z=0;jumpY=jumpV=0;if(r.rider)r.rider.visible=true;showItems();
+function getIn(){const r=nearRide();if(!r||ride||crateNo('搭車或騎車'))return;putDown();standUp();ride=r;r.v=0;vel.x=vel.z=0;jumpY=jumpV=0;if(r.rider)r.rider.visible=true;showItems();
   say(r.kind==='car'?'你上車了。先按 0 繫安全帶。W 或往前推是油門，S 是煞車和倒車，A D 是方向盤。':r.kind==='moto'?'你騎上機車了。W 催油門，S 煞車，A D 轉彎。它比車子還快，小心騎。':r.jet?(stats.jetRides=(stats.jetRides||0)+1,'')+'你騎上水上摩托車了。W 催油門，S 煞車和倒退，A D 轉彎。它比小船快很多，轉彎也快。要下來請騎回沙灘或碼頭旁邊。':r.kind==='boat'?'你坐上小船了。W 往前，S 煞車和倒退，A D 轉彎。船在水上會滑比較久才停。要下船請開回沙灘旁邊。':'你騎上腳踏車了。W 踩踏板，S 煞車，A D 轉彎。腳踏車可以騎上人行道。');}
 function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下來再下車。');return;}manSig=0;
   if(r.S.water){const P=WORLD.pier,px=Math.max(P.x0+.5,Math.min(P.x1-.5,r.x)),pz=Math.max(P.z0+.6,Math.min(P.z1,r.z));
@@ -1051,7 +1051,7 @@ function skidMark(o,on,x0,z0,h,back,offs,w){if(!o.skidCur)o.skidCur=[];if(!on){o
 function skidStep(dt){const k=rainOn?3:1;for(const m of skids){if(!m.mesh.visible)continue;m.age+=dt*k;const o=.65*Math.max(0,1-m.age/90);m.mesh.material.opacity=o;if(o<=0)m.mesh.visible=false;}}
 let onBus=null,busBell=false,isleSeen=false,hbT=0,skidT=0,toldHb=false;
 function nearBus(){if(ride||onBus)return null;for(const c of cars)if((c.bus||c.taxi&&!c.fare&&!c.npcIn)&&c.on&&c.dwell>0&&Math.hypot(c.x-pos.x,c.z-pos.z)<(c.taxi&&c.x>JX0&&c.z>ST.z1+4?9.2:5.2))return c;return null;}   // on the side street you can get in from either pavement
-function boardBus(){const c=nearBus();if(!c||crateNo('上車'))return;
+function boardBus(){const c=nearBus();if(!c||crateNo('搭車或騎車'))return;
   if(c.taxi){putDown();standUp();onBus=c;busBell=false;vel.x=vel.z=0;jumpY=jumpV=0;sfxDoor(c.x,c.z);taxiMenu();return;}
   if(cardShort(5)){say('公車票要 $5，你的錢不夠。');return;}
   putDown();standUp();cash-=5;sfxCoin();onBus=c;busBell=false;c.dwell=Math.max(c.dwell,1.5);vel.x=vel.z=0;jumpY=jumpV=0;busTrips++;

@@ -6403,5 +6403,10 @@ const EN_DICT={
 "那裡擋住了，箱子放不下。找個空一點的地方。":"Something is in the way there. Find a clearer spot for the crate.",
 "中間隔著東西，箱子放不過去。":"Something is between you and that spot.",
 "那裡有車，箱子放不下。":"There's a vehicle there, so the crate can't go down.",
-"你把木箱放下了。":"You put the crate down."
+"你把木箱放下了。":"You put the crate down.",
+"進門":"go through the door",
+"坐下來":"sit down",
+"躺下睡覺":"lie down to sleep",
+"搭車或騎車":"get in or on anything",
+"箱子不能放進屋裡。":"The crate can't go indoors."
 };
