@@ -3,6 +3,8 @@
 const colliders=[];          // floor areas you cannot walk through   [x0,x1,z0,z1]
 const vaultables=[];         // the low ones among the colliders (walls and fences up to 1.2 m) that you can climb over
 const lowWall=(r,h)=>{r.vaultH=h;colliders.push(r);vaultables.push(r);};
+const crawlRails=[];         // low rails among the colliders: walkable only while you crouch
+const lowRail=r=>{r.crawl=true;colliders.push(r);crawlRails.push(r);};
 const pboxes=[];             // shapes balls bounce off               [x0,x1,y0,y1,z0,z1]
 const interact=[];           // things you can click
 const ACT={};                // places a person can do something, by name (tv1, tv2, sleep1, read1 ...)

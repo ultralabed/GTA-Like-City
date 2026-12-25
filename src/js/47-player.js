@@ -240,7 +240,7 @@ function vaultStep(dt){const V=vault;if(ride||onBus||seat||aloft||Math.hypot(pos
   camera.position.set(pos.x,pos.y+jumpY,pos.z);camera.rotation.set(pitch*(1-w)-1.02*w,yaw,reduce?0:arc*.12);       // you look down at your hands and lean over sideways
   if(k>=1){vaultEnd();sfxStep();jolt(1);return false;}return true;}
 function vaultHint(){if(stats.vaultTold||!vaultPlan())return;stats.vaultTold=1;say(isTouch?'這個不高，可以翻過去：面向它，按「翻過去」。':'這個不高，可以翻過去：面向它，按空白鍵（手把按 A）。');}
-function jump(){if(vault)return;if(climb){letGo();return;}if(seat&&seat.A.pv){swingJump();return;}if(vaultStart())return;if(jumpY===0&&!ride&&!seat&&!aloft&&waterDepth()<.5){jumpV=4.2;jolt(1);}}
+function jump(){if(vault||underRail())return;if(climb){letGo();return;}if(seat&&seat.A.pv){swingJump();return;}if(vaultStart())return;if(jumpY===0&&!ride&&!seat&&!aloft&&waterDepth()<.5){jumpV=4.2;jolt(1);}}
 // --- the sea ---
 // The ground is really flat, so wading is faked: the further out you go, the lower your eyes sink, as if the seabed sloped away.
 function waterDepth(){return glide.on||ferris.on||bump.on||ride||onPier(pos.x,pos.z)||onIsle(pos.x,pos.z,-1)||onRaft(pos.x,pos.z,-.3)?0:Math.max(0,Math.min(1.32,(WORLD.shore-pos.z)*.3));}
@@ -843,8 +843,14 @@ function highFive(){const n=fivePal(),now=performance.now()/1000;if(!n||now-five
 // --- crouching: you go low and slow. Animals are not afraid of someone small and quiet ---
 let crouch=false,crouchK=0;let fastAt=-99,wrongT=0,wrongAt=-99;
 let toldLane=false;const onBikeLane=(x,z)=>{const S=WORLD.street;return x>-110&&x<110&&(Math.abs(z-(S.z0+.55))<.75||Math.abs(z-(S.z1-.55))<.75);};
-function toggleCrouch(){if(ride||onBus||seat||aloft||waterDepth()>.3)return;crouch=!crouch;actKey='';if(crouch){runLock=false;say('你蹲下來了，走得很慢、很安靜。小橘不會怕蹲著的人。再按 C 站起來。');}}
-function crouchStep(dt){if(crouch&&(ride||onBus||seat||jumpY>0||waterDepth()>.3)){crouch=false;actKey='';}crouchK+=((crouch||performance.now()-castleAt<900||performance.now()-landAt<380?1:0)-crouchK)*(1-Math.exp(-dt*9));}
+// are you (on foot) right under a low rail? Then you stay down until you are out from under it, whatever else happens
+function underRail(){return!ride&&!onBus&&!seat&&!aloft&&!onRoofTop&&crawlRails.some(c=>pos.x>c[0]-PR&&pos.x<c[1]+PR&&pos.z>c[2]-PR&&pos.z<c[3]+PR);}
+// walked into one standing up: say once how to get through
+function crawlHint(x,z){if(crouch||stats.railTold||!crawlRails.some(c=>x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR))return;stats.railTold=1;say(isTouch?'欄杆太低，走不過去：按「蹲下」就能鑽過去。':'欄杆太低，走不過去：按 C（手把按 B）蹲下就能鑽過去。');}
+let wasUnder=false;
+function toggleCrouch(){if(ride||onBus||seat||aloft||waterDepth()>.3)return;if(crouch&&underRail()){say('頭上是欄杆，站不起來。先鑽出去。');return;}crouch=!crouch;actKey='';if(crouch){runLock=false;say('你蹲下來了，走得很慢、很安靜。小橘不會怕蹲著的人。再按 C 站起來。');}}
+function crouchStep(dt){const under=underRail();if(under){if(!crouch){crouch=true;actKey='';}}else{if(wasUnder&&crouch)stats.crawls=(stats.crawls||0)+1;if(crouch&&(ride||onBus||seat||jumpY>0||waterDepth()>.3)){crouch=false;actKey='';}}wasUnder=under;
+  crouchK+=((crouch||performance.now()-castleAt<900||performance.now()-landAt<380?1:0)-crouchK)*(1-Math.exp(-dt*9));}
 function dance(){if(ride||onBus||seat)return;if(emote==='dance'){emote='';return;}emote='dance';emoteT=1e9;danceTick=0;say('你開始跳舞！動一下就會停。愛玩的人看到可能會跟你一起跳'+(myRoom()?'。':'；在外面跳，路過的人覺得好看還會丟零錢給你（一天最多 $60）。'));}
 function emoteStep(dt){if(!emote)return;emoteT-=dt;if(emoteT<=0||ride||onBus||seat||(emote==='dance'&&Math.hypot(vel.x,vel.z)>.5)){emote='';return;}
   if(emote!=='dance')return;stam=Math.max(0,stam-.01*dt);danceTick-=dt;if(danceTick>0)return;danceTick=2.2;const now=performance.now()/1000;

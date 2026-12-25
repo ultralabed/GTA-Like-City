@@ -176,4 +176,13 @@ for(const o of WORLD.outdoor)if(o.type==='apartment'){const m=new THREE.Mesh(new
   crates(gap('garage','diner'),64.6);crates(gap('diner','boutique'),65.2);
   wall(gap('boutique','clinicB'),64.8);wall(gap('clinicB','aptHall'),65.2);
   wall([-6.18,-3.16],.2);                                   // between number 5 and number 1: the short cut from your door to the beach side
+  // a low height bar across the gap between number 3 and number 9: too low to walk under, so crouch
+  const sc=cv(256,32),s=sc.getContext('2d');s.fillStyle='#f2c23d';s.fillRect(0,0,256,32);s.fillStyle='#232328';
+  for(let i=-1;i<9;i++){s.beginPath();s.moveTo(i*32,32);s.lineTo(i*32+16,32);s.lineTo(i*32+32,0);s.lineTo(i*32+16,0);s.fill();}
+  const stripes=new THREE.MeshStandardMaterial({map:tex(sc,true),roughness:.6}),steel=std(0x6a7078,.5);
+  const[x0,x1]=[houses.find(H=>H.no===3).x1,houses.find(H=>H.no===9).x0],z=-1.9,x=(x0+x1)/2,w=x1-x0;                  // (north of the washing line that hangs in that gap)
+  box(w,.2,.08,stripes,x,1.27,z);box(w,.05,.05,steel,x,1.62,z);
+  for(const px of[x0+.06,x,x1-.06])box(.08,.5,.08,steel,px,1.4,z);      // the middle post hangs from the top tube: nothing under the bar to bump into
+  for(const px of[x0+.06,x1-.06])box(.1,1.66,.1,steel,px,.83,z);
+  lowRail([x0,x1,z-.08,z+.08]);pboxes.push([x0,x1,1.17,1.65,z-.08,z+.08]);
   weldStatic(g);cur=prev;})();

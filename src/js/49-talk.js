@@ -1333,7 +1333,7 @@ function moveSpeed(dt,want){const wd=waterDepth();
     else swimOut=0;
     return 1.9*(1-.5*Math.min(1,wd/1.3));}
   if(boarding()){stam=Math.max(0,Math.min(1,stam+.04*dt));return 4.6;}                              // on the skateboard: quick, and your legs get a rest
-  const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||Math.hypot(joy.x,joy.y)>.93)&&want>.1&&stam>0&&!ride&&!seat;
+  const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||(!crouch&&Math.hypot(joy.x,joy.y)>.93))&&want>.1&&stam>0&&!ride&&!seat&&!underRail();   // crouched, pushing the phone stick all the way does not stand you up
   heatStep(dt,want);soakStep(dt);coldStep(dt);
   if(run&&crouch){crouch=false;actKey='';}
   stam=Math.max(0,Math.min(1,stam+(run?(performance.now()<buzzUntil?-.035:-.09):seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}

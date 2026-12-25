@@ -21,8 +21,8 @@ function tickBody(now){
   unstuckStep(dt,f,s);fiveStep();bubbleStep(dt);chalkStep(dt);hopStep(dt);planeStep(dt);
   if(!playerStep(dt,f,s)){
   windPushStep(sp>0&&tl>.05);const e=1-Math.exp(-dt*10);vel.x+=(tx*sp+windPush.x-vel.x)*e;vel.z+=(tz*sp+windPush.z-vel.z)*e;
-  const nx=pos.x+vel.x*dt;if(!blocked(nx,pos.z))pos.x=nx;else{vel.x=0;edgeSay(nx,pos.z);vaultHint();}
-  const nz=pos.z+vel.z*dt;if(!blocked(pos.x,nz))pos.z=nz;else{vel.z=0;edgeSay(pos.x,nz);vaultHint();}
+  const nx=pos.x+vel.x*dt;if(!blocked(nx,pos.z))pos.x=nx;else{vel.x=0;edgeSay(nx,pos.z);vaultHint();crawlHint(nx,pos.z);}
+  const nz=pos.z+vel.z*dt;if(!blocked(pos.x,nz))pos.z=nz;else{vel.z=0;edgeSay(pos.x,nz);vaultHint();crawlHint(pos.x,nz);}
   const v=Math.hypot(vel.x,vel.z);bob+=v*dt*3.6;
   {const base=camera.aspect<1?82:68,want=scope&&aloft?(camera.aspect<1?26:20):base+(v>2.6?7:0);if(Math.abs(camera.fov-want)>.1){camera.fov+=(want-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix();}}   // the view widens a little when you run
   if(v>.6&&jumpY===0){const sn2=Math.floor(bob*2/Math.PI);if(sn2!==stepNo){stepNo=sn2;sfxStep();}}

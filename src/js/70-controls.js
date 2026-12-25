@@ -11,7 +11,7 @@ function blocked(x,z){
   if(!inWorld(x,z,PR)&&!onIsle(x,z,PR+.3)&&!inSea(x,z))return true;                               // the town, the island, or out in the sea (swimming)
   for(const d of doors){const c=doorArea(d),hit=(a,b)=>a>c[0]-PR&&a<c[1]+PR&&b>c[2]-PR&&b<c[3]+PR;
     if(hit(x,z)&&!hit(pos.x,pos.z))return true;}                              // a door stops you, but never traps you if it moved onto you
-  for(const c of colliders)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR)return true;
+  for(const c of colliders)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR&&!(c.crawl&&crouch))return true;   // crouched, you fit under a low rail
   for(const rd of rides){if(rd===ride)continue;const fx=Math.cos(rd.h),fz=-Math.sin(rd.h);        // parked vehicles are solid
     for(const k of rd.S.pts){const cx=rd.x+fx*k,cz=rd.z+fz*k,d=Math.hypot(x-cx,z-cz);if(d<rd.S.R+PR&&Math.hypot(pos.x-cx,pos.z-cz)>=d)return true;}}
   for(const c of cars){if(!c.on)continue;const q=c.box,hit=(a,b)=>a>q[0]-PR&&a<q[1]+PR&&b>q[2]-PR&&b<q[3]+PR;if(hit(x,z)&&!hit(pos.x,pos.z))return true;}   // cars are solid too
