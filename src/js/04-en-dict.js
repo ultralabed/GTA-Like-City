@@ -2,6 +2,8 @@
 // One line per piece, in the order the pieces appear in the source. A piece that is missing here simply stays in Chinese.
 // tools/i18n.js lists the pieces that still need a line.
 const EN_DICT={
+"⛽ 油":"⛽ Gas",
+"🔧 車況":"🔧 Health",
 "✈️ 跟小朋友比紙飛機":"✈️ Paper plane contests with children",
 "✈️ 紙飛機比賽贏":"✈️ Paper plane contests won",
 "跟你比紙飛機 ✈️":"having a paper plane contest with you ✈️",

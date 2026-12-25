@@ -1253,12 +1253,17 @@ function slotMenu(line){const el=$('talk');el.hidden=false;el.textContent='';tal
   add('關掉',()=>{el.hidden=true;});}
 $('bSlots').onclick=()=>{slotMenu();};
 $('bReset').onclick=()=>{noSave=true;try{localStorage.removeItem(SAVE_KEY);}catch(e){}try{location.reload();}catch(e){}};
+// the two bars beside the speedometer, for anything with a petrol tank (the car and the motorbikes; boats have neither bar)
+const condOf=r=>r.kind==='car'?1-carDmg:1;                                             // motorbikes do not wear out yet
+function gaugeStep(){const r=ride&&ride.S.tank&&!ride.S.water?ride:null;$('gauges').hidden=!r;if(!r)return;
+  for(const[id,v]of[['gFuel',r.fuel],['gCond',condOf(r)]]){const row=$(id),n=Math.round(Math.max(0,Math.min(1,v))*100);row.querySelector('b').style.width=n+'%';row.querySelector('em').textContent=n+'%';row.classList.toggle('low',n<25);}}
 function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+rep+'　體力 '+Math.round(stam*100)+(heat?'　'+'★'.repeat(heat):'');
   if(heat&&performance.now()-heatAt>45000){heat--;heatAt=performance.now();}              // 45 quiet seconds take one star away
   if(++saveNo%40===0)saveGame();                                                          // the game saves itself every 10 seconds or so
   const q=$('quest');q.hidden=!quest&&!seaJob&&!drone.on&&!airJob&&!glide.on&&!ferris.on&&!bump.on&&!power.out&&!gateDuty.on;if(!quest&&seaJob)q.textContent=seaJobText();else if(!quest&&drone.on)q.textContent=droneText()+(airJob?'｜'+airText():'');else if(!quest&&airJob)q.textContent=airText()+'（放出空拍機去拍）';if(quest)q.textContent=quest.type==='race'?quest.text:(quest.type==='seek'||quest.type==='hide')?'🙈 '+quest.text:'任務：'+quest.text+'（做完給 $'+quest.reward+'）';if(power.out&&!quest&&!seaJob&&!drone.on&&!airJob)q.textContent=powerText();if(gateDuty.on&&!quest)q.textContent=gateText();if(glide.on)q.textContent=glideText();if(ferris.on)q.textContent=ferrisText();if(bump.on)q.textContent=bumpText();
   rideQuest();owedStep();umbStep();grudgeStep();lookStep();farWaveStep();lostStep();picAskStep();speedPassStep();parcelQuest();moveQuest();paperQuest();stockStep();askFavor();storyQuest();dogQuest();dogWalkStep();seekStep();hideStep();kidGameStep();waterQuest();trackStats();
-  $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'')+(camAhead()?'　📸 測速 40'+(Math.abs(ride.v)*3.6>42?' 慢一點！':''):'');
+  $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(camAhead()?'　📸 測速 40'+(Math.abs(ride.v)*3.6>42?' 慢一點！':''):'');
+  gaugeStep();
   if(ride){const sz=ride.S.tank&&szHours()&&inSchoolZone(ride.x,ride.z),lim=!ride.S.tank||ride.S.water||!onAnyRoad(ride.x,ride.z)||(quest&&quest.type==='race')?0:sz?20:40,kmh=Math.abs(ride.v)*3.6,over=lim>0&&kmh>lim+2;   // over the limit: the speedometer turns red and says what the limit is
     if(over||sz)$('speed').textContent+='　限速 '+lim+(over?' ⬇':'');$('speed').classList.toggle('over',over);}
   if(talkN&&(talkN.hidden||talkN.lie||Math.hypot(talkN.pos.x-pos.x,talkN.pos.z-pos.z)>4.2))closeTalk();}

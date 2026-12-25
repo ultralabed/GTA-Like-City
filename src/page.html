@@ -49,6 +49,16 @@ h1 small{display:block;font-family:var(--body);font-weight:400;font-size:12px;co
 .acts{position:absolute;right:max(16px, env(safe-area-inset-right, 0px));bottom:calc(84px + env(safe-area-inset-bottom, 0px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 .acts button{pointer-events:auto;padding:12px 16px;font-size:14px}
 .speed{font:700 20px/1 var(--display);font-variant-numeric:tabular-nums;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.dash{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+/* fuel and condition of the car or motorbike you are on; a bar turns red under 25% */
+.gauges{font:600 11px/1.2 var(--body);font-variant-numeric:tabular-nums;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:5px 10px;display:flex;flex-direction:column;gap:3px}
+.gauges div{display:flex;align-items:center;gap:6px}
+.gauges span{min-width:4.6em;white-space:nowrap}
+.gauges i{width:72px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+.gauges b{display:block;height:100%;background:#59d07a}
+.gauges em{font-style:normal;min-width:2.8em;text-align:right}
+.gauges .low b{background:#ff5a4a}
+.gauges .low span,.gauges .low em{color:#ff8a80}
 .speed.over{background:rgba(196,48,40,.88);color:#fff;border-color:#ff8a80}
 .bag{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .bag button{padding:9px 12px;font-size:12px}
@@ -150,7 +160,7 @@ body.photo .hud,body.photo #tags,body.photo #cross,body.photo #tip,body.photo .a
     <div id="phys" class="phys" hidden></div>
     <div id="minds" class="phys minds" hidden></div>
   </div>
-  <div class="acts"><output id="speed" class="speed" hidden>0 km/h</output><div id="bag" class="bag"></div><div id="acts" class="actcol"></div></div>
+  <div class="acts"><div id="bag" class="bag"></div><div id="acts" class="actcol"></div><div class="dash"><div id="gauges" class="gauges" hidden><div id="gFuel"><span>⛽ 油</span><i><b></b></i><em></em></div><div id="gCond"><span>🔧 車況</span><i><b></b></i><em></em></div></div><output id="speed" class="speed" hidden>0 km/h</output></div></div>
   <div id="talk" class="talk" hidden></div>
   <div id="radar" class="map radar"><canvas id="radarc" width="208" height="208" aria-label="小雷達地圖"></canvas></div>
   <div id="map" class="map" hidden><canvas id="mapc" width="416" height="280" aria-label="街道地圖"></canvas><div id="mapcap" style="line-height:1.35;font-size:11px;padding:5px 8px;background:rgba(10,12,20,.82);color:#e9e4da;max-width:208px"></div></div>
