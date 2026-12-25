@@ -131,7 +131,8 @@ function thirdCam(dt,t){
   const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>me.cur[k]+=(P[k]-me.cur[k])*kp);
   const c=me.cur,J=me.J;
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);
-  J.al.rotation.set(c.alx,0,c.alz);J.ar.rotation.set(c.arx,0,c.arz);J.el.rotation.x=c.elx;J.er.rotation.x=c.erx;
+  J.al.rotation.set(c.alx,0,c.alz);J.ar.rotation.set(c.arx,0,c.arz);J.el.rotation.x=c.elx;J.er.rotation.x=c.erx;J.al.visible=J.ar.visible=!(fp&&carrying()&&!mirrorOn);   // carrying a crate in first person: the hands on the crate are yours
+  
   J.hl.rotation.x=c.hlx;J.hr.rotation.x=c.hrx;J.kl.rotation.x=c.klx;J.kr.rotation.x=c.krx;
   liveBody(me,t,dt,name==='walk',0,!!lieQ2,emote?'h':heat?'u':'n');me.scarf.visible=seasonIdx===3&&!myRoom();
   me.root.position.set(pos.x,y+c.yo,pos.z);meQ.setFromAxisAngle(up3,meYaw);if(swim)meQ.multiply(swimQ);me.root.quaternion.slerp(lieQ2||meQ,1-Math.exp(-dt*8));

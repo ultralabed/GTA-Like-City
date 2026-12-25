@@ -87,7 +87,7 @@ function up(e){
   if(down&&down.id===e.pointerId&&e.type==='pointerup'){
     const tap=performance.now()-down.t<300&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8;
     if(tap){
-      if(held)throwHeld();
+      if(held&&!carrying())throwHeld();
       else if(locked)tryInteract(0,0);
       else{const p=toNdc(e);
         if(!tryInteract(p.x,p.y)&&e.pointerType!=='touch'&&canvas.requestPointerLock){
