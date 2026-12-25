@@ -1123,7 +1123,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();gameStep(.25);guestDecorStep();carryHello();if(waterDepth()>1)jolt(3);buddyStep(.25);citizenStep();tidyStep();stoolFetch();stoolNag();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();ladderHint();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();gameStep(.25);guestDecorStep();carryHello();if(waterDepth()>1)jolt(3);buddyStep(.25);citizenStep();tidyStep();stoolFetch();stoolNag();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;badgeQ.push({txt:'🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'),t:performance.now()});}
@@ -1228,7 +1228,7 @@ const KEYS=[['走路','W A S D 走、Shift 跑、空白鍵 跳、V 換第一／�
   ['海邊','G 釣魚（岸邊，或船停著時）、咬了再按一次 G 拉起來'],
   ['跟人互動','點人 說話、接任務、請喝飲料；點門 開關、點球 踢、點電視和燈 開關、點衣櫃左門 換衣服、右門 換髮型、點櫃台 買東西和打工'],
   ['其他','6 在沙灘堆沙堡；7 在橘色浮標旁接海上快遞；8 放出／收回空拍機（在商店買）；9 在燈塔頂背上滑翔翼飛出去；走到西邊摩天輪的台階按 F 坐一圈（$3）；走到最西邊碰碰車場的入口按 F 開一分鐘碰碰車（$5）；晚上停電時走到 3 號前面人行道上的綠色電箱按 F 修好（$30）；開船或騎水上摩托車從西邊衝上海灣東邊的橘色跳台會飛起來（水上摩托車在空中按住空白鍵可以翻一圈）；P 拍照模式（裡面按 Enter 拍一張，拍到景點會收進相簿）；設定裡可以調時間、天氣、重力、聲音、音樂、畫質、小地圖、我的紀錄'],
-  ['遊戲手把','左搖桿 走路／轉方向盤；右搖桿 轉視角；RT 油門（走路時＝點準心對著的東西）、LT 煞車；A 跳／手煞車、B 蹲下、X 上下車、Y 手機；LB 喇叭、RB 跑步；十字鍵：上 換視角、下 坐下、左 收音機、右 招計程車；Back 地圖、Start 釣魚、按下右搖桿 撿起／放下。對話框打開時：十字鍵選按鈕、A 確定、B 關掉']];
+  ['遊戲手把','左搖桿 走路／轉方向盤；右搖桿 轉視角；RT 油門（走路時＝點準心對著的東西）、LT 煞車；A 跳／手煞車（在梯子或燈塔旁＝爬上爬下）、B 蹲下、X 上下車、Y 手機；LB 喇叭、RB 跑步；十字鍵：上 換視角、下 坐下、左 收音機、右 招計程車；Back 地圖、Start 釣魚、按下右搖桿 撿起／放下。對話框打開時：十字鍵選按鈕、A 確定、B 關掉']];
 function showKeys(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;
   const h=document.createElement('strong');h.textContent='操作說明'+(isTouch?'（手機：用右下角的按鈕，下面是鍵盤的按法）':'');el.appendChild(h);
   const box=document.createElement('div');box.style.cssText='max-height:42vh;overflow:auto;margin:6px 0;flex:1 1 100%;width:100%';el.appendChild(box);
@@ -1333,7 +1333,7 @@ function moveSpeed(dt,want){const wd=waterDepth();
     else swimOut=0;
     return 1.9*(1-.5*Math.min(1,wd/1.3));}
   if(boarding()){stam=Math.max(0,Math.min(1,stam+.04*dt));return 4.6;}                              // on the skateboard: quick, and your legs get a rest
-  const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||(!crouch&&Math.hypot(joy.x,joy.y)>.93))&&want>.1&&stam>0&&!ride&&!seat&&!underRail();   // crouched, pushing the phone stick all the way does not stand you up
+  const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||(!crouch&&Math.hypot(joy.x,joy.y)>.93))&&want>.1&&stam>0&&!ride&&!seat&&!climb&&!underRail();   // crouched, pushing the phone stick all the way does not stand you up
   heatStep(dt,want);soakStep(dt);coldStep(dt);
   if(run&&crouch){crouch=false;actKey='';}
   stam=Math.max(0,Math.min(1,stam+(run?(performance.now()<buzzUntil?-.035:-.09):seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}

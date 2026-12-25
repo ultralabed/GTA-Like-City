@@ -2148,6 +2148,12 @@ const EN_DICT={
 "一起坐摩天輪（$":" ride the Ferris wheel together ($",
 "坐摩天輪（$":"Ferris wheel ($",
 "抓著梯子（W 上、S 下、空白鍵放手）":"On the ladder (W up, S down, Space to let go)",
+"到了一個小平台，可以喘口氣。搖桿繼續往上推。":"A small landing, a good place to catch your breath. Keep pushing the stick up.",
+"到了一個小平台。搖桿繼續往下拉。":"A small landing. Keep pulling the stick down.",
+"抓著梯子（搖桿往上爬、往下退）":"On the ladder (stick up or down)",
+"這裡有梯子：按「爬梯子」的按鈕抓住，再把搖桿往上推。":"There is a ladder here: tap the “Climb ladder” button to grab it, then push the stick up.",
+"這裡有梯子：按 L（手把按 A）抓住，按住 W（左搖桿往上）爬上去。":"There is a ladder here: press L (A on a controller) to grab it, then hold W (left stick up) to climb.",
+"你正抓著梯子：搖桿往上推是爬上去，往下拉是爬下來。":"You are on the ladder: push the stick up to climb, pull it down to go down.",
 "爬下梯子":"Climb down ladder",
 "下燈塔":"Leave lighthouse",
 "爬梯子上公寓頂樓":"Climb ladder to apartment roof",
@@ -3905,7 +3911,7 @@ const EN_DICT={
 "其他":"Other",
 "6 在沙灘堆沙堡；7 在橘色浮標旁接海上快遞；8 放出／收回空拍機（在商店買）；9 在燈塔頂背上滑翔翼飛出去；走到西邊摩天輪的台階按 F 坐一圈（$3）；走到最西邊碰碰車場的入口按 F 開一分鐘碰碰車（$5）；晚上停電時走到 3 號前面人行道上的綠色電箱按 F 修好（$30）；開船或騎水上摩托車從西邊衝上海灣東邊的橘色跳台會飛起來（水上摩托車在空中按住空白鍵可以翻一圈）；P 拍照模式（裡面按 Enter 拍一張，拍到景點會收進相簿）；設定裡可以調時間、天氣、重力、聲音、音樂、畫質、小地圖、我的紀錄":"6 build a sand castle on the beach; 7 get a sea delivery by the orange buoy; 8 fly / call back the drone (buy it at the shop); 9 on top of the lighthouse, put on the hang glider and fly off; walk to the steps of the Ferris wheel in the west and press F for one ride ($3); walk to the bumper car gate in the far west and press F for a one-minute ride ($5); in a night power cut, walk to the green power box on the sidewalk in front of No. 3 and press F to fix it ($30); drive a boat or jet ski from the west into the orange ramp on the east side of the bay to fly (on a jet ski, hold Space in the air to flip); P photo mode (press Enter to take a photo; sights go in your album); Settings has time, weather, gravity, sound, music, picture quality, mini map and My records",
 "遊戲手把":"Gamepad",
-"左搖桿 走路／轉方向盤；右搖桿 轉視角；RT 油門（走路時＝點準心對著的東西）、LT 煞車；A 跳／手煞車、B 蹲下、X 上下車、Y 手機；LB 喇叭、RB 跑步；十字鍵：上 換視角、下 坐下、左 收音機、右 招計程車；Back 地圖、Start 釣魚、按下右搖桿 撿起／放下。對話框打開時：十字鍵選按鈕、A 確定、B 關掉":"Left stick walk / steer; right stick look around; RT go (when walking = click what you aim at), LT brake; A jump / handbrake, B crouch, X get in / out, Y phone; LB horn, RB run; D-pad: up change view, down sit, left radio, right call taxi; Back map, Start fish, press right stick to pick up / put down. In a talk box: D-pad to choose, A OK, B close",
+"左搖桿 走路／轉方向盤；右搖桿 轉視角；RT 油門（走路時＝點準心對著的東西）、LT 煞車；A 跳／手煞車（在梯子或燈塔旁＝爬上爬下）、B 蹲下、X 上下車、Y 手機；LB 喇叭、RB 跑步；十字鍵：上 換視角、下 坐下、左 收音機、右 招計程車；Back 地圖、Start 釣魚、按下右搖桿 撿起／放下。對話框打開時：十字鍵選按鈕、A 確定、B 關掉":"Left stick walk / steer; right stick look around; RT go (when walking = click what you aim at), LT brake; A jump / handbrake (at a ladder or the lighthouse: climb), B crouch, X get in / out, Y phone; LB horn, RB run; D-pad: up change view, down sit, left radio, right call taxi; Back map, Start fish, press right stick to pick up / put down. In a talk box: D-pad to choose, A OK, B close",
 "（手機：用右下角的按鈕，下面是鍵盤的按法）":"(Phone: use the buttons at the bottom right. Below are the keyboard keys.)",
 "💾 存檔格子":"💾 Save slots",
 "遊戲每 10 秒會自己存一次（只有一份）。想留住現在的進度，就存到一個格子裡；之後隨時可以讀回來。":"The game saves by itself every 10 seconds (just one copy). To keep your game as it is now, save it to a slot. You can load it back any time.",
@@ -11045,7 +11051,8 @@ function roofBlocked(x,z){const R=aloft;if(x<R.x0+PR||x>R.x1-PR||z<R.z0+PR||z>R.
 // one rung at a time; let go of both and you just hang there. At the top you step over onto the roof; at the bottom, back onto the ground
 let roofBusy=false,climb=null;const CLIMB_V=1.15;
 const ladderZ=R=>R.ls>0?R.H.z1+.12+.42:R.z0-.05-.12-.42;   // where you hang: just off the rungs, on the outside of the wall
-function climbRoof(){if(roofBusy)return;if(climb){say(climb.h<.05?'按住 S 從梯子下來，按住 W 往上爬。':'你正抓著梯子：按住 W 往上爬、按住 S 往下爬。');return;}
+function ladderHint(){if(stats.ladderTold||stats.ladderGrab||climb||!nearLadder())return;stats.ladderTold=1;say(isTouch?'這裡有梯子：按「爬梯子」的按鈕抓住，再把搖桿往上推。':'這裡有梯子：按 L（手把按 A）抓住，按住 W（左搖桿往上）爬上去。');}
+function climbRoof(){if(roofBusy)return;if(climb){say(isTouch?'你正抓著梯子：搖桿往上推是爬上去，往下拉是爬下來。':climb.h<.05?'按住 S 從梯子下來，按住 W 往上爬。':'你正抓著梯子：按住 W 往上爬、按住 S 往下爬。');return;}
   const up=!aloft,R=up?nearLadder():aloft;if(!R||R===true)return;const edge=R.ls>0?R.z1:R.z0;if(!up&&Math.hypot(pos.x-R.lx,pos.z-edge)>1.6){say(R===ROOF?'梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。':R===SCHOOL_ROOF?'梯子在學校屋頂北邊那一面、靠東邊的角落（矮牆有缺口的地方）。走過去再按 L。':'梯子在頂樓北邊那一面（矮牆有缺口的地方）。走過去再按 L。');return;}
   aloft=false;onRoofTop=false;scope=false;vel.x=vel.z=0;jumpV=0;crouch=false;actKey='';
   climb={R,h:up?0:R.y,rung:up?0:Math.floor(R.y/.3),up};pos.x=R.lx;pos.z=ladderZ(R);jumpY=climb.h;yaw=R.ls>0?0:Math.PI;pitch=up?.35:-.25;tone(330,.06,.08,'square');
@@ -11065,7 +11072,7 @@ function dropLand(h){const t=h<1.3?'你從梯子上跳下來，穩穩站好。':
 function ladderStep(dt,f){const C=climb,R=C.R;if(ride||onBus||seat||Math.abs(pos.x-R.lx)>.6||Math.abs(pos.z-ladderZ(R))>.6){climb=null;jumpY=0;return false;}
   vel.x=vel.z=0;jumpV=0;const g=f>.2?1:f<-.2?-1:0;C.h=Math.max(0,Math.min(R.y,C.h+g*CLIMB_V*dt));C.moving=g;
   const rn=Math.floor(C.h/.3);if(rn!==C.rung){C.rung=rn;tone(g>0?340:300,.05,.05,'square');}
-  [3.3,6.8].forEach(L=>{if(R===APT_ROOF&&g&&Math.abs(C.h-L)<.06&&C.rest!==L){C.rest=L;say(g>0?'到了一個小平台，可以喘口氣。繼續按住 W 往上。':'到了一個小平台。繼續按住 S 往下。',true);}});
+  [3.3,6.8].forEach(L=>{if(R===APT_ROOF&&g&&Math.abs(C.h-L)<.06&&C.rest!==L){C.rest=L;say(isTouch?(g>0?'到了一個小平台，可以喘口氣。搖桿繼續往上推。':'到了一個小平台。搖桿繼續往下拉。'):g>0?'到了一個小平台，可以喘口氣。繼續按住 W 往上。':'到了一個小平台。繼續按住 S 往下。',true);}});
   jumpY=C.h;
   if(g>0&&C.h>=R.y-.001){climbTop(R);return false;}
   if(g<0&&C.h<=.001){climbBottom(R);return false;}
@@ -12978,7 +12985,7 @@ function updateActs(){
   const key=list.join(',')+(fp?fp.o.name:'')+(stats.bubbleLeft||0)+'c'+(stats.chalkLeft||0)+'p'+(stats.planeLeft||0)+(hazard?'H':'')+(kidAskOk()?'h':'')+(sorryOk()?'s':'')+(dogSorryOk()?'D':'')+(yawnOk()?'y':'')+(whistleOk()?'w':'')+(trunkPutOk()?'T':trunkTakeOk()?'t'+rides[0].trunk.length:'')+(danceJoinOk()?'j':'')+(lockOk()?'k':findOk()?'f':'')+manSig+(highBeam?'B':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on+(list.includes('jump')&&vaultPlan()?'V':'');
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='jump'&&vaultPlan()?'翻過去':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?'抓著梯子（W 上、S 下、空白鍵放手）':onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='jump'&&vaultPlan()?'翻過去':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?(isTouch?'抓著梯子（搖桿往上爬、往下退）':'抓著梯子（W 上、S 下、空白鍵放手）'):onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));
@@ -14287,7 +14294,7 @@ function newsLines(){const L=[],d=day%7,S=SEASONS[Math.max(0,seasonIdx)];
 function newsStep(){if(!ride||ride.kind!=='car'||RADIO[radioIdx]!=='news')return;const now=performance.now();if(now<newsAt)return;newsAt=now+13000;
   const L=newsLines();tone(988,.12,.05,'sine');setTimeout(()=>tone(1319,.18,.05,'sine'),130);say('📻 '+L[newsNo++%L.length]);}
 function trackStats(){
-  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();gameStep(.25);guestDecorStep();carryHello();if(waterDepth()>1)jolt(3);buddyStep(.25);citizenStep();tidyStep();stoolFetch();stoolNag();
+  dailyStep();giftStep();helpStep();stallStep();newsStep();inviteStep();shellStep(.25);litterStep(.25);parkStep(.25);walletStep(.25);brokeStep(.25);mailStep();roofStep();ladderHint();typhoonStep();branchStep();clerkStep();partyStep();audienceStep();dateStep();deliverStep();familyStep();myBdayStep();faintStep();forgotStep();visitStep();gameStep(.25);guestDecorStep();carryHello();if(waterDepth()>1)jolt(3);buddyStep(.25);citizenStep();tidyStep();stoolFetch();stoolNag();
   if(stLast){const d=Math.hypot(pos.x-stLast[0],pos.z-stLast[1]);if(d<12){if(ride)stats.drive+=d;else if(!onBus){if(waterDepth()>1)stats.swim=(stats.swim||0)+d;else stats.walk+=d;}}}stLast=[pos.x,pos.z];
   if(stCash!=null&&cash>stCash){stats.earned+=cash-stCash;if(stQuest&&!quest)stats.jobs++;}stCash=cash;stQuest=quest;
   for(const B of BADGES)if(!stats.done[B[0]]&&B[1]()){stats.done[B[0]]=1;cash+=B[3];stCash=cash;badgeQ.push({txt:'🏅 成就：'+B[2]+(B[3]?'！獎金 $'+B[3]+'。':'！'),t:performance.now()});}
@@ -14392,7 +14399,7 @@ const KEYS=[['走路','W A S D 走、Shift 跑、空白鍵 跳、V 換第一／�
   ['海邊','G 釣魚（岸邊，或船停著時）、咬了再按一次 G 拉起來'],
   ['跟人互動','點人 說話、接任務、請喝飲料；點門 開關、點球 踢、點電視和燈 開關、點衣櫃左門 換衣服、右門 換髮型、點櫃台 買東西和打工'],
   ['其他','6 在沙灘堆沙堡；7 在橘色浮標旁接海上快遞；8 放出／收回空拍機（在商店買）；9 在燈塔頂背上滑翔翼飛出去；走到西邊摩天輪的台階按 F 坐一圈（$3）；走到最西邊碰碰車場的入口按 F 開一分鐘碰碰車（$5）；晚上停電時走到 3 號前面人行道上的綠色電箱按 F 修好（$30）；開船或騎水上摩托車從西邊衝上海灣東邊的橘色跳台會飛起來（水上摩托車在空中按住空白鍵可以翻一圈）；P 拍照模式（裡面按 Enter 拍一張，拍到景點會收進相簿）；設定裡可以調時間、天氣、重力、聲音、音樂、畫質、小地圖、我的紀錄'],
-  ['遊戲手把','左搖桿 走路／轉方向盤；右搖桿 轉視角；RT 油門（走路時＝點準心對著的東西）、LT 煞車；A 跳／手煞車、B 蹲下、X 上下車、Y 手機；LB 喇叭、RB 跑步；十字鍵：上 換視角、下 坐下、左 收音機、右 招計程車；Back 地圖、Start 釣魚、按下右搖桿 撿起／放下。對話框打開時：十字鍵選按鈕、A 確定、B 關掉']];
+  ['遊戲手把','左搖桿 走路／轉方向盤；右搖桿 轉視角；RT 油門（走路時＝點準心對著的東西）、LT 煞車；A 跳／手煞車（在梯子或燈塔旁＝爬上爬下）、B 蹲下、X 上下車、Y 手機；LB 喇叭、RB 跑步；十字鍵：上 換視角、下 坐下、左 收音機、右 招計程車；Back 地圖、Start 釣魚、按下右搖桿 撿起／放下。對話框打開時：十字鍵選按鈕、A 確定、B 關掉']];
 function showKeys(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;
   const h=document.createElement('strong');h.textContent='操作說明'+(isTouch?'（手機：用右下角的按鈕，下面是鍵盤的按法）':'');el.appendChild(h);
   const box=document.createElement('div');box.style.cssText='max-height:42vh;overflow:auto;margin:6px 0;flex:1 1 100%;width:100%';el.appendChild(box);
@@ -14497,7 +14504,7 @@ function moveSpeed(dt,want){const wd=waterDepth();
     else swimOut=0;
     return 1.9*(1-.5*Math.min(1,wd/1.3));}
   if(boarding()){stam=Math.max(0,Math.min(1,stam+.04*dt));return 4.6;}                              // on the skateboard: quick, and your legs get a rest
-  const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||(!crouch&&Math.hypot(joy.x,joy.y)>.93))&&want>.1&&stam>0&&!ride&&!seat&&!underRail();   // crouched, pushing the phone stick all the way does not stand you up
+  const run=(keys.ShiftLeft||keys.ShiftRight||runLock||pad.run||(!crouch&&Math.hypot(joy.x,joy.y)>.93))&&want>.1&&stam>0&&!ride&&!seat&&!climb&&!underRail();   // crouched, pushing the phone stick all the way does not stand you up
   heatStep(dt,want);soakStep(dt);coldStep(dt);
   if(run&&crouch){crouch=false;actKey='';}
   stam=Math.max(0,Math.min(1,stam+(run?(performance.now()<buzzUntil?-.035:-.09):seat?.14:.05)*dt));return run?3.3:crouch?.95:1.9;}
@@ -18125,8 +18132,10 @@ function padStep(dt){const list=navigator.getGamepads?navigator.getGamepads():[]
     if(bs.length){if(edge(13)||edge(15))pad.focus=(pad.focus+1)%bs.length;if(edge(12)||edge(14))pad.focus=(pad.focus+bs.length-1)%bs.length;pad.focus=Math.min(pad.focus,bs.length-1);
       bs.forEach((q,i)=>{q.style.outline=i===pad.focus&&padLive()?'2px solid #ffd77a':'';});if(edge(0)){const q=bs[pad.focus];pad.focus=0;q.click();}if(edge(1))bs[bs.length-1].click();}}
   else{pad.focus=0;if(!ride&&edge(7))tryInteract(0,0);                                                                         // on foot the right trigger 'clicks' whatever the crosshair is on
-    for(const i in PAD_KEYS){const d=b(i)>.5;if(d!==!!pad.prev[i])dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:PAD_KEYS[i],bubbles:true}));}}
+    for(const i in PAD_KEYS){const d=b(i)>.5;if(d!==!!pad.prev[i]){if(i==='0'&&d)pad.aKey=padLadder()?'KeyL':'Space';   // A at a ladder (either end) or the lighthouse climbs it
+      dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:i==='0'?pad.aKey||'Space':PAD_KEYS[i],bubbles:true}));}}}
   for(let i=0;i<16;i++)pad.prev[i]=b(i)>.5;}
+const padLadder=()=>!climb&&!vault&&!seat&&!!(aloft||nearLadder()||nearTower());
 function tryInteract(x,y){const o=pick(x,y);if(o){o.userData.act();return true;}return false;}
 function toNdc(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height*2-1)};}
 canvas.addEventListener('pointerdown',e=>{

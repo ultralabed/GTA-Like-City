@@ -58,8 +58,10 @@ function padStep(dt){const list=navigator.getGamepads?navigator.getGamepads():[]
     if(bs.length){if(edge(13)||edge(15))pad.focus=(pad.focus+1)%bs.length;if(edge(12)||edge(14))pad.focus=(pad.focus+bs.length-1)%bs.length;pad.focus=Math.min(pad.focus,bs.length-1);
       bs.forEach((q,i)=>{q.style.outline=i===pad.focus&&padLive()?'2px solid #ffd77a':'';});if(edge(0)){const q=bs[pad.focus];pad.focus=0;q.click();}if(edge(1))bs[bs.length-1].click();}}
   else{pad.focus=0;if(!ride&&edge(7))tryInteract(0,0);                                                                         // on foot the right trigger 'clicks' whatever the crosshair is on
-    for(const i in PAD_KEYS){const d=b(i)>.5;if(d!==!!pad.prev[i])dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:PAD_KEYS[i],bubbles:true}));}}
+    for(const i in PAD_KEYS){const d=b(i)>.5;if(d!==!!pad.prev[i]){if(i==='0'&&d)pad.aKey=padLadder()?'KeyL':'Space';   // A at a ladder (either end) or the lighthouse climbs it
+      dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:i==='0'?pad.aKey||'Space':PAD_KEYS[i],bubbles:true}));}}}
   for(let i=0;i<16;i++)pad.prev[i]=b(i)>.5;}
+const padLadder=()=>!climb&&!vault&&!seat&&!!(aloft||nearLadder()||nearTower());
 function tryInteract(x,y){const o=pick(x,y);if(o){o.userData.act();return true;}return false;}
 function toNdc(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height*2-1)};}
 canvas.addEventListener('pointerdown',e=>{
