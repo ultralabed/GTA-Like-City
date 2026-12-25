@@ -175,7 +175,7 @@ for(const o of WORLD.outdoor)if(o.type==='apartment'){const m=new THREE.Mesh(new
     solid(x0,x1,z,.8,.9);};
   crates(gap('garage','diner'),64.6);crates(gap('diner','boutique'),65.2);
   wall(gap('boutique','clinicB'),64.8);wall(gap('clinicB','aptHall'),65.2);
-  wall([-6.18,-3.16],.2);                                   // between number 5 and number 1: the short cut from your door to the beach side
+  wall([-6.18,-3.16],-1.8);                                  // between number 5 and number 1: the short cut from your door to the beach side (north of the washing line in that gap)
   // a low height bar across the gap between number 3 and number 9: too low to walk under, so crouch
   const sc=cv(256,32),s=sc.getContext('2d');s.fillStyle='#f2c23d';s.fillRect(0,0,256,32);s.fillStyle='#232328';
   for(let i=-1;i<9;i++){s.beginPath();s.moveTo(i*32,32);s.lineTo(i*32+16,32);s.lineTo(i*32+32,0);s.lineTo(i*32+16,0);s.fill();}

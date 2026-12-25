@@ -179,16 +179,19 @@ function roofBlocked(x,z){const R=aloft;if(x<R.x0+PR||x>R.x1-PR||z<R.z0+PR||z>R.
 // one rung at a time; let go of both and you just hang there. At the top you step over onto the roof; at the bottom, back onto the ground
 let roofBusy=false,climb=null;const CLIMB_V=1.15;
 const ladderZ=R=>R.ls>0?R.H.z1+.12+.42:R.z0-.05-.12-.42;   // where you hang: just off the rungs, on the outside of the wall
+// on a phone there is no L key: the same notes name the buttons on the screen instead
+function phoneL(s){if(!isTouch)return s;return[['按 L 下去。想飛的話，按 9 背上滑翔翼跳出去','按「下燈塔」下去。想飛的話，按「滑翔翼」跳出去'],['按 L 下去，或按 9 背上滑翔翼飛出去','按「下燈塔」下去，或按「滑翔翼」飛出去'],
+  ['按 L 從梯子下去','按「爬下梯子」就能下去'],['走過去再按 L','走過去再按「爬下梯子」'],['按 L 下去','按「爬下梯子」下去'],['在梯子下面按 L 爬上去','在梯子下面按「爬梯子上屋頂」'],['爬梯子（按 L）上屋頂','爬梯子上屋頂'],['缺口按 L','缺口按「爬下梯子」'],['撿起來（E）','撿起來']].reduce((t,[a,b])=>t.replace(a,b),s);}
 function ladderHint(){if(stats.ladderTold||stats.ladderGrab||climb||!nearLadder())return;stats.ladderTold=1;say(isTouch?'這裡有梯子：按「爬梯子」的按鈕抓住，再把搖桿往上推。':'這裡有梯子：按 L（手把按 A）抓住，按住 W（左搖桿往上）爬上去。');}
 function climbRoof(){if(roofBusy||crateNo('爬梯子'))return;if(climb){say(isTouch?'你正抓著梯子：搖桿往上推是爬上去，往下拉是爬下來。':climb.h<.05?'按住 S 從梯子下來，按住 W 往上爬。':'你正抓著梯子：按住 W 往上爬、按住 S 往下爬。');return;}
-  const up=!aloft,R=up?nearLadder():aloft;if(!R||R===true)return;const edge=R.ls>0?R.z1:R.z0;if(!up&&Math.hypot(pos.x-R.lx,pos.z-edge)>1.6){say(R===ROOF?'梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。':R===SCHOOL_ROOF?'梯子在學校屋頂北邊那一面、靠東邊的角落（矮牆有缺口的地方）。走過去再按 L。':'梯子在頂樓北邊那一面（矮牆有缺口的地方）。走過去再按 L。');return;}
+  const up=!aloft,R=up?nearLadder():aloft;if(!R||R===true)return;const edge=R.ls>0?R.z1:R.z0;if(!up&&Math.hypot(pos.x-R.lx,pos.z-edge)>1.6){say(phoneL(R===ROOF?'梯子在屋頂後面那一邊（有缺口的地方）。走過去再按 L。':R===SCHOOL_ROOF?'梯子在學校屋頂北邊那一面、靠東邊的角落（矮牆有缺口的地方）。走過去再按 L。':'梯子在頂樓北邊那一面（矮牆有缺口的地方）。走過去再按 L。'));return;}
   aloft=false;onRoofTop=false;scope=false;vel.x=vel.z=0;jumpV=0;crouch=false;actKey='';
   climb={R,h:up?0:R.y,rung:up?0:Math.floor(R.y/.3),up};pos.x=R.lx;pos.z=ladderZ(R);jumpY=climb.h;yaw=R.ls>0?0:Math.PI;pitch=up?.35:-.25;tone(330,.06,.08,'square');
   stats.ladderGrab=(stats.ladderGrab||0)+1;say(up?'你抓住梯子了。按住 W 往上爬（手機：搖桿往上），按住 S 往下。':'你翻過矮牆、抓住梯子。按住 S 往下爬，按住 W 可以再爬回去。');}
 function climbTop(R){const edge=R.ls>0?R.z1:R.z0;climb=null;jumpY=jumpV=0;aloft=R;onRoofTop=true;pos.x=R.lx;pos.z=edge-R.ls*.75;yaw=R.ls<0?Math.PI:0;pitch=-.05;
-    if(R===APT_ROOF){const first=!stats.aptRoof;stats.aptRoof=(stats.aptRoof||0)+1;say(first?'你爬了三層樓的鐵梯，上到夕陽公寓的頂樓了！這裡是鎮上最高的地方：看得到支線街、學校的操場、大馬路和遠遠的海。後面有一個大水塔，前面有一張長椅。按 L 從梯子下去。':'你又爬上公寓頂樓了。風好大！按 L 下去。');}
-    else if(R===SCHOOL_ROOF){const first=!stats.schoolRoof;stats.schoolRoof=(stats.schoolRoof||0)+1;say(first?'你爬上夕陽小學的屋頂了！上面有兩排太陽能板和學校的綠色旗子。咦，角落好像有小朋友踢上來的球……把球撿起來（E）往下丟，小朋友會很開心。按 L 從梯子下去。':'你又爬上學校的屋頂了。按 L 下去。');}
-    else{const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。');}}
+    if(R===APT_ROOF){const first=!stats.aptRoof;stats.aptRoof=(stats.aptRoof||0)+1;say(phoneL(first?'你爬了三層樓的鐵梯，上到夕陽公寓的頂樓了！這裡是鎮上最高的地方：看得到支線街、學校的操場、大馬路和遠遠的海。後面有一個大水塔，前面有一張長椅。按 L 從梯子下去。':'你又爬上公寓頂樓了。風好大！按 L 下去。'));}
+    else if(R===SCHOOL_ROOF){const first=!stats.schoolRoof;stats.schoolRoof=(stats.schoolRoof||0)+1;say(phoneL(first?'你爬上夕陽小學的屋頂了！上面有兩排太陽能板和學校的綠色旗子。咦，角落好像有小朋友踢上來的球……把球撿起來（E）往下丟，小朋友會很開心。按 L 從梯子下去。':'你又爬上學校的屋頂了。按 L 下去。'));}
+    else{const first=!stats.roof;stats.roof=(stats.roof||0)+1;say(phoneL(first?'你爬上夕陽商店的屋頂了！從這裡看得到整條街和遠遠的海。週末晚上 8 點在這裡看煙火最清楚。按 L 從梯子下去。':'你又爬上商店屋頂了。按 L 下去。'));}}
 function climbBottom(R){climb=null;jumpY=jumpV=0;pos.x=R.lx;pos.z=R.fz;yaw=R.ls>0?Math.PI:0;pitch=-.1;stats.ladderDown=(stats.ladderDown||0)+1;say('你從梯子爬下來了。');}
 // space on a ladder: let go and drop to the ground. Low down you just hop off; from high up you land with a thump, your legs tingle and you lose some puff
 let dropFrom=null,landAt=-1e9;   // landAt: a hard landing bends your knees for a moment (the camera dips with it)
@@ -218,7 +221,7 @@ function toggleScope(){if(aloft!==true)return;scope=!scope;actKey='';say(scope?'
 function nearTower(){const I=WORLD.isle;return!ride&&!onBus&&!seat&&!aloft&&Math.hypot(pos.x-I.x,pos.z-(I.z+2.1))<1.5;}
 function climbTower(){if(!aloft&&nearTower()&&crateNo('爬樓梯'))return;if(onRoofTop||nearLadder()){climbRoof();return;}const I=WORLD.isle;if(!aloft&&!nearTower())return;const up=!aloft;canvas.style.transition='opacity .4s';canvas.style.opacity=0;sfxDoor(pos.x,pos.z);
   setTimeout(()=>{aloft=up;scope=false;vel.x=vel.z=0;jumpY=jumpV=0;crouch=false;pos.x=I.x;pos.z=I.z+(up?1.17:2.5);yaw=up?Math.PI:0;pitch=up?-.18:-.05;actKey='';canvas.style.opacity=1;
-    if(up){const first=!stats.tower;stats.tower=(stats.tower||0)+1;say(first?'你爬了 42 階樓梯，到燈塔頂了！整條夕陽街都看得到。繞著燈走一圈看看，按 L 下去。想飛的話，按 9 背上滑翔翼跳出去！':'你又爬上燈塔頂了。按 L 下去，或按 9 背上滑翔翼飛出去。');}else say('你走下燈塔，回到島上。');},450);}
+    if(up){const first=!stats.tower;stats.tower=(stats.tower||0)+1;say(phoneL(first?'你爬了 42 階樓梯，到燈塔頂了！整條夕陽街都看得到。繞著燈走一圈看看，按 L 下去。想飛的話，按 9 背上滑翔翼跳出去！':'你又爬上燈塔頂了。按 L 下去，或按 9 背上滑翔翼飛出去。'));}else say('你走下燈塔，回到島上。');},450);}
 // --- vaulting: face a wall or fence no higher than 1.2 m and press jump: hands on top, legs over, down on the other side ---
 let vault=null;const VAULT_T=.75;
 const vaultHands=[-1,1].map(k=>{const skin=new THREE.MeshStandardMaterial({color:0xb9805c,roughness:.8}),m=new THREE.Mesh(new THREE.BoxGeometry(.12,.06,.19),skin),arm=new THREE.Mesh(new THREE.BoxGeometry(.085,.085,.46),skin);

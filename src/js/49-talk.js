@@ -1700,8 +1700,8 @@ const STORIES=[
   {id:'kite',menu:'小芳：屋頂上卡了一個風箏…',reward:100,who:()=>ROOF&&people.find(n=>n.o.kid&&n.home>=0),name:'屋頂上的風箏',
     intro:w=>'剛剛風好大，'+w.o.name+'在公園放的風箏被吹走了，掉在我們商店的屋頂上！'+w.o.name+'哭得好傷心。屋頂太高，小孩子不能爬。商店後面有一把梯子，你可以幫忙爬上去拿下來嗎？拿到就送去'+w.o.name+'家，我給你 $100。',
     steps:w=>{const H=houses[w.home],f=H.front;return[
-      {at:[(ROOF.x0+ROOF.x1)/2,ROOF.z0+1.6],y:ROOF.y,col:0xe0503a,big:2.2,when:()=>onRoofTop&&aloft===ROOF,wait:'屋頂上的風箏 1/2：風箏在屋頂上，站在店裡面拿不到。繞到商店後面，在梯子下面按 L 爬上去',
-        text:'屋頂上的風箏 1/2：繞到夕陽商店後面，爬梯子（按 L）上屋頂，拿卡住的紅色風箏',done:'你把風箏拿起來了！線纏在冷氣機上，你慢慢把它解開。好，現在從梯子下去（回到矮牆的缺口按 L）。'},
+      {at:[(ROOF.x0+ROOF.x1)/2,ROOF.z0+1.6],y:ROOF.y,col:0xe0503a,big:2.2,when:()=>onRoofTop&&aloft===ROOF,wait:phoneL('屋頂上的風箏 1/2：風箏在屋頂上，站在店裡面拿不到。繞到商店後面，在梯子下面按 L 爬上去'),
+        text:phoneL('屋頂上的風箏 1/2：繞到夕陽商店後面，爬梯子（按 L）上屋頂，拿卡住的紅色風箏'),done:phoneL('你把風箏拿起來了！線纏在冷氣機上，你慢慢把它解開。好，現在從梯子下去（回到矮牆的缺口按 L）。')},
       {at:[f.x+f.dx*.9,f.z+f.dz*.9],col:0xe0503a,big:1.6,text:'屋頂上的風箏 2/2：把風箏送到 '+H.no+' 號門口（'+w.o.name+'家）',done:'你把風箏靠在門邊。現在去找'+w.o.name+'，跟對方說話！'}];},
     ask:'你的風箏我從屋頂拿下來了',thanks:'我的風箏！你爬到屋頂上去拿的嗎？好厲害！我下次會把線抓緊一點。謝謝你！',cheer:w=>w.o.name+'的風箏回來了！',end:w=>w.o.name+'抱著風箏笑了。'}];
 // --- the park flower beds: they grow as you plant them in the 'garden' story, and then stay for good ---
