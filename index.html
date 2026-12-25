@@ -6679,7 +6679,16 @@ const EN_DICT={
 "修好了！機車跟新的一樣。 你還有 $":"Fixed! The motorbike is as good as new. You have $",
 "修機車":"Fix bike",
 "🔧 你的機車車況只剩 ":"🔧 Your motorbike is only at ",
-"%：騎到公園西邊的舊加油機旁邊按 U 修機車。":"%. Ride to the old pump west of the park and press U to fix it."
+"%：騎到公園西邊的舊加油機旁邊按 U 修機車。":"%. Ride to the old pump west of the park and press U to fix it.",
+"引擎熄火了！車況掉到 0，車子發不動。拿出手機打給修車廠，請阿坤來急救。":"The engine died! Car health is 0 and it will not start. Get out your phone, call the garage and ask A-Kun for a rescue.",
+"引擎熄火了！車況掉到 0，機車發不動。拿出手機打給修車廠，請阿坤來急救。":"The engine died! Bike health is 0 and it will not start. Get out your phone, call the garage and ask A-Kun for a rescue.",
+"🔧 你的車熄火發不動了：拿手機打給修車廠，請阿坤來急救。":"🔧 Your car is dead: call the garage on your phone and ask A-Kun for a rescue.",
+"🔧 你的機車熄火發不動了：拿手機打給修車廠，請阿坤來急救。":"🔧 Your motorbike is dead: call the garage on your phone and ask A-Kun for a rescue.",
+"修車廠：「急救要 $30，你的錢不夠。」":"Car fixer: “A rescue is $30, and you do not have enough.”",
+"修車廠：車子發不動了，請阿坤來急救（$30，車況回到 20%）":"Car fixer: the car will not start, send A-Kun to rescue it ($30, back to 20%)",
+"修車廠：機車發不動了，請阿坤來急救（$30，車況回到 20%）":"Car fixer: the motorbike will not start, send A-Kun to rescue it ($30, back to 20%)",
+"阿坤趕來弄了一下引擎：「能發動了！車況只有兩成，快去加油機修好。」":"A-Kun rushed over and worked on the engine: “It starts! It is only at 20%, so get it fixed properly at a fuel pump.”",
+"阿坤趕來弄了一下引擎：「能發動了！車況只有兩成，快去公園西邊的舊加油機修好。」":"A-Kun rushed over and worked on the engine: “It starts! It is only at 20%, so get it fixed properly at the old pump west of the park.”"
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -11675,6 +11684,8 @@ function rideStep(dt,f,s){
   if(S.tank){const was=r.fuel;r.fuel=Math.max(0,r.fuel-Math.abs(r.v)*dt/S.tank);                 // engines drink petrol as they go; the bicycle runs on you
     if(was>.15&&r.fuel<=.15)say('油快沒了！大馬路南邊、公園西邊有加油機（綠色的），把'+S.name+'停在旁邊加油。');
     if(r.fuel<=0){if(was>0)say(fuelCan?'沒油了。等'+S.name+'停下來，下車站在旁邊，把備用油倒進去。':'沒油了。'+S.name+'沒有油就沒有力氣，只能慢慢滑到停下來。可以下車用走的，或推到加油機旁邊。');if(a>0)a=Math.min(a,.12);}}
+  const dead=engDead(r);
+  if(dead&&a*r.v>=0){if(a&&Math.abs(r.v)<.5&&performance.now()-deadSaidAt>5000)deadSay(r);a=0;r.v*=Math.exp(-1.2*dt);}   // braking still works, the throttle does not
   const st=-Math.max(-1,Math.min(1,s));r.st=st;
   hbT=Math.max(0,hbT-dt);const hb=(keys.Space||hbT>0)&&r.kind!=='bike'&&!S.water&&Math.abs(r.v)>1.5;                 // handbrake: the back end lets go, so it turns much tighter while it scrubs off speed
   if(hb){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1900+Math.random()*500,3,.1);}if(!toldHb){toldHb=true;say('手煞車！後輪抓不住地面，車尾會甩出去，所以轉彎變得很急，速度也掉得很快。掉頭的時候很好用。');}}
@@ -11697,6 +11708,7 @@ function rideStep(dt,f,s){
       else if(r.kind==='moto'&&Math.abs(r.v)>5)motoCrash(Math.abs(r.v),!!other);
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
   pos.x=r.x;pos.z=r.z;revStep(r,dt);
+  if(!dead&&engDead(r))deadSay(r);                                      // the hit that just finished it off
   if(S.tank)schoolZoneStep(r,dt);
   if(r===rides[0]&&S.tank&&safeM>0&&!(quest&&quest.type==='race')&&onAnyRoad(r.x,r.z)){spdT=Math.abs(r.v)>11.9?spdT+dt:0;   // speeding on the town's roads (over about 43 km/h for 2 seconds) ends a safe-driving run
     if(spdT>2){spdT=0;safeBreak('開太快，超過限速 40 km/h');}}else spdT=0;
@@ -12374,10 +12386,21 @@ function motoFixMenu(line){const el=$('talk');el.hidden=false;el.textContent='';
   if(motoDmg>.02){const c=Math.max(5,Math.ceil(motoDmg*60));add('修機車（恢復到 100%）$'+c,()=>{if(!atOldPump()||ride.kind!=='moto'){el.hidden=true;say('要把機車停在舊加油機旁邊才能修。');return;}
     if(cardShort(c)){motoFixMenu('錢不夠，這個要 $'+c+'，你只有 $'+cash+'。');return;}cash-=c;motoDmg=0;motoTune();sfxCoin();noise(.5,300,.8,.2);motoFixMenu('修好了！機車跟新的一樣。 你還有 $'+cash+'。');});}
   add('關掉',()=>{el.hidden=true;});}
+// a car at 70% or worse shows it: darker, crooked panels sit where the bonnet was (rebuilt when you change body style)
+let dent=null,dentKind=null;
+function dentStep(){const r=rides[0],on=carDmg>=.3;if(!on){if(dent)dent.visible=false;return;}
+  if(!dent||dentKind!==carKind){if(dent&&dent.parent)dent.parent.remove(dent);const K=CAR_KIND[carKind]||CAR_KIND.sedan,van=!!K.van,x0=K.f0+.04,x1=van?1.95:1.9,y0=(van?.98:.93)+.075,y1=(van?.97:.84)+.08,L=Math.hypot(x1-x0,y1-y0);
+    const m=new THREE.MeshStandardMaterial({roughness:.85,metalness:.15}),part=(w,d,x,y,z,ry,rz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),m);b.position.set(x,y,z);b.rotation.set(0,ry,rz);dent.add(b);};
+    dent=new THREE.Group();dentKind=carKind;const s=Math.atan2(y1-y0,x1-x0),cx=(x0+x1)/2,cy=(y0+y1)/2;
+    part(L,.72,cx,cy+.045,-.36,.07,s+.09);part(L,.72,cx,cy+.02,.37,-.05,s-.05);part(.05,1.3,cx+.02,cy+.035,0,.22,s);dent.userData.m=m;}
+  if(dent.parent!==r.g)r.g.add(dent);dent.visible=true;dent.userData.m.color.copy(r.paint.color).multiplyScalar(.42);}
+// at 0% the engine is dead: the throttle does nothing until 阿坤 gets it going again (ask on the phone) or it is repaired
+const engDead=r=>r.kind==='car'?carDmg>=.995:r.kind==='moto'&&motoDmg>=.995;let deadSaidAt=-1e9;
+function deadSay(r){deadSaidAt=performance.now();say(r.kind==='car'?'引擎熄火了！車況掉到 0，車子發不動。拿出手機打給修車廠，請阿坤來急救。':'引擎熄火了！車況掉到 0，機車發不動。拿出手機打給修車廠，請阿坤來急救。');}
 const smoke=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshBasicMaterial({color:0x2a2a30}));m.visible=false;scene.add(m);smoke.push({m,t:9});}
 let smokeT=0,motoSmokeT=0;
 function puffAt(r,off,y){const s=smoke.find(q=>q.t>1.6);if(s){s.t=0;s.m.position.set(r.x+Math.cos(r.h)*off+rnd(-.15,.15),y,r.z-Math.sin(r.h)*off+rnd(-.15,.15));s.m.visible=true;}}
-function smokeStep(dt){const r=rides[0];if(carDmg>=.6&&Math.hypot(r.x-pos.x,r.z-pos.z)<60){smokeT-=dt;if(smokeT<=0){smokeT=.45-.2*carDmg;puffAt(r,1.5,.95);}}
+function smokeStep(dt){const r=rides[0];dentStep();if(carDmg>=.6&&Math.hypot(r.x-pos.x,r.z-pos.z)<60){smokeT-=dt;if(smokeT<=0){smokeT=.45-.2*carDmg;puffAt(r,1.5,.95);}}
   const m=motoDmg>=.6&&rides.find(q=>q.kind==='moto');if(m&&Math.hypot(m.x-pos.x,m.z-pos.z)<60){motoSmokeT-=dt;if(motoSmokeT<=0){motoSmokeT=.6-.2*motoDmg;puffAt(m,.3,.6);}}
   for(const s of smoke){if(s.t>1.6)continue;s.t+=dt;s.m.position.y+=dt*1.1;s.m.position.x+=windX*dt*.15;s.m.position.z+=windZ*dt*.15;{const k=s.t/1.6;s.m.scale.setScalar(Math.max(.02,(.5+k*1.6)*(1-k*k)));}if(s.t>1.6)s.m.visible=false;}}
 function tuneMenu(line){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5){say('要把車子停在加油機旁邊才能改裝。');return;}
@@ -13193,7 +13216,7 @@ function updateAudio(){
       else if(clock>=5.2&&clock<9){birdT-=.25;if(birdT<=0){birdT=rnd(1.2,4);const v=.05,f=rnd(2200,3200);tone(f,.09,v,'sine',1.25);setTimeout(()=>tone(f*1.2,.12,v,'sine',.85),130);if(Math.random()<.5)setTimeout(()=>tone(f*.95,.1,v,'sine',1.2),300);}}}}
   {const wv=Math.hypot(windX,windZ);windG.gain.setTargetAtTime(soundOn?Math.min(.3,Math.max(0,wv-1.5)*.03)*(myRoom()?.25:1):0,t,.4);windF.frequency.setTargetAtTime(300+wv*35,t,.5);}   // louder and higher as it blows harder                     // quieter indoors
   let ev=0,ef=50;
-  if(ride&&ride.kind!=='bike'){const m=ride.kind==='moto'?1.8:1;ev=.04+Math.min(.07,Math.abs(ride.v)*.006);ef=(48+Math.abs(ride.v)*11)*m;}   // a motorbike buzzes higher than a car
+  if(ride&&ride.kind!=='bike'&&!engDead(ride)){const m=ride.kind==='moto'?1.8:1;ev=.04+Math.min(.07,Math.abs(ride.v)*.006);ef=(48+Math.abs(ride.v)*11)*m;}   // a motorbike buzzes higher than a car
   else{let best=30,bc=null;for(const c of cars)if(c.on){const d=Math.hypot(c.x-pos.x,c.z-pos.z);if(d<best){best=d;bc=c;}}
     if(bc){ev=.055*(1-best/30)*(myRoom()?.3:1);ef=50+bc.v*9;}}                             // the nearest passing car
   engG.gain.setTargetAtTime(soundOn?ev:0,t,.12);engO.frequency.setTargetAtTime(ef,t,.12);
@@ -14073,8 +14096,10 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(heat>0)add('⚠ 巡邏員在找你（'+'★'.repeat(heat)+'）：乖乖的一陣子，星星就會消失。');
   if(ride!==r&&!r.away&&onAnyRoad(r.x,r.z)&&Math.hypot(r.x-pos.x,r.z-pos.z)>=12)add('📝 你的車還停在馬路中間，停太久會被開罰單（$20）：去把它移到路邊。',[r.x,r.z,'你的車']);
   if(r.fuel<.2)add('⛽ 你的車快沒油了：開到加油機旁邊加油。',pump);
-  if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
-  if(motoDmg>=.3)add('🔧 你的機車車況只剩 '+Math.round((1-motoDmg)*100)+'%：騎到公園西邊的舊加油機旁邊按 U 修機車。',pump);
+  if(carDmg>=.995)add('🔧 你的車熄火發不動了：拿手機打給修車廠，請阿坤來急救。');
+  else if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
+  if(motoDmg>=.995)add('🔧 你的機車熄火發不動了：拿手機打給修車廠，請阿坤來急救。');
+  else if(motoDmg>=.3)add('🔧 你的機車車況只剩 '+Math.round((1-motoDmg)*100)+'%：騎到公園西邊的舊加油機旁邊按 U 修機車。',pump);
   for(const d of daily.list){const D=DAILY.find(q=>q[0]===d.id);if(!D)continue;const now=Math.min(D[3],Math.max(0,D[2]()-d.base));add((d.done?'✅ 今日挑戰（完成了）：':'🎯 今日挑戰（$40）：')+D[1]+(d.done?'':'　目前 '+(D[3]>=50?Math.round(now):Math.floor(now))+' / '+D[3]));}
   {const nb=BRANCHES.filter(s=>s.on).length;if(branchBag)add('🌿 你抱著 '+branchBag+' 根樹枝：拿到綠色垃圾桶旁邊放好（每根 $6）。');else if(nb&&!typhoonNow())add('🌿 颱風吹斷的樹枝還有 '+nb+' 根在人行道和公園：撿起來拿去垃圾桶旁邊（每根 $6）。');}
   if(day%7===0&&clock<12)add('🧺 星期天早上 8 點到 12 點，公園旁邊有二手市集：便宜的雨傘、手電筒、風箏、滑板，魚也可以賣比較高的價錢。',[27,15,'二手市集']);
@@ -14161,6 +14186,10 @@ function phoneMenu(line){if(ride||onBus||aloft||ferris.on||bump.on)return;const 
   if(waypoint)add('📍 取消導航（'+waypoint.name+'）',()=>{el.hidden=true;setWaypoint(null);});
   if(faintWho&&!faintWho.ambOn)add('🚑 叫救護車：'+faintWho.o.name+'中暑了',()=>{el.hidden=true;callAmbFor(faintWho);});
   add(insured()?'🛡️ 汽車保險：還有 '+(insUntil-day)+' 天':'🛡️ 汽車保險：沒有保（到加油機旁邊的「車子改裝」買，$'+insPrice()+' / 7 天'+(safeM<SAFE_M?'，安全駕駛 '+Math.round(safeM)+'/'+SAFE_M+' 公尺':'')+'）',()=>phoneMenu(insured()?'修車廠：「你的保險還有 '+(insUntil-day)+' 天，車被拖走去領只要 $30（沒保要 $90），撞到別人的車保險付一半。」':'修車廠：「你現在沒有保險喔。車子開到加油機旁邊，打開改裝選單就可以買。」'));
+  // a dead engine: the garage sends someone to get it going again, wherever it stands; only up to 20%, the rest is a proper repair
+  const rescue=(label,kind,done)=>add(label,()=>{if(cardShort(30)){phoneMenu('修車廠：「急救要 $30，你的錢不夠。」');return;}cash-=30;sfxCoin();if(kind==='car'){carDmg=.8;applyTune();}else{motoDmg=.8;motoTune();}stats.rescue=(stats.rescue||0)+1;saveGame();el.hidden=true;say(done);});
+  if(carDmg>=.995&&!rides[0].away)rescue('修車廠：車子發不動了，請阿坤來急救（$30，車況回到 20%）','car','阿坤趕來弄了一下引擎：「能發動了！車況只有兩成，快去加油機修好。」');
+  if(motoDmg>=.995)rescue('修車廠：機車發不動了，請阿坤來急救（$30，車況回到 20%）','moto','阿坤趕來弄了一下引擎：「能發動了！車況只有兩成，快去公園西邊的舊加油機修好。」');
   add(tow.on?'修車廠：去拖吊場領車，開過來給我（$'+(insured()?30:90)+'）':'修車廠：把我的車開過來（$30）',()=>{sfxBell();const tw=tow.on,no=callCar();if(no){phoneMenu('修車廠：「'+no+'」');return;}el.hidden=true;say('📱 修車廠：「'+(tw?'好，我去拖吊場幫你領車，馬上開過去！」（$'+(insured()?'30，拖吊費保險付':'90')+'）':'好，馬上開過去！」（$30）')+'你的車會沿著大馬路開過來，停在你旁邊。');});
   add('掛斷',()=>{el.hidden=true;});}
 // 夕陽圈: the town's own little photo app on your phone. The last picture you took can be posted; over the next half minute or so neighbours who are awake

@@ -44,7 +44,7 @@ function updateAudio(){
       else if(clock>=5.2&&clock<9){birdT-=.25;if(birdT<=0){birdT=rnd(1.2,4);const v=.05,f=rnd(2200,3200);tone(f,.09,v,'sine',1.25);setTimeout(()=>tone(f*1.2,.12,v,'sine',.85),130);if(Math.random()<.5)setTimeout(()=>tone(f*.95,.1,v,'sine',1.2),300);}}}}
   {const wv=Math.hypot(windX,windZ);windG.gain.setTargetAtTime(soundOn?Math.min(.3,Math.max(0,wv-1.5)*.03)*(myRoom()?.25:1):0,t,.4);windF.frequency.setTargetAtTime(300+wv*35,t,.5);}   // louder and higher as it blows harder                     // quieter indoors
   let ev=0,ef=50;
-  if(ride&&ride.kind!=='bike'){const m=ride.kind==='moto'?1.8:1;ev=.04+Math.min(.07,Math.abs(ride.v)*.006);ef=(48+Math.abs(ride.v)*11)*m;}   // a motorbike buzzes higher than a car
+  if(ride&&ride.kind!=='bike'&&!engDead(ride)){const m=ride.kind==='moto'?1.8:1;ev=.04+Math.min(.07,Math.abs(ride.v)*.006);ef=(48+Math.abs(ride.v)*11)*m;}   // a motorbike buzzes higher than a car
   else{let best=30,bc=null;for(const c of cars)if(c.on){const d=Math.hypot(c.x-pos.x,c.z-pos.z);if(d<best){best=d;bc=c;}}
     if(bc){ev=.055*(1-best/30)*(myRoom()?.3:1);ef=50+bc.v*9;}}                             // the nearest passing car
   engG.gain.setTargetAtTime(soundOn?ev:0,t,.12);engO.frequency.setTargetAtTime(ef,t,.12);

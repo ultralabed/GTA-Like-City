@@ -706,6 +706,8 @@ function rideStep(dt,f,s){
   if(S.tank){const was=r.fuel;r.fuel=Math.max(0,r.fuel-Math.abs(r.v)*dt/S.tank);                 // engines drink petrol as they go; the bicycle runs on you
     if(was>.15&&r.fuel<=.15)say('油快沒了！大馬路南邊、公園西邊有加油機（綠色的），把'+S.name+'停在旁邊加油。');
     if(r.fuel<=0){if(was>0)say(fuelCan?'沒油了。等'+S.name+'停下來，下車站在旁邊，把備用油倒進去。':'沒油了。'+S.name+'沒有油就沒有力氣，只能慢慢滑到停下來。可以下車用走的，或推到加油機旁邊。');if(a>0)a=Math.min(a,.12);}}
+  const dead=engDead(r);
+  if(dead&&a*r.v>=0){if(a&&Math.abs(r.v)<.5&&performance.now()-deadSaidAt>5000)deadSay(r);a=0;r.v*=Math.exp(-1.2*dt);}   // braking still works, the throttle does not
   const st=-Math.max(-1,Math.min(1,s));r.st=st;
   hbT=Math.max(0,hbT-dt);const hb=(keys.Space||hbT>0)&&r.kind!=='bike'&&!S.water&&Math.abs(r.v)>1.5;                 // handbrake: the back end lets go, so it turns much tighter while it scrubs off speed
   if(hb){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1900+Math.random()*500,3,.1);}if(!toldHb){toldHb=true;say('手煞車！後輪抓不住地面，車尾會甩出去，所以轉彎變得很急，速度也掉得很快。掉頭的時候很好用。');}}
@@ -728,6 +730,7 @@ function rideStep(dt,f,s){
       else if(r.kind==='moto'&&Math.abs(r.v)>5)motoCrash(Math.abs(r.v),!!other);
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
   pos.x=r.x;pos.z=r.z;revStep(r,dt);
+  if(!dead&&engDead(r))deadSay(r);                                      // the hit that just finished it off
   if(S.tank)schoolZoneStep(r,dt);
   if(r===rides[0]&&S.tank&&safeM>0&&!(quest&&quest.type==='race')&&onAnyRoad(r.x,r.z)){spdT=Math.abs(r.v)>11.9?spdT+dt:0;   // speeding on the town's roads (over about 43 km/h for 2 seconds) ends a safe-driving run
     if(spdT>2){spdT=0;safeBreak('開太快，超過限速 40 km/h');}}else spdT=0;
@@ -1405,10 +1408,21 @@ function motoFixMenu(line){const el=$('talk');el.hidden=false;el.textContent='';
   if(motoDmg>.02){const c=Math.max(5,Math.ceil(motoDmg*60));add('修機車（恢復到 100%）$'+c,()=>{if(!atOldPump()||ride.kind!=='moto'){el.hidden=true;say('要把機車停在舊加油機旁邊才能修。');return;}
     if(cardShort(c)){motoFixMenu('錢不夠，這個要 $'+c+'，你只有 $'+cash+'。');return;}cash-=c;motoDmg=0;motoTune();sfxCoin();noise(.5,300,.8,.2);motoFixMenu('修好了！機車跟新的一樣。 你還有 $'+cash+'。');});}
   add('關掉',()=>{el.hidden=true;});}
+// a car at 70% or worse shows it: darker, crooked panels sit where the bonnet was (rebuilt when you change body style)
+let dent=null,dentKind=null;
+function dentStep(){const r=rides[0],on=carDmg>=.3;if(!on){if(dent)dent.visible=false;return;}
+  if(!dent||dentKind!==carKind){if(dent&&dent.parent)dent.parent.remove(dent);const K=CAR_KIND[carKind]||CAR_KIND.sedan,van=!!K.van,x0=K.f0+.04,x1=van?1.95:1.9,y0=(van?.98:.93)+.075,y1=(van?.97:.84)+.08,L=Math.hypot(x1-x0,y1-y0);
+    const m=new THREE.MeshStandardMaterial({roughness:.85,metalness:.15}),part=(w,d,x,y,z,ry,rz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),m);b.position.set(x,y,z);b.rotation.set(0,ry,rz);dent.add(b);};
+    dent=new THREE.Group();dentKind=carKind;const s=Math.atan2(y1-y0,x1-x0),cx=(x0+x1)/2,cy=(y0+y1)/2;
+    part(L,.72,cx,cy+.045,-.36,.07,s+.09);part(L,.72,cx,cy+.02,.37,-.05,s-.05);part(.05,1.3,cx+.02,cy+.035,0,.22,s);dent.userData.m=m;}
+  if(dent.parent!==r.g)r.g.add(dent);dent.visible=true;dent.userData.m.color.copy(r.paint.color).multiplyScalar(.42);}
+// at 0% the engine is dead: the throttle does nothing until 阿坤 gets it going again (ask on the phone) or it is repaired
+const engDead=r=>r.kind==='car'?carDmg>=.995:r.kind==='moto'&&motoDmg>=.995;let deadSaidAt=-1e9;
+function deadSay(r){deadSaidAt=performance.now();say(r.kind==='car'?'引擎熄火了！車況掉到 0，車子發不動。拿出手機打給修車廠，請阿坤來急救。':'引擎熄火了！車況掉到 0，機車發不動。拿出手機打給修車廠，請阿坤來急救。');}
 const smoke=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshBasicMaterial({color:0x2a2a30}));m.visible=false;scene.add(m);smoke.push({m,t:9});}
 let smokeT=0,motoSmokeT=0;
 function puffAt(r,off,y){const s=smoke.find(q=>q.t>1.6);if(s){s.t=0;s.m.position.set(r.x+Math.cos(r.h)*off+rnd(-.15,.15),y,r.z-Math.sin(r.h)*off+rnd(-.15,.15));s.m.visible=true;}}
-function smokeStep(dt){const r=rides[0];if(carDmg>=.6&&Math.hypot(r.x-pos.x,r.z-pos.z)<60){smokeT-=dt;if(smokeT<=0){smokeT=.45-.2*carDmg;puffAt(r,1.5,.95);}}
+function smokeStep(dt){const r=rides[0];dentStep();if(carDmg>=.6&&Math.hypot(r.x-pos.x,r.z-pos.z)<60){smokeT-=dt;if(smokeT<=0){smokeT=.45-.2*carDmg;puffAt(r,1.5,.95);}}
   const m=motoDmg>=.6&&rides.find(q=>q.kind==='moto');if(m&&Math.hypot(m.x-pos.x,m.z-pos.z)<60){motoSmokeT-=dt;if(motoSmokeT<=0){motoSmokeT=.6-.2*motoDmg;puffAt(m,.3,.6);}}
   for(const s of smoke){if(s.t>1.6)continue;s.t+=dt;s.m.position.y+=dt*1.1;s.m.position.x+=windX*dt*.15;s.m.position.z+=windZ*dt*.15;{const k=s.t/1.6;s.m.scale.setScalar(Math.max(.02,(.5+k*1.6)*(1-k*k)));}if(s.t>1.6)s.m.visible=false;}}
 function tuneMenu(line){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5){say('要把車子停在加油機旁邊才能改裝。');return;}

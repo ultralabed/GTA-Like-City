@@ -6455,5 +6455,14 @@ const EN_DICT={
 "修好了！機車跟新的一樣。 你還有 $":"Fixed! The motorbike is as good as new. You have $",
 "修機車":"Fix bike",
 "🔧 你的機車車況只剩 ":"🔧 Your motorbike is only at ",
-"%：騎到公園西邊的舊加油機旁邊按 U 修機車。":"%. Ride to the old pump west of the park and press U to fix it."
+"%：騎到公園西邊的舊加油機旁邊按 U 修機車。":"%. Ride to the old pump west of the park and press U to fix it.",
+"引擎熄火了！車況掉到 0，車子發不動。拿出手機打給修車廠，請阿坤來急救。":"The engine died! Car health is 0 and it will not start. Get out your phone, call the garage and ask A-Kun for a rescue.",
+"引擎熄火了！車況掉到 0，機車發不動。拿出手機打給修車廠，請阿坤來急救。":"The engine died! Bike health is 0 and it will not start. Get out your phone, call the garage and ask A-Kun for a rescue.",
+"🔧 你的車熄火發不動了：拿手機打給修車廠，請阿坤來急救。":"🔧 Your car is dead: call the garage on your phone and ask A-Kun for a rescue.",
+"🔧 你的機車熄火發不動了：拿手機打給修車廠，請阿坤來急救。":"🔧 Your motorbike is dead: call the garage on your phone and ask A-Kun for a rescue.",
+"修車廠：「急救要 $30，你的錢不夠。」":"Car fixer: “A rescue is $30, and you do not have enough.”",
+"修車廠：車子發不動了，請阿坤來急救（$30，車況回到 20%）":"Car fixer: the car will not start, send A-Kun to rescue it ($30, back to 20%)",
+"修車廠：機車發不動了，請阿坤來急救（$30，車況回到 20%）":"Car fixer: the motorbike will not start, send A-Kun to rescue it ($30, back to 20%)",
+"阿坤趕來弄了一下引擎：「能發動了！車況只有兩成，快去加油機修好。」":"A-Kun rushed over and worked on the engine: “It starts! It is only at 20%, so get it fixed properly at a fuel pump.”",
+"阿坤趕來弄了一下引擎：「能發動了！車況只有兩成，快去公園西邊的舊加油機修好。」":"A-Kun rushed over and worked on the engine: “It starts! It is only at 20%, so get it fixed properly at the old pump west of the park.”"
 };
