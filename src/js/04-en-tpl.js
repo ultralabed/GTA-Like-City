@@ -1161,5 +1161,10 @@ const EN_TPL=[
 [["（信封裡有 $","，你現在有 $","）"]," (There’s $⟦1⟧ in the envelope; you now have $⟦2⟧.)"],
 [["手上抱著木箱，不能","。先把箱子放下（E）。"],"Your arms are full with the crate, so you can't ⟦1⟧. Put the crate down first (E)."],
 [["手上抱著木箱，不能","。先按「放下木箱」。"],"Your arms are full with the crate, so you can't ⟦1⟧. Press “Put down crate” first."],
-[["手上抱著木箱，不能","。先按下右搖桿把箱子放下。"],"Your arms are full with the crate, so you can't ⟦1⟧. Click the right stick to put the crate down first."]
+[["手上抱著木箱，不能","。先按下右搖桿把箱子放下。"],"Your arms are full with the crate, so you can't ⟦1⟧. Click the right stick to put the crate down first."],
+[["放上棧板了。還有 "," 箱。"],"It’s on the pallet. Boxes left: ⟦1⟧."],
+[["搬貨：把店門口的木箱搬到商店後面的棧板（已搬 ","/3）"],"Stock: carry the boxes out front to the pallet behind the shop (⟦1⟧/3 done)"],
+[["搬貨：把店門口的木箱搬到商店後面的棧板（已搬 ","/3，一路沒撞到多 $12）"],"Stock: carry the boxes out front to the pallet behind the shop (⟦1⟧/3 done, $12 extra for no bumps)"],
+[["小芳要收工了，搬貨做到這裡。搬上棧板的一箱 $8，你拿到 $","。"],"Fang is closing up, so that’s it for the stock. $8 for each box on the pallet: you get $⟦1⟧."],
+[["小芳：「沒關係，剩下的我來。」搬上棧板的一箱 $8，你拿到 $","。"],"Fang: “No problem, I’ll do the rest.” $8 for each box on the pallet: you get $⟦1⟧."]
 ];

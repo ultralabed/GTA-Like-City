@@ -746,7 +746,7 @@ let buddyCome=false,buddyUmb=false,buddyKid=false,buddyGuide=null;   // buddyKid
 function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.home>=0&&n.like>=2);}   // children have no phone
 // the phone's to-do list: what you could go and do right now, worked out from the state of the game
 function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),shop=SH&&SH.front?[SH.front.x,SH.front.z,'夕陽商店門口']:null,pump=[PUMP.x,PUMP.z+1.6,'加油機'],add=(t,at,gone)=>L.push({t,at:at||null,gone:gone||null});
-  if(quest)add('▶ 正在做：'+quest.text);
+  if(quest)add('▶ 正在做：'+quest.text,quest.type==='stock'?[PALLET.x,PALLET.z+.9,'商店後面的收貨處']:null);
   if(hire&&hire.job){const D=BIKE_DOCKS[hire.job.to];add('🚲 打工：把橘色的街角單車騎到'+D.name+'停好（$'+hire.job.pay+'，已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘）',[D.x,D.z,'街角單車'+D.name]);}
   else if(hire){const r=hireBike(),D=BIKE_DOCKS.filter(d=>d.n<DOCK_CAP).sort((a,b)=>Math.hypot(a.x-r.x,a.z-r.z)-Math.hypot(b.x-r.x,b.z-r.z))[0];add('🚲 你租的街角單車：已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘（$'+hireFee()+'）。'+(D?'最近有空位的是'+D.name+'，騎過去停好、下車就還了':'每一站都滿了，等一下再還'),D?[D.x,D.z,'街角單車'+D.name]:null);}
   else if(!ride){const D=BIKE_DOCKS.filter(d=>d.n>0).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(D)add('🚲 街角單車：最近有車的是'+D.name+'（'+D.n+' 台，$'+HIRE_BASE+' 起）',[D.x,D.z,'街角單車'+D.name]);}
@@ -811,6 +811,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(sickWho){const H=houses[sickWho.home],f=H.front;if(bag.soup)add('🤒 把熱湯送到 '+H.no+' 號，給感冒的'+sickWho.o.name+'（走進去，點床上的人）。',f?[f.x,f.z,H.no+' 號門口']:null);else add('🤒 '+sickWho.o.name+'感冒在家（'+H.no+' 號）：到公園的小吃攤買一碗熱湯（$15）去探望對方。',[23.5,14.6,'公園的小吃攤']);}
   if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)add('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。',shop);
     if(paperDay!==day)add('📰 送報紙（每家 $12，今天還沒送）：到商店櫃台接。',shop);
+    add('📦 幫小芳搬貨到店後面（最多 $36，可以一直做）：到商店櫃台接。',shop);
     add('📦 送貨（$30 起）、幫鄰居搬家（要貨卡或廂型車）：到商店櫃台接。',shop);add('🚕 開車載客：坐進你的車按 K。',r.away?null:[r.x,r.z,'你的車']);}
   if(stallOwned&&stallTill>=20)add('🍡 你的小吃攤收銀機裡有 $'+Math.round(stallTill)+'，可以去收。',[23.5,14.6,'你的小吃攤']);
   if(!homeOwned){const H=houses.find(h=>h.lot.forSale);add('🏠 街上有一間房子在賣（$500）：存夠錢就能買下來當自己的家。',H&&H.front?[H.front.x,H.front.z,H.no+' 號（在賣的房子）']:null);}
@@ -1256,7 +1257,7 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
   if(heat&&performance.now()-heatAt>45000){heat--;heatAt=performance.now();}              // 45 quiet seconds take one star away
   if(++saveNo%40===0)saveGame();                                                          // the game saves itself every 10 seconds or so
   const q=$('quest');q.hidden=!quest&&!seaJob&&!drone.on&&!airJob&&!glide.on&&!ferris.on&&!bump.on&&!power.out&&!gateDuty.on;if(!quest&&seaJob)q.textContent=seaJobText();else if(!quest&&drone.on)q.textContent=droneText()+(airJob?'｜'+airText():'');else if(!quest&&airJob)q.textContent=airText()+'（放出空拍機去拍）';if(quest)q.textContent=quest.type==='race'?quest.text:(quest.type==='seek'||quest.type==='hide')?'🙈 '+quest.text:'任務：'+quest.text+'（做完給 $'+quest.reward+'）';if(power.out&&!quest&&!seaJob&&!drone.on&&!airJob)q.textContent=powerText();if(gateDuty.on&&!quest)q.textContent=gateText();if(glide.on)q.textContent=glideText();if(ferris.on)q.textContent=ferrisText();if(bump.on)q.textContent=bumpText();
-  rideQuest();owedStep();umbStep();grudgeStep();lookStep();farWaveStep();lostStep();picAskStep();speedPassStep();parcelQuest();moveQuest();paperQuest();askFavor();storyQuest();dogQuest();dogWalkStep();seekStep();hideStep();kidGameStep();waterQuest();trackStats();
+  rideQuest();owedStep();umbStep();grudgeStep();lookStep();farWaveStep();lostStep();picAskStep();speedPassStep();parcelQuest();moveQuest();paperQuest();stockStep();askFavor();storyQuest();dogQuest();dogWalkStep();seekStep();hideStep();kidGameStep();waterQuest();trackStats();
   $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'')+(camAhead()?'　📸 測速 40'+(Math.abs(ride.v)*3.6>42?' 慢一點！':''):'');
   if(ride){const sz=ride.S.tank&&szHours()&&inSchoolZone(ride.x,ride.z),lim=!ride.S.tank||ride.S.water||!onAnyRoad(ride.x,ride.z)||(quest&&quest.type==='race')?0:sz?20:40,kmh=Math.abs(ride.v)*3.6,over=lim>0&&kmh>lim+2;   // over the limit: the speedometer turns red and says what the limit is
     if(over||sz)$('speed').textContent+='　限速 '+lim+(over?' ⬇':'');$('speed').classList.toggle('over',over);}
@@ -2520,6 +2521,9 @@ function shopMenu(line){
   if(!quest&&paperDay!==day)add('打工：送報紙（每天一次）',()=>{const hs=houses.filter(h=>h.front&&h.lot.tpl!=='shop').sort(()=>Math.random()-.5).slice(0,5);
     paperDay=day;quest={type:'papers',left:hs,n:hs.length,got:0,until:performance.now()+170000,reward:0,text:''};paperQuest();el.hidden=true;
     say('送報紙：把報紙送到 '+hs.map(h=>h.no).join('、')+' 號門口，順序隨便。每家 $12；170 秒內全部送完再加 $40。騎腳踏車或溜滑板比較快。');});
+  if(!quest&&PALLET)add('打工：幫小芳搬 3 箱貨到店後面（最多 $36）',()=>{if(!stockStart()){shopMenu('小芳：「門口現在堆不下，等一下再來搬。」');return;}el.hidden=true;
+    say('小芳：「門口那 3 箱貨，幫我一箱一箱搬到店後面的棧板上。一箱 $8，一路都沒撞到東西再多給 $12。」');});
+  if(quest&&quest.type==='stock')add('不搬了（剩下的小芳自己搬）',()=>{el.hidden=true;say(stockStop(false));});
   if(!quest)add('打工：幫鄰居搬家'+(carKind==='pickup'||carKind==='van'?'':'（要先有貨卡或廂型車）'),()=>{if(carKind!=='pickup'&&carKind!=='van'){shopMenu('搬家的箱子很多，轎車和掀背車放不下。把車停在加油機旁邊按 U，可以換成貨卡或廂型車（$320）。');return;}
     const hs=houses.filter(h=>h.front&&h.lot.tpl!=='shop').sort(()=>Math.random()-.5),A=hs[0],B=hs.find(h=>h!==A&&Math.hypot(h.front.x-A.front.x,h.front.z-A.front.z)>20)||hs[1],far=Math.hypot(B.front.x-A.front.x,B.front.z-A.front.z);
     quest={type:'move',from:A,to:B,house:A,stage:0,reward:Math.round(70+far*1.2),text:'',t0:0,dmg0:0,broke:false};moveQuest();el.hidden=true;

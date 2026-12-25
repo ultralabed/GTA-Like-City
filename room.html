@@ -6614,7 +6614,27 @@ const EN_DICT={
 "坐下來":"sit down",
 "躺下睡覺":"lie down to sleep",
 "搭車或騎車":"get in or on anything",
-"箱子不能放進屋裡。":"The crate can't go indoors."
+"箱子不能放進屋裡。":"The crate can't go indoors.",
+"商店後面的收貨處":"the delivery spot behind the shop",
+"📦 幫小芳搬貨到店後面（最多 $36，可以一直做）：到商店櫃台接。":"📦 Carry stock round the back for Fang (up to $36, as often as you like): ask at the shop counter.",
+"打工：幫小芳搬 3 箱貨到店後面（最多 $36）":"Job: carry 3 boxes of stock round the back for Fang (up to $36)",
+"小芳：「門口現在堆不下，等一下再來搬。」":"Fang: “There’s no room to stack them out front just now. Come back in a bit.”",
+"小芳：「門口那 3 箱貨，幫我一箱一箱搬到店後面的棧板上。一箱 $8，一路都沒撞到東西再多給 $12。」":"Fang: “Take those 3 boxes out front round to the pallet behind the shop, one at a time. $8 a box, and $12 more if you never bump into anything.”",
+"不搬了（剩下的小芳自己搬）":"Stop here (Fang carries the rest)",
+"你搬起一箱貨。搬到商店後面的棧板上，按「放下木箱」。":"You pick up a box of stock. Take it to the pallet behind the shop and press “Put down crate”.",
+"你搬起一箱貨。搬到商店後面的棧板上，按下右搖桿放下。":"You pick up a box of stock. Take it to the pallet behind the shop and click the right stick.",
+"你搬起一箱貨。搬到商店後面的棧板上，按 E 放下。":"You pick up a box of stock. Take it to the pallet behind the shop and press E.",
+"收 貨 處":"DELIVERIES",
+"太靠近了，往後退一步再放。":"Too close. Take a step back, then put it down.",
+"3 箱都搬好了！小芳給你 $24。下次一路都沒撞到，再多 $12。想再搬就回櫃台接。":"All 3 boxes are in! Fang pays you $24. Bump into nothing next time for $12 more. Ask at the counter to go again.",
+"3 箱都搬好了，一路都沒撞到！小芳給你 $36。想再搬就回櫃台接。":"All 3 boxes are in without a single bump! Fang pays you $36. Ask at the counter to go again.",
+"放上棧板了。還有 ":"It’s on the pallet. Boxes left: ",
+" 箱。":".",
+"搬貨：把店門口的木箱搬到商店後面的棧板（已搬 ":"Stock: carry the boxes out front to the pallet behind the shop (",
+"/3，一路沒撞到多 $12）":"/3 done, $12 extra for no bumps)",
+"小芳要收工了，搬貨做到這裡。搬上棧板的一箱 $8，你拿到 $":"Fang is closing up, so that’s it for the stock. $8 for each box on the pallet: you get $",
+"小芳：「沒關係，剩下的我來。」搬上棧板的一箱 $8，你拿到 $":"Fang: “No problem, I’ll do the rest.” $8 for each box on the pallet: you get $",
+"哎呀，箱子撞到東西了。這趟沒有「沒撞到」的獎金了，工資照算。":"Oops, the box hit something. No careful-work bonus this time; the pay per box still counts."
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -7780,7 +7800,12 @@ const EN_TPL=[
 [["（信封裡有 $","，你現在有 $","）"]," (There’s $⟦1⟧ in the envelope; you now have $⟦2⟧.)"],
 [["手上抱著木箱，不能","。先把箱子放下（E）。"],"Your arms are full with the crate, so you can't ⟦1⟧. Put the crate down first (E)."],
 [["手上抱著木箱，不能","。先按「放下木箱」。"],"Your arms are full with the crate, so you can't ⟦1⟧. Press “Put down crate” first."],
-[["手上抱著木箱，不能","。先按下右搖桿把箱子放下。"],"Your arms are full with the crate, so you can't ⟦1⟧. Click the right stick to put the crate down first."]
+[["手上抱著木箱，不能","。先按下右搖桿把箱子放下。"],"Your arms are full with the crate, so you can't ⟦1⟧. Click the right stick to put the crate down first."],
+[["放上棧板了。還有 "," 箱。"],"It’s on the pallet. Boxes left: ⟦1⟧."],
+[["搬貨：把店門口的木箱搬到商店後面的棧板（已搬 ","/3）"],"Stock: carry the boxes out front to the pallet behind the shop (⟦1⟧/3 done)"],
+[["搬貨：把店門口的木箱搬到商店後面的棧板（已搬 ","/3，一路沒撞到多 $12）"],"Stock: carry the boxes out front to the pallet behind the shop (⟦1⟧/3 done, $12 extra for no bumps)"],
+[["小芳要收工了，搬貨做到這裡。搬上棧板的一箱 $8，你拿到 $","。"],"Fang is closing up, so that’s it for the stock. $8 for each box on the pallet: you get $⟦1⟧."],
+[["小芳：「沒關係，剩下的我來。」搬上棧板的一箱 $8，你拿到 $","。"],"Fang: “No problem, I’ll do the rest.” $8 for each box on the pallet: you get $⟦1⟧."]
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -11244,7 +11269,7 @@ function drawMap(radar){
   g.fillStyle='#1f7f8c';g.fillRect(X(BANK_AT[0])-k*.7,Y(BANK_AT[1])-k*.7,k*1.4,k*1.4);if(!radar){g.fillStyle='#20242c';g.fillText('🏧',X(BANK_AT[0]),Y(BANK_AT[1])-k*1.9);}   // the cash machine
   for(const D of BIKE_DOCKS){g.fillStyle='#ff8a1f';g.fillRect(X(D.x)-k*.8,Y(D.z)-k*.8,k*1.6,k*1.6);if(!radar){g.fillStyle='#20242c';g.fillText('🚲'+D.n,X(D.x),Y(D.z)-k*1.9);}}   // hire-bike docks: orange squares, with how many bikes are there
   if(wallet.on){g.fillStyle='#ffd77a';g.strokeStyle='#5a3a1c';g.lineWidth=2;g.beginPath();g.arc(X(wallet.m.position.x),Y(wallet.m.position.z),Math.max(4,k*.8),0,7);g.fill();g.stroke();}   // a dropped wallet shows as a gold dot                        // the petrol pump
-  let qt=null;if(!quest&&invite)qt=[invite.n.pos.x,invite.n.pos.z];if(quest){const q=quest;qt=q.type==='seek'?null:q.type==='walk'?(q.i<q.stops.length?[q.stops[q.i][0],q.stops[q.i][1]]:q.from.hidden?pets[0].home:[q.from.pos.x,q.from.pos.z]):q.type==='ride'?(q.in?[q.dest[1],q.dest[2]]:[q.from.pos.x,q.from.pos.z]):q.type==='race'?q.gates[q.i]:(q.type==='parcel'||q.type==='move')?[q.house.front.x,q.house.front.z]:q.type==='story'?(q.i<q.steps.length?q.steps[q.i].at:[q.who.pos.x,q.who.pos.z]):q.type==='papers'?(()=>{let b=q.left[0];for(const h of q.left)if(Math.hypot(h.front.x-pos.x,h.front.z-pos.z)<Math.hypot(b.front.x-pos.x,b.front.z-pos.z))b=h;return[b.front.x,b.front.z];})():(q.type==='find'||q.type==='dog'||q.type==='cat')&&!q.got?[q.at[1],q.at[2]]:q.type==='cat'?[houses[q.from.home].front.x,houses[q.from.home].front.z]:q.type==='water'?q.plants[q.done].ap:q.type==='letter'?[q.to.pos.x,q.to.pos.z]:q.type==='clerk'?(()=>{const A=clerkSpot();return A?A.ap:null;})():q.type==='deliver'?[q.house.front.x,q.house.front.z]:q.from?[q.from.pos.x,q.from.pos.z]:null;}
+  let qt=null;if(!quest&&invite)qt=[invite.n.pos.x,invite.n.pos.z];if(quest){const q=quest;qt=q.type==='seek'?null:q.type==='stock'?stockPoint():q.type==='walk'?(q.i<q.stops.length?[q.stops[q.i][0],q.stops[q.i][1]]:q.from.hidden?pets[0].home:[q.from.pos.x,q.from.pos.z]):q.type==='ride'?(q.in?[q.dest[1],q.dest[2]]:[q.from.pos.x,q.from.pos.z]):q.type==='race'?q.gates[q.i]:(q.type==='parcel'||q.type==='move')?[q.house.front.x,q.house.front.z]:q.type==='story'?(q.i<q.steps.length?q.steps[q.i].at:[q.who.pos.x,q.who.pos.z]):q.type==='papers'?(()=>{let b=q.left[0];for(const h of q.left)if(Math.hypot(h.front.x-pos.x,h.front.z-pos.z)<Math.hypot(b.front.x-pos.x,b.front.z-pos.z))b=h;return[b.front.x,b.front.z];})():(q.type==='find'||q.type==='dog'||q.type==='cat')&&!q.got?[q.at[1],q.at[2]]:q.type==='cat'?[houses[q.from.home].front.x,houses[q.from.home].front.z]:q.type==='water'?q.plants[q.done].ap:q.type==='letter'?[q.to.pos.x,q.to.pos.z]:q.type==='clerk'?(()=>{const A=clerkSpot();return A?A.ap:null;})():q.type==='deliver'?[q.house.front.x,q.house.front.z]:q.from?[q.from.pos.x,q.from.pos.z]:null;}
   if(qt&&!(quest&&(quest.type==='race'||quest.type==='papers'))){const rt=wpRoute(qt).pts;g.strokeStyle='rgba(255,154,77,.8)';g.lineWidth=radar?4:3;g.lineJoin='round';g.setLineDash(radar?[9,7]:[6,5]);g.beginPath();rt.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.stroke();g.setLineDash([]);}   // the way to the job, in orange
   if(quest&&quest.type==='ride'&&quest.in){g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(quest.dest[1]),Y(quest.dest[2]),k*2.2,0,7);g.stroke();}
   else if(quest&&(quest.type==='parcel'||quest.type==='move')){const f=quest.house.front;g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(f.x),Y(f.z),k*2,0,7);g.stroke();}
@@ -13942,7 +13967,7 @@ let buddyCome=false,buddyUmb=false,buddyKid=false,buddyGuide=null;   // buddyKid
 function phoneFriends(){return people.filter(n=>!n.guard&&!n.visitor&&!n.o.kid&&n.home>=0&&n.like>=2);}   // children have no phone
 // the phone's to-do list: what you could go and do right now, worked out from the state of the game
 function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),shop=SH&&SH.front?[SH.front.x,SH.front.z,'夕陽商店門口']:null,pump=[PUMP.x,PUMP.z+1.6,'加油機'],add=(t,at,gone)=>L.push({t,at:at||null,gone:gone||null});
-  if(quest)add('▶ 正在做：'+quest.text);
+  if(quest)add('▶ 正在做：'+quest.text,quest.type==='stock'?[PALLET.x,PALLET.z+.9,'商店後面的收貨處']:null);
   if(hire&&hire.job){const D=BIKE_DOCKS[hire.job.to];add('🚲 打工：把橘色的街角單車騎到'+D.name+'停好（$'+hire.job.pay+'，已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘）',[D.x,D.z,'街角單車'+D.name]);}
   else if(hire){const r=hireBike(),D=BIKE_DOCKS.filter(d=>d.n<DOCK_CAP).sort((a,b)=>Math.hypot(a.x-r.x,a.z-r.z)-Math.hypot(b.x-r.x,b.z-r.z))[0];add('🚲 你租的街角單車：已經 '+Math.round((nowH()-hire.t0)*60)+' 分鐘（$'+hireFee()+'）。'+(D?'最近有空位的是'+D.name+'，騎過去停好、下車就還了':'每一站都滿了，等一下再還'),D?[D.x,D.z,'街角單車'+D.name]:null);}
   else if(!ride){const D=BIKE_DOCKS.filter(d=>d.n>0).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(D)add('🚲 街角單車：最近有車的是'+D.name+'（'+D.n+' 台，$'+HIRE_BASE+' 起）',[D.x,D.z,'街角單車'+D.name]);}
@@ -14007,6 +14032,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(sickWho){const H=houses[sickWho.home],f=H.front;if(bag.soup)add('🤒 把熱湯送到 '+H.no+' 號，給感冒的'+sickWho.o.name+'（走進去，點床上的人）。',f?[f.x,f.z,H.no+' 號門口']:null);else add('🤒 '+sickWho.o.name+'感冒在家（'+H.no+' 號）：到公園的小吃攤買一碗熱湯（$15）去探望對方。',[23.5,14.6,'公園的小吃攤']);}
   if(!quest){const S=STORIES.find(S=>!stats.done[S.id]&&S.who());if(S)add('⭐ 故事任務「'+S.name+'」（$'+S.reward+'）：到商店櫃台找小芳'+(shopOpen()?'':'（她 9 點到 20 點才在）')+'。',shop);
     if(paperDay!==day)add('📰 送報紙（每家 $12，今天還沒送）：到商店櫃台接。',shop);
+    add('📦 幫小芳搬貨到店後面（最多 $36，可以一直做）：到商店櫃台接。',shop);
     add('📦 送貨（$30 起）、幫鄰居搬家（要貨卡或廂型車）：到商店櫃台接。',shop);add('🚕 開車載客：坐進你的車按 K。',r.away?null:[r.x,r.z,'你的車']);}
   if(stallOwned&&stallTill>=20)add('🍡 你的小吃攤收銀機裡有 $'+Math.round(stallTill)+'，可以去收。',[23.5,14.6,'你的小吃攤']);
   if(!homeOwned){const H=houses.find(h=>h.lot.forSale);add('🏠 街上有一間房子在賣（$500）：存夠錢就能買下來當自己的家。',H&&H.front?[H.front.x,H.front.z,H.no+' 號（在賣的房子）']:null);}
@@ -14452,7 +14478,7 @@ function hudStats(){$('cash').textContent='$'+cash+'　名聲 '+(rep>0?'+':'')+r
   if(heat&&performance.now()-heatAt>45000){heat--;heatAt=performance.now();}              // 45 quiet seconds take one star away
   if(++saveNo%40===0)saveGame();                                                          // the game saves itself every 10 seconds or so
   const q=$('quest');q.hidden=!quest&&!seaJob&&!drone.on&&!airJob&&!glide.on&&!ferris.on&&!bump.on&&!power.out&&!gateDuty.on;if(!quest&&seaJob)q.textContent=seaJobText();else if(!quest&&drone.on)q.textContent=droneText()+(airJob?'｜'+airText():'');else if(!quest&&airJob)q.textContent=airText()+'（放出空拍機去拍）';if(quest)q.textContent=quest.type==='race'?quest.text:(quest.type==='seek'||quest.type==='hide')?'🙈 '+quest.text:'任務：'+quest.text+'（做完給 $'+quest.reward+'）';if(power.out&&!quest&&!seaJob&&!drone.on&&!airJob)q.textContent=powerText();if(gateDuty.on&&!quest)q.textContent=gateText();if(glide.on)q.textContent=glideText();if(ferris.on)q.textContent=ferrisText();if(bump.on)q.textContent=bumpText();
-  rideQuest();owedStep();umbStep();grudgeStep();lookStep();farWaveStep();lostStep();picAskStep();speedPassStep();parcelQuest();moveQuest();paperQuest();askFavor();storyQuest();dogQuest();dogWalkStep();seekStep();hideStep();kidGameStep();waterQuest();trackStats();
+  rideQuest();owedStep();umbStep();grudgeStep();lookStep();farWaveStep();lostStep();picAskStep();speedPassStep();parcelQuest();moveQuest();paperQuest();stockStep();askFavor();storyQuest();dogQuest();dogWalkStep();seekStep();hideStep();kidGameStep();waterQuest();trackStats();
   $('speed').hidden=!ride;if(ride)$('speed').textContent=Math.round(Math.abs(ride.v)*3.6)+' km/h'+(ride.S.tank?'　油 '+Math.round(ride.fuel*100)+'%'+(ride.fuel<=.15?' ⚠':''):'')+(ride.kind==='car'&&carDmg>.02?'　車況 '+Math.round((1-carDmg)*100)+'%':'')+(camAhead()?'　📸 測速 40'+(Math.abs(ride.v)*3.6>42?' 慢一點！':''):'');
   if(ride){const sz=ride.S.tank&&szHours()&&inSchoolZone(ride.x,ride.z),lim=!ride.S.tank||ride.S.water||!onAnyRoad(ride.x,ride.z)||(quest&&quest.type==='race')?0:sz?20:40,kmh=Math.abs(ride.v)*3.6,over=lim>0&&kmh>lim+2;   // over the limit: the speedometer turns red and says what the limit is
     if(over||sz)$('speed').textContent+='　限速 '+lim+(over?' ⬇':'');$('speed').classList.toggle('over',over);}
@@ -15716,6 +15742,9 @@ function shopMenu(line){
   if(!quest&&paperDay!==day)add('打工：送報紙（每天一次）',()=>{const hs=houses.filter(h=>h.front&&h.lot.tpl!=='shop').sort(()=>Math.random()-.5).slice(0,5);
     paperDay=day;quest={type:'papers',left:hs,n:hs.length,got:0,until:performance.now()+170000,reward:0,text:''};paperQuest();el.hidden=true;
     say('送報紙：把報紙送到 '+hs.map(h=>h.no).join('、')+' 號門口，順序隨便。每家 $12；170 秒內全部送完再加 $40。騎腳踏車或溜滑板比較快。');});
+  if(!quest&&PALLET)add('打工：幫小芳搬 3 箱貨到店後面（最多 $36）',()=>{if(!stockStart()){shopMenu('小芳：「門口現在堆不下，等一下再來搬。」');return;}el.hidden=true;
+    say('小芳：「門口那 3 箱貨，幫我一箱一箱搬到店後面的棧板上。一箱 $8，一路都沒撞到東西再多給 $12。」');});
+  if(quest&&quest.type==='stock')add('不搬了（剩下的小芳自己搬）',()=>{el.hidden=true;say(stockStop(false));});
   if(!quest)add('打工：幫鄰居搬家'+(carKind==='pickup'||carKind==='van'?'':'（要先有貨卡或廂型車）'),()=>{if(carKind!=='pickup'&&carKind!=='van'){shopMenu('搬家的箱子很多，轎車和掀背車放不下。把車停在加油機旁邊按 U，可以換成貨卡或廂型車（$320）。');return;}
     const hs=houses.filter(h=>h.front&&h.lot.tpl!=='shop').sort(()=>Math.random()-.5),A=hs[0],B=hs.find(h=>h!==A&&Math.hypot(h.front.x-A.front.x,h.front.z-A.front.z)>20)||hs[1],far=Math.hypot(B.front.x-A.front.x,B.front.z-A.front.z);
     quest={type:'move',from:A,to:B,house:A,stage:0,reward:Math.round(70+far*1.2),text:'',t0:0,dmg0:0,broke:false};moveQuest();el.hidden=true;
@@ -18013,28 +18042,31 @@ ACTS.plane=[()=>'✈️ 丟紙飛機（還剩 '+(stats.planeLeft||0)+' 架）',(
 // A carried crate is simply what you hold (held), like a ball, but it is never in the physics list: set down it is a
 // low solid thing (lowWall), so it stops you, and you can climb over it. Painted blue-green, so it is not taken for the
 // fixed wooden crates between the shops.
-const CRATE_S=.6,CRATE_AHEAD=.9,crates=[];
+const CRATE_S=.6,CRATE_AHEAD=.9,crates=[],jobCrates=[];   // crates: the three by your door. jobCrates: the shop's stock (see the job at the end)
+const allCrates=()=>crates.concat(jobCrates);
 (function(){
-  const c=cv(128,128),g=c.getContext('2d');g.fillStyle='#2f8f8a';g.fillRect(0,0,128,128);
-  g.fillStyle='#246f6c';for(let i=1;i<4;i++)g.fillRect(0,i*32-2,128,4);
-  g.strokeStyle='#e9dcc0';g.lineWidth=12;g.strokeRect(6,6,116,116);
-  g.fillStyle='#f2c23d';g.fillRect(12,54,104,20);g.fillStyle='#173f3d';g.fillRect(44,24,40,14);   // yellow band and a slot for your fingers
-  const geo=new THREE.BoxGeometry(CRATE_S,CRATE_S,CRATE_S),mat=new THREE.MeshStandardMaterial({map:tex(c,true),roughness:.8});
+  const paint=(body,line,band)=>{const c=cv(128,128),g=c.getContext('2d');g.fillStyle=body;g.fillRect(0,0,128,128);
+    g.fillStyle=line;for(let i=1;i<4;i++)g.fillRect(0,i*32-2,128,4);
+    g.strokeStyle='#e9dcc0';g.lineWidth=12;g.strokeRect(6,6,116,116);
+    g.fillStyle=band;g.fillRect(12,54,104,20);g.fillStyle='#173f3d';g.fillRect(44,24,40,14);   // a coloured band and a slot for your fingers
+    return new THREE.MeshStandardMaterial({map:tex(c,true),roughness:.8});};
+  const geo=new THREE.BoxGeometry(CRATE_S,CRATE_S,CRATE_S),mine=paint('#2f8f8a','#246f6c','#f2c23d'),stock=paint('#b4763f','#94602f','#c4453a');
   const skin=new THREE.MeshStandardMaterial({color:0xe8b996,roughness:.8}),sleeve=new THREE.MeshStandardMaterial({color:0xf2c23d,roughness:.9});   // your own skin and yellow top
-  for(const[x,z]of[[-4.3,3.6],[-5.55,2.3],[-3.8,2.1]]){
-    const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=mesh.receiveShadow=true;dyn.add(mesh);
+  const make=(x,z,mat,job)=>{const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=mesh.receiveShadow=true;dyn.add(mesh);
     // two hands clamped on the sides, fingers hooked over the top edge, arms coming back towards you
     const hands=[-1,1].map(k=>{const h=new THREE.Group(),part=(w,ht,d,m,x,y,z,rx,ry)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,ht,d),m);q.position.set(k*x,y,z);q.rotation.set(rx||0,k*(ry||0),0);h.add(q);};
       const e=CRATE_S/2;part(.07,.19,.17,skin,e+.035,.21,.04);for(let f=0;f<4;f++)part(.16,.05,.036,skin,e-.04,.325,-.035+f*.047);
       part(.1,.11,.26,skin,e+.075,.14,.23,.38,.2);part(.12,.13,.3,sleeve,e+.12,.01,.47,.45,.16);h.visible=false;mesh.add(h);return h;});
-    const b={kind:'crate',name:'木箱',m:8,r:CRATE_S/2,held:false,p:new THREE.Vector3(x,CRATE_S/2,z),v:new THREE.Vector3(),mesh,hands,col:[0,0,0,0],box:[0,0,0,0,0,0]};
+    const b={kind:'crate',name:'木箱',job,done:false,m:8,r:CRATE_S/2,held:false,p:new THREE.Vector3(x,CRATE_S/2,z),v:new THREE.Vector3(),mesh,hands,col:[0,0,0,0],box:[0,0,0,0,0,0]};
     mesh.userData={tip:'點一下：搬起木箱',act:()=>{if(!held&&!decorHeld&&nearCrate()===b)liftCrate(b);}};
-    b.home=[x,z];b.cells=[];crates.push(b);setCrate(b,x,z);}
+    b.home=[x,z];b.cells=[];return b;};
+  for(const[x,z]of[[-4.3,3.6],[-5.55,2.3],[-3.8,2.1]]){const b=make(x,z,mine,false);crates.push(b);setCrate(b,x,z);}
+  for(let i=0;i<3;i++){const b=make(0,0,stock,true);b.mesh.visible=false;jobCrates.push(b);}
 })();
 function setCrate(b,x,z){const h=CRATE_S/2;b.p.set(x,h,z);b.mesh.position.copy(b.p);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(1);for(const q of b.hands)q.visible=false;
   b.col.splice(0,4,x-h,x+h,z-h,z+h);lowWall(b.col,CRATE_S);b.box.splice(0,6,x-h,x+h,0,CRATE_S,z-h,z+h);pboxes.push(b.box);interact.push(b.mesh);crateGrid(b);}
 function unsetCrate(b){for(const[list,q]of[[colliders,b.col],[vaultables,b.col],[pboxes,b.box],[interact,b.mesh]]){const i=list.indexOf(q);if(i>=0)list.splice(i,1);}
-  for(const k of b.cells)grid[k]=0;b.cells=[];for(const c of crates)if(c!==b&&colliders.includes(c.col))crateGrid(c);}
+  for(const k of b.cells)grid[k]=0;b.cells=[];for(const c of allCrates())if(c!==b&&colliders.includes(c.col))crateGrid(c);}
 // the neighbours' walking map (50-people.js) is made once at the start, so a set-down crate is marked on it, and taken off again
 function crateGrid(b){const c=b.col;for(let j=cellZ(c[2]-NR);j<=cellZ(c[3]+NR);j++)for(let i=cellX(c[0]-NR);i<=cellX(c[1]+NR);i++){const x=BB.x0+(i+.5)*GC,z=BB.z0+(j+.5)*GC,k=j*GW+i;
   if(!grid[k]&&x>c[0]-NR&&x<c[1]+NR&&z>c[2]-NR&&z<c[3]+NR){grid[k]=1;b.cells.push(k);}}}
@@ -18057,9 +18089,10 @@ function carrying(){return!!held&&held.kind==='crate';}
 function crateNo(what){if(!carrying())return false;const no='手上抱著木箱，不能'+what;
   say(isTouch?no+'。先按「放下木箱」。':padLive()?no+'。先按下右搖桿把箱子放下。':no+'。先把箱子放下（E）。');return true;}
 function nearCrate(){if(held||ride||onBus||seat||aloft||onRoofTop||climb||vault)return null;let best=null,bd=1.4;
-  for(const b of crates){const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd){bd=d;best=b;}}return best;}
+  for(const b of allCrates()){if(b.done||!b.mesh.visible)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd){bd=d;best=b;}}return best;}
 function liftCrate(b){unsetCrate(b);held=b;b.held=true;runLock=false;crouch=false;use.flashlight=use.umbrella=use.board=use.kite=false;showItems();actKey='';
   b.mesh.scale.setScalar(.7);stats.crateLift=(stats.crateLift||0)+1;sfxStep();
+  if(b.job){say(isTouch?'你搬起一箱貨。搬到商店後面的棧板上，按「放下木箱」。':padLive()?'你搬起一箱貨。搬到商店後面的棧板上，按下右搖桿放下。':'你搬起一箱貨。搬到商店後面的棧板上，按 E 放下。');return;}
   say(isTouch?'你用雙手搬起木箱。抱著箱子只能慢慢走。要放下就按「放下木箱」。':padLive()?'你用雙手搬起木箱。抱著箱子只能慢慢走。再按下右搖桿放在面前。':'你用雙手搬起木箱。抱著箱子只能慢慢走。再按 E 放在面前。');}
 // Why the crate cannot go down at (x,z), or null when it can
 function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[2]&&z-h<q[3];
@@ -18072,12 +18105,59 @@ function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[
   for(let i=1;i<10;i++){const a=pos.x+(x-pos.x)*i/10,c=pos.z+(z-pos.z)*i/10;if(colliders.some(q=>a>q[0]&&a<q[1]&&c>q[2]&&c<q[3]))return'中間隔著東西，箱子放不過去。';}
   if(cars.some(c=>c.on&&hits(c.box))||rides.some(r=>r.S.pts.some(k=>Math.hypot(r.x+Math.cos(r.h)*k-x,r.z-Math.sin(r.h)*k-z)<r.S.R+h)))return'那裡有車，箱子放不下。';
   return null;}
-function placeCrate(){if(!carrying())return false;const b=held,x=pos.x-Math.sin(yaw)*CRATE_AHEAD,z=pos.z-Math.cos(yaw)*CRATE_AHEAD,why=cratePlaceWhy(x,z);
+function placeCrate(){if(!carrying())return false;const b=held,x=pos.x-Math.sin(yaw)*CRATE_AHEAD,z=pos.z-Math.cos(yaw)*CRATE_AHEAD;
+  if(b.job&&atPallet(x,z))return stockDeliver(b,x,z);
+  const why=cratePlaceWhy(x,z);
   if(why){stats.crateRefused=(stats.crateRefused||0)+1;say(why);return false;}
   held=null;b.held=false;setCrate(b,x,z);crateReroute(b);actKey='';stats.cratePut=(stats.cratePut||0)+1;sfxBump();say('你把木箱放下了。');saveGame();return true;}
 // in your arms: in front of your chest, turning with you (not with where you look)
 function carryCrate(){const b=held;b.p.set(camera.position.x-Math.sin(yaw)*.72,camera.position.y-.55,camera.position.z-Math.cos(yaw)*.72);
   b.mesh.position.copy(b.p);b.mesh.rotation.set(0,yaw,0);for(const q of b.hands)q.visible=!third;}
+
+/* ---------- a job for the shop: carry the three boxes of stock from the front door to the pallet behind the shop ---------- */
+const STOCK_EACH=8,STOCK_BONUS=12;
+const PALLET=ROOF&&{x:ROOF.H.x1-2.4,z:ROOF.H.z1+.75};
+(function(){if(!PALLET)return;const pc=cur;cur=scene;const{x,z}=PALLET,wall=ROOF.H.z1;
+  const wood=new THREE.MeshStandardMaterial({color:0xc29a62,roughness:.9}),dark=new THREE.MeshStandardMaterial({color:0x7a5a36,roughness:.9});
+  for(const k of[-1.05,0,1.05])box(.12,.04,.8,dark,x+k,.02,z,{shadow:false});for(let i=0;i<4;i++)box(2.3,.025,.14,wood,x,.052,z-.3+i*.2,{shadow:false});   // flat: you walk over it
+  box(1.0,2.05,.05,new THREE.MeshStandardMaterial({color:0x1f6a6e,roughness:.7}),x,1.025,wall+.11);box(.06,.14,.05,M.brass,x+.34,1.0,wall+.16);          // the shop's back door
+  cardAt(1.1,.3,cardMat(1.1,.3,(g,W,H)=>{g.fillStyle='#fff7e6';g.fillRect(0,0,W,H);g.strokeStyle='#c4453a';g.lineWidth=8;g.strokeRect(4,4,W-8,H-8);g.fillStyle='#c4453a';g.font='bold '+(H*.6)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('收 貨 處',W/2,H*.54);}),x,2.32,wall+.13);
+  cur=pc;})();
+// where you have to be: behind the shop, putting the box down on or near the pallet
+function atPallet(x,z){return!!quest&&quest.type==='stock'&&pos.z>ROOF.H.z1&&Math.abs(x-PALLET.x)<1.6&&Math.abs(z-PALLET.z)<1;}
+function stockDeliver(b,x,z){const h=CRATE_S/2,q=quest;
+  const free=[-.7,0,.7].map(k=>[PALLET.x+k,PALLET.z]).filter(([a,c])=>!(Math.abs(a-pos.x)<h+PR&&Math.abs(c-pos.z)<h+PR)&&!colliders.some(w=>a+h>w[0]+.01&&a-h<w[1]-.01&&c+h>w[2]+.01&&c-h<w[3]-.01))
+    .sort((m,n)=>Math.hypot(m[0]-x,m[1]-z)-Math.hypot(n[0]-x,n[1]-z))[0];
+  if(!free){say('太靠近了，往後退一步再放。');return false;}
+  held=null;b.held=false;b.done=true;setCrate(b,free[0],free[1]);const i=interact.indexOf(b.mesh);if(i>=0)interact.splice(i,1);crateReroute(b);actKey='';sfxBump();q.got++;stats.stockBox=(stats.stockBox||0)+1;
+  if(q.got<3){stockText(q);say('放上棧板了。還有 '+(3-q.got)+' 箱。');return true;}
+  const pay=3*STOCK_EACH+(q.bumped?0:STOCK_BONUS);quest=null;cash+=pay;addRep(1);sfxCoin();stats.stockJob=(stats.stockJob||0)+1;saveGame();
+  say(q.bumped?'3 箱都搬好了！小芳給你 $24。下次一路都沒撞到，再多 $12。想再搬就回櫃台接。':'3 箱都搬好了，一路都沒撞到！小芳給你 $36。想再搬就回櫃台接。');return true;}
+function stockClear(){for(const b of jobCrates){if(!b.mesh.visible)continue;if(held===b){held=null;b.held=false;}unsetCrate(b);for(const h of b.hands)h.visible=false;b.mesh.visible=false;b.done=false;}actKey='';}
+// a free bit of pavement by the shop front
+function stockSpot(x,z){const h=CRATE_S/2+.05,hits=w=>x+h>w[0]&&x-h<w[1]&&z+h>w[2]&&z-h<w[3];
+  return inWorld(x,z,h)&&!onAnyRoad(x,z)&&!roomAt(x,z)&&!(Math.abs(x-pos.x)<h+PR&&Math.abs(z-pos.z)<h+PR)&&!colliders.some(hits)&&!doors.some(d=>hits(doorArea(d)))&&
+    !cars.some(c=>c.on&&hits(c.box))&&!rides.some(r=>r.S.pts.some(k=>Math.hypot(r.x+Math.cos(r.h)*k-x,r.z-Math.sin(r.h)*k-z)<r.S.R+h))&&!people.some(n=>!n.hidden&&Math.hypot(n.pos.x-x,n.pos.z-z)<h+.35);}
+function stockStart(){if(!PALLET||quest)return false;stockClear();
+  const x0=ROOF.H.x1-2.8,z0=ROOF.H.z0-.7;   let n=0;   // under the front window, clear of the door
+  for(const dz of[0,-.9,-1.8])for(let i=0;i<7&&n<3;i++){const x=x0-i*.85,z=z0+dz;if(!stockSpot(x,z))continue;const b=jobCrates[n++];b.done=false;b.mesh.visible=true;setCrate(b,x,z);crateReroute(b);}
+  if(n<3){stockClear();return false;}
+  quest={type:'stock',got:0,bumped:false,reward:0,text:''};stockText(quest);stats.stockStart=(stats.stockStart||0)+1;return true;}
+function stockText(q){q.reward=3*STOCK_EACH+(q.bumped?0:STOCK_BONUS);
+  q.text=q.bumped?'搬貨：把店門口的木箱搬到商店後面的棧板（已搬 '+q.got+'/3）':'搬貨：把店門口的木箱搬到商店後面的棧板（已搬 '+q.got+'/3，一路沒撞到多 $12）';}
+// walking into something with a box of stock in your arms loses the careful-work bonus (called from the walking code)
+function stockBump(speed){const q=quest;if(speed<.5||!q||q.type!=='stock'||q.bumped||!held||!held.job)return;q.bumped=true;stockText(q);stats.stockBump=(stats.stockBump||0)+1;say('哎呀，箱子撞到東西了。這趟沒有「沒撞到」的獎金了，工資照算。');}
+// stopping early, or the shop shutting: you are paid for the boxes already on the pallet
+function stockStop(closing){const q=quest;if(!q||q.type!=='stock')return'';const pay=q.got*STOCK_EACH;quest=null;cash+=pay;if(pay)sfxCoin();stockClear();saveGame();
+  return(closing?'小芳要收工了，搬貨做到這裡。搬上棧板的一箱 $8，你拿到 $':'小芳：「沒關係，剩下的我來。」搬上棧板的一箱 $8，你拿到 $')+pay+'。';}
+// where the radar dot points: the next box, or the pallet; round the east side of the shop when the shop is in the way
+function stockPoint(){const H=ROOF.H;let to;
+  if(held&&held.job)to=[PALLET.x,PALLET.z+.9];else{let bd=1e9;for(const b of jobCrates){const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(!b.done&&d<bd){bd=d;to=[b.p.x,b.p.z];}}}
+  if(!to)return null;const east=H.x1+1.2;
+  if(to[1]>H.z1&&pos.z<=H.z1&&pos.x<H.x1+.3)return[east,H.z0-1];if(to[1]>H.z1&&pos.z<=H.z1)return[east,H.z1+.9];
+  if(to[1]<H.z0&&pos.z>H.z1&&pos.x<H.x1+.3)return[east,H.z1+.9];return to;}
+function stockStep(){if(!quest||quest.type!=='stock'){if(jobCrates.some(b=>b.mesh.visible)&&Math.hypot(pos.x-PALLET.x,pos.z-PALLET.z)>16)stockClear();return;}
+  if(clock>=20||clock<9)say(stockStop(true));}                     // by the clock, not by whether 小芳 has stepped away from the counter
 
 /* ---------- reflections: photograph the room itself and use it as the mirror image ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,bakedKey='';
@@ -18336,8 +18416,8 @@ function tickBody(now){
   unstuckStep(dt,f,s);fiveStep();bubbleStep(dt);chalkStep(dt);hopStep(dt);planeStep(dt);
   if(!playerStep(dt,f,s)){
   windPushStep(sp>0&&tl>.05);const e=1-Math.exp(-dt*10);vel.x+=(tx*sp+windPush.x-vel.x)*e;vel.z+=(tz*sp+windPush.z-vel.z)*e;
-  const nx=pos.x+vel.x*dt;if(!blocked(nx,pos.z))pos.x=nx;else{vel.x=0;edgeSay(nx,pos.z);vaultHint();crawlHint(nx,pos.z);}
-  const nz=pos.z+vel.z*dt;if(!blocked(pos.x,nz))pos.z=nz;else{vel.z=0;edgeSay(pos.x,nz);vaultHint();crawlHint(pos.x,nz);}
+  const nx=pos.x+vel.x*dt;if(!blocked(nx,pos.z))pos.x=nx;else{stockBump(Math.abs(vel.x));vel.x=0;edgeSay(nx,pos.z);vaultHint();crawlHint(nx,pos.z);}
+  const nz=pos.z+vel.z*dt;if(!blocked(pos.x,nz))pos.z=nz;else{stockBump(Math.abs(vel.z));vel.z=0;edgeSay(pos.x,nz);vaultHint();crawlHint(pos.x,nz);}
   const v=Math.hypot(vel.x,vel.z);bob+=v*dt*3.6;
   {const base=camera.aspect<1?82:68,want=scope&&aloft?(camera.aspect<1?26:20):base+(v>2.6?7:0);if(Math.abs(camera.fov-want)>.1){camera.fov+=(want-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix();}}   // the view widens a little when you run
   if(v>.6&&jumpY===0){const sn2=Math.floor(bob*2/Math.PI);if(sn2!==stepNo){stepNo=sn2;sfxStep();}}
