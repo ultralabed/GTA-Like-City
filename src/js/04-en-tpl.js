@@ -1166,5 +1166,9 @@ const EN_TPL=[
 [["搬貨：把店門口的木箱搬到商店後面的棧板（已搬 ","/3）"],"Stock: carry the boxes out front to the pallet behind the shop (⟦1⟧/3 done)"],
 [["搬貨：把店門口的木箱搬到商店後面的棧板（已搬 ","/3，一路沒撞到多 $12）"],"Stock: carry the boxes out front to the pallet behind the shop (⟦1⟧/3 done, $12 extra for no bumps)"],
 [["小芳要收工了，搬貨做到這裡。搬上棧板的一箱 $8，你拿到 $","。"],"Fang is closing up, so that’s it for the stock. $8 for each box on the pallet: you get $⟦1⟧."],
-[["小芳：「沒關係，剩下的我來。」搬上棧板的一箱 $8，你拿到 $","。"],"Fang: “No problem, I’ll do the rest.” $8 for each box on the pallet: you get $⟦1⟧."]
+[["小芳：「沒關係，剩下的我來。」搬上棧板的一箱 $8，你拿到 $","。"],"Fang: “No problem, I’ll do the rest.” $8 for each box on the pallet: you get $⟦1⟧."],
+[["碰！撞得很大力，機車撞壞了一些（車況 ", "%）。撞得越快，壞得越多。可以到公園西邊的舊加油機旁邊按 U 修機車。"],"Bang! That was a hard hit and the motorbike is damaged (health ⟦1⟧%). The faster you crash, the worse the damage. Press U next to the old pump west of the park to fix it."],
+[["機車車況 ", "%。你有 $", "。"],"Motorbike health ⟦1⟧%. You have $⟦2⟧."],
+[["修好了！機車跟新的一樣。 你還有 $", "。"],"Fixed! The motorbike is as good as new. You have $⟦1⟧."],
+[["🔧 你的機車車況只剩 ", "%：騎到公園西邊的舊加油機旁邊按 U 修機車。"],"🔧 Your motorbike is only at ⟦1⟧%. Ride to the old pump west of the park and press U to fix it."]
 ];

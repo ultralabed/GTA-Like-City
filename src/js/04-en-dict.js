@@ -6444,5 +6444,16 @@ const EN_DICT={
 "/3，一路沒撞到多 $12）":"/3 done, $12 extra for no bumps)",
 "小芳要收工了，搬貨做到這裡。搬上棧板的一箱 $8，你拿到 $":"Fang is closing up, so that’s it for the stock. $8 for each box on the pallet: you get $",
 "小芳：「沒關係，剩下的我來。」搬上棧板的一箱 $8，你拿到 $":"Fang: “No problem, I’ll do the rest.” $8 for each box on the pallet: you get $",
-"哎呀，箱子撞到東西了。這趟沒有「沒撞到」的獎金了，工資照算。":"Oops, the box hit something. No careful-work bonus this time; the pay per box still counts."
+"哎呀，箱子撞到東西了。這趟沒有「沒撞到」的獎金了，工資照算。":"Oops, the box hit something. No careful-work bonus this time; the pay per box still counts.",
+"機車撞得太嚴重，引擎開始冒煙了！機車會越來越跑不動。把它騎到公園西邊的舊加油機旁邊按 U 修理。":"Your motorbike took too much damage and the engine is smoking! It will get slower and slower. Ride it to the old pump west of the park and press U to fix it.",
+"碰！撞得很大力，機車撞壞了一些（車況 ":"Bang! That was a hard hit and the motorbike is damaged (health ",
+"%）。撞得越快，壞得越多。可以到公園西邊的舊加油機旁邊按 U 修機車。":"%). The faster you crash, the worse the damage. Press U next to the old pump west of the park to fix it.",
+"機車修理":"Motorbike repair",
+"機車車況 ":"Motorbike health ",
+"修機車（恢復到 100%）$":"Fix the motorbike (back to 100%) $",
+"要把機車停在舊加油機旁邊才能修。":"Park the motorbike next to the old pump to fix it.",
+"修好了！機車跟新的一樣。 你還有 $":"Fixed! The motorbike is as good as new. You have $",
+"修機車":"Fix bike",
+"🔧 你的機車車況只剩 ":"🔧 Your motorbike is only at ",
+"%：騎到公園西邊的舊加油機旁邊按 U 修機車。":"%. Ride to the old pump west of the park and press U to fix it."
 };
