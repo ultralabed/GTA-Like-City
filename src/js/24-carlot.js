@@ -2,7 +2,7 @@
 //     draws). Three display stands (empty until the new vehicles arrive: CARLOT.stands is where each one will be shown, h = nose to the
 //     road), a fence with the name along the back, a post sign by the road and 阿福 the salesman at a desk under a parasol. ---
 const CARLOT={x:30,x0:24.4,x1:35.6,z0:60.6,hours:[9,20],desk:[34.3,70.6],door:[30,71.5],
-  stands:[{x:26.5,z:65,h:-Math.PI/2},{x:30,z:65,h:-Math.PI/2},{x:33.5,z:65,h:-Math.PI/2}]};
+  stands:[{x:25.9,z:65,h:-Math.PI/2},{x:29.2,z:65,h:-Math.PI/2},{x:32.5,z:65,h:-Math.PI/2}]};   // far enough west that the wide pickup drives straight out past the desk
 {const pc=cur,g=new THREE.Group(),C=CARLOT;scene.add(g);cur=g;
   const std=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.8:r}),navy=std(0x243a5e,.6),orange=std(0xe0702c,.6),cream=std(0xf6ead0),tar=std(0x6f6d70,.95),stand=std(0xcfc8b8,.9);
   const solid=(x,z,w,d,h)=>{colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);pboxes.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);};

@@ -524,7 +524,7 @@ function updateCars(dt){
     if(!ride&&onAnyRoad(pos.x,pos.z))see(pos.x,pos.z,3.3);                              // you, on foot on the road
     for(const d of pets)if(onAnyRoad(d.x,d.z))see(d.x,d.z,3.3);
     if(spill)for(const o of spill.o)if(!o.got&&onAnyRoad(o.x,o.z))see(o.x,o.z,1.6);         // and for an orange that has rolled into the road                        // drivers stop for the dog too
-    for(const P of parked){const G=P.c.g;if(!G.visible||!((P.away&&P.t<9)||(!P.away&&P.back!=null)))continue;const gx=G.position.x,gz=G.position.z;for(const q of[[0,0],[1.8,0],[-1.8,0],[0,1.8],[0,-1.8]])see(gx+q[0],gz+q[1],1.7);}   // a neighbour's car pulling out of (or into) its space is in the way too
+    for(const P of parked){const G=P.c.g;if(!G.visible||!((P.away&&P.t<9)||(!P.away&&P.back!=null)))continue;const gx=G.position.x,gz=G.position.z;for(const q of[[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]])see(gx+q[0],gz+q[1],1.7);}   // a neighbour's car pulling out of (or into) its space is in the way too (1.7, not more: once it drives in its own lane, the lane beside it, 3.5 m over, must not see it, or three cars at the junction can wait for each other for good)
     for(const n of people){if(n.hidden||!onAnyRoad(n.pos.x,n.pos.z))continue;const A=ACT[n.act];if(n.phase==='at'&&A&&(A.type==='exit'||A.type==='trash'))continue;   // someone standing at a bus stop or waiting at the kerb is not crossing: drive on (or a queue at the stop jams the street for good)
       see(n.pos.x,n.pos.z,3.3);}
     c.still=c.v<.1?(c.still||0)+dt:0;const me=cars.indexOf(c);let holdGap=1e9;                                  // the nearest thing ahead that is a car stopped by a bump or a breakdown: worth pulling out round, like one of yours
