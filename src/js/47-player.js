@@ -2020,8 +2020,8 @@ function helmetStep(){const r=ride;if(!r||r.kind!=='moto'){if(helmetOn){helmetOn
   if(now<helmetSayAt)return;const n=people.find(n=>!n.guard&&n.helmetDay!==day&&near(n,5));if(!n)return;
   helmetSayAt=now+25;n.helmetDay=day;stats.helmetTold=(stats.helmetTold||0)+1;react(n,n.o.kid?'老師說騎機車要戴安全帽！':['騎車要戴安全帽啦，很危險！','你的安全帽呢？摔車會受傷喔。','沒戴安全帽？巡邏員看到會開單喔。'][Math.floor(Math.random()*3)],2.4);}
 // hitting something hard on the motorbike: with the helmet on it is only a fright; without it your head takes a knock and you feel dizzy (stamina drops)
-function motoBump(v){if(v<5)return;if(helmetOn){stats.helmetSaved=(stats.helmetSaved||0)+1;stam=Math.max(0,stam-.04);setTimeout(()=>say('🪖 還好有戴安全帽，頭沒事，只是嚇了一跳。',true),1200);}
-  else{stats.motoOuch=(stats.motoOuch||0)+1;stam=Math.max(0,stam-.25);setTimeout(()=>say('😵 頭也撞了一下，暈暈的（體力 −25）。下次記得按 0 戴安全帽。',true),1200);}}   // a moment later, so the crash message itself is not covered up
+function motoBump(v){if(v<5)return;if(helmetOn){stats.helmetSaved=(stats.helmetSaved||0)+1;stam=Math.max(0,stam-.04);setTimeout(()=>say('🪖 還好有戴安全帽，頭沒事，只是嚇了一跳。',true),4500);}
+  else{stats.motoOuch=(stats.motoOuch||0)+1;stam=Math.max(0,stam-.25);setTimeout(()=>say('😵 頭也撞了一下，暈暈的（體力 −25）。下次記得按 0 戴安全帽。',true),4500);}}   // a moment later, so the crash message itself is not covered up
 function hazardToggle(){hazard=!hazard;stats.hazards=(stats.hazards||0)+(hazard?1:0);tone(hazard?660:440,.08,.08,'square');if(hazard&&thankLet('haz'))return;say(hazard?'⚠️ 雙黃燈打開了：兩邊的方向燈一起閃，告訴大家「我要暫時停一下」。停在路上的話，開罰單前會多等一倍時間。':'雙黃燈關掉了。',true);}
 // the seatbelt in a car: press 0 (or the button) to buckle up. Driving off without it, the dashboard chimes after a few seconds; a passenger you are carrying asks you to buckle up;
 // a patrol guard who sees it gives a spoken warning the first time each day, then a $10 ticket (at most once every 90 s). Buckled up, a guard nods once a day. Getting out unbuckles it.
@@ -2034,8 +2034,8 @@ function dogCarScare(v){for(const d of pets){if(!d.inCar||d.inCar!==ride)continu
     d.scare=(d.scare||0)+1;d.happy=0;stats.dogCarYelp=(stats.dogCarYelp||0)+1;
     if(d.scare>=2){d.wantOut=true;d.outT=3.5;setTimeout(()=>say('🐕 '+d.name+'又被撞了一次，一直用爪子抓車門，想下車了。把車停下來，牠就會跳下去。'),2600);}
     else setTimeout(()=>say('🐕 '+d.name+'嚇得「嗚～」一聲，縮在座位上發抖。開慢一點、小心一點好嗎？',true),2600);}}
-function beltBump(v){if(v<5)return null;dogCarScare(v);if(ride&&ride.trunk&&ride.trunk.length){stats.trunkThump=(stats.trunkThump||0)+1;setTimeout(()=>say('📦 後車廂裡傳來「咚、咚」的聲音，是你放在裡面的東西在滾來滾去。',true),3400);}if(beltOn){stats.beltSaved=(stats.beltSaved||0)+1;stats.beltSavedDay=day;stam=Math.max(0,stam-.03);setTimeout(()=>say('🔒 還好有繫安全帶，身體被安全帶穩穩拉住，只是嚇了一跳。',true),1500);return 'saved';}
-  stats.carOuch=(stats.carOuch||0)+1;stats.carOuchDay=day;stam=Math.max(0,stam-.2);setTimeout(()=>say('😵 沒繫安全帶，身體往前一衝撞到方向盤，暈暈的（體力 −20）。下次上車記得按 0 繫安全帶。',true),1500);return 'ouch';}
+function beltBump(v){if(v<5)return null;dogCarScare(v);if(ride&&ride.trunk&&ride.trunk.length){stats.trunkThump=(stats.trunkThump||0)+1;setTimeout(()=>say('📦 後車廂裡傳來「咚、咚」的聲音，是你放在裡面的東西在滾來滾去。',true),3400);}if(beltOn){stats.beltSaved=(stats.beltSaved||0)+1;stats.beltSavedDay=day;stam=Math.max(0,stam-.03);setTimeout(()=>say('🔒 還好有繫安全帶，身體被安全帶穩穩拉住，只是嚇了一跳。',true),4500);return 'saved';}
+  stats.carOuch=(stats.carOuch||0)+1;stats.carOuchDay=day;stam=Math.max(0,stam-.2);setTimeout(()=>say('😵 沒繫安全帶，身體往前一衝撞到方向盤，暈暈的（體力 −20）。下次上車記得按 0 繫安全帶。',true),4500);return 'ouch';}
 // the belt you can see: a dark strap from the left shoulder down across the chest to the right hip, and a lap belt over the hips, on your own figure in the driver's seat
 const beltMat=new THREE.MeshStandardMaterial({color:0x2e3238,roughness:.7});
 function beltFor(r){const p=r.rig;if(!p||!p.J||!p.J.spine)return null;if(p.belt)return p.belt;const g=new THREE.Group();
