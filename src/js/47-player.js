@@ -344,7 +344,7 @@ function drawMap(radar){
   const dot=(x,z,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(X(x),Y(z),r,0,7);g.fill();};
   for(const c2 of cars)if(c2.on&&c2.x>BB.x0&&c2.x<BB.x1&&c2.z<BB.z1){const q=c2.box;g.fillStyle=c2.van?'#ffb7d5':c2.line?'#2f9fb0':c2.bus?'#e8a23a':'#d9d3c8';g.fillRect(X(q[0]),Y(q[2]),k*(q[1]-q[0]),k*(q[3]-q[2]));}
   if(pcar.on){g.fillStyle=Math.floor(performance.now()/250)%2?'#ff4a4a':'#4a7dff';g.beginPath();g.arc(X(pcar.x),Y(pcar.z),k*1.7,0,7);g.fill();}   // the patrol car: a dot that flashes red and blue
-  for(const r of rides){if(r.away)continue;g.fillStyle=r.kind==='car'?'#'+r.paint.color.getHexString():r.kind==='moto'?'#2a8fb0':r.jet?'#18a7a0':r.kind==='boat'?'#f4efe4':r.share?'#ff8a1f':'#ff7ac0';g.save();g.translate(X(r.x),Y(r.z));g.rotate(-r.h);g.fillRect(-k*r.S.len*.9,-k*r.S.R*.9,k*r.S.len*1.8,k*r.S.R*1.8);g.restore();}
+  for(const r of rides){if(r.away)continue;g.fillStyle=r.kind==='car'?'#'+r.paint.color.getHexString():r.scoot?'#f0603c':r.kind==='moto'?'#2a8fb0':r.jet?'#18a7a0':r.kind==='boat'?'#f4efe4':r.share?'#ff8a1f':'#ff7ac0';g.save();g.translate(X(r.x),Y(r.z));g.rotate(-r.h);g.fillRect(-k*r.S.len*.9,-k*r.S.R*.9,k*r.S.len*1.8,k*r.S.R*1.8);g.restore();}
   for(const d of pets)dot(d.x,d.z,k*.4,'#d9a441');dot(cat.x,cat.z,k*.3,'#e08a3c');
   for(const n of people)if(!n.hidden&&!(seek&&seek.n===n))dot(n.pos.x,n.pos.z,k*.55,'#'+n.o.top.toString(16).padStart(6,'0'));
   g.fillStyle='#35c9a0';for(const p of PUMPS)g.fillRect(X(p.x)-k*.7,Y(p.z)-k*.7,k*1.4,k*1.4);
@@ -457,6 +457,7 @@ const SPEC={
   moto:{name:'機車',verb:'騎車',tank:1300,full:20,max:16,acc:7.5,rev:1.5,turn:2.1,pts:[.5,-.5],R:.4,back:5,up:2.5,mass:180,len:1,exit:.9},
   boat:{name:'小船',verb:'開船',water:true,max:9,acc:3.2,rev:2,turn:1.15,pts:[.9,-.9],R:.75,back:7.5,up:3.4,mass:350,len:1.7,exit:1.4},
   jet:{name:'水上摩托車',verb:'騎水上摩托車',water:true,max:15,acc:6.5,rev:1.5,turn:1.8,pts:[.6,-.6],R:.5,back:6.2,up:2.8,mass:220,len:1.3,exit:1.2},   // a boat as far as the sea is concerned: quicker, nimbler, and you sit astride it
+  scoot:{name:'速克達',verb:'騎車',tank:2600,full:14,max:11,acc:9,rev:1.5,turn:2.8,pts:[.4,-.4],R:.36,back:4.6,up:2.3,mass:110,len:.8,exit:.8},   // the car yard's first: slower than the motorbike, quicker off the mark, turns tighter, sips petrol
   bike:{name:'腳踏車',verb:'騎車',max:6.5,acc:3.6,rev:1.5,turn:2.6,pts:[.42,-.42],R:.36,back:4.4,up:2.3,mass:95,len:.9,exit:.85}
 };
 const SEA={x0:-95,x1:125,z0:-95};                                          // how far out the boat may go
@@ -541,6 +542,15 @@ function ridePax(r){const P=r.pax;if(!P)return;const q=quest,n=q&&q.type==='ride
   m.g.position.set(0,0,400);m.g.visible=false;rides.push(Object.assign(m,{kind:'bike',S:SPEC.bike,x:0,z:400,h:0,v:0,bumped:0,fuel:.7,away:true,share:true}));}
 // the jet ski, moored on the west side of the pier (the little boat is on the east side)
 {const m=jetMesh(),o={x:17.5,z:-16.8,h:Math.PI/2};m.g.rotation.order='YXZ';m.g.position.set(o.x,0,o.z);m.g.rotation.y=o.h;rides.push(Object.assign(m,{kind:'boat',pose:'jet',jet:true,S:SPEC.jet,x:o.x,z:o.z,h:o.h,v:0,bumped:0,fuel:.7}));}
+// the car yard's scooter: a motorbike in most ways (helmet, engine, petrol) with small wheels, a leg shield and its own fuel and condition (r.dmg).
+// It stands on a display stand (demo: nobody rides it unless 阿福 has said yes, trial), and it is the last of the rides so the saved ones keep their places.
+let scooter;
+{const m=bikeMesh(true),o=CARLOT.stands[0],coral=new THREE.MeshStandardMaterial({color:0xf0603c,roughness:.4,metalness:.4});
+  m.g.traverse(q=>{if(q.isMesh&&q.material.color&&q.material.color.getHex()===0x2a8fb0)q.material=coral;});
+  for(const w of m.wheels){const k=.72,p=w.parent;p.scale.setScalar(k);p.position.y*=k;p.position.x*=.95;}
+  cur=m.g;box(.09,.56,.42,coral,.4,.62,0,{r:.04});box(.5,.05,.34,M.black,.12,.3,0);box(.46,.3,.34,coral,-.42,.55,0,{r:.09});cur=scene;   // leg shield, foot board, rounded rear
+  m.g.rotation.order='YXZ';m.g.position.set(o.x,0,o.z);m.g.rotation.y=o.h;
+  scooter=Object.assign(m,{kind:'moto',scoot:true,demo:true,trial:false,dmg:0,S:SPEC.scoot,x:o.x,z:o.z,h:o.h,v:0,bumped:0,fuel:1});rides.push(scooter);}
 const BIKE_DOCKS=[{id:0,name:'公園站',x:26.4,z:15.9,h:Math.PI/2,n:2},{id:1,name:'海邊站',x:15.5,z:-9.6,h:-Math.PI/2,n:1},{id:2,name:'南街站',x:58.9,z:47.3,h:Math.PI,n:2}];const DOCK_CAP=3;for(const D of BIKE_DOCKS){const c=Math.cos(D.h),sn=Math.sin(D.h),Q=[[.88,-1.3],[1.1,1.78]].map(q=>[D.x+q[0]*c+q[1]*sn,D.z-q[0]*sn+q[1]*c]);colliders.push([Math.min(Q[0][0],Q[1][0]),Math.max(Q[0][0],Q[1][0]),Math.min(Q[0][1],Q[1][1]),Math.max(Q[0][1],Q[1][1])]);}   // the rail and the pay post are solid (just past the front wheels, so a parked bike can still pull out); the bikes themselves are not
    // the three hire-bike docks: where, which way the bikes point, how many are parked there
 // --- bumping into someone else's car: they stop, and you either stop too and pay for the dent, or drive off and get reported ---
@@ -603,9 +613,9 @@ function rideHit(r,x,z,h){hitCar=null;hitParked=null;
     for(const n of people)if(!n.hidden&&Math.hypot(n.pos.x-cx,n.pos.z-cz)<R+.3)return n;}
   return false;
 }
-function nearRide(){let best=null,bd=1e9;for(const r of rides){if(r.away)continue;const d=Math.hypot(r.x-pos.x,r.z-pos.z)-r.S.R;if(d<2&&d<bd){bd=d;best=r;}}return best;}
+function nearRide(){let best=null,bd=1e9;for(const r of rides){if(r.away||r.demo&&!r.trial)continue;const d=Math.hypot(r.x-pos.x,r.z-pos.z)-r.S.R;if(d<2&&d<bd){bd=d;best=r;}}return best;}
 function getIn(){const r=nearRide();if(!r||ride||crateNo('搭車或騎車'))return;putDown();standUp();ride=r;r.v=0;vel.x=vel.z=0;jumpY=jumpV=0;if(r.rider)r.rider.visible=true;showItems();
-  say(r.kind==='car'?'你上車了。先按 0 繫安全帶。W 或往前推是油門，S 是煞車和倒車，A D 是方向盤。':r.kind==='moto'?'你騎上機車了。W 催油門，S 煞車，A D 轉彎。它比車子還快，小心騎。':r.jet?(stats.jetRides=(stats.jetRides||0)+1,'')+'你騎上水上摩托車了。W 催油門，S 煞車和倒退，A D 轉彎。它比小船快很多，轉彎也快。要下來請騎回沙灘或碼頭旁邊。':r.kind==='boat'?'你坐上小船了。W 往前，S 煞車和倒退，A D 轉彎。船在水上會滑比較久才停。要下船請開回沙灘旁邊。':'你騎上腳踏車了。W 踩踏板，S 煞車，A D 轉彎。腳踏車可以騎上人行道。');}
+  say(r.scoot?'你騎上速克達了。W 催油門，S 煞車，A D 轉彎。它起步快、轉彎很靈活，可是沒有機車那麼快。':r.kind==='car'?'你上車了。先按 0 繫安全帶。W 或往前推是油門，S 是煞車和倒車，A D 是方向盤。':r.kind==='moto'?'你騎上機車了。W 催油門，S 煞車，A D 轉彎。它比車子還快，小心騎。':r.jet?(stats.jetRides=(stats.jetRides||0)+1,'')+'你騎上水上摩托車了。W 催油門，S 煞車和倒退，A D 轉彎。它比小船快很多，轉彎也快。要下來請騎回沙灘或碼頭旁邊。':r.kind==='boat'?'你坐上小船了。W 往前，S 煞車和倒退，A D 轉彎。船在水上會滑比較久才停。要下船請開回沙灘旁邊。':'你騎上腳踏車了。W 踩踏板，S 煞車，A D 轉彎。腳踏車可以騎上人行道。');}
 function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下來再下車。');return;}manSig=0;
   if(r.S.water){const P=WORLD.pier,px=Math.max(P.x0+.5,Math.min(P.x1-.5,r.x)),pz=Math.max(P.z0+.6,Math.min(P.z1,r.z));
     if(Math.hypot(px-r.x,pz-r.z)<3.4){ride=null;r.v=0;pos.x=px;pos.z=pz;yaw=0;pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();say('你把船靠在碼頭邊，踏上碼頭了。');return;}
@@ -732,7 +742,7 @@ function rideStep(dt,f,s){
   if(!S.water){const car=r.kind==='car';skidMark(r,!hit&&(hb||hardStop)&&r.g.position.y<.05,r.x,r.z,r.h,-S.len*.55,car?[.72,-.72]:[0],car?.24:.14);}   // a hard stop or the handbrake leaves black rubber on the road
   if(hit){if(hit!==true){notify(hit,'car',r);r.v=0;}                                                // a person: stop dead, and they will tell you what they think
     else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();if(r.kind==='moto')motoBump(Math.abs(r.v));if(r.kind==='car')beltBump(Math.abs(r.v));if(r===rides[0])safeBreak('撞到東西了');const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到修車廠找阿坤修。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以開到修車廠找阿坤修。');}
-      else if(r.kind==='moto'&&Math.abs(r.v)>5)motoCrash(Math.abs(r.v),!!other);
+      else if(r.kind==='moto'&&Math.abs(r.v)>5)motoCrash(Math.abs(r.v),!!other,r);
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
   pos.x=r.x;pos.z=r.z;revStep(r,dt);
   if(!dead&&engDead(r))deadSay(r);                                      // the hit that just finished it off
@@ -1403,8 +1413,11 @@ function setCarKind(k){if(!CAR_SHOP[k])k='sedan';const r=rides[0],old=r.g,m=carM
 function applyTune(){const r=rides[0],B=SPEC.car,k=1-.45*carDmg;const sp=carKind==='sport';r.S=Object.assign({},B,{max:B.max*(1+.16*carUp.eng)*k*(sp?1.25:1),acc:B.acc*(1+.2*carUp.eng)*k*(sp?1.35:1),tank:B.tank*(1+.6*carUp.eco)*(carKind==='hatch'?1.25:sp?.8:1)});
   r.paint.roughness=.35+.5*carDmg;r.paint.metalness=.4*(1-carDmg);}
 // the motorbike wears out the same way as the car: a damaged one is slower, and the old pump can put it right
-function motoTune(){const k=1-.45*motoDmg;for(const r of rides)if(r.kind==='moto')r.S=Object.assign({},SPEC.moto,{max:SPEC.moto.max*k,acc:SPEC.moto.acc*k});}
-function motoCrash(v,quiet){const d0=motoDmg;motoDmg=Math.min(1,motoDmg+(v-4)/40);motoTune();if(quiet)return;
+function motoTune(){const k=1-.45*motoDmg;for(const r of rides)if(r.kind==='moto'&&!r.scoot)r.S=Object.assign({},SPEC.moto,{max:SPEC.moto.max*k,acc:SPEC.moto.acc*k});}
+// the scooter wears out by itself; nothing that happens to the old motorbike touches it
+function scootTune(r){const k=1-.45*r.dmg;r.S=Object.assign({},SPEC.scoot,{max:SPEC.scoot.max*k,acc:SPEC.scoot.acc*k});}
+function motoCrash(v,quiet,r){if(r&&r.scoot){r.dmg=Math.min(1,r.dmg+(v-4)/40);scootTune(r);if(!quiet)say('碰！速克達撞壞了一些（車況 '+Math.round((1-r.dmg)*100)+'%）。撞得越快，壞得越多。');return;}
+  const d0=motoDmg;motoDmg=Math.min(1,motoDmg+(v-4)/40);motoTune();if(quiet)return;
   if(d0<.6&&motoDmg>=.6)say('機車撞得太嚴重，引擎開始冒煙了！機車會越來越跑不動。把它騎到修車廠找阿坤修。');
   else say('碰！撞得很大力，機車撞壞了一些（車況 '+Math.round((1-motoDmg)*100)+'%）。撞得越快，壞得越多。可以騎到修車廠找阿坤修。');}
 function motoFixMenu(line){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='機車修理';const p=document.createElement('p');
@@ -1422,12 +1435,13 @@ function dentStep(){const r=rides[0],on=carDmg>.3;if(!on){if(dent)dent.visible=f
     part(L,.72,cx,cy+.045,-.36,.07,s+.09);part(L,.72,cx,cy+.02,.37,-.05,s-.05);part(.05,1.3,cx+.02,cy+.035,0,.22,s);dent.userData.m=m;}
   if(dent.parent!==r.g)r.g.add(dent);dent.visible=true;dent.userData.m.color.copy(r.paint.color).multiplyScalar(.42);}
 // at 0% the engine is dead: the throttle does nothing until 阿坤 gets it going again (ask on the phone) or it is repaired
-const engDead=r=>r.kind==='car'?carDmg>=.995:r.kind==='moto'&&motoDmg>=.995;let deadSaidAt=-1e9;
-function deadSay(r){deadSaidAt=performance.now();say(r.kind==='car'?'引擎熄火了！車況掉到 0，車子發不動。拿出手機打給修車廠，請阿坤來急救。':'引擎熄火了！車況掉到 0，機車發不動。拿出手機打給修車廠，請阿坤來急救。');}
+const engDead=r=>r.kind==='car'?carDmg>=.995:r.kind==='moto'&&(r.scoot?r.dmg:motoDmg)>=.995;let deadSaidAt=-1e9;
+function deadSay(r){deadSaidAt=performance.now();say(r.scoot?'引擎熄火了！試騎的速克達發不動了。下車就好，阿福會把它牽回車行修好。':r.kind==='car'?'引擎熄火了！車況掉到 0，車子發不動。拿出手機打給修車廠，請阿坤來急救。':'引擎熄火了！車況掉到 0，機車發不動。拿出手機打給修車廠，請阿坤來急救。');}
 const smoke=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshBasicMaterial({color:0x2a2a30}));m.visible=false;scene.add(m);smoke.push({m,t:9});}
-let smokeT=0,motoSmokeT=0;
+let smokeT=0,motoSmokeT=0,scootSmokeT=0;
 function puffAt(r,off,y){const s=smoke.find(q=>q.t>1.6);if(s){s.t=0;s.m.position.set(r.x+Math.cos(r.h)*off+rnd(-.15,.15),y,r.z-Math.sin(r.h)*off+rnd(-.15,.15));s.m.visible=true;}}
 function smokeStep(dt){const r=rides[0];dentStep();if(carDmg>=.6&&Math.hypot(r.x-pos.x,r.z-pos.z)<60){smokeT-=dt;if(smokeT<=0){smokeT=.45-.2*carDmg;puffAt(r,1.5,.95);}}
+  if(scooter.dmg>=.6&&Math.hypot(scooter.x-pos.x,scooter.z-pos.z)<60){scootSmokeT-=dt;if(scootSmokeT<=0){scootSmokeT=.6-.2*scooter.dmg;puffAt(scooter,.25,.55);}}
   const m=motoDmg>=.6&&rides.find(q=>q.kind==='moto');if(m&&Math.hypot(m.x-pos.x,m.z-pos.z)<60){motoSmokeT-=dt;if(motoSmokeT<=0){motoSmokeT=.6-.2*motoDmg;puffAt(m,.3,.6);}}
   for(const s of smoke){if(s.t>1.6)continue;s.t+=dt;s.m.position.y+=dt*1.1;s.m.position.x+=windX*dt*.15;s.m.position.z+=windZ*dt*.15;{const k=s.t/1.6;s.m.scale.setScalar(Math.max(.02,(.5+k*1.6)*(1-k*k)));}if(s.t>1.6)s.m.visible=false;}}
 function tuneMenu(line){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5){say('要把車子停在加油機旁邊才能改裝。');return;}
@@ -2134,7 +2148,7 @@ function updateActs(){
   else if(onBus)list.push('off');
   else if(climb)list.push('climb','jump');                                  // hanging on a ladder: nothing else to do with your hands full
   else if(aloft){list.push('climb');if(aloft===true)list.push('scope','glide');else if(nearFolk(4).length)list.push('wave');}                                                   // up the lighthouse there is only the way down and the telescope
-  else if(ride){if(ride.air&&ride.jet)list.push('trick');list.push('out','horn');if(danceJoinOk())list.push('carjoin');if(hasLamp(ride)&&dark>.25)list.push('beam');if(hasLamp(ride))list.push('flash');if(ride.kind==='moto')list.push('helmet');if(ride.kind==='car')list.push('belt');if(ride===rides[0])list.push('hazard');if(ride.blL)list.push('sigL','sigR');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atOldPump()&&ride.kind==='car')list.push('paint','tune');if(atOldPump()&&ride.kind==='moto')list.push('mfix');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(nearBroke())list.push('boost');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');if(nearDrive())list.push('drive');if(phoneBackOk())list.push('callback');}
+  else if(ride){if(ride.air&&ride.jet)list.push('trick');list.push('out','horn');if(danceJoinOk())list.push('carjoin');if(hasLamp(ride)&&dark>.25)list.push('beam');if(hasLamp(ride))list.push('flash');if(ride.kind==='moto')list.push('helmet');if(ride.kind==='car')list.push('belt');if(ride===rides[0])list.push('hazard');if(ride.blL)list.push('sigL','sigR');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atOldPump()&&ride.kind==='car')list.push('paint','tune');if(atOldPump()&&ride.kind==='moto'&&!ride.scoot)list.push('mfix');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(nearBroke())list.push('boost');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');if(nearDrive())list.push('drive');if(phoneBackOk())list.push('callback');}
   else{if(sorryOk()){list.push('sorry');if(drinks)list.push('sorryDrink');}if(dogSorryOk())list.push('dogSorry');if(yawnOk())list.push('yawn');if(whistleOk())list.push('whistle');if(trunkPutOk())list.push('trunkPut');else if(trunkTakeOk())list.push('trunkTake');if(kidAskOk())list.push('kidhonk');if(lockOk())list.push('lock');else if(findOk())list.push('findcar');if(crumbs>0&&!seat&&pigeonNear())list.push('crumb');if(nearFlat())list.push('tire');if(power.out&&nearPower())list.push('power');if(gateNear()&&(gateOpen()||gateDuty.on))list.push('gate');if(nearFerris())list.push('wheel');if(nearBump())list.push('bumpcar');if(nearClaw()&&claw.phase!=='drop'&&claw.phase!=='lift')list.push('claw');if(nearVan()){list.push('ice');if(!quest&&!iceVan.runDone&&myIceT<=0)list.push('iceRun');}if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
     if(seat)list.push('stand');else{if(nearSeat())list.push('sit');if(nearBed())list.push('nap');}
     if(decorHeld)list.push('drop');else if(carrying())list.push('drop');else if(held)list.push('throw','drop');else if(it||nb)list.push('pick');
@@ -2188,7 +2202,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;
   else if(e.code==='Digit0'){if(!helmetToggle())beltToggle();}
   else if(e.code==='KeyI')bagMenu();
   else if(e.code==='KeyO')toggleScope();
-  else if(e.code==='KeyU'){if(atPump()&&(ride.kind==='car'||ride.kind==='moto')){if(!atOldPump())oldPumpOnly();else if(ride.kind==='car')tuneMenu();else motoFixMenu();}}
+  else if(e.code==='KeyU'){if(atPump()&&(ride.kind==='car'||ride.kind==='moto')){if(!atOldPump())oldPumpOnly();else if(ride.kind==='car')tuneMenu();else if(ride.scoot)say('試騎的速克達不用自己修，還車以後阿福會處理。');else motoFixMenu();}}
   else if(e.code==='KeyK'){if(ride&&ride.kind==='car')startFare();}
   else if(e.code==='KeyN'){if(atPump()&&ride.kind==='car'){if(atOldPump())repaint();else oldPumpOnly();}}
   else if(e.code==='KeyT'){if(!ride&&!onBus)hail();}

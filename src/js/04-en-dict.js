@@ -6508,5 +6508,19 @@ const EN_DICT={
 "問有什麼車":"Ask what you sell",
 "阿福：「車子快到了！會有速克達、跑車，還有能載貨的小貨車。」":"Fu: “They’re on their way! A scooter, a sports car, and a pickup that can carry a load.”",
 "阿福：「早上 9 點到晚上 8 點，颱風天休息。」":"Fu: “9 in the morning to 8 at night. Closed on typhoon days.”",
-"🚗 市中心最東邊開了「夕陽車行」：走過去跟業務員阿福打聲招呼":"🚗 Sunset Motors has opened at the east end of downtown: walk over and say hello to Fu the salesman"
+"🚗 市中心最東邊開了「夕陽車行」：走過去跟業務員阿福打聲招呼":"🚗 Sunset Motors has opened at the east end of downtown: walk over and say hello to Fu the salesman",
+"🛵 阿福傳訊息來：「試騎不要騎太遠喔，逛一圈就騎回車行還車。」":"🛵 A text from Fu: “Don’t take the test ride too far. One loop, then bring it back to the yard.”",
+"🛵 阿福把試騎的速克達牽回展示台了。想再騎，跟阿福說一聲就好。":"🛵 Fu has wheeled the test scooter back to its stand. Just ask him if you want another ride.",
+"阿福：「歡迎光臨夕陽車行！第一台速克達到了，可以免費試騎。」":"Fu: “Welcome to Sunset Motors! Our first scooter is here, and you can test ride it for free.”",
+"試騎速克達（免費）":"Test ride the scooter (free)",
+"阿福：「沒問題！走到展示台上那台橘紅色的速克達旁邊，騎上去就可以了。記得戴安全帽，逛一圈就回來。」":"Fu: “Sure! Walk up to the orange-red scooter on the stand and hop on. Wear the helmet, take a loop and come back.”",
+"還車":"Return the scooter",
+"阿福：「車子收回來了。騎起來怎麼樣？喜歡的話，以後可以買一台回家。」":"Fu: “Got it back. How did it ride? If you like it, one day you can take one home.”",
+"阿福：「展示台現在停不下，等一下我再牽回來。」":"Fu: “There is no room on the stands right now. I’ll wheel it back in a bit.”",
+"阿福：「速克達已經到了，跑車和能載貨的小貨車還在路上。」":"Fu: “The scooter is here. The sports car and the pickup are still on their way.”",
+"速克達":"scooter",
+"你騎上速克達了。W 催油門，S 煞車，A D 轉彎。它起步快、轉彎很靈活，可是沒有機車那麼快。":"You’re on the scooter. W to go, S to brake, A D to steer. It is quick off the mark and turns tightly, but isn’t as fast as the motorbike.",
+"引擎熄火了！試騎的速克達發不動了。下車就好，阿福會把它牽回車行修好。":"The engine has died! The test scooter won’t start. Just get off, and Fu will wheel it back and fix it.",
+"試騎的速克達不用自己修，還車以後阿福會處理。":"You don’t need to fix the test scooter; Fu will see to it when you return it.",
+"碰！速克達撞壞了一些（車況 ":"Crunch! The scooter got damaged (condition "
 };

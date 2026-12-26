@@ -273,7 +273,7 @@ function neonStep(){
 const onApron=r=>{const P=townAt.garage;return!r.away&&Math.abs(r.v)<.3&&Math.hypot(r.x-(P.x+1.2),r.z-70)<8;};
 const neonCarHere=()=>onApron(rides[0]);
 // 阿坤 makes the car and the motorbike as good as new, one at a time, when it stands on the concrete (the pump only gets them back to 70%)
-const apronMoto=()=>rides.find(r=>r.kind==='moto'&&onApron(r));
+const apronMoto=()=>rides.find(r=>r.kind==='moto'&&!r.scoot&&onApron(r));
 function fixMenu(line){const P=townAt.garage;if(ride||!inShop(P)||!townOpen(P)){garageMenu();return;}
   const add=clinicTalk('🔧 修車',line||(carDmg<=.02&&motoDmg<=.02?'阿坤：「你的車跟機車都好好的，不用修。」':'阿坤：「汽車車況 '+Math.round((1-carDmg)*100)+'%，機車車況 '+Math.round((1-motoDmg)*100)+'%。要修的那一台停到門口的水泥坪上。」'));
   const job=(label,dmg,rate,here,fix,done)=>{if(dmg<=.02||!here())return;const c=Math.max(5,Math.ceil(dmg*rate));add(label+c,()=>{if(!here()){fixMenu();return;}
