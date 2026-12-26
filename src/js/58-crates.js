@@ -20,7 +20,7 @@ const allCrates=()=>crates.concat(jobCrates);
     const b={kind:'crate',name:'木箱',job,done:false,m:8,r:CRATE_S/2,held:false,p:new THREE.Vector3(x,CRATE_S/2,z),v:new THREE.Vector3(),mesh,hands,col:[0,0,0,0],box:[0,0,0,0,0,0]};
     mesh.userData={tip:'點一下：搬起木箱',act:()=>{if(!held&&!decorHeld&&nearCrate()===b)liftCrate(b);}};
     b.home=[x,z];b.cells=[];return b;};
-  for(const[x,z]of[[-4.3,3.6],[-5.55,2.3],[-3.8,2.1]]){const b=make(x,z,mine,false);crates.push(b);setCrate(b,x,z);}
+  for(const[x,z]of[[-6.75,2.35],[-5.55,2.3],[-3.8,2.1]]){const b=make(x,z,mine,false);crates.push(b);setCrate(b,x,z);}
   for(let i=0;i<3;i++){const b=make(0,0,stock,true);b.mesh.visible=false;jobCrates.push(b);}
 })();
 function setCrate(b,x,z){const h=CRATE_S/2;b.p.set(x,h,z);b.mesh.position.copy(b.p);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(1);for(const q of b.hands)q.visible=false;

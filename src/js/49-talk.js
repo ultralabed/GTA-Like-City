@@ -159,7 +159,7 @@ function courierStep(dt,t){const C=COURIER,S=WORLD.street,mid=(S.z0+S.z1)/2;
   pv3.set(C.x,2,C.z).project(camera);const show=Math.hypot(C.x-pos.x,C.z-pos.z)<10&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!myRoom();n.tag.hidden=!show;
   if(show){n.tag.style.left=((pv3.x+1)/2*canvas.clientWidth)+'px';n.tag.style.top=((1-pv3.y)/2*canvas.clientHeight)+'px';const s2=n.o.name+' · '+(C.st===3?'回車上':'送包裹到 '+C.H.no+' 號');if(n.tag.textContent!==s2)n.tag.textContent=s2;}}
 // --- the booth itself: a little hut with a lit window and a sign. Click it to turn yourself in (pay a fine and the stars go), hand in a wallet you found, or ask the way ---
-const BOOTH={x:8.8,z:3.1};
+const BOOTH={x:8.8,z:2.4};   // back from the kerb, so your car can pull straight out past it
 const booth=(function(){const pc=cur;cur=scene;const B=BOOTH,wall=new THREE.MeshStandardMaterial({color:0xe8e2d2,roughness:.8}),trim=new THREE.MeshStandardMaterial({color:0x2c4a7a,roughness:.6}),
   glass=new THREE.MeshStandardMaterial({color:0x9fc7e6,roughness:.1,metalness:.1,emissive:0x000000});
   box(1.5,2.3,1.3,wall,B.x,1.15,B.z);box(1.62,.14,1.42,trim,B.x,2.37,B.z);box(1.1,.7,.04,glass,B.x,1.45,B.z+.66);box(1.2,.08,.12,trim,B.x,1.06,B.z+.7);
@@ -584,7 +584,7 @@ function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null
   (d.dents||[]).forEach(q=>{const P=parked.find(p=>p.m.owner===q[0]);if(P){P.dent=true;P.dentFee=q[1];dentShow(P,true);}});   // a dent nobody owned up to is still there
   if(d.tvAsk&&d.tvAsk[0]===day){forgotDay=day;const f=d.tvAsk[1],H=f&&houses[f[0]],n=f&&people.find(m=>m.o.name===f[1]);   // a TV favour asked today is still waiting after a reload
     if(H&&n){forgot={H,n};H.S.tv=true;H.wantTv=false;applySwitches();}else if(d.tvAsk[2]!=null&&houses[d.tvAsk[2]]){const T=houses[d.tvAsk[2]];tvLeft={H:T};T.S.tv=true;T.wantTv=false;applySwitches();}}   // wantTv: so the house's own TV keeper does not switch it off on the first frame
-  (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r){r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});hireLoad(d.hire);crateLoad(d.crates);return true;}catch(e){return false;}}
+  (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r&&!(i===1&&q[0]===3.3&&q[1]===3.3)){   /* a bicycle never moved from its old place, in your car's way, takes the new one */r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});hireLoad(d.hire);crateLoad(d.crates);return true;}catch(e){return false;}}
 let noSave=false;
 // --- your record: how far you have gone and what you have done; reaching a mark earns a badge and a little money ---
 const stats={walk:0,drive:0,jobs:0,earned:0,done:{}};let stLast=null,stCash=null,stQuest=null;

@@ -8289,7 +8289,8 @@ const WORLD={
   zebra2:27.5,                                                       // the z of the zebra crossing on the side street                                                     // the sea starts here (everything with a smaller z is water)
   street:{z0:6,z1:13,walk:2},                                      // the road runs along x between z0 and z1, with a sidewalk on each side
   start:{x:-5.5,z:5.1,yaw:-1.2,pitch:-.03},
-  rides:[{kind:'car',x:-1.2,z:4.15,h:0},{kind:'bike',x:3.3,z:3.3,h:-Math.PI/2},{kind:'moto',x:-9.4,z:15.7,h:Math.PI/2},{kind:'boat',x:22.7,z:-17.5,h:Math.PI/2}],   // things you can ride. h = which way it points (0 is along +x)                                       // your car, parked by the kerb. h = which way it points (0 is along +x)                        // where you stand when the page opens
+  rides:[{kind:'car',x:-1.2,z:4.15,h:-.028},{kind:'bike',x:4.1,z:2.45,h:0},{kind:'moto',x:-9.4,z:15.7,h:Math.PI/2},{kind:'boat',x:22.7,z:-17.5,h:Math.PI/2}],   // things you can ride. h = which way it points (0 is along +x)                                       // your car, parked by the kerb. h = which way it points (0 is along +x)                        // where you stand when the page opens
+  parkSpots:[{x:-17.65,z:1.7,h:-Math.PI/2},{x:-13.7,z:19,h:Math.PI/2},{x:22.88,z:1.7,h:-Math.PI/2}],   // where a vehicle you buy is parked: side yards off the road and the pavement, to one side of the washing lines
   lots:[
     {no:1,tpl:'cottage',x:0,z:0,ext:0xe9dccb,accent:0x1c4a50,roof:0x3a3140,door:0xd9623f,balls:'all',people:[
       person('小美',1.64,0xe8b996,0x2a1a16,0xd9623f,0xe9dfcf,0xf4f0e8,true,[9,17],[22,8],.8,.4,{energy:1,fun:.9,fit:.7,calm:1.2,care:1.2}),
@@ -8360,7 +8361,7 @@ const WORLD={
     ...[-56,-32,-8,16,40].flatMap(x=>[{type:'streetLamp',x:x===-32?-27.5:x,z:74.8},...(x+12<47?[{type:'streetLamp',x:x+12,z:84.2,rot:2}]:[])]),   // (the one at -32 stands a little east, clear of the garage's driveway)
     {type:'streetLamp',x:48.2,z:22,rot:1},{type:'streetLamp',x:48.2,z:40,rot:1},{type:'streetLamp',x:56.8,z:31,rot:3},{type:'streetLamp',x:56.8,z:52,rot:3},
     // trees
-    {type:'tree',x:-15.6,z:3.4},{type:'tree',x:-8.4,z:3.5,s:.85},{type:'tree',x:4.6,z:3.4,s:.9},{type:'tree',x:18.6,z:3.4},{type:'tree',x:36.6,z:2.8,s:1.15},{type:'tree',x:-35.8,z:-2.5,s:1.1},{type:'tree',x:40.5,z:-3,s:.9},
+    {type:'tree',x:-15.6,z:3.4},{type:'tree',x:-8.4,z:3.5,s:.85},{type:'tree',x:6.6,z:2.2,s:.9},{type:'tree',x:18.6,z:3.4},{type:'tree',x:36.6,z:2.8,s:1.15},{type:'tree',x:-35.8,z:-2.5,s:1.1},{type:'tree',x:40.5,z:-3,s:.9},
     {type:'tree',x:-13.5,z:15.8,s:.9},{type:'tree',x:41.5,z:17,s:1},{type:'tree',x:4.4,z:15.7,s:.85},
     {type:'tree',x:17,z:19.5,s:1.1},{type:'tree',x:21.5,z:23},{type:'tree',x:25.5,z:17.5,s:.9},{type:'tree',x:25,z:22,s:1.2},
     // street lamps: their arm reaches over the road
@@ -11552,6 +11553,11 @@ function bikeMesh(moto){
   rider.visible=false;cur=scene;g.rotation.order='YXZ';
   return{g,wheels,rider};
 }
+// faint bays painted on the ground, kept empty for vehicles you buy: thin lines you walk and drive over
+(function(){const pc=cur,m=new THREE.MeshStandardMaterial({color:0xd8d3c4,roughness:.95,transparent:true,opacity:.55}),tmp=new THREE.Group();cur=tmp;
+  for(const q of WORLD.parkSpots){const w=2.2,d=4.2,t=.07;   // every bay runs along z
+    for(const k of[-1,1])box(t,.008,d,m,q.x+k*w/2,.006,q.z,{shadow:false});box(w,.008,t,m,q.x,.006,q.z+Math.sin(q.h)*d/2,{shadow:false});}   // closed at the back, open at the front
+  cur=scene;fuse(tmp,scene);scene.children[scene.children.length-1].castShadow=false;cur=pc;})();
 const rides=WORLD.rides.map(o=>{const m=o.kind==='car'?carMesh(0xf2c23d):o.kind==='boat'?boatMesh():bikeMesh(o.kind==='moto');          // your car is the yellow one
   m.g.rotation.order='YXZ';m.g.position.set(o.x,0,o.z);m.g.rotation.y=o.h;
   if(o.kind==='car'){cur=scene;const along=Math.abs(Math.cos(o.h))>.5;flat(along?5.6:2.8,along?2.8:5.6,M.concrete,o.x,-.011,o.z,1.4);}   // a parking pad under it
@@ -13521,7 +13527,7 @@ function courierStep(dt,t){const C=COURIER,S=WORLD.street,mid=(S.z0+S.z1)/2;
   pv3.set(C.x,2,C.z).project(camera);const show=Math.hypot(C.x-pos.x,C.z-pos.z)<10&&pv3.z<1&&Math.abs(pv3.x)<1.1&&Math.abs(pv3.y)<1.1&&!myRoom();n.tag.hidden=!show;
   if(show){n.tag.style.left=((pv3.x+1)/2*canvas.clientWidth)+'px';n.tag.style.top=((1-pv3.y)/2*canvas.clientHeight)+'px';const s2=n.o.name+' · '+(C.st===3?'回車上':'送包裹到 '+C.H.no+' 號');if(n.tag.textContent!==s2)n.tag.textContent=s2;}}
 // --- the booth itself: a little hut with a lit window and a sign. Click it to turn yourself in (pay a fine and the stars go), hand in a wallet you found, or ask the way ---
-const BOOTH={x:8.8,z:3.1};
+const BOOTH={x:8.8,z:2.4};   // back from the kerb, so your car can pull straight out past it
 const booth=(function(){const pc=cur;cur=scene;const B=BOOTH,wall=new THREE.MeshStandardMaterial({color:0xe8e2d2,roughness:.8}),trim=new THREE.MeshStandardMaterial({color:0x2c4a7a,roughness:.6}),
   glass=new THREE.MeshStandardMaterial({color:0x9fc7e6,roughness:.1,metalness:.1,emissive:0x000000});
   box(1.5,2.3,1.3,wall,B.x,1.15,B.z);box(1.62,.14,1.42,trim,B.x,2.37,B.z);box(1.1,.7,.04,glass,B.x,1.45,B.z+.66);box(1.2,.08,.12,trim,B.x,1.06,B.z+.7);
@@ -13946,7 +13952,7 @@ function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null
   (d.dents||[]).forEach(q=>{const P=parked.find(p=>p.m.owner===q[0]);if(P){P.dent=true;P.dentFee=q[1];dentShow(P,true);}});   // a dent nobody owned up to is still there
   if(d.tvAsk&&d.tvAsk[0]===day){forgotDay=day;const f=d.tvAsk[1],H=f&&houses[f[0]],n=f&&people.find(m=>m.o.name===f[1]);   // a TV favour asked today is still waiting after a reload
     if(H&&n){forgot={H,n};H.S.tv=true;H.wantTv=false;applySwitches();}else if(d.tvAsk[2]!=null&&houses[d.tvAsk[2]]){const T=houses[d.tvAsk[2]];tvLeft={H:T};T.S.tv=true;T.wantTv=false;applySwitches();}}   // wantTv: so the house's own TV keeper does not switch it off on the first frame
-  (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r){r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});hireLoad(d.hire);crateLoad(d.crates);return true;}catch(e){return false;}}
+  (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r&&!(i===1&&q[0]===3.3&&q[1]===3.3)){   /* a bicycle never moved from its old place, in your car's way, takes the new one */r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});hireLoad(d.hire);crateLoad(d.crates);return true;}catch(e){return false;}}
 let noSave=false;
 // --- your record: how far you have gone and what you have done; reaching a mark earns a badge and a little money ---
 const stats={walk:0,drive:0,jobs:0,earned:0,done:{}};let stLast=null,stCash=null,stQuest=null;
@@ -18219,7 +18225,7 @@ const allCrates=()=>crates.concat(jobCrates);
     const b={kind:'crate',name:'木箱',job,done:false,m:8,r:CRATE_S/2,held:false,p:new THREE.Vector3(x,CRATE_S/2,z),v:new THREE.Vector3(),mesh,hands,col:[0,0,0,0],box:[0,0,0,0,0,0]};
     mesh.userData={tip:'點一下：搬起木箱',act:()=>{if(!held&&!decorHeld&&nearCrate()===b)liftCrate(b);}};
     b.home=[x,z];b.cells=[];return b;};
-  for(const[x,z]of[[-4.3,3.6],[-5.55,2.3],[-3.8,2.1]]){const b=make(x,z,mine,false);crates.push(b);setCrate(b,x,z);}
+  for(const[x,z]of[[-6.75,2.35],[-5.55,2.3],[-3.8,2.1]]){const b=make(x,z,mine,false);crates.push(b);setCrate(b,x,z);}
   for(let i=0;i<3;i++){const b=make(0,0,stock,true);b.mesh.visible=false;jobCrates.push(b);}
 })();
 function setCrate(b,x,z){const h=CRATE_S/2;b.p.set(x,h,z);b.mesh.position.copy(b.p);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(1);for(const q of b.hands)q.visible=false;

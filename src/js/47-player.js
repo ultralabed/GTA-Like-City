@@ -522,6 +522,11 @@ function bikeMesh(moto){
   rider.visible=false;cur=scene;g.rotation.order='YXZ';
   return{g,wheels,rider};
 }
+// faint bays painted on the ground, kept empty for vehicles you buy: thin lines you walk and drive over
+(function(){const pc=cur,m=new THREE.MeshStandardMaterial({color:0xd8d3c4,roughness:.95,transparent:true,opacity:.55}),tmp=new THREE.Group();cur=tmp;
+  for(const q of WORLD.parkSpots){const w=2.2,d=4.2,t=.07;   // every bay runs along z
+    for(const k of[-1,1])box(t,.008,d,m,q.x+k*w/2,.006,q.z,{shadow:false});box(w,.008,t,m,q.x,.006,q.z+Math.sin(q.h)*d/2,{shadow:false});}   // closed at the back, open at the front
+  cur=scene;fuse(tmp,scene);scene.children[scene.children.length-1].castShadow=false;cur=pc;})();
 const rides=WORLD.rides.map(o=>{const m=o.kind==='car'?carMesh(0xf2c23d):o.kind==='boat'?boatMesh():bikeMesh(o.kind==='moto');          // your car is the yellow one
   m.g.rotation.order='YXZ';m.g.position.set(o.x,0,o.z);m.g.rotation.y=o.h;
   if(o.kind==='car'){cur=scene;const along=Math.abs(Math.cos(o.h))>.5;flat(along?5.6:2.8,along?2.8:5.6,M.concrete,o.x,-.011,o.z,1.4);}   // a parking pad under it
