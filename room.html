@@ -6710,7 +6710,21 @@ const EN_DICT={
 "修車廠：「你先離開水泥坪一點，拖車才停得進去。」":"Car fixer: “Step off the concrete a little so the tow truck can get in.”",
 "阿坤開拖車把它拖回修車廠門口的水泥坪了。走進修車廠找阿坤修理。":"Kun towed it to the concrete outside the garage. Walk into the garage and ask him to repair it.",
 "修車廠：把熄火的汽車拖回修車廠（$20）":"Car fixer: tow the dead car to the garage ($20)",
-"修車廠：把熄火的機車拖回修車廠（$20）":"Car fixer: tow the dead motorbike to the garage ($20)"
+"修車廠：把熄火的機車拖回修車廠（$20）":"Car fixer: tow the dead motorbike to the garage ($20)",
+"夕陽車行":"Sunset Motors",
+"🚗夕陽車行":"🚗Sunset Motors",
+"🚗 夕陽車行":"🚗 Sunset Motors",
+"車行業務員阿福":"Fu the salesman",
+"點一下：跟阿福說話":"Click to talk to Fu",
+"先下車，走到車行櫃台再找阿福。":"Get out and walk up to the desk at the car yard to see Fu.",
+"走近車行櫃台一點，才能跟阿福說話。":"Step closer to the desk to talk to Fu.",
+"車行打烊了。早上 9 點到晚上 8 點有人在，颱風天不開。":"The car yard is closed. Someone is here 9 am to 8 pm, not on typhoon days.",
+"阿福：「歡迎光臨夕陽車行！展示台剛鋪好，車子快到了。」":"Fu: “Welcome to Sunset Motors! The stands have just been laid, and the vehicles are on their way.”",
+"阿福笑著揮手：「你好！我是阿福。以後想找新的車，來這裡看就對了。」":"Fu waves with a grin: “Hi! I’m Fu. If you ever want a new ride, this is the place to look.”",
+"問有什麼車":"Ask what you sell",
+"阿福：「車子快到了！會有速克達、跑車，還有能載貨的小貨車。」":"Fu: “They’re on their way! A scooter, a sports car, and a pickup that can carry a load.”",
+"阿福：「早上 9 點到晚上 8 點，颱風天休息。」":"Fu: “9 in the morning to 8 at night. Closed on typhoon days.”",
+"🚗 市中心最東邊開了「夕陽車行」：走過去跟業務員阿福打聲招呼":"🚗 Sunset Motors has opened at the east end of downtown: walk over and say hello to Fu the salesman"
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -9416,6 +9430,7 @@ const townOpen=P=>clock>=P.hours[0]&&clock<P.hours[1]&&!typhoonNow();
 // (they stand under a roof all day, so their shadows are never worth drawing)
 const noShade=c=>c.root.traverse(o=>{o.castShadow=false;});
 function townStep(){
+  carLotStep();
   let near=null,nd=30;
   for(const P of TOWN){const d=Math.hypot(P.x-pos.x,P.z-pos.z);if(d<nd){nd=d;near=P;}
     P.inner.visible=Math.hypot(Math.max(0,Math.abs(P.x-pos.x)-P.w/2),Math.max(0,Math.abs(P.z-pos.z)-P.d/2))<10;
@@ -9564,7 +9579,8 @@ function gasMenu(line){const P=townAt.gasShop;if(ride){say('先下車，走進�
 // its picture on the two maps
 function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
   if(!radar&&!P.noLabel){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}
-  if(!radar){g.fillStyle='#fff';g.fillText(cvT('⛽夕陽加油站'),X(GAS.x),Y(GAS.z-3));}}
+  if(!radar){g.fillStyle='#fff';g.fillText(cvT('⛽夕陽加油站'),X(GAS.x),Y(GAS.z-3));}
+  carLotMap(g,X,Y,k,radar);}
 
 /* ---------- the street outside ---------- */
 (function(){
@@ -9754,6 +9770,50 @@ for(const o of WORLD.outdoor)if(o.type==='apartment'){const m=new THREE.Mesh(new
   for(const px of[x0+.06,x1-.06])box(.1,1.66,.1,steel,px,.83,z);
   lowRail([x0,x1,z-.08,z+.08]);pboxes.push([x0,x1,1.17,1.65,z-.08,z+.08]);
   weldStatic(g);cur=prev;})();
+
+// --- 夕陽車行: an open-air vehicle yard on the free ground east of 晚風公寓, facing the south road (no room to walk into, so it costs few
+//     draws). Three display stands (empty until the new vehicles arrive: CARLOT.stands is where each one will be shown, h = nose to the
+//     road), a fence with the name along the back, a post sign by the road and 阿福 the salesman at a desk under a parasol. ---
+const CARLOT={x:30,x0:24.4,x1:35.6,z0:60.6,hours:[9,20],desk:[34.3,70.6],door:[30,71.5],
+  stands:[{x:26.5,z:65,h:-Math.PI/2},{x:30,z:65,h:-Math.PI/2},{x:33.5,z:65,h:-Math.PI/2}]};
+{const pc=cur,g=new THREE.Group(),C=CARLOT;scene.add(g);cur=g;
+  const std=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.8:r}),navy=std(0x243a5e,.6),orange=std(0xe0702c,.6),cream=std(0xf6ead0),tar=std(0x6f6d70,.95),stand=std(0xcfc8b8,.9);
+  const solid=(x,z,w,d,h)=>{colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);pboxes.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);};
+  flat(C.x1-C.x0,74-C.z0,tar,C.x,-.008,(C.z0+74)/2);
+  for(const q of C.stands){box(2.9,.024,5.4,orange,q.x,.006,q.z,{shadow:false});box(2.66,.024,5.16,stand,q.x,.012,q.z,{shadow:false});}   // flat enough to drive over
+  // the fence along the back, with the yard's name and a string of pennants
+  const w=C.x1-C.x0;box(w,1.5,.16,navy,C.x,.75,C.z0);box(w,.1,.22,orange,C.x,1.55,C.z0);solid(C.x,C.z0,w,.2,1.6);
+  for(const x of[C.x0+.2,C.x,C.x1-.2])box(.14,2.9,.14,cream,x,1.45,C.z0);
+  for(let i=0;i<22;i++){const m=cyl(0,.13,.28,[orange,cream,navy][i%3],C.x0+.45+i*(w-.9)/21,2.72-.1*Math.sin(Math.PI*((i%11)/11)),C.z0+.02,3);m.rotation.x=Math.PI;}
+  const board=(bw,bh,paint,x,y,z,ry)=>{const c=cv(512,128),q=c.getContext('2d');q.fillStyle='#243a5e';q.fillRect(0,0,512,128);q.strokeStyle='#ffd9a0';q.lineWidth=6;q.strokeRect(8,8,496,112);
+    q.fillStyle='#fff6dc';q.textAlign='center';q.textBaseline='middle';paint(q);const s=new THREE.Mesh(new THREE.PlaneGeometry(bw,bh),new THREE.MeshBasicMaterial({map:tex(c,false)}));s.position.set(x,y,z);s.rotation.y=ry;s.userData.dyn=true;g.add(s);};
+  const name=q=>{q.font='bold 72px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('夕陽車行',256,68);};
+  board(5.2,1.3,name,C.x,2.05,C.z0+.13,0);
+  // the post sign by the road, readable from both directions
+  const px=35.1,pz=73.3;box(.24,3,.24,cream,px,1.5,pz);box(.1,.66,2.1,navy,px,3.2,pz);solid(px,pz,.3,.3,3);
+  for(const k of[-1,1])board(2,.5,name,px+k*.056,3.2,pz,k*Math.PI/2);
+  // 阿福's desk and parasol
+  const[dx,dz]=C.desk;box(.6,.9,1.6,navy,dx,.45,dz);box(.72,.07,1.74,cream,dx,.93,dz);solid(dx,dz,.72,1.74,.97);
+  box(.3,.02,.4,orange,dx,.975,dz-.3);box(.2,.18,.2,cream,dx,1.06,dz+.45);
+  cyl(.035,.035,2.5,cream,dx+.3,1.25,dz+1,8);cyl(.06,1.15,.42,orange,dx+.3,2.6,dz+1,10);solid(dx+.3,dz+1,.12,.12,2.5);
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(.8,1.1,1.8),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(dx,.6,dz);hit.userData={dyn:true,tip:'點一下：跟阿福說話',act:()=>carLotMenu()};g.add(hit);interact.push(hit);
+  weldStatic(g);cur=pc;}
+// 阿福 is out from 9 to 8 (not in a typhoon), and only drawn when you are near enough to make him out
+function carLotStep(){const C=CARLOT,d=Math.hypot(C.desk[0]-pos.x,C.desk[1]-pos.z);
+  if(!C.who){if(d>40)return;const c=makePerson(person('車行業務員阿福',1.76,0xd9a57e,0x201812,0xe0702c,0x243a5e,0x151515,false,null,null,.8,.7,{}));
+    interact[interact.length-1].userData={tip:'點一下：跟阿福說話',act:()=>carLotMenu()};c.root.position.set(C.desk[0]+.68,c.stand,C.desk[1]);c.root.rotation.y=-Math.PI/2;c.tag.hidden=true;noShade(c);C.who=c;}
+  C.who.root.visible=townOpen(C)&&d<28;C.who.hidden=!C.who.root.visible;}
+function carLotMenu(line){const C=CARLOT;if(ride){say('先下車，走到車行櫃台再找阿福。');return;}
+  if(Math.hypot(pos.x-C.desk[0],pos.z-C.desk[1])>4){say('走近車行櫃台一點，才能跟阿福說話。');return;}
+  if(!townOpen(C)){clinicTalk('🚗 夕陽車行','車行打烊了。早上 9 點到晚上 8 點有人在，颱風天不開。')('好',()=>{$('talk').hidden=true;});return;}
+  const add=clinicTalk('🚗 夕陽車行',line||'阿福：「歡迎光臨夕陽車行！展示台剛鋪好，車子快到了。」');
+  add('打聲招呼',()=>{stats.carLot=(stats.carLot||0)+1;actKey='';saveGame();carLotMenu('阿福笑著揮手：「你好！我是阿福。以後想找新的車，來這裡看就對了。」');});
+  add('問有什麼車',()=>{stats.carLot=(stats.carLot||0)+1;actKey='';saveGame();carLotMenu('阿福：「車子快到了！會有速克達、跑車，還有能載貨的小貨車。」');});
+  add('問營業時間',()=>carLotMenu('阿福：「早上 9 點到晚上 8 點，颱風天休息。」'));
+  add('先走了，掰掰',()=>{$('talk').hidden=true;});}
+function carLotMap(g,X,Y,k,radar){const C=CARLOT;g.fillStyle='#8a878c';g.fillRect(X(C.x0),Y(C.z0),k*(C.x1-C.x0),k*(74-C.z0));
+  g.fillStyle='#e0702c';for(const q of C.stands)g.fillRect(X(q.x-1.2),Y(q.z-2.4),k*2.4,k*4.8);
+  if(!radar){g.fillStyle='#fff';g.fillText(cvT('🚗夕陽車行'),X(C.x+1),Y(C.z0+3));}}
 
 /* ---------- outside: sky, far city, sun and moon ---------- */
 renderer.localClippingEnabled=true;
@@ -14123,6 +14183,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(!stats.aptMail&&townOpen(townAt.aptHall))add('🏢 市中心的「晚風公寓」大廳有你的信箱：每天可以領一封鄰居寫來的信',[townAt.aptHall.doorAt[0],townAt.aptHall.doorAt[1],'晚風公寓']);
   if(!stats.gasShop&&townOpen(townAt.gasShop))add('⛽ 加油站後面開了小舖：可以買一桶備用油帶著，半路沒油也不怕',[townAt.gasShop.doorAt[0],townAt.gasShop.doorAt[1],'加油站小舖']);
   if(!stats.garage&&townOpen(townAt.garage))add('🔧 市中心最西邊開了「夕陽修車廠」：走進去跟技師阿坤打聲招呼',[townAt.garage.doorAt[0],townAt.garage.doorAt[1],'夕陽修車廠']);
+  if(!stats.carLot&&townOpen(CARLOT))add('🚗 市中心最東邊開了「夕陽車行」：走過去跟業務員阿福打聲招呼',[CARLOT.door[0],CARLOT.door[1],'夕陽車行']);
   if(!stats.ferris&&ferrisOpen())add('🎡 街的最西邊有一座摩天輪：走到台階按 F，$3 坐一圈，可以從最高的地方看整條街'+(buddy?'（帶著朋友一起坐，對方會更喜歡你）':''),[FERRIS.bx,FERRIS.bz,'摩天輪']);
   if(!stats.bumpRides&&bumpOpen())add('🚗 海濱草地最西邊有碰碰車場：走到入口按 F，$5 開一分鐘，撞滿 15 下有獎券',[BUMP.gx,BUMP.gz,'碰碰車場']);
   if(!stats.jetRides&&!ride){const J=rides.find(r=>r.jet);if(J)add('🌊 碼頭西邊停著一台水上摩托車：走到碼頭上靠近它按 F 騎上去，比小船快很多',[19.4,J.z,'水上摩托車']);}

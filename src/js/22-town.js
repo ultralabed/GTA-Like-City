@@ -170,6 +170,7 @@ const townOpen=P=>clock>=P.hours[0]&&clock<P.hours[1]&&!typhoonNow();
 // (they stand under a roof all day, so their shadows are never worth drawing)
 const noShade=c=>c.root.traverse(o=>{o.castShadow=false;});
 function townStep(){
+  carLotStep();
   let near=null,nd=30;
   for(const P of TOWN){const d=Math.hypot(P.x-pos.x,P.z-pos.z);if(d<nd){nd=d;near=P;}
     P.inner.visible=Math.hypot(Math.max(0,Math.abs(P.x-pos.x)-P.w/2),Math.max(0,Math.abs(P.z-pos.z)-P.d/2))<10;
@@ -318,4 +319,5 @@ function gasMenu(line){const P=townAt.gasShop;if(ride){say('先下車，走進�
 // its picture on the two maps
 function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
   if(!radar&&!P.noLabel){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}
-  if(!radar){g.fillStyle='#fff';g.fillText(cvT('⛽夕陽加油站'),X(GAS.x),Y(GAS.z-3));}}
+  if(!radar){g.fillStyle='#fff';g.fillText(cvT('⛽夕陽加油站'),X(GAS.x),Y(GAS.z-3));}
+  carLotMap(g,X,Y,k,radar);}

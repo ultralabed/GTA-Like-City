@@ -6494,5 +6494,19 @@ const EN_DICT={
 "修車廠：「你先離開水泥坪一點，拖車才停得進去。」":"Car fixer: “Step off the concrete a little so the tow truck can get in.”",
 "阿坤開拖車把它拖回修車廠門口的水泥坪了。走進修車廠找阿坤修理。":"Kun towed it to the concrete outside the garage. Walk into the garage and ask him to repair it.",
 "修車廠：把熄火的汽車拖回修車廠（$20）":"Car fixer: tow the dead car to the garage ($20)",
-"修車廠：把熄火的機車拖回修車廠（$20）":"Car fixer: tow the dead motorbike to the garage ($20)"
+"修車廠：把熄火的機車拖回修車廠（$20）":"Car fixer: tow the dead motorbike to the garage ($20)",
+"夕陽車行":"Sunset Motors",
+"🚗夕陽車行":"🚗Sunset Motors",
+"🚗 夕陽車行":"🚗 Sunset Motors",
+"車行業務員阿福":"Fu the salesman",
+"點一下：跟阿福說話":"Click to talk to Fu",
+"先下車，走到車行櫃台再找阿福。":"Get out and walk up to the desk at the car yard to see Fu.",
+"走近車行櫃台一點，才能跟阿福說話。":"Step closer to the desk to talk to Fu.",
+"車行打烊了。早上 9 點到晚上 8 點有人在，颱風天不開。":"The car yard is closed. Someone is here 9 am to 8 pm, not on typhoon days.",
+"阿福：「歡迎光臨夕陽車行！展示台剛鋪好，車子快到了。」":"Fu: “Welcome to Sunset Motors! The stands have just been laid, and the vehicles are on their way.”",
+"阿福笑著揮手：「你好！我是阿福。以後想找新的車，來這裡看就對了。」":"Fu waves with a grin: “Hi! I’m Fu. If you ever want a new ride, this is the place to look.”",
+"問有什麼車":"Ask what you sell",
+"阿福：「車子快到了！會有速克達、跑車，還有能載貨的小貨車。」":"Fu: “They’re on their way! A scooter, a sports car, and a pickup that can carry a load.”",
+"阿福：「早上 9 點到晚上 8 點，颱風天休息。」":"Fu: “9 in the morning to 8 at night. Closed on typhoon days.”",
+"🚗 市中心最東邊開了「夕陽車行」：走過去跟業務員阿福打聲招呼":"🚗 Sunset Motors has opened at the east end of downtown: walk over and say hello to Fu the salesman"
 };
