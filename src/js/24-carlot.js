@@ -51,7 +51,7 @@ const carShop=()=>[{id:'scoot',r:scooter,price:300,stand:0,tune:scootTune,
     far:'🚚 阿福傳訊息來：「試開不要開太遠喔，繞一圈就開回車行還車。」',back:'🚚 阿福把試開的小貨車開回展示台了。想再開，跟阿福說一聲就好。'}];
 // a free bay by your home (nothing of yours and no crate in it). The sports car only fits through from the last bay and the long pickup
 // from the first; a scooter takes any, the middle one first
-const bayFree=(q,r)=>!rides.some(o=>o!==r&&!o.away&&Math.hypot(o.x-q.x,o.z-q.z)<2.4)&&!crates.some(b=>Math.abs((b.col[0]+b.col[1])/2-q.x)<1.2&&Math.abs((b.col[2]+b.col[3])/2-q.z)<2);
+const bayFree=(q,r)=>!rides.some(o=>o!==r&&!o.away&&Math.hypot(o.x-q.x,o.z-q.z)<2.4)&&!crates.some(b=>b.bed==null&&Math.abs((b.col[0]+b.col[1])/2-q.x)<1.2&&Math.abs((b.col[2]+b.col[3])/2-q.z)<2);
 const homeBay=r=>{const[a,b,c]=WORLD.parkSpots;return(r===truck?[a]:r.kind==='car'?[c]:[b,c,a]).find(q=>bayFree(q,r));};
 // a scooter bought earlier may be standing in the pickup's bay: it is wheeled to another one first
 function clearBay(r){if(r!==truck||scooter.demo||ride===scooter)return;const a=WORLD.parkSpots[0];if(Math.hypot(scooter.x-a.x,scooter.z-a.z)>=2.4)return;

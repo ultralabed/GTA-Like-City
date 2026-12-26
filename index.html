@@ -6644,6 +6644,19 @@ const EN_DICT={
 "中間隔著東西，箱子放不過去。":"Something is between you and that spot.",
 "那裡有車，箱子放不下。":"There's a vehicle there, so the crate can't go down.",
 "你把木箱放下了。":"You put the crate down.",
+"放上貨斗":"Load onto the bed",
+"拿下木箱":"Take down crate",
+"試開的車不能載箱子。把小貨車買下來才能載。":"A test-drive truck can't carry crates. Buy the pickup first.",
+"車還在動，等它停下來再搬。":"The truck is still moving. Wait until it stops.",
+"貨斗滿了，最多放 2 箱。":"The bed is full: it holds 2 crates at most.",
+"你把木箱放上貨斗了。貨斗放滿了（2 箱）。":"You load the crate onto the bed. The bed is now full (2 crates).",
+"你把木箱放上貨斗了。貨斗裡有 1 箱。":"You load the crate onto the bed. There is 1 crate in it.",
+"按「放上貨斗」，木箱就放到小貨車上。":"Press “Load onto the bed” to put the crate on the pickup.",
+"按下右搖桿，把木箱放上小貨車的貨斗。":"Click the right stick to load the crate onto the pickup.",
+"按 E 把木箱放上小貨車的貨斗。":"Press E to load the crate onto the pickup.",
+"你從貨斗抱下木箱。轉身離開車子，按「放下木箱」放到地上。":"You lift the crate off the bed. Turn away from the truck and press “Put down crate” to set it on the ground.",
+"你從貨斗抱下木箱。轉身離開車子，按下右搖桿放到地上。":"You lift the crate off the bed. Turn away from the truck and click the right stick to set it on the ground.",
+"你從貨斗抱下木箱。轉身離開車子，按 E 放到地上。":"You lift the crate off the bed. Turn away from the truck and press E to set it on the ground.",
 "進門":"go through the door",
 "坐下來":"sit down",
 "躺下睡覺":"lie down to sleep",
@@ -9949,7 +9962,7 @@ const carShop=()=>[{id:'scoot',r:scooter,price:300,stand:0,tune:scootTune,
     far:'🚚 阿福傳訊息來：「試開不要開太遠喔，繞一圈就開回車行還車。」',back:'🚚 阿福把試開的小貨車開回展示台了。想再開，跟阿福說一聲就好。'}];
 // a free bay by your home (nothing of yours and no crate in it). The sports car only fits through from the last bay and the long pickup
 // from the first; a scooter takes any, the middle one first
-const bayFree=(q,r)=>!rides.some(o=>o!==r&&!o.away&&Math.hypot(o.x-q.x,o.z-q.z)<2.4)&&!crates.some(b=>Math.abs((b.col[0]+b.col[1])/2-q.x)<1.2&&Math.abs((b.col[2]+b.col[3])/2-q.z)<2);
+const bayFree=(q,r)=>!rides.some(o=>o!==r&&!o.away&&Math.hypot(o.x-q.x,o.z-q.z)<2.4)&&!crates.some(b=>b.bed==null&&Math.abs((b.col[0]+b.col[1])/2-q.x)<1.2&&Math.abs((b.col[2]+b.col[3])/2-q.z)<2);
 const homeBay=r=>{const[a,b,c]=WORLD.parkSpots;return(r===truck?[a]:r.kind==='car'?[c]:[b,c,a]).find(q=>bayFree(q,r));};
 // a scooter bought earlier may be standing in the pickup's bay: it is wheeled to another one first
 function clearBay(r){if(r!==truck||scooter.demo||ride===scooter)return;const a=WORLD.parkSpots[0];if(Math.hypot(scooter.x-a.x,scooter.z-a.z)>=2.4)return;
@@ -13444,10 +13457,10 @@ function updateActs(){
     if(fish||atShore())list.push('fish');
     if(!seat&&onSand(pos.x,pos.z))list.push('sand');}
   const what=it?ITEM[it.item].name:nb?nb.name:held?held.name:'',fp=fivePal();if(fp)list.push('five');if(pawOk()){list.push('paw');if(spinOk())list.push('spin');}if(bubbleOk())list.push('bubble');if(planeOk())list.push('plane');if(chalkOk()){list.push('chalk');if(hopDrawOk())list.push('hopDraw');}
-  const key=list.join(',')+(fp?fp.o.name:'')+(stats.bubbleLeft||0)+'c'+(stats.chalkLeft||0)+'p'+(stats.planeLeft||0)+(hazard?'H':'')+(kidAskOk()?'h':'')+(sorryOk()?'s':'')+(dogSorryOk()?'D':'')+(yawnOk()?'y':'')+(whistleOk()?'w':'')+(trunkPutOk()?'T':trunkTakeOk()?'t'+rides[0].trunk.length:'')+(danceJoinOk()?'j':'')+(lockOk()?'k':findOk()?'f':'')+manSig+(highBeam?'B':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on+(list.includes('jump')&&vaultPlan()?'V':'');
+  const key=list.join(',')+(bedAim()?'L':'')+(nb&&nb.bed!=null?'U':'')+(fp?fp.o.name:'')+(stats.bubbleLeft||0)+'c'+(stats.chalkLeft||0)+'p'+(stats.planeLeft||0)+(hazard?'H':'')+(kidAskOk()?'h':'')+(sorryOk()?'s':'')+(dogSorryOk()?'D':'')+(yawnOk()?'y':'')+(whistleOk()?'w':'')+(trunkPutOk()?'T':trunkTakeOk()?'t'+rides[0].trunk.length:'')+(danceJoinOk()?'j':'')+(lockOk()?'k':findOk()?'f':'')+manSig+(highBeam?'B':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on+(list.includes('jump')&&vaultPlan()?'V':'');
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='jump'&&vaultPlan()?'翻過去':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?(isTouch?'抓著梯子（搖桿往上爬、往下退）':'抓著梯子（W 上、S 下、空白鍵放手）'):onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(id==='pick'&&nb&&nb.kind==='crate'?'搬起':typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='jump'&&vaultPlan()?'翻過去':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?(isTouch?'抓著梯子（搖桿往上爬、往下退）':'抓著梯子（W 上、S 下、空白鍵放手）'):onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(id==='pick'&&nb&&nb.kind==='crate'?(nb.bed!=null?'拿下':'搬起'):id==='drop'&&bedAim()?'放上貨斗':typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'&&!bedAim()?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));
@@ -18520,12 +18533,40 @@ function crateGrid(b){const c=b.col;for(let j=cellZ(c[2]-NR);j<=cellZ(c[3]+NR);j
 function crateReroute(b){const c=b.col,thru=(x0,z0,x1,z1)=>{const m=Math.ceil(Math.hypot(x1-x0,z1-z0)/.1)||1;for(let i=0;i<=m;i++){const x=x0+(x1-x0)*i/m,z=z0+(z1-z0)*i/m;if(x>c[0]-NR&&x<c[1]+NR&&z>c[2]-NR&&z<c[3]+NR)return true;}return false;};
   for(const n of people){if(n.hidden||!n.path||!n.path.length)continue;let x=n.pos.x,z=n.pos.z;
     for(const q of n.path){if(thru(x,z,q[0],q[1])){const e=n.path[n.path.length-1],P=findPath(n.pos.x,n.pos.z,e[0],e[1]);if(P){n.path=P;stats.crateDetour=(stats.crateDetour||0)+1;}break;}x=q[0];z=q[1];}}}
-// saved: where each crate stands. One in your arms is saved where you last picked it up.
-function crateSave(){return crates.map(b=>[+((b.col[0]+b.col[1])/2).toFixed(2),+((b.col[2]+b.col[3])/2).toFixed(2)]);}
+/* ---------- the load bed of your pickup: up to two of the three crates by your door ride in it ---------- */
+// b.bed: which of the two places it is in (null: not loaded). The crate's mesh is then a part of the truck, so it goes where the
+// truck goes; b.from remembers the place while you carry it, so a reload in between puts it back there.
+const BED_X=[-.95,-1.62],BED_Y=.97,BED_MID=1.42;   // local x of the two places and the bed floor (45-cars.js); BED_MID: metres from the truck's middle back to the middle of the bed
+const bedCrate=k=>crates.find(b=>b.bed===k)||null;
+const bedMid=()=>[truck.x-Math.cos(truck.h)*BED_MID,truck.z+Math.sin(truck.h)*BED_MID];
+// standing behind the pickup, or beside its back half
+function atBed(){if(ride||onBus||seat||aloft||onRoofTop||climb||vault)return false;const dx=pos.x-truck.x,dz=pos.z-truck.z,c=Math.cos(truck.h),s=Math.sin(truck.h),along=dx*c-dz*s,side=dx*s+dz*c;
+  return along<-.4&&along>-4.1&&Math.abs(side)<2.3;}
+const bedFacing=()=>{const[x,z]=bedMid(),dx=x-pos.x,dz=z-pos.z;return(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/(Math.hypot(dx,dz)||1)>.4;};
+const truckMoving=()=>Math.abs(truck.v)>.2||towA.on&&towA.obj===truck;
+// putting down now would mean onto the truck (not a box of the shop's stock: that belongs on the pallet)
+function bedAim(){return carrying()&&!held.job&&atBed()&&bedFacing();}
+function bedSet(b,k){b.bed=k;b.from=null;truck.g.add(b.mesh);b.mesh.position.set(BED_X[k],BED_Y+CRATE_S*.45,0);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(.9);for(const q of b.hands)q.visible=false;}
+function bedOff(b){if(b.bed==null)return;b.bed=null;dyn.add(b.mesh);}
+function bedPut(){const b=held,no=why=>{stats.bedRefused=(stats.bedRefused||0)+1;say(why);return false;};
+  if(truck.demo)return no('試開的車不能載箱子。把小貨車買下來才能載。');
+  if(truckMoving())return no('車還在動，等它停下來再搬。');
+  const k=!bedCrate(0)?0:!bedCrate(1)?1:-1;if(k<0)return no('貨斗滿了，最多放 2 箱。');
+  held=null;b.held=false;bedSet(b,k);actKey='';stats.bedPut=(stats.bedPut||0)+1;sfxBump();
+  say(bedCrate(0)&&bedCrate(1)?'你把木箱放上貨斗了。貨斗放滿了（2 箱）。':'你把木箱放上貨斗了。貨斗裡有 1 箱。');saveGame();return true;}
+// the crate you would take out (the one nearest the tailgate), when you stand by the bed with empty hands
+function bedNear(){if(held||truck.demo||!atBed())return null;const b=bedCrate(1)||bedCrate(0);if(!b)return null;const[x,z]=bedMid();b.p.set(x,CRATE_S/2,z);return b;}
+// the first time you bring a crate up to your own pickup, say what you can do
+let toldBed=false;
+function bedHint(){if(toldBed||truck.demo||bedCrate(0)&&bedCrate(1)||!bedAim()||Math.hypot(pos.x-bedMid()[0],pos.z-bedMid()[1])>3)return;toldBed=true;
+  say(isTouch?'按「放上貨斗」，木箱就放到小貨車上。':padLive()?'按下右搖桿，把木箱放上小貨車的貨斗。':'按 E 把木箱放上小貨車的貨斗。');}
+// saved: where each crate stands, or ['bed',place]. One in your arms is saved where you last picked it up.
+function crateSave(){return crates.map(b=>{const k=b.bed!=null?b.bed:b.held?b.from:null;return k!=null?['bed',k]:[+((b.col[0]+b.col[1])/2).toFixed(2),+((b.col[2]+b.col[3])/2).toFixed(2)];});}
 // back where they were; never on a road, inside each other or on top of you (then back by your door instead)
-function crateLoad(list){for(const b of crates)unsetCrate(b);const h=CRATE_S/2,done=[];
+function crateLoad(list){for(const b of crates){bedOff(b);unsetCrate(b);b.from=null;}const h=CRATE_S/2,done=[];
   const ok=(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&inWorld(x,z,h)&&!onAnyRoad(x,z)&&!(Math.abs(x-pos.x)<h+PR+.05&&Math.abs(z-pos.z)<h+PR+.05)&&!done.some(q=>Math.abs(x-q[0])<CRATE_S&&Math.abs(z-q[1])<CRATE_S);
-  crates.forEach((b,i)=>{const s=Array.isArray(list)&&list[i],[hx,hz]=b.home,at=[s,[hx,hz],[hx,hz+1],[hx,hz-1],[hx-1,hz],[hx+1,hz]].find(q=>q&&ok(q[0],q[1]))||b.home;
+  crates.forEach((b,i)=>{let s=Array.isArray(list)&&list[i];if(s&&s[0]==='bed'){const k=s[1]===1?1:0;if(!truck.demo&&!bedCrate(k)){bedSet(b,k);return;}s=null;}
+    const[hx,hz]=b.home,at=[s,[hx,hz],[hx,hz+1],[hx,hz-1],[hx-1,hz],[hx+1,hz]].find(q=>q&&ok(q[0],q[1]))||b.home;
     done.push(at);setCrate(b,at[0],at[1]);});}
 // carrying, you stay outside: the doorway stops you (70-controls.js)
 let crateDoorAt=-1e9;
@@ -18535,9 +18576,11 @@ function carrying(){return!!held&&held.kind==='crate';}
 function crateNo(what){if(!carrying())return false;const no='手上抱著木箱，不能'+what;
   say(isTouch?no+'。先按「放下木箱」。':padLive()?no+'。先按下右搖桿把箱子放下。':no+'。先把箱子放下（E）。');return true;}
 function nearCrate(){if(held||ride||onBus||seat||aloft||onRoofTop||climb||vault)return null;let best=null,bd=1.4;
-  for(const b of allCrates()){if(b.done||!b.mesh.visible)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd){bd=d;best=b;}}return best;}
-function liftCrate(b){unsetCrate(b);held=b;b.held=true;runLock=false;crouch=false;use.flashlight=use.umbrella=use.board=use.kite=false;showItems();actKey='';
+  const top=bedNear();if(top)return top;
+  for(const b of allCrates()){if(b.done||b.bed!=null||!b.mesh.visible)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd){bd=d;best=b;}}return best;}
+function liftCrate(b){const out=b.bed!=null;if(out&&truckMoving()){say('車還在動，等它停下來再搬。');return;}b.from=out?b.bed:null;bedOff(b);unsetCrate(b);held=b;b.held=true;runLock=false;crouch=false;use.flashlight=use.umbrella=use.board=use.kite=false;showItems();actKey='';
   b.mesh.scale.setScalar(.7);stats.crateLift=(stats.crateLift||0)+1;sfxStep();
+  if(out){stats.bedTake=(stats.bedTake||0)+1;say(isTouch?'你從貨斗抱下木箱。轉身離開車子，按「放下木箱」放到地上。':padLive()?'你從貨斗抱下木箱。轉身離開車子，按下右搖桿放到地上。':'你從貨斗抱下木箱。轉身離開車子，按 E 放到地上。');saveGame();return;}
   if(b.job){say(isTouch?'你搬起一箱貨。搬到商店後面的棧板上，按「放下木箱」。':padLive()?'你搬起一箱貨。搬到商店後面的棧板上，按下右搖桿放下。':'你搬起一箱貨。搬到商店後面的棧板上，按 E 放下。');return;}
   say(isTouch?'你用雙手搬起木箱。抱著箱子只能慢慢走。要放下就按「放下木箱」。':padLive()?'你用雙手搬起木箱。抱著箱子只能慢慢走。再按下右搖桿放在面前。':'你用雙手搬起木箱。抱著箱子只能慢慢走。再按 E 放在面前。');}
 // Why the crate cannot go down at (x,z), or null when it can
@@ -18553,6 +18596,7 @@ function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[
   return null;}
 function placeCrate(){if(!carrying())return false;const b=held,x=pos.x-Math.sin(yaw)*CRATE_AHEAD,z=pos.z-Math.cos(yaw)*CRATE_AHEAD;
   if(b.job&&atPallet(x,z))return stockDeliver(b,x,z);
+  if(bedAim())return bedPut();
   const why=cratePlaceWhy(x,z);
   if(why){stats.crateRefused=(stats.crateRefused||0)+1;say(why);return false;}
   held=null;b.held=false;setCrate(b,x,z);crateReroute(b);actKey='';stats.cratePut=(stats.cratePut||0)+1;sfxBump();say('你把木箱放下了。');saveGame();return true;}
@@ -18869,7 +18913,7 @@ function tickBody(now){
   if(v>.6&&jumpY===0){const sn2=Math.floor(bob*2/Math.PI);if(sn2!==stepNo){stepNo=sn2;sfxStep();}}
   camera.position.set(pos.x,pos.y+(reduce?0:Math.sin(bob*2)*.018*Math.min(1,v)),pos.z);
   camera.rotation.set(pitch,yaw,0);camera.position.y+=(aloft===true?TOWER_Y:aloft?aloft.y:0)+jumpY-crouchK*.72-waterDepth()+(waterDepth()>1?Math.sin(t*2.2)*.05:0);}
-  camera.updateMatrixWorld();carryHeld();thirdCam(dt,t);droneStep(dt,f0,s0);glideStep(dt,f0,s0);ferrisStep(dt);bumpStep(dt,f0,s0);powerStep(dt);towStep(dt);tireStep(dt);alarmStep(dt);skidStep(dt);helmetStep();beltStep(dt);clawStep(dt);plushLookStep(dt);kioskLotStep(dt);lostBearStep(dt);spillStep(dt);snsStep(dt);headStep();fishStep(dt,t);emoteStep(dt);myIceStep(dt);crouchStep(dt);kiteStep(dt,t);smokeStep(dt);valetStep();crashStep(dt);waypointStep();sickStep();dirtStep(dt);npcKiteStep(dt,t);findQuest();raceStep();rivalStep(dt);sportStep(dt);westStep();skateStep(dt);kidSkateStep(dt);starStep();volleyStep(Math.min(dt,.1));leashStep();fleaStep(t);cloudShadeStep();ambStep(Math.min(dt,.1),t);courierStep(Math.min(dt,.1),t);promoSignStep();bankStep(dt);stkStep(dt);treStep();jetStep();derbyStep();castleStep(dt);kidCastleStep(dt);hoopStep(dt);seaJobStep(dt);airStep(dt);farStep(dt);hireStep(dt);speedCamStep(dt);walkDodgeStep(dt);mimiStep(Math.min(dt,.1),t);boothStep();kioskStep(t);if(frame%8===0)updateActs();if(use.phone&&frame%10===0)drawMap();$('radar').hidden=!radarOn||!!use.phone;if(radarOn&&!use.phone&&frame%3===0)drawMap(true);if(frame%15===0){hudStats();updateAudio();}
+  camera.updateMatrixWorld();carryHeld();bedHint();thirdCam(dt,t);droneStep(dt,f0,s0);glideStep(dt,f0,s0);ferrisStep(dt);bumpStep(dt,f0,s0);powerStep(dt);towStep(dt);tireStep(dt);alarmStep(dt);skidStep(dt);helmetStep();beltStep(dt);clawStep(dt);plushLookStep(dt);kioskLotStep(dt);lostBearStep(dt);spillStep(dt);snsStep(dt);headStep();fishStep(dt,t);emoteStep(dt);myIceStep(dt);crouchStep(dt);kiteStep(dt,t);smokeStep(dt);valetStep();crashStep(dt);waypointStep();sickStep();dirtStep(dt);npcKiteStep(dt,t);findQuest();raceStep();rivalStep(dt);sportStep(dt);westStep();skateStep(dt);kidSkateStep(dt);starStep();volleyStep(Math.min(dt,.1));leashStep();fleaStep(t);cloudShadeStep();ambStep(Math.min(dt,.1),t);courierStep(Math.min(dt,.1),t);promoSignStep();bankStep(dt);stkStep(dt);treStep();jetStep();derbyStep();castleStep(dt);kidCastleStep(dt);hoopStep(dt);seaJobStep(dt);airStep(dt);farStep(dt);hireStep(dt);speedCamStep(dt);walkDodgeStep(dt);mimiStep(Math.min(dt,.1),t);boothStep();kioskStep(t);if(frame%8===0)updateActs();if(use.phone&&frame%10===0)drawMap();$('radar').hidden=!radarOn||!!use.phone;if(radarOn&&!use.phone&&frame%3===0)drawMap(true);if(frame%15===0){hudStats();updateAudio();}
   // the people, then the physics in small fixed steps
   const p0=performance.now();
   for(const n of people)updNPC(n,dt,t);

@@ -34,12 +34,40 @@ function crateGrid(b){const c=b.col;for(let j=cellZ(c[2]-NR);j<=cellZ(c[3]+NR);j
 function crateReroute(b){const c=b.col,thru=(x0,z0,x1,z1)=>{const m=Math.ceil(Math.hypot(x1-x0,z1-z0)/.1)||1;for(let i=0;i<=m;i++){const x=x0+(x1-x0)*i/m,z=z0+(z1-z0)*i/m;if(x>c[0]-NR&&x<c[1]+NR&&z>c[2]-NR&&z<c[3]+NR)return true;}return false;};
   for(const n of people){if(n.hidden||!n.path||!n.path.length)continue;let x=n.pos.x,z=n.pos.z;
     for(const q of n.path){if(thru(x,z,q[0],q[1])){const e=n.path[n.path.length-1],P=findPath(n.pos.x,n.pos.z,e[0],e[1]);if(P){n.path=P;stats.crateDetour=(stats.crateDetour||0)+1;}break;}x=q[0];z=q[1];}}}
-// saved: where each crate stands. One in your arms is saved where you last picked it up.
-function crateSave(){return crates.map(b=>[+((b.col[0]+b.col[1])/2).toFixed(2),+((b.col[2]+b.col[3])/2).toFixed(2)]);}
+/* ---------- the load bed of your pickup: up to two of the three crates by your door ride in it ---------- */
+// b.bed: which of the two places it is in (null: not loaded). The crate's mesh is then a part of the truck, so it goes where the
+// truck goes; b.from remembers the place while you carry it, so a reload in between puts it back there.
+const BED_X=[-.95,-1.62],BED_Y=.97,BED_MID=1.42;   // local x of the two places and the bed floor (45-cars.js); BED_MID: metres from the truck's middle back to the middle of the bed
+const bedCrate=k=>crates.find(b=>b.bed===k)||null;
+const bedMid=()=>[truck.x-Math.cos(truck.h)*BED_MID,truck.z+Math.sin(truck.h)*BED_MID];
+// standing behind the pickup, or beside its back half
+function atBed(){if(ride||onBus||seat||aloft||onRoofTop||climb||vault)return false;const dx=pos.x-truck.x,dz=pos.z-truck.z,c=Math.cos(truck.h),s=Math.sin(truck.h),along=dx*c-dz*s,side=dx*s+dz*c;
+  return along<-.4&&along>-4.1&&Math.abs(side)<2.3;}
+const bedFacing=()=>{const[x,z]=bedMid(),dx=x-pos.x,dz=z-pos.z;return(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/(Math.hypot(dx,dz)||1)>.4;};
+const truckMoving=()=>Math.abs(truck.v)>.2||towA.on&&towA.obj===truck;
+// putting down now would mean onto the truck (not a box of the shop's stock: that belongs on the pallet)
+function bedAim(){return carrying()&&!held.job&&atBed()&&bedFacing();}
+function bedSet(b,k){b.bed=k;b.from=null;truck.g.add(b.mesh);b.mesh.position.set(BED_X[k],BED_Y+CRATE_S*.45,0);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(.9);for(const q of b.hands)q.visible=false;}
+function bedOff(b){if(b.bed==null)return;b.bed=null;dyn.add(b.mesh);}
+function bedPut(){const b=held,no=why=>{stats.bedRefused=(stats.bedRefused||0)+1;say(why);return false;};
+  if(truck.demo)return no('試開的車不能載箱子。把小貨車買下來才能載。');
+  if(truckMoving())return no('車還在動，等它停下來再搬。');
+  const k=!bedCrate(0)?0:!bedCrate(1)?1:-1;if(k<0)return no('貨斗滿了，最多放 2 箱。');
+  held=null;b.held=false;bedSet(b,k);actKey='';stats.bedPut=(stats.bedPut||0)+1;sfxBump();
+  say(bedCrate(0)&&bedCrate(1)?'你把木箱放上貨斗了。貨斗放滿了（2 箱）。':'你把木箱放上貨斗了。貨斗裡有 1 箱。');saveGame();return true;}
+// the crate you would take out (the one nearest the tailgate), when you stand by the bed with empty hands
+function bedNear(){if(held||truck.demo||!atBed())return null;const b=bedCrate(1)||bedCrate(0);if(!b)return null;const[x,z]=bedMid();b.p.set(x,CRATE_S/2,z);return b;}
+// the first time you bring a crate up to your own pickup, say what you can do
+let toldBed=false;
+function bedHint(){if(toldBed||truck.demo||bedCrate(0)&&bedCrate(1)||!bedAim()||Math.hypot(pos.x-bedMid()[0],pos.z-bedMid()[1])>3)return;toldBed=true;
+  say(isTouch?'按「放上貨斗」，木箱就放到小貨車上。':padLive()?'按下右搖桿，把木箱放上小貨車的貨斗。':'按 E 把木箱放上小貨車的貨斗。');}
+// saved: where each crate stands, or ['bed',place]. One in your arms is saved where you last picked it up.
+function crateSave(){return crates.map(b=>{const k=b.bed!=null?b.bed:b.held?b.from:null;return k!=null?['bed',k]:[+((b.col[0]+b.col[1])/2).toFixed(2),+((b.col[2]+b.col[3])/2).toFixed(2)];});}
 // back where they were; never on a road, inside each other or on top of you (then back by your door instead)
-function crateLoad(list){for(const b of crates)unsetCrate(b);const h=CRATE_S/2,done=[];
+function crateLoad(list){for(const b of crates){bedOff(b);unsetCrate(b);b.from=null;}const h=CRATE_S/2,done=[];
   const ok=(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&inWorld(x,z,h)&&!onAnyRoad(x,z)&&!(Math.abs(x-pos.x)<h+PR+.05&&Math.abs(z-pos.z)<h+PR+.05)&&!done.some(q=>Math.abs(x-q[0])<CRATE_S&&Math.abs(z-q[1])<CRATE_S);
-  crates.forEach((b,i)=>{const s=Array.isArray(list)&&list[i],[hx,hz]=b.home,at=[s,[hx,hz],[hx,hz+1],[hx,hz-1],[hx-1,hz],[hx+1,hz]].find(q=>q&&ok(q[0],q[1]))||b.home;
+  crates.forEach((b,i)=>{let s=Array.isArray(list)&&list[i];if(s&&s[0]==='bed'){const k=s[1]===1?1:0;if(!truck.demo&&!bedCrate(k)){bedSet(b,k);return;}s=null;}
+    const[hx,hz]=b.home,at=[s,[hx,hz],[hx,hz+1],[hx,hz-1],[hx-1,hz],[hx+1,hz]].find(q=>q&&ok(q[0],q[1]))||b.home;
     done.push(at);setCrate(b,at[0],at[1]);});}
 // carrying, you stay outside: the doorway stops you (70-controls.js)
 let crateDoorAt=-1e9;
@@ -49,9 +77,11 @@ function carrying(){return!!held&&held.kind==='crate';}
 function crateNo(what){if(!carrying())return false;const no='手上抱著木箱，不能'+what;
   say(isTouch?no+'。先按「放下木箱」。':padLive()?no+'。先按下右搖桿把箱子放下。':no+'。先把箱子放下（E）。');return true;}
 function nearCrate(){if(held||ride||onBus||seat||aloft||onRoofTop||climb||vault)return null;let best=null,bd=1.4;
-  for(const b of allCrates()){if(b.done||!b.mesh.visible)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd){bd=d;best=b;}}return best;}
-function liftCrate(b){unsetCrate(b);held=b;b.held=true;runLock=false;crouch=false;use.flashlight=use.umbrella=use.board=use.kite=false;showItems();actKey='';
+  const top=bedNear();if(top)return top;
+  for(const b of allCrates()){if(b.done||b.bed!=null||!b.mesh.visible)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(d<bd){bd=d;best=b;}}return best;}
+function liftCrate(b){const out=b.bed!=null;if(out&&truckMoving()){say('車還在動，等它停下來再搬。');return;}b.from=out?b.bed:null;bedOff(b);unsetCrate(b);held=b;b.held=true;runLock=false;crouch=false;use.flashlight=use.umbrella=use.board=use.kite=false;showItems();actKey='';
   b.mesh.scale.setScalar(.7);stats.crateLift=(stats.crateLift||0)+1;sfxStep();
+  if(out){stats.bedTake=(stats.bedTake||0)+1;say(isTouch?'你從貨斗抱下木箱。轉身離開車子，按「放下木箱」放到地上。':padLive()?'你從貨斗抱下木箱。轉身離開車子，按下右搖桿放到地上。':'你從貨斗抱下木箱。轉身離開車子，按 E 放到地上。');saveGame();return;}
   if(b.job){say(isTouch?'你搬起一箱貨。搬到商店後面的棧板上，按「放下木箱」。':padLive()?'你搬起一箱貨。搬到商店後面的棧板上，按下右搖桿放下。':'你搬起一箱貨。搬到商店後面的棧板上，按 E 放下。');return;}
   say(isTouch?'你用雙手搬起木箱。抱著箱子只能慢慢走。要放下就按「放下木箱」。':padLive()?'你用雙手搬起木箱。抱著箱子只能慢慢走。再按下右搖桿放在面前。':'你用雙手搬起木箱。抱著箱子只能慢慢走。再按 E 放在面前。');}
 // Why the crate cannot go down at (x,z), or null when it can
@@ -67,6 +97,7 @@ function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[
   return null;}
 function placeCrate(){if(!carrying())return false;const b=held,x=pos.x-Math.sin(yaw)*CRATE_AHEAD,z=pos.z-Math.cos(yaw)*CRATE_AHEAD;
   if(b.job&&atPallet(x,z))return stockDeliver(b,x,z);
+  if(bedAim())return bedPut();
   const why=cratePlaceWhy(x,z);
   if(why){stats.crateRefused=(stats.crateRefused||0)+1;say(why);return false;}
   held=null;b.held=false;setCrate(b,x,z);crateReroute(b);actKey='';stats.cratePut=(stats.cratePut||0)+1;sfxBump();say('你把木箱放下了。');saveGame();return true;}
