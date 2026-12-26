@@ -787,9 +787,9 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(ride!==r&&!r.away&&onAnyRoad(r.x,r.z)&&Math.hypot(r.x-pos.x,r.z-pos.z)>=12)add('📝 你的車還停在馬路中間，停太久會被開罰單（$20）：去把它移到路邊。',[r.x,r.z,'你的車']);
   if(r.fuel<.2)add('⛽ 你的車快沒油了：開到加油機旁邊加油。',pump);
   if(carDmg>=.995)add('🔧 你的車熄火發不動了：拿手機打給修車廠，請阿坤來急救。');
-  else if(carDmg>=.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到加油機旁邊按 U 修車。',pump);
+  else if(carDmg>.3)add('🔧 你的車車況只剩 '+Math.round((1-carDmg)*100)+'%：開到修車廠的水泥坪，下車走進去找阿坤修。',[townAt.garage.doorAt[0],townAt.garage.doorAt[1],'夕陽修車廠']);
   if(motoDmg>=.995)add('🔧 你的機車熄火發不動了：拿手機打給修車廠，請阿坤來急救。');
-  else if(motoDmg>=.3)add('🔧 你的機車車況只剩 '+Math.round((1-motoDmg)*100)+'%：騎到公園西邊的舊加油機旁邊按 U 修機車。',pump);
+  else if(motoDmg>.3)add('🔧 你的機車車況只剩 '+Math.round((1-motoDmg)*100)+'%：騎到修車廠的水泥坪，下車走進去找阿坤修。',[townAt.garage.doorAt[0],townAt.garage.doorAt[1],'夕陽修車廠']);
   for(const d of daily.list){const D=DAILY.find(q=>q[0]===d.id);if(!D)continue;const now=Math.min(D[3],Math.max(0,D[2]()-d.base));add((d.done?'✅ 今日挑戰（完成了）：':'🎯 今日挑戰（$40）：')+D[1]+(d.done?'':'　目前 '+(D[3]>=50?Math.round(now):Math.floor(now))+' / '+D[3]));}
   {const nb=BRANCHES.filter(s=>s.on).length;if(branchBag)add('🌿 你抱著 '+branchBag+' 根樹枝：拿到綠色垃圾桶旁邊放好（每根 $6）。');else if(nb&&!typhoonNow())add('🌿 颱風吹斷的樹枝還有 '+nb+' 根在人行道和公園：撿起來拿去垃圾桶旁邊（每根 $6）。');}
   if(day%7===0&&clock<12)add('🧺 星期天早上 8 點到 12 點，公園旁邊有二手市集：便宜的雨傘、手電筒、風箏、滑板，魚也可以賣比較高的價錢。',[27,15,'二手市集']);
@@ -878,8 +878,14 @@ function phoneMenu(line){if(ride||onBus||aloft||ferris.on||bump.on)return;const 
   add(insured()?'🛡️ 汽車保險：還有 '+(insUntil-day)+' 天':'🛡️ 汽車保險：沒有保（到加油機旁邊的「車子改裝」買，$'+insPrice()+' / 7 天'+(safeM<SAFE_M?'，安全駕駛 '+Math.round(safeM)+'/'+SAFE_M+' 公尺':'')+'）',()=>phoneMenu(insured()?'修車廠：「你的保險還有 '+(insUntil-day)+' 天，車被拖走去領只要 $30（沒保要 $90），撞到別人的車保險付一半。」':'修車廠：「你現在沒有保險喔。車子開到加油機旁邊，打開改裝選單就可以買。」'));
   // a dead engine: the garage sends someone to get it going again, wherever it stands; only up to 20%, the rest is a proper repair
   const rescue=(label,kind,done)=>add(label,()=>{if(cardShort(30)){phoneMenu('修車廠：「急救要 $30，你的錢不夠。」');return;}cash-=30;sfxCoin();if(kind==='car'){carDmg=.8;applyTune();}else{motoDmg=.8;motoTune();}stats.rescue=(stats.rescue||0)+1;saveGame();el.hidden=true;say(done);});
-  if(carDmg>=.995&&!rides[0].away)rescue('修車廠：車子發不動了，請阿坤來急救（$30，車況回到 20%）','car','阿坤趕來弄了一下引擎：「能發動了！車況只有兩成，快去加油機修好。」');
-  if(motoDmg>=.995)rescue('修車廠：機車發不動了，請阿坤來急救（$30，車況回到 20%）','moto','阿坤趕來弄了一下引擎：「能發動了！車況只有兩成，快去公園西邊的舊加油機修好。」');
+  if(carDmg>=.995&&!rides[0].away)rescue('修車廠：車子發不動了，請阿坤來急救（$30，車況回到 20%）','car','阿坤趕來弄了一下引擎：「能發動了！車況只有兩成，快去修車廠修好。」');
+  if(motoDmg>=.995)rescue('修車廠：機車發不動了，請阿坤來急救（$30，車況回到 20%）','moto','阿坤趕來弄了一下引擎：「能發動了！車況只有兩成，快去修車廠修好。」');
+  // or have it towed to the garage's concrete, ready to be repaired there
+  const haul=(label,r)=>add(label,()=>{if(cardShort(TOW_HOME)){phoneMenu('修車廠：「拖車要 $20，你的錢不夠。」');return;}
+    const P=townAt.garage;if(Math.hypot(pos.x-(P.x+1.2),pos.z-70)<3.5){phoneMenu('修車廠：「你先離開水泥坪一點，拖車才停得進去。」');return;}
+    cash-=TOW_HOME;sfxCoin();towHome(r);stats.towHome=(stats.towHome||0)+1;saveGame();el.hidden=true;say('阿坤開拖車把它拖回修車廠門口的水泥坪了。走進修車廠找阿坤修理。');});
+  if(carDmg>=.995&&!rides[0].away&&!towA.on&&!onApron(rides[0]))haul('修車廠：把熄火的汽車拖回修車廠（$20）',rides[0]);
+  {const m=motoDmg>=.995&&!apronMoto()&&rides.filter(r=>r.kind==='moto'&&!r.away).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(m)haul('修車廠：把熄火的機車拖回修車廠（$20）',m);}
   add(tow.on?'修車廠：去拖吊場領車，開過來給我（$'+(insured()?30:90)+'）':'修車廠：把我的車開過來（$30）',()=>{sfxBell();const tw=tow.on,no=callCar();if(no){phoneMenu('修車廠：「'+no+'」');return;}el.hidden=true;say('📱 修車廠：「'+(tw?'好，我去拖吊場幫你領車，馬上開過去！」（$'+(insured()?'30，拖吊費保險付':'90')+'）':'好，馬上開過去！」（$30）')+'你的車會沿著大馬路開過來，停在你旁邊。');});
   add('掛斷',()=>{el.hidden=true;});}
 // 夕陽圈: the town's own little photo app on your phone. The last picture you took can be posted; over the next half minute or so neighbours who are awake

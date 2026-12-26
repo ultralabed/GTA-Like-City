@@ -269,13 +269,27 @@ function neonStep(){
   const g=rides[0].g;if(neonMesh.parent!==g)g.add(neonMesh);   // the car's model is swapped when you change its body or have it brought to you
   neonMesh.visible=true;neonMesh.material.color.setHex(NEON[neonCol][1]);neonMesh.material.opacity=.6+.35*dark;}
 // your car counts as parked at the garage when it stands still within 8 m of the middle of the concrete in front
-const neonCarHere=()=>{const P=townAt.garage,r=rides[0];return!r.away&&Math.abs(r.v)<.3&&Math.hypot(r.x-(P.x+1.2),r.z-70)<8;};
+const onApron=r=>{const P=townAt.garage;return!r.away&&Math.abs(r.v)<.3&&Math.hypot(r.x-(P.x+1.2),r.z-70)<8;};
+const neonCarHere=()=>onApron(rides[0]);
+// 阿坤 makes the car and the motorbike as good as new, one at a time, when it stands on the concrete (the pump only gets them back to 70%)
+const apronMoto=()=>rides.find(r=>r.kind==='moto'&&onApron(r));
+function fixMenu(line){const P=townAt.garage;if(ride||!inShop(P)||!townOpen(P)){garageMenu();return;}
+  const add=clinicTalk('🔧 修車',line||(carDmg<=.02&&motoDmg<=.02?'阿坤：「你的車跟機車都好好的，不用修。」':'阿坤：「汽車車況 '+Math.round((1-carDmg)*100)+'%，機車車況 '+Math.round((1-motoDmg)*100)+'%。要修的那一台停到門口的水泥坪上。」'));
+  const job=(label,dmg,rate,here,fix,done)=>{if(dmg<=.02||!here())return;const c=Math.max(5,Math.ceil(dmg*rate));add(label+c,()=>{if(!here()){fixMenu();return;}
+    if(cardShort(c)){fixMenu('阿坤：「修理要 $'+c+'，錢帶夠再來。」');return;}cash-=c;fix();sfxCoin();noise(.5,300,.8,.2);stats.garageFix=(stats.garageFix||0)+1;actKey='';saveGame();fixMenu(done);});};
+  job('修汽車（恢復到 100%）$',carDmg,90,neonCarHere,()=>{carDmg=0;applyTune();},'阿坤敲敲打打了一陣：「汽車修好了，跟新的一樣。」');
+  job('修機車（恢復到 100%）$',motoDmg,60,()=>!!apronMoto(),()=>{motoDmg=0;motoTune();},'阿坤敲敲打打了一陣：「機車修好了，跟新的一樣。」');
+  add('回上一頁',()=>garageMenu());}
+// a dead engine can be towed here: the car or motorbike is set down on the concrete, nose to the door
+const TOW_HOME=20;
+function towHome(r){const P=townAt.garage,car=r.kind==='car';r.x=P.x+1.2+(car?-.7:1.9);r.z=car?70:69.5;r.h=Math.PI/2;r.v=0;r.g.position.set(r.x,0,r.z);r.g.rotation.set(0,r.h,0);if(car){parkT=0;parkTix=0;}}
 function garageMenu(line){const P=townAt.garage;if(ride){say('先下車，走進修車廠再找阿坤。');return;}
   if(!inShop(P)){say('走進修車廠裡，才能跟阿坤說話。');return;}
   if(!townOpen(P)){clinicTalk('🔧 夕陽修車廠','修車廠打烊了。早上 8 點到晚上 7 點營業，颱風天不開。')('好',()=>{$('talk').hidden=true;});return;}
   const add=clinicTalk('🔧 夕陽修車廠',line||'阿坤：「喔，來啦！要看車嗎？」');
   add('打聲招呼',()=>{stats.garage=(stats.garage||0)+1;actKey='';saveGame();garageMenu('阿坤放下扳手：「你好啊！我是阿坤，這間修車廠我顧的。車子有什麼事，停到門口來找我。」');});
   add('問營業時間',()=>garageMenu('阿坤：「早上 8 點開到晚上 7 點，颱風天休息。」'));
+  add('修車',()=>fixMenu());
   add('底盤彩燈',()=>neonMenu());
   add('先走了，掰掰',()=>{$('talk').hidden=true;});}
 const NEON_FIT_TXT=['加裝海水藍彩燈 $150','加裝桃紅彩燈 $150','加裝萊姆綠彩燈 $150'],NEON_SWAP_TXT=['換成海水藍 $20','換成桃紅 $20','換成萊姆綠 $20'],

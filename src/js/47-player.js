@@ -726,7 +726,7 @@ function rideStep(dt,f,s){
   if(r===rides[0]&&!hit)safeAdd(Math.abs(r.v)*dt);
   if(!S.water){const car=r.kind==='car';skidMark(r,!hit&&(hb||hardStop)&&r.g.position.y<.05,r.x,r.z,r.h,-S.len*.55,car?[.72,-.72]:[0],car?.24:.14);}   // a hard stop or the handbrake leaves black rubber on the road
   if(hit){if(hit!==true){notify(hit,'car',r);r.v=0;}                                                // a person: stop dead, and they will tell you what they think
-    else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();if(r.kind==='moto')motoBump(Math.abs(r.v));if(r.kind==='car')beltBump(Math.abs(r.v));if(r===rides[0])safeBreak('撞到東西了');const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到加油機旁邊按 U 修理。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以到加油機旁邊按 U 修車。');}
+    else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();if(r.kind==='moto')motoBump(Math.abs(r.v));if(r.kind==='car')beltBump(Math.abs(r.v));if(r===rides[0])safeBreak('撞到東西了');const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到修車廠找阿坤修。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以開到修車廠找阿坤修。');}
       else if(r.kind==='moto'&&Math.abs(r.v)>5)motoCrash(Math.abs(r.v),!!other);
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
   pos.x=r.x;pos.z=r.z;revStep(r,dt);
@@ -1383,7 +1383,7 @@ function refuel(){const r=ride||rides.find(q=>q.S.tank&&pumpBy(q));
   const pay=Math.min(cost,cash);r.fuel=Math.min(1,r.fuel+pay/r.S.full);cash-=pay;sfxCoin();actKey='';
   say(pay<cost?'你的錢只夠加一部分：花了 $'+pay+'，'+r.S.name+'的油現在 '+Math.round(r.fuel*100)+'%。':'加滿了！花了 $'+pay+'。');}
 // --- tuning your car at the pump: a stronger engine (two steps) and a thriftier one ---
-const carUp={eng:0,eco:0};let carDmg=0,motoDmg=0;let carKind='sedan';
+const carUp={eng:0,eco:0},PUMP_LEFT=.3;let carDmg=0,motoDmg=0;let carKind='sedan';
 let insUntil=-1,insTold=-1;const insured=()=>day<insUntil;
 // safe driving: every metre you drive your own car without a crash, a red light or making someone slam on the brakes counts; 2 km of it halves the next insurance
 const SAFE_M=2000;let safeM=0,spdT=0;const insPrice=()=>safeM>=SAFE_M?20:40;
@@ -1400,17 +1400,17 @@ function applyTune(){const r=rides[0],B=SPEC.car,k=1-.45*carDmg;const sp=carKind
 // the motorbike wears out the same way as the car: a damaged one is slower, and the old pump can put it right
 function motoTune(){const k=1-.45*motoDmg;for(const r of rides)if(r.kind==='moto')r.S=Object.assign({},SPEC.moto,{max:SPEC.moto.max*k,acc:SPEC.moto.acc*k});}
 function motoCrash(v,quiet){const d0=motoDmg;motoDmg=Math.min(1,motoDmg+(v-4)/40);motoTune();if(quiet)return;
-  if(d0<.6&&motoDmg>=.6)say('機車撞得太嚴重，引擎開始冒煙了！機車會越來越跑不動。把它騎到公園西邊的舊加油機旁邊按 U 修理。');
-  else say('碰！撞得很大力，機車撞壞了一些（車況 '+Math.round((1-motoDmg)*100)+'%）。撞得越快，壞得越多。可以到公園西邊的舊加油機旁邊按 U 修機車。');}
+  if(d0<.6&&motoDmg>=.6)say('機車撞得太嚴重，引擎開始冒煙了！機車會越來越跑不動。把它騎到修車廠找阿坤修。');
+  else say('碰！撞得很大力，機車撞壞了一些（車況 '+Math.round((1-motoDmg)*100)+'%）。撞得越快，壞得越多。可以騎到修車廠找阿坤修。');}
 function motoFixMenu(line){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='機車修理';const p=document.createElement('p');
-  p.textContent=line||'機車車況 '+Math.round((1-motoDmg)*100)+'%。你有 $'+cash+'。';el.append(h,p);
+  p.textContent=line||'機車車況 '+Math.round((1-motoDmg)*100)+'%。你有 $'+cash+'。（加油機最多修到 70%，要全好去修車廠找阿坤。）';el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
-  if(motoDmg>.02){const c=Math.max(5,Math.ceil(motoDmg*60));add('修機車（恢復到 100%）$'+c,()=>{if(!atOldPump()||ride.kind!=='moto'){el.hidden=true;say('要把機車停在舊加油機旁邊才能修。');return;}
-    if(cardShort(c)){motoFixMenu('錢不夠，這個要 $'+c+'，你只有 $'+cash+'。');return;}cash-=c;motoDmg=0;motoTune();sfxCoin();noise(.5,300,.8,.2);motoFixMenu('修好了！機車跟新的一樣。 你還有 $'+cash+'。');});}
+  if(motoDmg>PUMP_LEFT+.005){const c=Math.max(5,Math.ceil((motoDmg-PUMP_LEFT)*60));add('修機車（最多修到 70%）$'+c,()=>{if(!atOldPump()||ride.kind!=='moto'){el.hidden=true;say('要把機車停在舊加油機旁邊才能修。');return;}
+    if(cardShort(c)){motoFixMenu('錢不夠，這個要 $'+c+'，你只有 $'+cash+'。');return;}cash-=c;motoDmg=PUMP_LEFT;motoTune();sfxCoin();noise(.5,300,.8,.2);motoFixMenu('修到 70% 了。要修到跟新的一樣，去修車廠找阿坤。 你還有 $'+cash+'。');});}
   add('關掉',()=>{el.hidden=true;});}
 // a car at 70% or worse shows it: darker, crooked panels sit where the bonnet was (rebuilt when you change body style)
 let dent=null,dentKind=null;
-function dentStep(){const r=rides[0],on=carDmg>=.3;if(!on){if(dent)dent.visible=false;return;}
+function dentStep(){const r=rides[0],on=carDmg>.3;if(!on){if(dent)dent.visible=false;return;}
   if(!dent||dentKind!==carKind){if(dent&&dent.parent)dent.parent.remove(dent);const K=CAR_KIND[carKind]||CAR_KIND.sedan,van=!!K.van,x0=K.f0+.04,x1=van?1.95:1.9,y0=(van?.98:.93)+.075,y1=(van?.97:.84)+.08,L=Math.hypot(x1-x0,y1-y0);
     const m=new THREE.MeshStandardMaterial({roughness:.85,metalness:.15}),part=(w,d,x,y,z,ry,rz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),m);b.position.set(x,y,z);b.rotation.set(0,ry,rz);dent.add(b);};
     dent=new THREE.Group();dentKind=carKind;const s=Math.atan2(y1-y0,x1-x0),cx=(x0+x1)/2,cy=(y0+y1)/2;
@@ -1427,14 +1427,14 @@ function smokeStep(dt){const r=rides[0];dentStep();if(carDmg>=.6&&Math.hypot(r.x
   for(const s of smoke){if(s.t>1.6)continue;s.t+=dt;s.m.position.y+=dt*1.1;s.m.position.x+=windX*dt*.15;s.m.position.z+=windZ*dt*.15;{const k=s.t/1.6;s.m.scale.setScalar(Math.max(.02,(.5+k*1.6)*(1-k*k)));}if(s.t>1.6)s.m.visible=false;}}
 function tuneMenu(line){const r=rides[0];if(Math.hypot(r.x-PUMP.x,r.z-PUMP.z)>=5){say('要把車子停在加油機旁邊才能改裝。');return;}
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='車子改裝';const p=document.createElement('p');
-  p.textContent=line||'車況 '+Math.round((1-carDmg)*100)+'%。'+(carDirt>.7?'車子很髒。':carDirt>.3?'車子有點髒。':'車子很乾淨。')+'引擎：第 '+carUp.eng+' 級（最多 2 級）。省油裝置：'+(carUp.eco?'已安裝':'還沒裝')+'。你有 $'+cash+'。';el.append(h,p);
+  p.textContent=line||'車況 '+Math.round((1-carDmg)*100)+'%。'+(carDirt>.7?'車子很髒。':carDirt>.3?'車子有點髒。':'車子很乾淨。')+'引擎：第 '+carUp.eng+' 級（最多 2 級）。省油裝置：'+(carUp.eco?'已安裝':'還沒裝')+'。你有 $'+cash+'。'+(carDmg>.02?'（加油機最多修到 70%，要全好去修車廠找阿坤。）':'');el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
   const buy=(cost,fn,msg)=>{if(cardShort(cost)){tuneMenu('錢不夠，這個要 $'+cost+'，你只有 $'+cash+'。');return;}cash-=cost;fn();applyTune();sfxCoin();noise(.5,300,.8,.2);tuneMenu(msg+' 你還有 $'+cash+'。');};
   if(insured())add('🛡️ 汽車保險：還有 '+(insUntil-day)+' 天（拖吊費全免、撞到鄰居的車只賠一半）',()=>tuneMenu('保險還有 '+(insUntil-day)+' 天。到期前再來續保就好。'));
   else{const pr=insPrice();add('🛡️ 買汽車保險 7 天 $'+pr+(pr<40?'（安全駕駛打 5 折！）':'')+'（拖吊費全免、撞到鄰居的車只賠一半）',()=>buy(pr,()=>{insUntil=day+7;stats.insBought=(stats.insBought||0)+1;if(pr<40){safeM=0;stats.insDiscount=(stats.insDiscount||0)+1;}},'保好了！接下來 7 天，車子被拖吊不用付拖吊費，撞凹鄰居的車也只要賠一半。'));}
   if(!insured()&&safeM<SAFE_M)add('🚗 安全駕駛：已經開了 '+Math.round(safeM)+' / '+SAFE_M+' 公尺（開滿 2 公里，保險打 5 折）',()=>tuneMenu('不要撞車、不要闖紅燈、不要切到別人前面害他急煞，開滿 2 公里，買保險就只要 $20。'));
   if(carDirt>.1)add('洗車 $8',()=>buy(8,()=>{carDirt=0;showDirt();sparkle(rides[0].x,rides[0].z,rides[0].h);noise(1.2,1800,.5,.1);},'嘩啦啦——洗好了！車子亮晶晶，載客人的時候他們會多給小費。'));
-  if(carDmg>.02){const c=Math.max(5,Math.ceil(carDmg*90));add('修車（恢復到 100%）$'+c,()=>buy(c,()=>{carDmg=0;},'修好了！鈑金敲平、引擎也檢查過，跟新的一樣。'));}
+  if(carDmg>PUMP_LEFT+.005){const c=Math.max(5,Math.ceil((carDmg-PUMP_LEFT)*90));add('修車（最多修到 70%）$'+c,()=>buy(c,()=>{carDmg=PUMP_LEFT;},'修到 70% 了。要修到跟新的一樣，開到修車廠找阿坤。'));}
   if(carUp.eng<2){const c=carUp.eng?260:160;add('升級引擎（第 '+(carUp.eng+1)+' 級）$'+c,()=>buy(c,()=>{carUp.eng++;},'引擎換好了！車子加速更快、最高速度更高（大約 '+Math.round(SPEC.car.max*(1+.16*(carUp.eng+1))*3.6)+' km/h）。'));}
   if(!carUp.eco)add('省油裝置 $120',()=>buy(120,()=>{carUp.eco=1;},'裝好了！同樣一箱油可以多開六成的路。'));
   for(const k in CAR_SHOP){if(k===carKind)continue;const C=CAR_SHOP[k];add('換成'+C[0]+'（'+C[2]+'）$'+C[1],()=>buy(C[1],()=>{setCarKind(k);},'換好了！你的車現在是'+C[0]+'。'+C[2]+'。'));}

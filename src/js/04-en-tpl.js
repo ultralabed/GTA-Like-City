@@ -1170,5 +1170,13 @@ const EN_TPL=[
 [["碰！撞得很大力，機車撞壞了一些（車況 ", "%）。撞得越快，壞得越多。可以到公園西邊的舊加油機旁邊按 U 修機車。"],"Bang! That was a hard hit and the motorbike is damaged (health ⟦1⟧%). The faster you crash, the worse the damage. Press U next to the old pump west of the park to fix it."],
 [["機車車況 ", "%。你有 $", "。"],"Motorbike health ⟦1⟧%. You have $⟦2⟧."],
 [["修好了！機車跟新的一樣。 你還有 $", "。"],"Fixed! The motorbike is as good as new. You have $⟦1⟧."],
-[["🔧 你的機車車況只剩 ", "%：騎到公園西邊的舊加油機旁邊按 U 修機車。"],"🔧 Your motorbike is only at ⟦1⟧%. Ride to the old pump west of the park and press U to fix it."]
+[["🔧 你的機車車況只剩 ", "%：騎到公園西邊的舊加油機旁邊按 U 修機車。"],"🔧 Your motorbike is only at ⟦1⟧%. Ride to the old pump west of the park and press U to fix it."],
+[["阿坤：「汽車車況 ", "%，機車車況 ", "%。要修的那一台停到門口的水泥坪上。」"],"Kun: “Car health ⟦1⟧%, bike health ⟦2⟧%. Park the one you want fixed on the concrete out front.”"],
+[["阿坤：「修理要 $", "，錢帶夠再來。」"],"Kun: “The repair costs $⟦1⟧. Come back when you have enough.”"],
+[["碰！撞得很大力，車子凹了（車況 ", "%）。撞得越快，壞得越多。可以開到修車廠找阿坤修。"],"Bang! That was a hard hit, and the car is dented (health ⟦1⟧%). The faster you crash, the more it breaks. Drive to the garage and have Kun fix it."],
+[["碰！撞得很大力，機車撞壞了一些（車況 ", "%）。撞得越快，壞得越多。可以騎到修車廠找阿坤修。"],"Bang! That was a hard hit and the motorbike is damaged (health ⟦1⟧%). The faster you crash, the worse the damage. Ride to the garage and have Kun fix it."],
+[["機車車況 ", "%。你有 $", "。（加油機最多修到 70%，要全好去修車廠找阿坤。）"],"Motorbike health ⟦1⟧%. You have $⟦2⟧. (The pump only repairs up to 70%. For a full repair, see Kun at the garage.)"],
+[["修到 70% 了。要修到跟新的一樣，去修車廠找阿坤。 你還有 $", "。"],"Repaired to 70%. To make it as good as new, see Kun at the garage. You have $⟦1⟧."],
+[["🔧 你的車車況只剩 ", "%：開到修車廠的水泥坪，下車走進去找阿坤修。"],"🔧 Your car is only at ⟦1⟧%. Drive onto the garage concrete, get out, walk in and have Kun fix it."],
+[["🔧 你的機車車況只剩 ", "%：騎到修車廠的水泥坪，下車走進去找阿坤修。"],"🔧 Your motorbike is only at ⟦1⟧%. Ride onto the garage concrete, get off, walk in and have Kun fix it."]
 ];
