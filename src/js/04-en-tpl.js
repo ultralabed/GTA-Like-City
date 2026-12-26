@@ -1190,4 +1190,12 @@ const EN_TPL=[
 [["跑車車況 ", "%。你有 $", "。（加油機最多修到 70%，要全好去修車廠找阿坤。）"],"Sports car health ⟦1⟧%. You have $⟦2⟧. (The pump only repairs up to 70%. For a full repair, see Kun at the garage.)"],
 [["阿坤：「汽車車況 ", "%，機車車況 ", "%，跑車車況 ", "%。要修的那一台停到門口的水泥坪上。」"],"Kun: “Car health ⟦1⟧%, bike health ⟦2⟧%, sports car health ⟦3⟧%. Park the one you want fixed on the concrete out front.”"],
 [["阿坤：「汽車車況 ", "%，機車車況 ", "%，速克達車況 ", "%，跑車車況 ", "%。要修的那一台停到門口的水泥坪上。」"],"Kun: “Car health ⟦1⟧%, bike health ⟦2⟧%, scooter health ⟦3⟧%, sports car health ⟦4⟧%. Park the one you want fixed on the concrete out front.”"],
+[["碰！小貨車撞凹了（車況 ", "%）。撞得越快，壞得越多。"], "Crunch! The pickup is dented (condition ⟦1⟧%). The faster you hit, the worse it gets."],
+[["🔧 你的小貨車車況只剩 ", "%：開到修車廠的水泥坪，下車走進去找阿坤修。"], "🔧 Your pickup is only at ⟦1⟧%. Drive onto the garage concrete, get out, walk in and have Kun fix it."],
+[["阿福：「小貨車一台 $600，你還差 $", "。」"], "Fu: “The pickup is $600. You are short by $⟦1⟧.”"],
+[["小貨車車況 ", "%。你有 $", "。（加油機最多修到 70%，要全好去修車廠找阿坤。）"], "Pickup health ⟦1⟧%. You have $⟦2⟧. (The pump only repairs up to 70%. For a full repair, see Kun at the garage.)"],
+[["阿坤：「汽車車況 ", "%，機車車況 ", "%，小貨車車況 ", "%。要修的那一台停到門口的水泥坪上。」"], "Kun: “Car health ⟦1⟧%, bike health ⟦2⟧%, pickup health ⟦3⟧%. Park the one you want fixed on the concrete out front.”"],
+[["阿坤：「汽車車況 ", "%，機車車況 ", "%，跑車車況 ", "%，小貨車車況 ", "%。要修的那一台停到門口的水泥坪上。」"], "Kun: “Car health ⟦1⟧%, bike health ⟦2⟧%, sports car health ⟦3⟧%, pickup health ⟦4⟧%. Park the one you want fixed on the concrete out front.”"],
+[["阿坤：「汽車車況 ", "%，機車車況 ", "%，速克達車況 ", "%，小貨車車況 ", "%。要修的那一台停到門口的水泥坪上。」"], "Kun: “Car health ⟦1⟧%, bike health ⟦2⟧%, scooter health ⟦3⟧%, pickup health ⟦4⟧%. Park the one you want fixed on the concrete out front.”"],
+[["阿坤：「汽車車況 ", "%，機車車況 ", "%，速克達車況 ", "%，跑車車況 ", "%，小貨車車況 ", "%。要修的那一台停到門口的水泥坪上。」"], "Kun: “Car health ⟦1⟧%, bike health ⟦2⟧%, scooter health ⟦3⟧%, sports car health ⟦4⟧%, pickup health ⟦5⟧%. Park the one you want fixed on the concrete out front.”"],
 ];

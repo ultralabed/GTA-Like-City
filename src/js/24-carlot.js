@@ -44,10 +44,18 @@ const carShop=()=>[{id:'scoot',r:scooter,price:300,stand:0,tune:scootTune,
   {id:'sport',r:sportsCar,price:900,stand:1,tune:sportTune,
     ask:'試開跑車（免費）',ok:'阿福：「好眼光！走到展示台上那台藍色跑車旁邊上車就可以了。它很快，記得繫安全帶。」',buy:'買下跑車 $900',
     sold:'阿福：「成交！跑車我幫你開到家門口的停車格了，油加滿、車況全新。」',short:'阿福：「跑車一台 $900，你還差 $',
-    far:'🏎️ 阿福傳訊息來：「試開不要開太遠喔，繞一圈就開回車行還車。」',back:'🏎️ 阿福把試開的跑車開回展示台了。想再開，跟阿福說一聲就好。'}];
-// a free bay by your home (nothing of yours and no crate in it)
-// a car only fits through from the last bay (the other two are narrow, with posts in front)
-const homeBay=r=>(r.kind==='car'?[WORLD.parkSpots[2]]:WORLD.parkSpots).find(q=>!rides.some(o=>o!==r&&!o.away&&Math.hypot(o.x-q.x,o.z-q.z)<2.4)&&!crates.some(b=>Math.abs((b.col[0]+b.col[1])/2-q.x)<1.2&&Math.abs((b.col[2]+b.col[3])/2-q.z)<2));
+    far:'🏎️ 阿福傳訊息來：「試開不要開太遠喔，繞一圈就開回車行還車。」',back:'🏎️ 阿福把試開的跑車開回展示台了。想再開，跟阿福說一聲就好。'},
+  {id:'truck',r:truck,price:600,stand:2,tune:sportTune,
+    ask:'試開小貨車（免費）',ok:'阿福：「沒問題！走到展示台上那台綠色小貨車旁邊上車就可以了。它比較重、起步慢，記得繫安全帶。」',buy:'買下小貨車 $600',
+    sold:'阿福：「成交！小貨車我幫你開到家門口的停車格了，油加滿、車況全新。」',short:'阿福：「小貨車一台 $600，你還差 $',
+    far:'🚚 阿福傳訊息來：「試開不要開太遠喔，繞一圈就開回車行還車。」',back:'🚚 阿福把試開的小貨車開回展示台了。想再開，跟阿福說一聲就好。'}];
+// a free bay by your home (nothing of yours and no crate in it). The sports car only fits through from the last bay and the long pickup
+// from the first; a scooter takes any, the middle one first
+const bayFree=(q,r)=>!rides.some(o=>o!==r&&!o.away&&Math.hypot(o.x-q.x,o.z-q.z)<2.4)&&!crates.some(b=>Math.abs((b.col[0]+b.col[1])/2-q.x)<1.2&&Math.abs((b.col[2]+b.col[3])/2-q.z)<2);
+const homeBay=r=>{const[a,b,c]=WORLD.parkSpots;return(r===truck?[a]:r.kind==='car'?[c]:[b,c,a]).find(q=>bayFree(q,r));};
+// a scooter bought earlier may be standing in the pickup's bay: it is wheeled to another one first
+function clearBay(r){if(r!==truck||scooter.demo||ride===scooter)return;const a=WORLD.parkSpots[0];if(Math.hypot(scooter.x-a.x,scooter.z-a.z)>=2.4)return;
+  const q=[WORLD.parkSpots[1],WORLD.parkSpots[2]].find(s=>bayFree(s,scooter));if(q)putRide(scooter,q.x,q.z,q.h);}
 function putRide(r,x,z,h){r.x=x;r.z=z;r.h=h;r.v=0;r.g.position.set(x,0,z);r.g.rotation.set(0,h,0);}
 const soldSigns={};
 function soldSign(V){let s=soldSigns[V.id];if(s)return s;const q=CARLOT.stands[V.stand];s=soldSigns[V.id]=new THREE.Group();s.visible=false;scene.add(s);
@@ -56,7 +64,7 @@ function soldSign(V){let s=soldSigns[V.id];if(s)return s;const q=CARLOT.stands[V
   g.font='bold 62px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';g.fillText('已售出',128,68);
   const b=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.6),new THREE.MeshBasicMaterial({map:tex(c,false),side:THREE.DoubleSide}));b.position.set(q.x,1.2,q.z+.06);s.add(b);return s;}
 function ownRide(V){const r=V.r;r.demo=false;r.trial=false;soldSign(V).visible=true;actKey='';}
-function buyRide(V){const r=V.r,q=homeBay(r);if(!r.demo||ride===r||!q||cardShort(V.price))return false;cash-=V.price;sfxCoin();
+function buyRide(V){const r=V.r;if(!r.demo||ride===r||cash+(power.out?0:bank)<V.price)return false;clearBay(r);const q=homeBay(r);if(!q||cardShort(V.price))return false;cash-=V.price;sfxCoin();
   putRide(r,q.x,q.z,q.h);r.fuel=1;r.dmg=0;V.tune(r);r.idle=0;ownRide(V);stats.bought=(stats.bought||0)+1;saveGame();return true;}
 const shopSave=()=>{const o={};for(const V of carShop()){const r=V.r;if(!r.demo)o[V.id]=[+r.x.toFixed(2),+r.z.toFixed(2),+r.h.toFixed(3),+r.fuel.toFixed(3),+r.dmg.toFixed(3)];}return o;};
 function shopLoad(o){for(const V of carShop()){const q=o&&o[V.id],r=V.r;if(!q||!q.every(Number.isFinite))continue;putRide(r,q[0],q[1],q[2]);r.fuel=q[3];r.dmg=q[4];V.tune(r);ownRide(V);}}
@@ -69,7 +77,7 @@ function carLotMenu(line){const C=CARLOT;if(ride){say('先下車，走到車行�
   if(Math.hypot(pos.x-C.desk[0],pos.z-C.desk[1])>4){say('走近車行櫃台一點，才能跟阿福說話。');return;}
   if(!townOpen(C)){clinicTalk('🚗 夕陽車行','車行打烊了。早上 9 點到晚上 8 點有人在，颱風天不開。')('好',()=>{$('talk').hidden=true;});return;}
   const list=carShop(),left=list.filter(V=>V.r.demo);
-  const add=clinicTalk('🚗 夕陽車行',line||(left.length===list.length?'阿福：「歡迎光臨夕陽車行！速克達和跑車都可以免費試，喜歡就能買回家。」':left.length?'阿福：「新車開得還順嗎？展示台上的也可以試試看。」':'阿福：「兩台車開得還順嗎？小貨車到了再跟你說。」'));
+  const add=clinicTalk('🚗 夕陽車行',line||(left.length===list.length?'阿福：「歡迎光臨夕陽車行！速克達、跑車和小貨車都可以免費試，喜歡就能買回家。」':left.length?'阿福：「新車開得還順嗎？展示台上的也可以試試看。」':'阿福：「三台車開得還順嗎？有空再來坐坐。」'));
   for(const V of left){const r=V.r;
     if(!r.trial)add(V.ask,()=>{for(const o of left)if(o!==V&&o.r.trial)trialEnd(o);r.trial=true;r.idle=0;r.nag=0;stats.trial=(stats.trial||0)+1;actKey='';saveGame();carLotMenu(V.ok);});
     else add('還車',()=>{if(trialEnd(V))carLotMenu('阿福：「車子收回來了。開起來怎麼樣？喜歡的話，就買一台回家。」');else carLotMenu('阿福：「展示台現在停不下，等一下我再牽回來。」');});
@@ -77,7 +85,7 @@ function carLotMenu(line){const C=CARLOT;if(ride){say('先下車，走到車行�
       else if(!homeBay(r))carLotMenu('阿福：「你家旁邊的停車格有東西擋住了，先移開我才能把車停過去。」');
       else{const short=V.price-cash-(power.out?0:bank);carLotMenu(V.short+Math.max(1,short)+'。」');}});}
   add('打聲招呼',()=>{stats.carLot=(stats.carLot||0)+1;actKey='';saveGame();carLotMenu('阿福笑著揮手：「你好！我是阿福。以後想找新的車，來這裡看就對了。」');});
-  add('問有什麼車',()=>{stats.carLot=(stats.carLot||0)+1;actKey='';saveGame();carLotMenu('阿福：「速克達一台 $300，跑車一台 $900。能載貨的小貨車還在路上。」');});
+  add('問有什麼車',()=>{stats.carLot=(stats.carLot||0)+1;actKey='';saveGame();carLotMenu('阿福：「速克達一台 $300，有貨斗的小貨車 $600，跑車 $900。」');});
   add('問營業時間',()=>carLotMenu('阿福：「早上 9 點到晚上 8 點，颱風天休息。」'));
   add('先走了，掰掰',()=>{$('talk').hidden=true;});}
 function carLotMap(g,X,Y,k,radar){const C=CARLOT;g.fillStyle='#8a878c';g.fillRect(X(C.x0),Y(C.z0),k*(C.x1-C.x0),k*(74-C.z0));
