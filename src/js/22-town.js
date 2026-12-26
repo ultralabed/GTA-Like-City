@@ -275,18 +275,20 @@ const neonCarHere=()=>onApron(rides[0]);
 // 阿坤 makes the car and the motorbike as good as new, one at a time, when it stands on the concrete (the pump only gets them back to 70%)
 const apronMoto=()=>rides.find(r=>r.kind==='moto'&&!r.scoot&&onApron(r));
 const apronScoot=()=>!scooter.demo&&onApron(scooter);
+const apronSport=()=>!sportsCar.demo&&onApron(sportsCar);
 function fixMenu(line){const P=townAt.garage;if(ride||!inShop(P)||!townOpen(P)){garageMenu();return;}
-  const sd=scooter.demo?0:scooter.dmg;
-  const add=clinicTalk('🔧 修車',line||(carDmg<=.02&&motoDmg<=.02&&sd<=.02?'阿坤：「你的車都好好的，不用修。」':'阿坤：「汽車車況 '+Math.round((1-carDmg)*100)+'%，機車車況 '+Math.round((1-motoDmg)*100)+'%'+(scooter.demo?'':'，速克達車況 '+Math.round((1-sd)*100)+'%')+'。要修的那一台停到門口的水泥坪上。」'));
+  const sd=scooter.demo?0:scooter.dmg,rd=sportsCar.demo?0:sportsCar.dmg;
+  const add=clinicTalk('🔧 修車',line||(carDmg<=.02&&motoDmg<=.02&&sd<=.02&&rd<=.02?'阿坤：「你的車都好好的，不用修。」':'阿坤：「汽車車況 '+Math.round((1-carDmg)*100)+'%，機車車況 '+Math.round((1-motoDmg)*100)+'%'+(scooter.demo?'':'，速克達車況 '+Math.round((1-sd)*100)+'%')+(sportsCar.demo?'':'，跑車車況 '+Math.round((1-rd)*100)+'%')+'。要修的那一台停到門口的水泥坪上。」'));
   const job=(label,dmg,rate,here,fix,done)=>{if(dmg<=.02||!here())return;const c=Math.max(5,Math.ceil(dmg*rate));add(label+c,()=>{if(!here()){fixMenu();return;}
     if(cardShort(c)){fixMenu('阿坤：「修理要 $'+c+'，錢帶夠再來。」');return;}cash-=c;fix();sfxCoin();noise(.5,300,.8,.2);stats.garageFix=(stats.garageFix||0)+1;actKey='';saveGame();fixMenu(done);});};
   job('修汽車（恢復到 100%）$',carDmg,90,neonCarHere,()=>{carDmg=0;applyTune();},'阿坤敲敲打打了一陣：「汽車修好了，跟新的一樣。」');
   job('修機車（恢復到 100%）$',motoDmg,60,()=>!!apronMoto(),()=>{motoDmg=0;motoTune();},'阿坤敲敲打打了一陣：「機車修好了，跟新的一樣。」');
   job('修速克達（恢復到 100%）$',sd,60,apronScoot,()=>{scooter.dmg=0;scootTune(scooter);},'阿坤敲敲打打了一陣：「速克達修好了，跟新的一樣。」');
+  job('修跑車（恢復到 100%）$',rd,90,apronSport,()=>{sportsCar.dmg=0;sportTune(sportsCar);},'阿坤敲敲打打了一陣：「跑車修好了，跟新的一樣。」');
   add('回上一頁',()=>garageMenu());}
 // a dead engine can be towed here: the car or motorbike is set down on the concrete, nose to the door
 const TOW_HOME=20;
-function towHome(r){const P=townAt.garage,car=r.kind==='car';r.x=P.x+1.2+(car?-.7:r.scoot?3.2:1.9);r.z=car?70:69.5;r.h=Math.PI/2;r.v=0;r.g.position.set(r.x,0,r.z);r.g.rotation.set(0,r.h,0);if(car){parkT=0;parkTix=0;}}
+function towHome(r){const P=townAt.garage,car=r.kind==='car';r.x=P.x+1.2+(r===sportsCar?-3.2:car?-.7:r.scoot?3.2:1.9);r.z=car?70:69.5;r.h=Math.PI/2;r.v=0;r.g.position.set(r.x,0,r.z);r.g.rotation.set(0,r.h,0);if(car){parkT=0;parkTix=0;}}
 function garageMenu(line){const P=townAt.garage;if(ride){say('先下車，走進修車廠再找阿坤。');return;}
   if(!inShop(P)){say('走進修車廠裡，才能跟阿坤說話。');return;}
   if(!townOpen(P)){clinicTalk('🔧 夕陽修車廠','修車廠打烊了。早上 8 點到晚上 7 點營業，颱風天不開。')('好',()=>{$('talk').hidden=true;});return;}
