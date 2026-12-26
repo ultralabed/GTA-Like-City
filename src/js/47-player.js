@@ -550,7 +550,7 @@ let scooter;
   for(const w of m.wheels){const k=.72,p=w.parent;p.scale.setScalar(k);p.position.y*=k;p.position.x*=.95;}
   cur=m.g;box(.09,.56,.42,coral,.4,.62,0,{r:.04});box(.5,.05,.34,M.black,.12,.3,0);box(.46,.3,.34,coral,-.42,.55,0,{r:.09});cur=scene;   // leg shield, foot board, rounded rear
   m.g.rotation.order='YXZ';m.g.position.set(o.x,0,o.z);m.g.rotation.y=o.h;
-  scooter=Object.assign(m,{kind:'moto',scoot:true,demo:true,trial:false,dmg:0,S:SPEC.scoot,x:o.x,z:o.z,h:o.h,v:0,bumped:0,fuel:1});rides.push(scooter);}
+  scooter=Object.assign(m,{kind:'moto',scoot:true,demo:true,trial:false,shop:'scoot',dmg:0,S:SPEC.scoot,x:o.x,z:o.z,h:o.h,v:0,bumped:0,fuel:1});rides.push(scooter);}
 const BIKE_DOCKS=[{id:0,name:'公園站',x:26.4,z:15.9,h:Math.PI/2,n:2},{id:1,name:'海邊站',x:15.5,z:-9.6,h:-Math.PI/2,n:1},{id:2,name:'南街站',x:58.9,z:47.3,h:Math.PI,n:2}];const DOCK_CAP=3;for(const D of BIKE_DOCKS){const c=Math.cos(D.h),sn=Math.sin(D.h),Q=[[.88,-1.3],[1.1,1.78]].map(q=>[D.x+q[0]*c+q[1]*sn,D.z-q[0]*sn+q[1]*c]);colliders.push([Math.min(Q[0][0],Q[1][0]),Math.max(Q[0][0],Q[1][0]),Math.min(Q[0][1],Q[1][1]),Math.max(Q[0][1],Q[1][1])]);}   // the rail and the pay post are solid (just past the front wheels, so a parked bike can still pull out); the bikes themselves are not
    // the three hire-bike docks: where, which way the bikes point, how many are parked there
 // --- bumping into someone else's car: they stop, and you either stop too and pay for the dent, or drive off and get reported ---
@@ -1420,11 +1420,11 @@ function motoCrash(v,quiet,r){if(r&&r.scoot){r.dmg=Math.min(1,r.dmg+(v-4)/40);sc
   const d0=motoDmg;motoDmg=Math.min(1,motoDmg+(v-4)/40);motoTune();if(quiet)return;
   if(d0<.6&&motoDmg>=.6)say('機車撞得太嚴重，引擎開始冒煙了！機車會越來越跑不動。把它騎到修車廠找阿坤修。');
   else say('碰！撞得很大力，機車撞壞了一些（車況 '+Math.round((1-motoDmg)*100)+'%）。撞得越快，壞得越多。可以騎到修車廠找阿坤修。');}
-function motoFixMenu(line){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='機車修理';const p=document.createElement('p');
-  p.textContent=line||'機車車況 '+Math.round((1-motoDmg)*100)+'%。你有 $'+cash+'。（加油機最多修到 70%，要全好去修車廠找阿坤。）';el.append(h,p);
+function motoFixMenu(line){const sc=!!(ride&&ride.scoot),dmg=sc?ride.dmg:motoDmg,el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='機車修理';const p=document.createElement('p');
+  p.textContent=line||(sc?'速克達車況 ':'機車車況 ')+Math.round((1-dmg)*100)+'%。你有 $'+cash+'。（加油機最多修到 70%，要全好去修車廠找阿坤。）';el.append(h,p);
   const add=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=()=>{fn();canvas.focus({preventScroll:true});};el.appendChild(b);};
-  if(motoDmg>PUMP_LEFT+.005){const c=Math.max(5,Math.ceil((motoDmg-PUMP_LEFT)*60));add('修機車（最多修到 70%）$'+c,()=>{if(!atOldPump()||ride.kind!=='moto'){el.hidden=true;say('要把機車停在舊加油機旁邊才能修。');return;}
-    if(cardShort(c)){motoFixMenu('錢不夠，這個要 $'+c+'，你只有 $'+cash+'。');return;}cash-=c;motoDmg=PUMP_LEFT;motoTune();sfxCoin();noise(.5,300,.8,.2);motoFixMenu('修到 70% 了。要修到跟新的一樣，去修車廠找阿坤。 你還有 $'+cash+'。');});}
+  if(dmg>PUMP_LEFT+.005){const c=Math.max(5,Math.ceil((dmg-PUMP_LEFT)*60));add('修機車（最多修到 70%）$'+c,()=>{if(!atOldPump()||ride.kind!=='moto'){el.hidden=true;say('要把機車停在舊加油機旁邊才能修。');return;}
+    if(cardShort(c)){motoFixMenu('錢不夠，這個要 $'+c+'，你只有 $'+cash+'。');return;}cash-=c;if(sc){ride.dmg=PUMP_LEFT;scootTune(ride);}else{motoDmg=PUMP_LEFT;motoTune();}sfxCoin();noise(.5,300,.8,.2);motoFixMenu('修到 70% 了。要修到跟新的一樣，去修車廠找阿坤。 你還有 $'+cash+'。');});}
   add('關掉',()=>{el.hidden=true;});}
 // a car at 70% or worse shows it: darker, crooked panels sit where the bonnet was (rebuilt when you change body style)
 let dent=null,dentKind=null;
@@ -1436,7 +1436,7 @@ function dentStep(){const r=rides[0],on=carDmg>.3;if(!on){if(dent)dent.visible=f
   if(dent.parent!==r.g)r.g.add(dent);dent.visible=true;dent.userData.m.color.copy(r.paint.color).multiplyScalar(.42);}
 // at 0% the engine is dead: the throttle does nothing until 阿坤 gets it going again (ask on the phone) or it is repaired
 const engDead=r=>r.kind==='car'?carDmg>=.995:r.kind==='moto'&&(r.scoot?r.dmg:motoDmg)>=.995;let deadSaidAt=-1e9;
-function deadSay(r){deadSaidAt=performance.now();say(r.scoot?'引擎熄火了！試騎的速克達發不動了。下車就好，阿福會把它牽回車行修好。':r.kind==='car'?'引擎熄火了！車況掉到 0，車子發不動。拿出手機打給修車廠，請阿坤來急救。':'引擎熄火了！車況掉到 0，機車發不動。拿出手機打給修車廠，請阿坤來急救。');}
+function deadSay(r){deadSaidAt=performance.now();say(r.scoot?(r.demo?'引擎熄火了！試騎的速克達發不動了。下車就好，阿福會把它牽回車行修好。':'引擎熄火了！車況掉到 0，速克達發不動。拿出手機打給修車廠，請阿坤來急救。'):r.kind==='car'?'引擎熄火了！車況掉到 0，車子發不動。拿出手機打給修車廠，請阿坤來急救。':'引擎熄火了！車況掉到 0，機車發不動。拿出手機打給修車廠，請阿坤來急救。');}
 const smoke=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshBasicMaterial({color:0x2a2a30}));m.visible=false;scene.add(m);smoke.push({m,t:9});}
 let smokeT=0,motoSmokeT=0,scootSmokeT=0;
 function puffAt(r,off,y){const s=smoke.find(q=>q.t>1.6);if(s){s.t=0;s.m.position.set(r.x+Math.cos(r.h)*off+rnd(-.15,.15),y,r.z-Math.sin(r.h)*off+rnd(-.15,.15));s.m.visible=true;}}
@@ -2148,7 +2148,7 @@ function updateActs(){
   else if(onBus)list.push('off');
   else if(climb)list.push('climb','jump');                                  // hanging on a ladder: nothing else to do with your hands full
   else if(aloft){list.push('climb');if(aloft===true)list.push('scope','glide');else if(nearFolk(4).length)list.push('wave');}                                                   // up the lighthouse there is only the way down and the telescope
-  else if(ride){if(ride.air&&ride.jet)list.push('trick');list.push('out','horn');if(danceJoinOk())list.push('carjoin');if(hasLamp(ride)&&dark>.25)list.push('beam');if(hasLamp(ride))list.push('flash');if(ride.kind==='moto')list.push('helmet');if(ride.kind==='car')list.push('belt');if(ride===rides[0])list.push('hazard');if(ride.blL)list.push('sigL','sigR');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atOldPump()&&ride.kind==='car')list.push('paint','tune');if(atOldPump()&&ride.kind==='moto'&&!ride.scoot)list.push('mfix');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(nearBroke())list.push('boost');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');if(nearDrive())list.push('drive');if(phoneBackOk())list.push('callback');}
+  else if(ride){if(ride.air&&ride.jet)list.push('trick');list.push('out','horn');if(danceJoinOk())list.push('carjoin');if(hasLamp(ride)&&dark>.25)list.push('beam');if(hasLamp(ride))list.push('flash');if(ride.kind==='moto')list.push('helmet');if(ride.kind==='car')list.push('belt');if(ride===rides[0])list.push('hazard');if(ride.blL)list.push('sigL','sigR');if(isTouch&&ride.kind!=='bike'&&!ride.S.water)list.push('hb');if(fish||onBoat())list.push('fish');if(atPump()&&ride.fuel<.98)list.push('fuel');if(atOldPump()&&ride.kind==='car')list.push('paint','tune');if(atOldPump()&&ride.kind==='moto'&&!ride.demo)list.push('mfix');if(atFlag())list.push('race');if(atCourier())list.push('courier');if(nearBroke())list.push('boost');if(ride.kind==='car'&&!quest)list.push('fare');if(ride.kind==='car')list.push('radio');if(nearDrive())list.push('drive');if(phoneBackOk())list.push('callback');}
   else{if(sorryOk()){list.push('sorry');if(drinks)list.push('sorryDrink');}if(dogSorryOk())list.push('dogSorry');if(yawnOk())list.push('yawn');if(whistleOk())list.push('whistle');if(trunkPutOk())list.push('trunkPut');else if(trunkTakeOk())list.push('trunkTake');if(kidAskOk())list.push('kidhonk');if(lockOk())list.push('lock');else if(findOk())list.push('findcar');if(crumbs>0&&!seat&&pigeonNear())list.push('crumb');if(nearFlat())list.push('tire');if(power.out&&nearPower())list.push('power');if(gateNear()&&(gateOpen()||gateDuty.on))list.push('gate');if(nearFerris())list.push('wheel');if(nearBump())list.push('bumpcar');if(nearClaw()&&claw.phase!=='drop'&&claw.phase!=='lift')list.push('claw');if(nearVan()){list.push('ice');if(!quest&&!iceVan.runDone&&myIceT<=0)list.push('iceRun');}if(nbus)list.push('bus');else if(canHail())list.push('taxi');if(nr)list.push('in');
     if(seat)list.push('stand');else{if(nearSeat())list.push('sit');if(nearBed())list.push('nap');}
     if(decorHeld)list.push('drop');else if(carrying())list.push('drop');else if(held)list.push('throw','drop');else if(it||nb)list.push('pick');
@@ -2202,7 +2202,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;
   else if(e.code==='Digit0'){if(!helmetToggle())beltToggle();}
   else if(e.code==='KeyI')bagMenu();
   else if(e.code==='KeyO')toggleScope();
-  else if(e.code==='KeyU'){if(atPump()&&(ride.kind==='car'||ride.kind==='moto')){if(!atOldPump())oldPumpOnly();else if(ride.kind==='car')tuneMenu();else if(ride.scoot)say('試騎的速克達不用自己修，還車以後阿福會處理。');else motoFixMenu();}}
+  else if(e.code==='KeyU'){if(atPump()&&(ride.kind==='car'||ride.kind==='moto')){if(!atOldPump())oldPumpOnly();else if(ride.kind==='car')tuneMenu();else if(ride.demo)say('試騎的速克達不用自己修，還車以後阿福會處理。');else motoFixMenu();}}
   else if(e.code==='KeyK'){if(ride&&ride.kind==='car')startFare();}
   else if(e.code==='KeyN'){if(atPump()&&ride.kind==='car'){if(atOldPump())repaint();else oldPumpOnly();}}
   else if(e.code==='KeyT'){if(!ride&&!onBus)hail();}

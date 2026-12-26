@@ -105,7 +105,7 @@ const WORLD={
   street:{z0:6,z1:13,walk:2},                                      // the road runs along x between z0 and z1, with a sidewalk on each side
   start:{x:-5.5,z:5.1,yaw:-1.2,pitch:-.03},
   rides:[{kind:'car',x:-1.2,z:4.15,h:-.028},{kind:'bike',x:4.1,z:2.45,h:0},{kind:'moto',x:-9.4,z:15.7,h:Math.PI/2},{kind:'boat',x:22.7,z:-17.5,h:Math.PI/2}],   // things you can ride. h = which way it points (0 is along +x)                                       // your car, parked by the kerb. h = which way it points (0 is along +x)                        // where you stand when the page opens
-  parkSpots:[{x:-17.65,z:1.7,h:-Math.PI/2},{x:-13.7,z:19,h:Math.PI/2},{x:22.88,z:1.7,h:-Math.PI/2}],   // where a vehicle you buy is parked: side yards off the road and the pavement, to one side of the washing lines
+  parkSpots:[{x:-17.3,z:1.7,h:-Math.PI/2},{x:-13.7,z:19,h:Math.PI/2},{x:22.88,z:1.7,h:-Math.PI/2}],   // where a vehicle you buy is parked: side yards off the road and the pavement, to one side of the washing lines
   lots:[
     {no:1,tpl:'cottage',x:0,z:0,ext:0xe9dccb,accent:0x1c4a50,roof:0x3a3140,door:0xd9623f,balls:'all',people:[
       person('小美',1.64,0xe8b996,0x2a1a16,0xd9623f,0xe9dfcf,0xf4f0e8,true,[9,17],[22,8],.8,.4,{energy:1,fun:.9,fit:.7,calm:1.2,care:1.2}),

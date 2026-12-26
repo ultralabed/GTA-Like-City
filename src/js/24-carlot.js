@@ -34,6 +34,23 @@ function trialEnd(){const r=scooter;if(ride===r)return false;
 function trialStep(dt){const r=scooter;if(!r.trial)return;
   if(ride===r){trialIdle=0;trialNag-=dt;if(Math.hypot(r.x-CARLOT.x,r.z-65)>TRIAL_FAR&&trialNag<=0){trialNag=20;stats.trialNag=(stats.trialNag||0)+1;say('🛵 阿福傳訊息來：「試騎不要騎太遠喔，逛一圈就騎回車行還車。」');}return;}
   trialIdle+=dt;if(trialIdle>=TRIAL_LEFT&&trialEnd())say('🛵 阿福把試騎的速克達牽回展示台了。想再騎，跟阿福說一聲就好。');}
+// Buying: a vehicle stands on its stand (demo) until you pay. Then it is wheeled to a bay by your home, a sold board takes its place,
+// and it keeps its own place, petrol and condition in the save. Each new vehicle is one line here.
+const carShop=()=>[{id:'scoot',r:scooter,price:300,stand:0,tune:scootTune}];
+// a free bay by your home (nothing of yours and no crate in it)
+const homeBay=r=>WORLD.parkSpots.find(q=>!rides.some(o=>o!==r&&!o.away&&Math.hypot(o.x-q.x,o.z-q.z)<2.4)&&!crates.some(b=>Math.abs((b.col[0]+b.col[1])/2-q.x)<1.2&&Math.abs((b.col[2]+b.col[3])/2-q.z)<2))||WORLD.parkSpots[0];
+function putRide(r,x,z,h){r.x=x;r.z=z;r.h=h;r.v=0;r.g.position.set(x,0,z);r.g.rotation.set(0,h,0);}
+const soldSigns={};
+function soldSign(V){let s=soldSigns[V.id];if(s)return s;const q=CARLOT.stands[V.stand];s=soldSigns[V.id]=new THREE.Group();s.visible=false;scene.add(s);
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.09,1,.09),new THREE.MeshStandardMaterial({color:0x243a5e,roughness:.7}));post.position.set(q.x,.5,q.z);s.add(post);
+  const c=cv(256,128),g=c.getContext('2d');g.fillStyle='#c4332b';g.fillRect(0,0,256,128);g.strokeStyle='#fff6dc';g.lineWidth=8;g.strokeRect(9,9,238,110);g.fillStyle='#fff6dc';g.textAlign='center';g.textBaseline='middle';
+  g.font='bold 62px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';g.fillText('已售出',128,68);
+  const b=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.6),new THREE.MeshBasicMaterial({map:tex(c,false),side:THREE.DoubleSide}));b.position.set(q.x,1.2,q.z+.06);s.add(b);return s;}
+function ownRide(V){const r=V.r;r.demo=false;r.trial=false;soldSign(V).visible=true;actKey='';}
+function buyRide(V){const r=V.r;if(!r.demo||ride===r)return false;if(cardShort(V.price))return false;cash-=V.price;sfxCoin();
+  const q=homeBay(r);putRide(r,q.x,q.z,q.h);r.fuel=1;r.dmg=0;V.tune(r);trialIdle=0;ownRide(V);stats.bought=(stats.bought||0)+1;saveGame();return true;}
+const shopSave=()=>{const o={};for(const V of carShop()){const r=V.r;if(!r.demo)o[V.id]=[+r.x.toFixed(2),+r.z.toFixed(2),+r.h.toFixed(3),+r.fuel.toFixed(3),+r.dmg.toFixed(3)];}return o;};
+function shopLoad(o){for(const V of carShop()){const q=o&&o[V.id],r=V.r;if(!q||!q.every(Number.isFinite))continue;putRide(r,q[0],q[1],q[2]);r.fuel=q[3];r.dmg=q[4];V.tune(r);ownRide(V);}}
 // 阿福 is out from 9 to 8 (not in a typhoon), and only drawn when you are near enough to make him out
 function carLotStep(){const C=CARLOT,d=Math.hypot(C.desk[0]-pos.x,C.desk[1]-pos.z);
   if(!C.who){if(d>40)return;const c=makePerson(person('車行業務員阿福',1.76,0xd9a57e,0x201812,0xe0702c,0x243a5e,0x151515,false,null,null,.8,.7,{}));
@@ -42,11 +59,15 @@ function carLotStep(){const C=CARLOT,d=Math.hypot(C.desk[0]-pos.x,C.desk[1]-pos.
 function carLotMenu(line){const C=CARLOT;if(ride){say('先下車，走到車行櫃台再找阿福。');return;}
   if(Math.hypot(pos.x-C.desk[0],pos.z-C.desk[1])>4){say('走近車行櫃台一點，才能跟阿福說話。');return;}
   if(!townOpen(C)){clinicTalk('🚗 夕陽車行','車行打烊了。早上 9 點到晚上 8 點有人在，颱風天不開。')('好',()=>{$('talk').hidden=true;});return;}
-  const add=clinicTalk('🚗 夕陽車行',line||'阿福：「歡迎光臨夕陽車行！第一台速克達到了，可以免費試騎。」');
-  if(!scooter.trial)add('試騎速克達（免費）',()=>{scooter.trial=true;trialIdle=0;trialNag=0;stats.trial=(stats.trial||0)+1;actKey='';saveGame();carLotMenu('阿福：「沒問題！走到展示台上那台橘紅色的速克達旁邊，騎上去就可以了。記得戴安全帽，逛一圈就回來。」');});
-  else add('還車',()=>{if(trialEnd())carLotMenu('阿福：「車子收回來了。騎起來怎麼樣？喜歡的話，以後可以買一台回家。」');else carLotMenu('阿福：「展示台現在停不下，等一下我再牽回來。」');});
+  const own=!scooter.demo;
+  const add=clinicTalk('🚗 夕陽車行',line||(own?'阿福：「速克達騎得還順嗎？跑車和小貨車到了再跟你說。」':'阿福：「歡迎光臨夕陽車行！速克達可以免費試騎，喜歡就能買回家。」'));
+  if(!own){
+    if(!scooter.trial)add('試騎速克達（免費）',()=>{scooter.trial=true;trialIdle=0;trialNag=0;stats.trial=(stats.trial||0)+1;actKey='';saveGame();carLotMenu('阿福：「沒問題！走到展示台上那台橘紅色的速克達旁邊，騎上去就可以了。記得戴安全帽，逛一圈就回來。」');});
+    else add('還車',()=>{if(trialEnd())carLotMenu('阿福：「車子收回來了。騎起來怎麼樣？喜歡的話，就買一台回家。」');else carLotMenu('阿福：「展示台現在停不下，等一下我再牽回來。」');});
+    add('買下速克達 $300',()=>{const V=carShop()[0];if(buyRide(V))carLotMenu('阿福：「成交！速克達我幫你騎到家門口的停車格了，油加滿、車況全新。」');
+      else{const short=V.price-cash-(power.out?0:bank);carLotMenu('阿福：「速克達一台 $300，你還差 $'+Math.max(1,short)+'。」');}});}
   add('打聲招呼',()=>{stats.carLot=(stats.carLot||0)+1;actKey='';saveGame();carLotMenu('阿福笑著揮手：「你好！我是阿福。以後想找新的車，來這裡看就對了。」');});
-  add('問有什麼車',()=>{stats.carLot=(stats.carLot||0)+1;actKey='';saveGame();carLotMenu('阿福：「速克達已經到了，跑車和能載貨的小貨車還在路上。」');});
+  add('問有什麼車',()=>{stats.carLot=(stats.carLot||0)+1;actKey='';saveGame();carLotMenu('阿福：「速克達一台 $300。跑車和能載貨的小貨車還在路上。」');});
   add('問營業時間',()=>carLotMenu('阿福：「早上 9 點到晚上 8 點，颱風天休息。」'));
   add('先走了，掰掰',()=>{$('talk').hidden=true;});}
 function carLotMap(g,X,Y,k,radar){const C=CARLOT;g.fillStyle='#8a878c';g.fillRect(X(C.x0),Y(C.z0),k*(C.x1-C.x0),k*(74-C.z0));
