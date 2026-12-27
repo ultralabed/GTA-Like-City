@@ -11924,13 +11924,18 @@ function edgeSay(x,z){if(!(x<BB.x0+2||x>BB.x1-2||z>BB.z1-2)||!onAnyRoad(x,z))ret
 function rideHit(r,x,z,h){hitCar=null;hitParked=null;
   const fx=Math.cos(h),fz=-Math.sin(h),R=r.S.R;
   if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;for(const q of WORLD.rafts)if(Math.abs(cx-q[0])<q[2]+R&&Math.abs(cz-q[1])<q[2]+R)return true;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
+  // something can end up against you without your moving into it (a neighbour walks up, a parked car appears, a door swings): then only a move that brings you closer
+  // counts, or you could neither drive on nor back out. A car in traffic that has driven into you does not hold you at all until you are apart
+  const step=Math.hypot(x-r.x,z-r.z)<1,c0=Math.cos(r.h),s0=Math.sin(r.h),already=touch=>step&&r.S.pts.some(k=>touch(r.x+c0*k,r.z-s0*k));
+  const backingOff=(ox,oz,touch)=>Math.hypot(x-ox,z-oz)>=Math.hypot(r.x-ox,r.z-oz)&&already(touch);
+  const inBox=(c,px,pz)=>px>c[0]-R&&px<c[1]+R&&pz>c[2]-R&&pz<c[3]+R,wall=(c,px,pz)=>inBox(c,px,pz)&&!backingOff((c[0]+c[1])/2,(c[2]+c[3])/2,(a,b)=>inBox(c,a,b));
   for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k;
     if(!inWorld(cx,cz,R)||cz<WORLD.shore+.4){edgeSay(cx,cz);return true;}                   // no driving into the sea (or on into the city)
-    for(const c of colliders)if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R){if(c.P)hitParked=c.P;return true;}
-    for(const d of doors){const c=doorArea(d);if(cx>c[0]-R&&cx<c[1]+R&&cz>c[2]-R&&cz<c[3]+R)return true;}
-    for(const c of cars)if(c.on&&cx>c.box[0]-R&&cx<c.box[1]+R&&cz>c.box[2]-R&&cz<c.box[3]+R){hitCar=c;return true;}
-    for(const o of rides)if(o!==r)for(const j of o.S.pts)if(Math.hypot(o.x+Math.cos(o.h)*j-cx,o.z-Math.sin(o.h)*j-cz)<R+o.S.R)return true;
-    for(const n of people)if(!n.hidden&&Math.hypot(n.pos.x-cx,n.pos.z-cz)<R+.3)return n;}
+    for(const c of colliders)if(wall(c,cx,cz)){if(c.P)hitParked=c.P;return true;}
+    for(const d of doors)if(wall(doorArea(d),cx,cz))return true;
+    for(const c of cars)if(c.on&&inBox(c.box,cx,cz)&&!already((a,b)=>inBox(c.box,a,b))){hitCar=c;return true;}
+    for(const o of rides){if(o===r)continue;const on=(px,pz)=>o.S.pts.some(j=>Math.hypot(o.x+Math.cos(o.h)*j-px,o.z-Math.sin(o.h)*j-pz)<R+o.S.R);if(on(cx,cz)&&!backingOff(o.x,o.z,on))return true;}
+    for(const n of people){if(n.hidden)continue;const at=(px,pz)=>Math.hypot(n.pos.x-px,n.pos.z-pz)<R+.3;if(at(cx,cz)&&!backingOff(n.pos.x,n.pos.z,at))return n;}}
   return false;
 }
 function nearRide(){let best=null,bd=1e9;for(const r of rides){if(r.away||r.demo&&!r.trial)continue;const d=Math.hypot(r.x-pos.x,r.z-pos.z)-r.S.R;if(d<2&&d<bd){bd=d;best=r;}}return best;}
@@ -11963,6 +11968,10 @@ function parkGrade(r){const k=parkKerb(r);if(!k||k.g<-.25||k.zebra)return;const 
       fan=n;n.parkPraiseDay=day;stats.parkPraiseDay=day;stats.parkPraiseWho=n.o.name;n.like=Math.min(5,n.like+.05);stats.parkPraise=(stats.parkPraise||0)+1;react(n,n.like>=2?'哇，一次就停得這麼貼、這麼正！教我啦～':'停得真漂亮，跟畫線一樣直。',2.6,'wave');break;}
     say((top?'🅿️ 完美的路邊停車！離路邊只有 '+cm+' 公分，車身正正的（歪 '+deg+' 度）。'+(fan?'　'+fan.o.name+'在旁邊看到了，對你比個讚。':''):'🅿️ 路邊停車停得不錯：離路邊 '+cm+' 公分、歪 '+deg+' 度。（30 公分內、歪 5 度以內就是完美停車）'));return;}
   if(k.g<=1.3&&k.a<=25&&parkHintDay!==day){parkHintDay=day;say('🅿️ 小提醒：路邊停車要盡量貼近路邊、車身擺正。這次離路邊 '+cm+' 公分、歪 '+deg+' 度。慢慢倒車調整，倒車雷達會幫你。');}}
+// someone you are pushing against hops sideways out of your way (the same side until that side is walled off), so you are never held there for good
+function stepAside(n,r,dt){if(n.lie||n.riding)return;const sx=-Math.sin(r.h),sz=-Math.cos(r.h);
+  if(!n.aside||performance.now()-n.asideAt>1000)n.aside=(n.pos.x-r.x)*sx+(n.pos.z-r.z)*sz>=0?1:-1;n.asideAt=performance.now();
+  for(const k of[n.aside,-n.aside]){const x=n.pos.x+sx*k*2*dt,z=n.pos.z+sz*k*2*dt;if(!nBlocked(x,z)){n.pos.x=x;n.pos.z=z;n.aside=k;return;}}}
 // the horn (a bell on the bicycle): people in front of you hear it, say something, and step aside if they can
 let hornAt=0,redAt=-99;
 function horn(){const r=ride;if(!r)return;const now=performance.now()/1000;if(now-hornAt<.6)return;hornAt=now;if(r.kind!=='bike')thankLet('horn');
@@ -12051,19 +12060,19 @@ function rideStep(dt,f,s){
   if(hb){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1900+Math.random()*500,3,.1);}if(!toldHb){toldHb=true;say('手煞車！後輪抓不住地面，車尾會甩出去，所以轉彎變得很急，速度也掉得很快。掉頭的時候很好用。');}}
   const slick=S.water?0:Math.min(1,wet)*.35;   // a wet road: the tyres grip less, so braking takes longer (up to about a third further when it is soaked)
   if(slick>.15&&a*r.v<0&&Math.abs(r.v)>6){stats.wetBrake=(stats.wetBrake||0)+1;if(!toldWet){toldWet=true;say('🌧️ 路面濕濕滑滑的，煞車要比平常多一點距離才停得下來，開慢一點喔！');}}
-  r.v+=a*(a*r.v<0?14*(1-slick):a>0?S.acc:S.rev*.9)*dt;r.v*=Math.exp(-(S.water?.25:hb?1.5:.5)*dt);const bl=r.kind==='bike'&&onBikeLane(r.x,r.z);if(bl&&!toldLane){toldLane=true;say('你騎進綠色的腳踏車道了！在這裡騎可以快一點，也比較不會擋到汽車。');}r.v=Math.max(-S.rev,Math.min(S.max*(bl?1.15:1),r.v));if(tire.flat&&r===rides[0]){r.v=Math.max(-2,Math.min(4.5,r.v));r.h+=.1*dt*Math.min(1,Math.abs(r.v)/3)*Math.sign(r.v);}   // a flat: slow, and it pulls to the left
+  r.v+=a*(a*r.v<0?14*(1-slick):a>0?S.acc:S.rev*.9)*dt;r.v*=Math.exp(-(S.water?.25:hb?1.5:.5)*dt);const bl=r.kind==='bike'&&onBikeLane(r.x,r.z);if(bl&&!toldLane){toldLane=true;say('你騎進綠色的腳踏車道了！在這裡騎可以快一點，也比較不會擋到汽車。');}r.v=Math.max(-S.rev,Math.min(S.max*(bl?1.15:1),r.v));let pull=0;if(tire.flat&&r===rides[0]){r.v=Math.max(-2,Math.min(4.5,r.v));pull=.1*dt*Math.min(1,Math.abs(r.v)/3)*Math.sign(r.v);}   // a flat: slow, and it pulls to the left (part of the move, so it cannot swing you into a post)
 
   if(Math.abs(a)<.05&&Math.abs(r.v)<.2)r.v=0;
   const slip=slick*Math.min(1,Math.max(0,(Math.abs(r.v)-7)/7));   // fast on a wet road the front tyres push wide: the faster you go, the less it turns (nothing below about 25 km/h)
   if(slip>.15&&Math.abs(st)>.5){stats.wetSlip=(stats.wetSlip||0)+1;if(!toldSlip){toldSlip=true;say('🌧️ 濕濕的路上開太快，轉彎會滑出去、轉不太過來。轉彎前先放慢！');}}
-  const nh=r.h+st*Math.max(-1,Math.min(1,r.v/4))*S.turn*(1-(S.dull||0)*Math.min(1,Math.abs(r.v)/S.max))*(hb?1.9:1)*(1-slip)*dt,nx=r.x+Math.cos(nh)*r.v*dt,nz=r.z-Math.sin(nh)*r.v*dt;
+  const nh=r.h+pull+st*Math.max(-1,Math.min(1,r.v/4))*S.turn*(1-(S.dull||0)*Math.min(1,Math.abs(r.v)/S.max))*(hb?1.9:1)*(1-slip)*dt,nx=r.x+Math.cos(nh)*r.v*dt,nz=r.z-Math.sin(nh)*r.v*dt;
   let hit=r.v?rideHit(r,nx,nz,nh):false;if(!hit&&S.water&&rampSide(r,nx,nz,nh))hit=true;r.bumped-=dt;   // the jump ramp is solid from the sides and the back: you can only run up it from the west
   if(!hit){r.x=nx;r.z=nz;r.h=nh;}
   driftStep(dt,r,hb&&Math.abs(st)>.3&&Math.abs(r.v)>5&&!hit&&r.g.position.y<.05,hit,st);
   const hardStop=!hb&&!S.water&&a*r.v<0&&Math.abs(r.v)>6;if(hardStop){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1600+Math.random()*400,3,.09);}}   // the tyres squeal
   if(r===rides[0]&&!hit)safeAdd(Math.abs(r.v)*dt);
   if(!S.water){const car=r.kind==='car';skidMark(r,!hit&&(hb||hardStop)&&r.g.position.y<.05,r.x,r.z,r.h,-S.len*.55,car?[.72,-.72]:[0],car?.24:.14);}   // a hard stop or the handbrake leaves black rubber on the road
-  if(hit){if(hit!==true){notify(hit,'car',r);r.v=0;}                                                // a person: stop dead, and they will tell you what they think
+  if(hit){if(hit!==true){notify(hit,'car',r);stepAside(hit,r,dt);r.v=0;}                            // a person: stop dead, they will tell you what they think, and get out of the way
     else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();if(r.kind==='moto')motoBump(Math.abs(r.v));if(r.kind==='car')beltBump(Math.abs(r.v));if(r===rides[0])safeBreak('撞到東西了');const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard&&r.shop){sportCrash(Math.abs(r.v),!!other,r);}else if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到修車廠找阿坤修。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以開到修車廠找阿坤修。');}
       else if(r.kind==='moto'&&Math.abs(r.v)>5)motoCrash(Math.abs(r.v),!!other,r);
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
