@@ -98,4 +98,9 @@ function up(e){
   if(down&&down.id===e.pointerId)down=null;
 }
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+// A finger tap on a person or a counter opens its menu at once, and the phone then sends that same tap's click to whatever button has just
+// appeared under the finger (it once bought a car). So a pointer's click only counts on something it was also pressed down on.
+let pressedScene=false;
+addEventListener('pointerdown',e=>{pressedScene=e.target===canvas;},true);
+addEventListener('click',e=>{if(e.detail>0&&pressedScene&&e.target!==canvas){e.stopPropagation();e.preventDefault();}},true);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());

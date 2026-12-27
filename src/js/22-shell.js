@@ -118,12 +118,12 @@ houses.forEach(H=>{
         if(!drive){let n=0;for(let d=1.35;d<4.3;d+=.62)blob(.32,sg*d,.3+((n*7)%3)*.03,.36+((n*5)%3)*.04,n++);
         const h0=at(.06,sg*1.05),h1=at(.6,sg*4.35);colliders.push([Math.min(h0[0],h1[0]),Math.max(h0[0],h1[0]),Math.min(h0[1],h1[1]),Math.max(h0[1],h1[1])]);}
         const mq=at(1.38,-sg*.78);box(.06,1.0,.06,M.steel,mq[0],.5,mq[1]);const mb=box(along?.36:.2,.2,along?.2:.36,H.mats.accent,mq[0],1.08,mq[1],{r:.04});mb.userData={tip:'點一下：打開信箱',act:()=>mailbox(H)};interact.push(mb);
-        {const endD=along?(-sg>0?H.z1-f.z:f.z-H.z0):(-sg>0?H.x1-f.x:f.x-H.x0),lat=-sg*(endD+1.2),p0=at(-.9,lat),p1=at(-3.6,lat);          // a washing line beside the house, at the bedroom end
+        {const endD=along?(-sg>0?H.z1-f.z:f.z-H.z0):(-sg>0?H.x1-f.x:f.x-H.x0),lat=-sg*(endD+1.2),back=H.no===7?2.9:0,p0=at(-.9-back,lat),p1=at(-3.6-back,lat);          // a washing line beside the house, at the bedroom end (number 7's is set further back: the pickup's bay is beside it)
           if(inWorld(p0[0],p0[1],.3)&&inWorld(p1[0],p1[1],.3)&&!houses.some(o=>o!==H&&houseDist(o,p1[0],p1[1])<.8)){[p0,p1].forEach(q=>{box(.05,1.8,.05,M.steel,q[0],.9,q[1]);box(along?.05:.5,.04,along?.5:.05,M.steel,q[0],1.76,q[1]);});
             box(along?2.7:.012,.012,along?.012:2.7,M.steel,(p0[0]+p1[0])/2,1.74,(p0[1]+p1[1])/2,{shadow:false});
             const cols=(L.people||[]).flatMap(q=>[q.top,q.bottom]).concat([0xf4f0e8,0xe8d9c0,0x9ad0c2,0xf2c23d]);
-            const mid=at(-2.25,lat),st=at(-2.25,lat+sg*.6);H.wash={i0:LAUNDRY.length,k:4,out:true,t:-1,rain:false,soak:0,helped:-1,need:null,wait:0,x:mid[0],z:mid[1],ap:st,yaw:Math.atan2(mid[0]-st[0],mid[1]-st[1])};   // ap: where someone stands to take the washing down
-            for(let i=0;i<4;i++){const q=at(-1.3-i*.62,lat),tall=i%2?.62:.46;LAUNDRY.push([along?.4:.02,tall,along?.02:.4,q[0],1.72-tall/2,q[1],cols[(i*3+H.id)%cols.length]]);}
+            const mid=at(-2.25-back,lat),st=at(-2.25-back,lat+sg*.6);H.wash={i0:LAUNDRY.length,k:4,out:true,t:-1,rain:false,soak:0,helped:-1,need:null,wait:0,x:mid[0],z:mid[1],ap:st,yaw:Math.atan2(mid[0]-st[0],mid[1]-st[1])};   // ap: where someone stands to take the washing down
+            for(let i=0;i<4;i++){const q=at(-1.3-back-i*.62,lat),tall=i%2?.62:.46;LAUNDRY.push([along?.4:.02,tall,along?.02:.4,q[0],1.72-tall/2,q[1],cols[(i*3+H.id)%cols.length]]);}
             {const hm=new THREE.Mesh(new THREE.BoxGeometry(along?2.6:.5,1.1,along?.5:2.6),new THREE.MeshBasicMaterial({visible:false}));hm.position.set(mid[0],1.35,mid[1]);scene.add(hm);   // click the line to take the washing in for them when it rains
               hm.userData={get tip(){return washTip(H);},act:()=>washTake(H)};interact.push(hm);}}}
         {const fl=at(1.38,-sg*.78),flag=box(.02,.12,.07,M.coral,fl[0]+(along?0:.11),1.25,fl[1]+(along?.11:0));flag.userData.dyn=true;flag.visible=false;H.mailFlag=flag;}

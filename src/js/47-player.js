@@ -459,7 +459,7 @@ const SPEC={
   jet:{name:'水上摩托車',verb:'騎水上摩托車',water:true,max:15,acc:6.5,rev:1.5,turn:1.8,pts:[.6,-.6],R:.5,back:6.2,up:2.8,mass:220,len:1.3,exit:1.2},   // a boat as far as the sea is concerned: quicker, nimbler, and you sit astride it
   scoot:{name:'速克達',verb:'騎車',tank:2600,full:14,max:11,acc:9,rev:1.5,turn:2.8,pts:[.4,-.4],R:.36,back:4.6,up:2.3,mass:110,len:.8,exit:.8},   // the car yard's first: slower than the motorbike, quicker off the mark, turns tighter, sips petrol
   sport:{name:'跑車',verb:'開車',tank:600,full:36,max:19,acc:10,rev:4,turn:1.7,dull:.55,pts:[1.15,-1.15],R:.95,back:6.6,up:2.9,mass:1050,len:2.4,exit:1.75},   // the car yard's second: far faster, thirsty on a small tank, and the wheel goes heavy at speed
-  truck:{name:'小貨車',verb:'開車',tank:1500,full:55,max:10.5,acc:3.3,rev:3,turn:1.1,pts:[1.35,-1.35],R:1.05,back:7.2,up:3.6,mass:2100,len:2.7,exit:1.9},   // the car yard's third: long and heavy, slow to get going, wide in the turns, a big tank
+  truck:{name:'小貨車',verb:'開車',tank:1500,full:55,max:10.5,acc:4.6,rev:3,turn:1.1,pts:[1.35,-1.35],R:1.05,back:7.2,up:3.6,mass:2100,len:2.7,exit:1.9},   // the car yard's third: long and heavy, slow to get going, wide in the turns, a big tank
   bike:{name:'腳踏車',verb:'騎車',max:6.5,acc:3.6,rev:1.5,turn:2.6,pts:[.42,-.42],R:.36,back:4.4,up:2.3,mass:95,len:.9,exit:.85}
 };
 const SEA={x0:-95,x1:125,z0:-95};                                          // how far out the boat may go
@@ -634,6 +634,7 @@ function rideHit(r,x,z,h){hitCar=null;hitParked=null;
 function nearRide(){let best=null,bd=1e9;for(const r of rides){if(r.away||r.demo&&!r.trial)continue;const d=Math.hypot(r.x-pos.x,r.z-pos.z)-r.S.R;if(d<2&&d<bd){bd=d;best=r;}}return best;}
 function getIn(){const r=nearRide();if(!r||ride||crateNo('搭車或騎車'))return;putDown();standUp();ride=r;r.v=0;vel.x=vel.z=0;jumpY=jumpV=0;if(r.rider)r.rider.visible=true;showItems();
   say(r.say?r.say.in:r.scoot?'你騎上速克達了。W 催油門，S 煞車，A D 轉彎。它起步快、轉彎很靈活，可是沒有機車那麼快。':r.kind==='car'?'你上車了。先按 0 繫安全帶。W 或往前推是油門，S 是煞車和倒車，A D 是方向盤。':r.kind==='moto'?'你騎上機車了。W 催油門，S 煞車，A D 轉彎。它比車子還快，小心騎。':r.jet?(stats.jetRides=(stats.jetRides||0)+1,'')+'你騎上水上摩托車了。W 催油門，S 煞車和倒退，A D 轉彎。它比小船快很多，轉彎也快。要下來請騎回沙灘或碼頭旁邊。':r.kind==='boat'?'你坐上小船了。W 往前，S 煞車和倒退，A D 轉彎。船在水上會滑比較久才停。要下船請開回沙灘旁邊。':'你騎上腳踏車了。W 踩踏板，S 煞車，A D 轉彎。腳踏車可以騎上人行道。');}
+function stepOff(r,x,z,fx,fz){r.v=0;pos.x=x;pos.z=z;yaw=Math.atan2(-fx,-fz);pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();if(r.kind==='car')parkGrade(r);}
 function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下來再下車。');return;}manSig=0;
   if(r.S.water){const P=WORLD.pier,px=Math.max(P.x0+.5,Math.min(P.x1-.5,r.x)),pz=Math.max(P.z0+.6,Math.min(P.z1,r.z));
     if(Math.hypot(px-r.x,pz-r.z)<3.4){ride=null;r.v=0;pos.x=px;pos.z=pz;yaw=0;pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();say('你把船靠在碼頭邊，踏上碼頭了。');return;}
@@ -643,7 +644,9 @@ function getOut(){const r=ride;if(!r)return;if(Math.abs(r.v)>1.5){say('先停下
     if(r.z<WORLD.shore-4.5){say('這裡水太深了。把船開回沙灘旁邊、靠到碼頭邊，或開到燈塔島旁邊再下船。');return;}ride=null;r.v=0;pos.x=r.x;pos.z=WORLD.shore+.7;yaw=0;pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();say('你下船了，船停在岸邊。');return;}
   const fx=Math.cos(r.h),fz=-Math.sin(r.h);ride=null;                                          // (blocked() treats the vehicle as parked from here on)
   for(const side of[1,-1]){const x=r.x+fz*r.S.exit*side,z=r.z-fx*r.S.exit*side;                 // try the left side, then the right
-    if(!blocked(x,z)){r.v=0;pos.x=x;pos.z=z;yaw=Math.atan2(-fx,-fz);pitch=-.05;if(r.rider)r.rider.visible=false;r.g.rotation.x=0;showItems();if(r.kind==='car')parkGrade(r);return;}}
+    if(!blocked(x,z)){stepOff(r,x,z,fx,fz);return;}}
+  for(const k of[-1,1]){const d=r.S.len+.3,x=r.x+fx*d*k,z=r.z+fz*d*k;       // walls close on both sides (the pickup backed into its bay): climb out at the back, or the front
+    if(!blocked(x,z)&&!blocked(r.x+fx*(d-.2)*k,r.z+fz*(d-.2)*k)){stepOff(r,x,z,fx,fz);return;}}
   ride=r;say('兩邊都被擋住了，往前一點再下車。');}
 // --- kerbside parking: get out of a car pulled up neatly along the kerb (close in, straight, facing the way the lane runs) and you hear how well you did
 let parkHintDay=-1;
