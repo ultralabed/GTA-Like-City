@@ -182,7 +182,7 @@ function townStep(){
     if(!D.who){const S=D.staff,c=makePerson(person(S[0],S[1],S[2],S[3],S[4],S[5],0x151515,true,null,null,.8,.6,{}));
       interact[interact.length-1].userData={tip:D.tip,act:D.menu};c.root.position.set(D.x,c.stand,D.z);c.root.rotation.y=0;c.tag.hidden=true;noShade(c);D.who=c;}
     D.who.root.visible=P.clerk.root.visible;D.who.hidden=P.clerk.hidden;}
-  neonStep();
+  neonStep();mainStarStep();
   if(near)townLight.position.set(near.x,2.3,near.z);townLight.intensity=near?.35+.9*dark:0;
   // trying something on ends when the menu goes away (closed, or taken over by another talk) or you leave the shop
   if(tryOn&&(!tryOn.p.isConnected||$('talk').hidden||ride||!inShop(townAt.boutique)||!townOpen(townAt.boutique))){if(tryOn.p.isConnected)$('talk').hidden=true;endTry();}
@@ -257,7 +257,7 @@ function aptBoard(){if(!aptIn())return;
 function aptMenu(line){if(!aptIn())return;
   if(!townOpen(townAt.aptHall)){clinicTalk('🏢 晚風公寓','管理員下班了。早上 6 點到晚上 11 點在櫃台，颱風天不上班。信箱隨時可以開。')('好',aptClose);return;}
   const add=clinicTalk('🏢 晚風公寓',line||(aptMailDay===day?'老陳：「今天的信你拿過了。牆上有租屋公告，有興趣可以看看。」':'老陳：「回來啦！你的信箱好像有信喔，牆上黃銅色那一格。」'));
-  add('開我的信箱',()=>aptMailbox());add('看租屋公告',()=>aptBoard());add('沒事，再見',aptClose);}
+  mainAptButtons(add);add('開我的信箱',()=>aptMailbox());add('看租屋公告',()=>aptBoard());add('沒事，再見',aptClose);}
 // the garage: the mechanic says hello, tells you the hours, and fits what only this garage has: a coloured light under your own car.
 // It is one flat glowing sheet just above the road (no real lamp, so it costs one draw), and it goes wherever the car goes.
 let neonCol=-1,neonMesh=null;   // -1 = not fitted
@@ -295,7 +295,7 @@ function garageMenu(line){const P=townAt.garage;if(ride){say('先下車，走進
   if(!inShop(P)){say('走進修車廠裡，才能跟阿坤說話。');return;}
   if(!townOpen(P)){clinicTalk('🔧 夕陽修車廠','修車廠打烊了。早上 8 點到晚上 7 點營業，颱風天不開。')('好',()=>{$('talk').hidden=true;});return;}
   const add=clinicTalk('🔧 夕陽修車廠',line||'阿坤：「喔，來啦！要看車嗎？」');
-  add('打聲招呼',()=>{stats.garage=(stats.garage||0)+1;actKey='';saveGame();garageMenu('阿坤放下扳手：「你好啊！我是阿坤，這間修車廠我顧的。車子有什麼事，停到門口來找我。」');});
+  mainGarageButtons(add);add('打聲招呼',()=>{stats.garage=(stats.garage||0)+1;actKey='';saveGame();garageMenu('阿坤放下扳手：「你好啊！我是阿坤，這間修車廠我顧的。車子有什麼事，停到門口來找我。」');});
   add('問營業時間',()=>garageMenu('阿坤：「早上 8 點開到晚上 7 點，颱風天休息。」'));
   add('修車',()=>fixMenu());
   add('底盤彩燈',()=>neonMenu());
