@@ -33,6 +33,8 @@ function trialEnd(V){const r=V.r;if(ride===r)return false;
   const q=[CARLOT.stands[V.stand],...CARLOT.stands].find(free);if(!q)return false;   // every stand taken, or you are standing on it
   putRide(r,q.x,q.z,q.h);r.trial=false;r.fuel=1;r.dmg=0;V.tune(r);r.idle=0;actKey='';return true;}
 function trialStep(dt){for(const V of carShop()){const r=V.r;if(!r.trial)continue;
+  if(r===truck&&truckLoan()){   // lent for a delivery (59-story.js): no reminder and it stays where you leave it; only one that cannot move is fetched
+    if(ride===r||r.dmg<.995&&r.fuel>0){r.idle=0;continue;}r.idle+=dt;if(r.idle>=TRIAL_LEFT&&trialEnd(V)){r.trial=true;say('阿福把借你的小貨車牽回車行修好了。貨還在原來的地方。');saveGame();}continue;}
   if(ride===r){r.idle=0;r.nag-=dt;if(Math.hypot(r.x-CARLOT.x,r.z-65)>TRIAL_FAR&&r.nag<=0){r.nag=20;stats.trialNag=(stats.trialNag||0)+1;say(V.far);}continue;}
   r.idle+=dt;if(r.idle>=TRIAL_LEFT&&trialEnd(V))say(V.back);}}
 // Buying: a vehicle stands on its stand (demo) until you pay. Then it is wheeled to a bay by your home, a sold board takes its place,
@@ -78,8 +80,9 @@ function carLotMenu(line){const C=CARLOT;if(ride){say('先下車，走到車行�
   if(!townOpen(C)){clinicTalk('🚗 夕陽車行','車行打烊了。早上 9 點到晚上 8 點有人在，颱風天不開。')('好',()=>{$('talk').hidden=true;});return;}
   const list=carShop(),left=list.filter(V=>V.r.demo);
   const add=clinicTalk('🚗 夕陽車行',line||(left.length===list.length?'阿福：「歡迎光臨夕陽車行！速克達、跑車和小貨車都可以免費試，喜歡就能買回家。」':left.length?'阿福：「新車開得還順嗎？展示台上的也可以試試看。」':'阿福：「三台車開得還順嗎？有空再來坐坐。」'));
-  for(const V of left){const r=V.r;
-    if(!r.trial)add(V.ask,()=>{for(const o of left)if(o!==V&&o.r.trial)trialEnd(o);r.trial=true;r.idle=0;r.nag=0;stats.trial=(stats.trial||0)+1;actKey='';saveGame();carLotMenu(V.ok);});
+  mainYardButtons(add);
+  for(const V of left){const r=V.r,lent=r===truck&&truckLoan();
+    if(lent){}else if(!r.trial)add(V.ask,()=>{for(const o of left)if(o!==V&&o.r.trial&&!(o.r===truck&&truckLoan()))trialEnd(o);r.trial=true;r.idle=0;r.nag=0;stats.trial=(stats.trial||0)+1;actKey='';saveGame();carLotMenu(V.ok);});
     else add('還車',()=>{if(trialEnd(V))carLotMenu('阿福：「車子收回來了。開起來怎麼樣？喜歡的話，就買一台回家。」');else carLotMenu('阿福：「展示台現在停不下，等一下我再牽回來。」');});
     add(V.buy,()=>{if(buyRide(V))carLotMenu(V.sold);
       else if(!homeBay(r))carLotMenu('阿福：「你家旁邊的停車格有東西擋住了，先移開我才能把車停過去。」');

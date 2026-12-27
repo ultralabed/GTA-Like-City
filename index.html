@@ -6860,6 +6860,23 @@ const EN_DICT={
 "⭐ 主線 1/10「老陳的信」：到晚風公寓大廳找老陳（$60）":"⭐ Story 1/10, “Old Chen’s Letter”: see Old Chen in the Evening Breeze lobby ($60)",
 "⭐ 主線 1/10「老陳的信」：走進修車廠，把信交給阿坤（早上 8 點到晚上 7 點）":"⭐ Story 1/10, “Old Chen’s Letter”: walk into the garage and give Kun the letter (8 am to 7 pm)",
 "⭐ 主線 1/10「老陳的信」：回晚風公寓大廳告訴老陳（早上 6 點到晚上 11 點）":"⭐ Story 1/10, “Old Chen’s Letter”: go back to the Evening Breeze lobby and tell Old Chen (6 am to 11 pm)",
+"主線 3/10：2 箱貨都上車了。開到加油站小舖（卸貨點下一版開放）":"Story 3/10: both boxes are loaded. Drive to the gas station shop (the drop-off opens in the next version)",
+"主線 3/10：把你的小貨車開到車行，載阿福的 2 箱貨":"Story 3/10: drive your pickup to the car yard to load Fu’s 2 boxes",
+"主線 3/10：貨斗滿了，先把自己的木箱抱下來，再放阿福的貨":"Story 3/10: the load bed is full. Take your own crates out first, then load Fu’s boxes",
+"阿福：「你手上還有別的事吧？忙完再來幫我送貨。」":"Fu: “You’re busy with something else, aren’t you? Come back for the delivery when you’re done.”",
+"阿福：「地上沒地方放貨，先把旁邊清一清再來。」":"Fu: “There’s no room on the ground for the boxes. Clear the space first.”",
+"阿福：「這 2 箱要送到加油站小舖。你沒有小貨車，展示台上那台綠色的先借你，事情辦完再還。」":"Fu: “These 2 boxes go to the gas station shop. You have no pickup, so take the green one on the stand. Bring it back when the job is done.”",
+"阿福：「這 2 箱要送到加油站小舖。把你的小貨車開過來，搬上貨斗就好。」":"Fu: “These 2 boxes go to the gas station shop. Bring your pickup over and put them in the back.”",
+"阿福：「沒關係，貨我先收起來，有空再來送。」":"Fu: “That’s all right. I’ll put the boxes away. Come back when you have time.”",
+"⭐ 幫阿福送貨到加油站（主線任務，$120）":"⭐ Deliver Fu’s goods to the gas station (story mission, $120)",
+"這趟貨先不送了":"Drop this goods run",
+"⭐ 主線 4/10：敬請期待":"⭐ Story 4/10: coming soon",
+"⭐ 主線 3/10「阿福的貨」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$120）":"⭐ Story 3/10, “Fu’s Goods”: see Fu at Sunset Motors (9 am to 8 pm, $120)",
+"借來的小貨車只載阿福的貨。":"The borrowed pickup only carries Fu’s goods.",
+"阿福把借你的小貨車牽回車行修好了。貨還在原來的地方。":"Fu fetched the borrowed pickup and fixed it at the yard. The boxes are where they were.",
+"你的小貨車":"Your pickup",
+"阿福的貨":"Fu’s goods",
+"小貨車貨斗":"Pickup bed",
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -8069,6 +8086,7 @@ const EN_TPL=[
 [["🍱 "," 號收到便當了！還剩 "," 家。"],"🍱 Number ⟦1⟧ has its lunch! ⟦2⟧ to go."],
 [["⭐ 主線任務 2「熱便當快送」完成！還剩 "," 秒，阿珠給你 $","。"],"⭐ Story mission 2, “Hot Lunch Run”, is done with ⟦1⟧ seconds to spare! Zhu gives you $⟦2⟧."],
 [["⭐ 主線 2/10「熱便當快送」：開車把便當送到 "," 號門口"],"⭐ Story 2/10, “Hot Lunch Run”: drive the lunches to the doors of ⟦1⟧"],
+[["主線 3/10：把車行地上的紫色貨箱放上小貨車貨斗（已放 ","/2）"],"Story 3/10: put the purple boxes at the car yard into the pickup bed (⟦1⟧/2 loaded)"],
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -9974,6 +9992,8 @@ function trialEnd(V){const r=V.r;if(ride===r)return false;
   const q=[CARLOT.stands[V.stand],...CARLOT.stands].find(free);if(!q)return false;   // every stand taken, or you are standing on it
   putRide(r,q.x,q.z,q.h);r.trial=false;r.fuel=1;r.dmg=0;V.tune(r);r.idle=0;actKey='';return true;}
 function trialStep(dt){for(const V of carShop()){const r=V.r;if(!r.trial)continue;
+  if(r===truck&&truckLoan()){   // lent for a delivery (59-story.js): no reminder and it stays where you leave it; only one that cannot move is fetched
+    if(ride===r||r.dmg<.995&&r.fuel>0){r.idle=0;continue;}r.idle+=dt;if(r.idle>=TRIAL_LEFT&&trialEnd(V)){r.trial=true;say('阿福把借你的小貨車牽回車行修好了。貨還在原來的地方。');saveGame();}continue;}
   if(ride===r){r.idle=0;r.nag-=dt;if(Math.hypot(r.x-CARLOT.x,r.z-65)>TRIAL_FAR&&r.nag<=0){r.nag=20;stats.trialNag=(stats.trialNag||0)+1;say(V.far);}continue;}
   r.idle+=dt;if(r.idle>=TRIAL_LEFT&&trialEnd(V))say(V.back);}}
 // Buying: a vehicle stands on its stand (demo) until you pay. Then it is wheeled to a bay by your home, a sold board takes its place,
@@ -10019,8 +10039,9 @@ function carLotMenu(line){const C=CARLOT;if(ride){say('先下車，走到車行�
   if(!townOpen(C)){clinicTalk('🚗 夕陽車行','車行打烊了。早上 9 點到晚上 8 點有人在，颱風天不開。')('好',()=>{$('talk').hidden=true;});return;}
   const list=carShop(),left=list.filter(V=>V.r.demo);
   const add=clinicTalk('🚗 夕陽車行',line||(left.length===list.length?'阿福：「歡迎光臨夕陽車行！速克達、跑車和小貨車都可以免費試，喜歡就能買回家。」':left.length?'阿福：「新車開得還順嗎？展示台上的也可以試試看。」':'阿福：「三台車開得還順嗎？有空再來坐坐。」'));
-  for(const V of left){const r=V.r;
-    if(!r.trial)add(V.ask,()=>{for(const o of left)if(o!==V&&o.r.trial)trialEnd(o);r.trial=true;r.idle=0;r.nag=0;stats.trial=(stats.trial||0)+1;actKey='';saveGame();carLotMenu(V.ok);});
+  mainYardButtons(add);
+  for(const V of left){const r=V.r,lent=r===truck&&truckLoan();
+    if(lent){}else if(!r.trial)add(V.ask,()=>{for(const o of left)if(o!==V&&o.r.trial&&!(o.r===truck&&truckLoan()))trialEnd(o);r.trial=true;r.idle=0;r.nag=0;stats.trial=(stats.trial||0)+1;actKey='';saveGame();carLotMenu(V.ok);});
     else add('還車',()=>{if(trialEnd(V))carLotMenu('阿福：「車子收回來了。開起來怎麼樣？喜歡的話，就買一台回家。」');else carLotMenu('阿福：「展示台現在停不下，等一下我再牽回來。」');});
     add(V.buy,()=>{if(buyRide(V))carLotMenu(V.sold);
       else if(!homeBay(r))carLotMenu('阿福：「你家旁邊的停車格有東西擋住了，先移開我才能把車停過去。」');
@@ -14258,7 +14279,7 @@ function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>
   c.lost=d>(onAnyRoad(tx,tz)?60:24)?c.lost+dt:0;if(heat===0||c.lost>9){                           // on the road it sees you from far off; off the road (lawns, beach, sea) you only need to get 24 m clear
 if(heat)say('你甩掉巡邏車了。不過星星還在，再被看到違規它會再來。');c.on=false;c.g.visible=false;c.offAt=now;}}
 const SAVE_KEY='sunset-street-save-1';
-function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({mainDone,mainStage,mainT:+mainT.toFixed(1),mainGot,crates:crateSave(),clinicReg,fluShot,aptMailDay,neonCol,fuelCan,coldWarm:!!(meCold&&meCold.warm),cold:meCold?meCold.day:null,coldDay:meColdDay,wetMe:+meWet.toFixed(2),stools:stoolSave(),chairs:chairSave(),trunk:trunkSave(),whistled:people.filter(n=>n.whistleDay!=null).map(n=>[n.o.name,n.whistleDay]),roofb:roofBallSave(),spillMem:[spillDay,spillJuice?[spillJuice.n.o.name,spillJuice.day]:null],dogScare:people.filter(n=>n.dogScareDay===day).map(n=>[n.o.name,day,n.dogScareTold===day?1:0]),dogHome:pets[0]&&pets[0].scareHome?day:null,carLocked:!!(rides[0]&&rides[0].locked&&!rides[0].away),danceDays:people.filter(n=>n.carDanceDay===day||n.carBobDay===day).map(n=>[n.o.name,n.carDanceDay===day?1:0,n.carBobDay===day?1:0,day]),woke:people.filter(n=>n.wokeDay!=null).map(n=>[n.o.name,n.wokeDay,n.wokeSaid?1:0]),honkMem:people.filter(n=>n.honkMem!=null).map(n=>[n.o.name,n.honkMem,n.honkMemSaid?1:0,n.hornHiDay==null?-1:n.hornHiDay]),peekDays:[kidCarDay,kidPeekDay,npcPeekDay],clock,cash,rep,drinks,plush,clawMiss:claw.miss,kioskBears,kioskLotDay,kioskLotWho,bearBack:lostBearHeld?[lostBearHeld.n.o.name,lostBearHeld.ci]:null,bearLost:lostBear?[lostBear.n.o.name,+lostBear.x.toFixed(2),+lostBear.z.toFixed(2),lostBear.ci,lostBear.day]:null,cheap:[kioskCheap.night,kioskCheap.left],stamps:kioskStamps,sns:[sns.f,sns.posts,sns.likes,sns.feed,sns.npc,sns.req],food,houseKeys,alarmH,stam,bag,order:orderSave(),kept:KEPT,share:shareSave(),hire:hireSave(),castle:castleSave(),kidc:kidCastleSave(),seajob:seaJobSave(),stk:stkSave(),air:airSave(),bank:bankSave(),tre:treSave(),derby:derbySave(),x:onRoofTop?aloft.fx:pos.x,z:onRoofTop?aloft.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,shop:shopSave(),rides:rides.filter(r=>!r.shop).map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit:tryOn?tryOn.was:outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,treats:dogTreats,crumbs,walkDay:dogWalkDay,kgDay:kidGameDay,catFedDay:cat.fedDay||0,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,motoDmg,carDirt,insUntil,safeM,fares,daily,waves,homeOwned,rent:[homeRented,rentDay],stallOwned,stallTill,stallSold,decorOwn,decorAt,starGot,raceBest,seaBest,jetBest,rivalWins,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like])),owe:people.filter(n=>n.owesDrink).map(n=>n.o.name),kidPlay:Object.fromEntries(people.filter(n=>n.seekDay!=null||n.hideDay!=null||n.kidFeedDay!=null||n.iceDay!=null||n.iceBiteDay!=null||n.plushDay!=null||n.clawDay!=null).map(n=>[n.o.name,[n.seekDay==null?-1:n.seekDay,n.hideDay==null?-1:n.hideDay,n.kidFeedDay==null?-1:n.kidFeedDay,n.iceDay==null?-1:n.iceDay,n.iceBiteDay==null?-1:n.iceBiteDay,n.plushDay==null?-1:n.plushDay,n.clawDay==null?-1:n.clawDay]])),pdaily:Object.fromEntries(people.map(n=>[n.o.name,[n.picDay,n.wayDay,n.sunPicDay,n.sunBuddyDay,n.sunSend,n.sunSent,n.sunThank?1:null]]).filter(e=>e[1].some(v=>v!=null))),fav:Object.fromEntries(people.filter(n=>n.favKnown||n.askLook!=null).map(n=>[n.o.name,[n.favKnown?1:0,n.askLook==null?-1:n.askLook]])),look:Object.fromEntries(people.filter(n=>n.lookSeen!=null).map(n=>[n.o.name,n.lookSeen])),sawChase:Object.fromEntries(people.filter(n=>n.sawChase!=null).map(n=>[n.o.name,n.sawChase])),scare:Object.fromEntries(people.filter(n=>n.scaredBy).map(n=>[n.o.name,[n.scaredBy.day,n.scaredBy.why,n.scaredBy.moto?1:0,n.scaredSaid?1:0]])),dents:parked.filter(P=>P.dent).map(P=>[P.m.owner,P.dentFee||30]),tvAsk:[forgotDay,forgot?[forgot.H.id,forgot.n.o.name]:null,tvLeft?tvLeft.H.id:null]}));}catch(e){}}
+function saveGame(){if(noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({mainDone,mainStage,mainT:+mainT.toFixed(1),mainGot,crates:crateSave(),goods:mainYardSave(),clinicReg,fluShot,aptMailDay,neonCol,fuelCan,coldWarm:!!(meCold&&meCold.warm),cold:meCold?meCold.day:null,coldDay:meColdDay,wetMe:+meWet.toFixed(2),stools:stoolSave(),chairs:chairSave(),trunk:trunkSave(),whistled:people.filter(n=>n.whistleDay!=null).map(n=>[n.o.name,n.whistleDay]),roofb:roofBallSave(),spillMem:[spillDay,spillJuice?[spillJuice.n.o.name,spillJuice.day]:null],dogScare:people.filter(n=>n.dogScareDay===day).map(n=>[n.o.name,day,n.dogScareTold===day?1:0]),dogHome:pets[0]&&pets[0].scareHome?day:null,carLocked:!!(rides[0]&&rides[0].locked&&!rides[0].away),danceDays:people.filter(n=>n.carDanceDay===day||n.carBobDay===day).map(n=>[n.o.name,n.carDanceDay===day?1:0,n.carBobDay===day?1:0,day]),woke:people.filter(n=>n.wokeDay!=null).map(n=>[n.o.name,n.wokeDay,n.wokeSaid?1:0]),honkMem:people.filter(n=>n.honkMem!=null).map(n=>[n.o.name,n.honkMem,n.honkMemSaid?1:0,n.hornHiDay==null?-1:n.hornHiDay]),peekDays:[kidCarDay,kidPeekDay,npcPeekDay],clock,cash,rep,drinks,plush,clawMiss:claw.miss,kioskBears,kioskLotDay,kioskLotWho,bearBack:lostBearHeld?[lostBearHeld.n.o.name,lostBearHeld.ci]:null,bearLost:lostBear?[lostBear.n.o.name,+lostBear.x.toFixed(2),+lostBear.z.toFixed(2),lostBear.ci,lostBear.day]:null,cheap:[kioskCheap.night,kioskCheap.left],stamps:kioskStamps,sns:[sns.f,sns.posts,sns.likes,sns.feed,sns.npc,sns.req],food,houseKeys,alarmH,stam,bag,order:orderSave(),kept:KEPT,share:shareSave(),hire:hireSave(),castle:castleSave(),kidc:kidCastleSave(),seajob:seaJobSave(),stk:stkSave(),air:airSave(),bank:bankSave(),tre:treSave(),derby:derbySave(),x:onRoofTop?aloft.fx:pos.x,z:onRoofTop?aloft.fz:aloft?WORLD.isle.z+2.5:pos.z,yaw,shop:shopSave(),rides:rides.filter(r=>!r.shop).map(r=>r.away?[valet.stopX,valet.busDir>0?LN.e:LN.w,valet.busDir>0?0:Math.PI,r.fuel]:[r.x,r.z,r.h,r.fuel]),third,outfit:tryOn?tryOn.was:outfit,mail:[mailDay,mailBox],typhoon:typhoonDay,catTrust:cat.trust,treats:dogTreats,crumbs,walkDay:dogWalkDay,kgDay:kidGameDay,catFedDay:cat.fedDay||0,wallet:wallet.held?wallet.n.o.name:'',litter:[litterBag,litterDone],wear:wearOwned,hairIdx,hairCol,sick:sickWho?[sickWho.o.name,sickWho.sick]:null,wp:waypoint?[waypoint.x,waypoint.z,waypoint.name]:null,day,fishBag,paintIdx,walks,REL,album,shells,gifted,iceCreams,fishGot,isleSeen,carUp,carKind,carDmg,motoDmg,carDirt,insUntil,safeM,fares,daily,waves,homeOwned,rent:[homeRented,rentDay],stallOwned,stallTill,stallSold,decorOwn,decorAt,starGot,raceBest,seaBest,jetBest,rivalWins,paperDay,stats,busTrips,taxiTrips,fishCount,baskets,likes:Object.fromEntries(people.map(n=>[n.o.name,n.like])),owe:people.filter(n=>n.owesDrink).map(n=>n.o.name),kidPlay:Object.fromEntries(people.filter(n=>n.seekDay!=null||n.hideDay!=null||n.kidFeedDay!=null||n.iceDay!=null||n.iceBiteDay!=null||n.plushDay!=null||n.clawDay!=null).map(n=>[n.o.name,[n.seekDay==null?-1:n.seekDay,n.hideDay==null?-1:n.hideDay,n.kidFeedDay==null?-1:n.kidFeedDay,n.iceDay==null?-1:n.iceDay,n.iceBiteDay==null?-1:n.iceBiteDay,n.plushDay==null?-1:n.plushDay,n.clawDay==null?-1:n.clawDay]])),pdaily:Object.fromEntries(people.map(n=>[n.o.name,[n.picDay,n.wayDay,n.sunPicDay,n.sunBuddyDay,n.sunSend,n.sunSent,n.sunThank?1:null]]).filter(e=>e[1].some(v=>v!=null))),fav:Object.fromEntries(people.filter(n=>n.favKnown||n.askLook!=null).map(n=>[n.o.name,[n.favKnown?1:0,n.askLook==null?-1:n.askLook]])),look:Object.fromEntries(people.filter(n=>n.lookSeen!=null).map(n=>[n.o.name,n.lookSeen])),sawChase:Object.fromEntries(people.filter(n=>n.sawChase!=null).map(n=>[n.o.name,n.sawChase])),scare:Object.fromEntries(people.filter(n=>n.scaredBy).map(n=>[n.o.name,[n.scaredBy.day,n.scaredBy.why,n.scaredBy.moto?1:0,n.scaredSaid?1:0]])),dents:parked.filter(P=>P.dent).map(P=>[P.m.owner,P.dentFee||30]),tvAsk:[forgotDay,forgot?[forgot.H.id,forgot.n.o.name]:null,tvLeft?tvLeft.H.id:null]}));}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d.cash!=='number')return false;mainDone=d.mainDone|0;mainStage=d.mainStage|0;mainT=+d.mainT||0;mainGot=d.mainGot|0;mainRestore();if(Array.isArray(d.stools))stoolLoad(d.stools);if(Array.isArray(d.chairs))chairLoad(d.chairs);if(Array.isArray(d.trunk))trunkLoad(d.trunk);if(Array.isArray(d.whistled))for(const e of d.whistled){const n=Array.isArray(e)&&people.find(m=>m.o.name===e[0]);if(n&&typeof e[1]==='number')n.whistleDay=e[1];}if(Array.isArray(d.roofb))roofBallLoad(d.roofb);
   if(Array.isArray(d.spillMem)){if(typeof d.spillMem[0]==='number')spillDay=d.spillMem[0];const J=d.spillMem[1],n=Array.isArray(J)&&people.find(m=>m.o.name===J[0]);spillJuice=n&&typeof J[1]==='number'?{n,day:J[1]}:null;}   // who still owes you a juice for the oranges
   if(Array.isArray(d.dogScare))for(const e of d.dogScare){const n=Array.isArray(e)&&people.find(m=>m.o.name===e[0]);if(n&&typeof e[1]==='number'){n.dogScareDay=e[1];if(e[2])n.dogScareTold=e[1];}}   // the owner still remembers you scared 小黃 today
@@ -14273,7 +14294,7 @@ function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null
   (d.dents||[]).forEach(q=>{const P=parked.find(p=>p.m.owner===q[0]);if(P){P.dent=true;P.dentFee=q[1];dentShow(P,true);}});   // a dent nobody owned up to is still there
   if(d.tvAsk&&d.tvAsk[0]===day){forgotDay=day;const f=d.tvAsk[1],H=f&&houses[f[0]],n=f&&people.find(m=>m.o.name===f[1]);   // a TV favour asked today is still waiting after a reload
     if(H&&n){forgot={H,n};H.S.tv=true;H.wantTv=false;applySwitches();}else if(d.tvAsk[2]!=null&&houses[d.tvAsk[2]]){const T=houses[d.tvAsk[2]];tvLeft={H:T};T.S.tv=true;T.wantTv=false;applySwitches();}}   // wantTv: so the house's own TV keeper does not switch it off on the first frame
-  (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r&&!(i===1&&q[0]===3.3&&q[1]===3.3)){   /* a bicycle never moved from its old place, in your car's way, takes the new one */r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});hireLoad(d.hire);crateLoad(d.crates);return true;}catch(e){return false;}}
+  (d.rides||[]).forEach((q,i)=>{const r=rides[i];if(r&&!(i===1&&q[0]===3.3&&q[1]===3.3)){   /* a bicycle never moved from its old place, in your car's way, takes the new one */r.x=q[0];r.z=q[1];r.h=q[2];if(q[3]!=null)r.fuel=q[3];r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.h;}});hireLoad(d.hire);crateLoad(d.crates);mainYardLoad(d.goods);return true;}catch(e){return false;}}
 let noSave=false;
 // --- your record: how far you have gone and what you have done; reaching a mark earns a badge and a little money ---
 const stats={walk:0,drive:0,jobs:0,earned:0,done:{}};let stLast=null,stCash=null,stQuest=null;
@@ -18545,15 +18566,15 @@ ACTS.plane=[()=>'✈️ 丟紙飛機（還剩 '+(stats.planeLeft||0)+' 架）',(
 // A carried crate is simply what you hold (held), like a ball, but it is never in the physics list: set down it is a
 // low solid thing (lowWall), so it stops you, and you can climb over it. Painted blue-green, so it is not taken for the
 // fixed wooden crates between the shops.
-const CRATE_S=.6,CRATE_AHEAD=.9,crates=[],jobCrates=[];   // crates: the three by your door. jobCrates: the shop's stock (see the job at the end)
-const allCrates=()=>crates.concat(jobCrates);
+const CRATE_S=.6,CRATE_AHEAD=.9,crates=[],jobCrates=[],mainCrates=[];   // crates: the three by your door. jobCrates: the shop's stock (see the job at the end). mainCrates: 阿福's goods (mission 3, 59-story.js)
+const allCrates=()=>crates.concat(jobCrates,mainCrates);
 (function(){
   const paint=(body,line,band)=>{const c=cv(128,128),g=c.getContext('2d');g.fillStyle=body;g.fillRect(0,0,128,128);
     g.fillStyle=line;for(let i=1;i<4;i++)g.fillRect(0,i*32-2,128,4);
     g.strokeStyle='#e9dcc0';g.lineWidth=12;g.strokeRect(6,6,116,116);
     g.fillStyle=band;g.fillRect(12,54,104,20);g.fillStyle='#173f3d';g.fillRect(44,24,40,14);   // a coloured band and a slot for your fingers
     return new THREE.MeshStandardMaterial({map:tex(c,true),roughness:.8});};
-  const geo=new THREE.BoxGeometry(CRATE_S,CRATE_S,CRATE_S),mine=paint('#2f8f8a','#246f6c','#f2c23d'),stock=paint('#b4763f','#94602f','#c4453a');
+  const geo=new THREE.BoxGeometry(CRATE_S,CRATE_S,CRATE_S),mine=paint('#2f8f8a','#246f6c','#f2c23d'),stock=paint('#b4763f','#94602f','#c4453a'),goods=paint('#8a5fa8','#6f4a8a','#f2c23d');
   const skin=new THREE.MeshStandardMaterial({color:0xe8b996,roughness:.8}),sleeve=new THREE.MeshStandardMaterial({color:0xf2c23d,roughness:.9});   // your own skin and yellow top
   const make=(x,z,mat,job)=>{const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=mesh.receiveShadow=true;dyn.add(mesh);
     // two hands clamped on the sides, fingers hooked over the top edge, arms coming back towards you
@@ -18565,6 +18586,7 @@ const allCrates=()=>crates.concat(jobCrates);
     b.home=[x,z];b.cells=[];return b;};
   for(const[x,z]of[[-6.75,2.35],[-5.55,2.3],[-3.8,2.1]]){const b=make(x,z,mine,false);crates.push(b);setCrate(b,x,z);}
   for(let i=0;i<3;i++){const b=make(0,0,stock,true);b.mesh.visible=false;jobCrates.push(b);}
+  for(let i=0;i<2;i++){const b=make(0,0,goods,false);b.main=true;b.mesh.visible=false;mainCrates.push(b);}
 })();
 function setCrate(b,x,z){const h=CRATE_S/2;b.p.set(x,h,z);b.mesh.position.copy(b.p);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(1);for(const q of b.hands)q.visible=false;
   b.col.splice(0,4,x-h,x+h,z-h,z+h);lowWall(b.col,CRATE_S);b.box.splice(0,6,x-h,x+h,0,CRATE_S,z-h,z+h);pboxes.push(b.box);interact.push(b.mesh);crateGrid(b);}
@@ -18581,7 +18603,7 @@ function crateReroute(b){const c=b.col,thru=(x0,z0,x1,z1)=>{const m=Math.ceil(Ma
 // b.bed: which of the two places it is in (null: not loaded). The crate's mesh is then a part of the truck, so it goes where the
 // truck goes; b.from remembers the place while you carry it, so a reload in between puts it back there.
 const BED_X=[-.95,-1.62],BED_Y=.97,BED_MID=1.42;   // local x of the two places and the bed floor (45-cars.js); BED_MID: metres from the truck's middle back to the middle of the bed
-const bedCrate=k=>crates.find(b=>b.bed===k)||null;
+const bedCrate=k=>allCrates().find(b=>b.bed===k)||null;
 const bedMid=()=>[truck.x-Math.cos(truck.h)*BED_MID,truck.z+Math.sin(truck.h)*BED_MID];
 // standing behind the pickup, or beside its back half
 function atBed(){if(ride||onBus||seat||aloft||onRoofTop||climb||vault)return false;const dx=pos.x-truck.x,dz=pos.z-truck.z,c=Math.cos(truck.h),s=Math.sin(truck.h),along=dx*c-dz*s,side=dx*s+dz*c;
@@ -18593,16 +18615,17 @@ function bedAim(){return carrying()&&!held.job&&atBed()&&bedFacing();}
 function bedSet(b,k){b.bed=k;b.from=null;truck.g.add(b.mesh);b.mesh.position.set(BED_X[k],BED_Y+CRATE_S*.45,0);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(.9);for(const q of b.hands)q.visible=false;}
 function bedOff(b){if(b.bed==null)return;b.bed=null;dyn.add(b.mesh);}
 function bedPut(){const b=held,no=why=>{stats.bedRefused=(stats.bedRefused||0)+1;say(why);return false;};
-  if(truck.demo)return no('試開的車不能載箱子。把小貨車買下來才能載。');
+  if(truck.demo&&!truckLoan())return no('試開的車不能載箱子。把小貨車買下來才能載。');
+  if(truck.demo&&!b.main)return no('借來的小貨車只載阿福的貨。');
   if(truckMoving())return no('車還在動，等它停下來再搬。');
   const k=!bedCrate(0)?0:!bedCrate(1)?1:-1;if(k<0)return no('貨斗滿了，最多放 2 箱。');
   held=null;b.held=false;bedSet(b,k);actKey='';stats.bedPut=(stats.bedPut||0)+1;sfxBump();
   say(bedCrate(0)&&bedCrate(1)?'你把木箱放上貨斗了。貨斗放滿了（2 箱）。':'你把木箱放上貨斗了。貨斗裡有 1 箱。');saveGame();return true;}
 // the crate you would take out (the one nearest the tailgate), when you stand by the bed with empty hands
-function bedNear(){if(held||truck.demo||!atBed())return null;const b=bedCrate(1)||bedCrate(0);if(!b)return null;const[x,z]=bedMid();b.p.set(x,CRATE_S/2,z);return b;}
+function bedNear(){if(held||truck.demo&&!truckLoan()||!atBed())return null;const b=bedCrate(1)||bedCrate(0);if(!b)return null;const[x,z]=bedMid();b.p.set(x,CRATE_S/2,z);return b;}
 // the first time you bring a crate up to your own pickup, say what you can do
 let toldBed=false;
-function bedHint(){if(toldBed||truck.demo||bedCrate(0)&&bedCrate(1)||!bedAim()||Math.hypot(pos.x-bedMid()[0],pos.z-bedMid()[1])>3)return;toldBed=true;
+function bedHint(){if(toldBed||truck.demo&&!(truckLoan()&&held&&held.main)||bedCrate(0)&&bedCrate(1)||!bedAim()||Math.hypot(pos.x-bedMid()[0],pos.z-bedMid()[1])>3)return;toldBed=true;
   say(isTouch?'按「放上貨斗」，木箱就放到小貨車上。':padLive()?'按下右搖桿，把木箱放上小貨車的貨斗。':'按 E 把木箱放上小貨車的貨斗。');}
 // saved: where each crate stands, or ['bed',place]. One in your arms is saved where you last picked it up.
 function crateSave(){return crates.map(b=>{const k=b.bed!=null?b.bed:b.held?b.from:null;return k!=null?['bed',k]:[+((b.col[0]+b.col[1])/2).toFixed(2),+((b.col[2]+b.col[3])/2).toFixed(2)];});}
@@ -18699,19 +18722,63 @@ function stockStep(){if(!quest||quest.type!=='stock'){if(jobCrates.some(b=>b.mes
 // Mission 1, 老陳的信: take a letter from 老陳 in the 晚風公寓 lobby to 阿坤 at the garage, then bring the reply back.
 // Mission 2, 熱便當快送: three lunch boxes from 夕陽食堂 to three doors on the far side of the block, against the clock. The clock starts when you
 // first get into (or onto) something with wheels; run out and the job is off, to be taken again at the diner.
+// Mission 3, 阿福的貨: two crates from the car yard into the load bed of a pickup (your own, or one 阿福 lends you until the job is over),
+// to go to the gas station shop. Unloading and pay are not built yet.
+const MAIN3_PAY=120,MAIN3_SPOTS=[[34.9,66.2],[34.9,67.3],[34.9,65.1],[34.9,64],[34.9,68.4],[33.9,68.9]];
 const MAIN1_PAY=60,MAIN2_PAY=90,MAIN2_SECS=90,MAIN2_HOUSES=[10,4,7];
 let mainT=0,mainGot=0,mainTipped=false,mainSaveT=0;   // seconds left (0 = the clock has not started) and which doors have their box (bits), both saved
 const mainLeft=()=>MAIN2_HOUSES.filter((no,i)=>!(mainGot>>i&1));
+const main3On=()=>mainDone===2&&mainStage===1&&!!quest&&quest.type==='main';
+const truckLoan=()=>mainDone===2&&mainStage>0&&truck.demo;
+const main3Loaded=()=>mainCrates.filter(b=>b.bed!=null).length;
+// your own pickup is nowhere near the goods that are still to be loaded
+const main3Far=()=>!truck.demo&&mainCrates.every(b=>b.bed!=null||Math.hypot(b.p.x-truck.x,b.p.z-truck.z)>14);
+function main3Place(){const P=townAt.gasShop;if(main3Loaded()===2)return[P.doorAt[0],P.doorAt[1],P.name];
+  if(main3Far()&&ride!==truck)return[truck.x,truck.z,'你的小貨車'];
+  if(main3Far())return[CARLOT.door[0],CARLOT.door[1],'夕陽車行'];
+  if(held&&held.main){const[x,z]=bedMid();return[x,z,'小貨車貨斗'];}
+  let best=null;for(const b of mainCrates){if(b.bed!=null)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(!best||d<best.d)best={d,at:[b.p.x,b.p.z,'阿福的貨']};}
+  return best.at;}
+function main3Text(){const n=main3Loaded();
+  if(n===2)return'主線 3/10：2 箱貨都上車了。開到加油站小舖（卸貨點下一版開放）';
+  if(main3Far())return'主線 3/10：把你的小貨車開到車行，載阿福的 2 箱貨';
+  if(bedCrate(0)&&bedCrate(1))return'主線 3/10：貨斗滿了，先把自己的木箱抱下來，再放阿福的貨';
+  return'主線 3/10：把車行地上的紫色貨箱放上小貨車貨斗（已放 '+n+'/2）';}
+function mainYardTake(){if(mainDone!==2||mainStage)return;if(quest){carLotMenu('阿福：「你手上還有別的事吧？忙完再來幫我送貨。」');return;}
+  const spots=MAIN3_SPOTS.filter(([x,z])=>stockSpot(x,z));
+  if(spots.length<2){carLotMenu('阿福：「地上沒地方放貨，先把旁邊清一清再來。」');return;}
+  if(truck.demo){const T=carShop().find(V=>V.r===truck);for(const V of carShop())if(V.r.trial&&V.r!==truck)trialEnd(V);trialEnd(T);truck.trial=true;truck.idle=0;}
+  mainCrates.forEach((b,i)=>{b.mesh.visible=true;setCrate(b,spots[i][0],spots[i][1]);crateReroute(b);});
+  mainStage=1;quest=mainQuest();actKey='';stats.goodsTaken=(stats.goodsTaken||0)+1;sfxBell();saveGame();
+  carLotMenu(truck.demo?'阿福：「這 2 箱要送到加油站小舖。你沒有小貨車，展示台上那台綠色的先借你，事情辦完再還。」':'阿福：「這 2 箱要送到加油站小舖。把你的小貨車開過來，搬上貨斗就好。」');}
+// the goods leave the game, and a lent pickup goes back to its stand
+function mainYardClear(){const lent=truckLoan();
+  for(const b of mainCrates){if(held===b){held=null;b.held=false;}bedOff(b);unsetCrate(b);for(const h of b.hands)h.visible=false;b.mesh.visible=false;b.from=null;}
+  quest=null;mainStage=0;actKey='';
+  if(lent&&ride!==truck)trialEnd(carShop().find(V=>V.r===truck));}   // if no stand is free it stays on trial, and trialStep takes it back later
+function mainYardDrop(){if(!main3On())return;mainYardClear();saveGame();carLotMenu('阿福：「沒關係，貨我先收起來，有空再來送。」');}
+function mainYardButtons(add){if(mainDone!==2)return;if(!mainStage)add('⭐ 幫阿福送貨到加油站（主線任務，$120）',mainYardTake);else add('這趟貨先不送了',mainYardDrop);}
+// saved: where each crate stands (or its place in the bed), and where the lent pickup is
+function mainYardSave(){if(!(mainDone===2&&mainStage))return null;
+  return{boxes:mainCrates.map(b=>{const k=b.bed!=null?b.bed:b.held?b.from:null;return k!=null?['bed',k]:[+((b.col[0]+b.col[1])/2).toFixed(2),+((b.col[2]+b.col[3])/2).toFixed(2)];}),
+    loan:truck.demo?[+truck.x.toFixed(2),+truck.z.toFixed(2),+truck.h.toFixed(3),+truck.fuel.toFixed(3),+truck.dmg.toFixed(3)]:null};}
+function mainYardLoad(o){for(const b of mainCrates){bedOff(b);unsetCrate(b);b.mesh.visible=false;b.from=null;}
+  if(!(mainDone===2&&mainStage))return;
+  const q=o&&o.loan;if(truck.demo){truck.trial=true;truck.idle=0;if(Array.isArray(q)&&q.every(Number.isFinite)){putRide(truck,q[0],q[1],q[2]);truck.fuel=q[3];truck.dmg=q[4];}}
+  mainCrates.forEach((b,i)=>{const s=o&&o.boxes&&o.boxes[i];b.mesh.visible=true;
+    if(s&&s[0]==='bed'){const k=s[1]===1?1:0;if(!bedCrate(k)){bedSet(b,k);return;}}
+    const at=s&&Number.isFinite(s[0])&&Number.isFinite(s[1])&&inWorld(s[0],s[1],CRATE_S/2)?s:MAIN3_SPOTS[i];setCrate(b,at[0],at[1]);});}
 function mainPlace(){
-  if(mainDone>=2)return[32.6,69.6,'夕陽車行'];
+  if(mainDone>=3)return[32.6,69.6,'夕陽車行'];
+  if(mainDone===2)return mainStage?main3Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===1){if(!mainStage){const P=townAt.diner;return[P.doorAt[0],P.doorAt[1],P.name];}
     let best=null;for(const no of mainLeft()){const F=houses.find(h=>h.no===no).front,d=Math.hypot(F.x-pos.x,F.z-pos.z);if(!best||d<best.d)best={d,at:[F.x+F.dx*.6,F.z+F.dz*.6,no+' 號門口']};}
     return best.at;}
   const P=townAt[mainStage===1?'garage':'aptHall'];return[P.doorAt[0],P.doorAt[1],P.name];}
 const main2Text=()=>mainT>0?'主線 2/10：外送便當，下車走到門口。已送 '+(3-mainLeft().length)+' 家，還有 '+Math.ceil(mainT)+' 秒':'主線 2/10：3 個便當要開車送。上車就開始計時 '+MAIN2_SECS+' 秒';
-function mainQuest(){const at=mainPlace();if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
+function mainQuest(){const at=mainPlace();if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
 // after a reload the step you were on comes back
-function mainRestore(){if(mainDone<2&&mainStage&&!quest)quest=mainQuest();}
+function mainRestore(){if(mainDone<3&&mainStage&&!quest)quest=mainQuest();}
 const mainOn=s=>!mainDone&&mainStage===s&&!!quest&&quest.type==='main';
 function mainAdvance(s){mainStage=s;quest=mainQuest();actKey='';sfxBell();saveGame();}
 function mainTake(){if(mainDone||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我送信。」');return;}
@@ -18729,7 +18796,8 @@ function mainLunchEnd(){quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';}
 function mainLunchDrop(){if(!main2On())return;mainLunchEnd();saveGame();dinerMenu('阿珠把便當收回保溫箱：「沒關係，有空再來幫我送。」');}
 function mainDinerButtons(add){if(mainDone!==1)return;if(!mainStage)add('⭐ 幫阿珠開車送便當（主線任務，限時，$90）',mainLunchTake);else add('這趟外送先不做了',mainLunchDrop);}
 // every frame while the lunch boxes are out: the clock, and handing one over when you reach a door
-function mainStep(dt){if(!main2On())return;
+function mainStep(dt){if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
+  if(!main2On())return;
   if(!mainT&&ride&&!ride.S.water){mainT=MAIN2_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN2_SECS+' 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。');saveGame();}
   if(mainT>0){mainT=Math.max(0,mainT-dt);
     if(!mainT){mainLunchEnd();stats.lunchLate=(stats.lunchLate||0)+1;sfxBump();say('⌛ 超過時間了，便當涼掉了……回夕陽食堂找阿珠，可以再送一次。');saveGame();return;}
@@ -18745,7 +18813,8 @@ function mainAptButtons(add){if(mainDone)return;if(!mainStage)add('⭐ 幫老陳
 function mainGarageButtons(add){if(mainOn(1))add('⭐ 把老陳的信交給阿坤',mainGive);}
 // the first line of the phone's to-do list
 function mainTodo(){const at=mainPlace();
-  if(mainDone>=2)return{t:'⭐ 主線 3/10：敬請期待（下一個任務會從夕陽車行開始）',at,gone:null};
+  if(mainDone>=3)return{t:'⭐ 主線 4/10：敬請期待',at,gone:null};
+  if(mainDone===2)return{t:!mainStage?'⭐ 主線 3/10「阿福的貨」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$120）':'⭐ '+main3Text(),at,gone:null};
   if(mainDone===1)return{t:!mainStage?'⭐ 主線 2/10「熱便當快送」：到夕陽食堂找阿珠（早上 7 點到晚上 10 點，$90）':'⭐ 主線 2/10「熱便當快送」：開車把便當送到 '+mainLeft().join(' 號、')+' 號門口',at,gone:null};
   const t=!mainStage?'⭐ 主線 1/10「老陳的信」：到晚風公寓大廳找老陳（$60）':mainStage===1?'⭐ 主線 1/10「老陳的信」：走進修車廠，把信交給阿坤（早上 8 點到晚上 7 點）':'⭐ 主線 1/10「老陳的信」：回晚風公寓大廳告訴老陳（早上 6 點到晚上 11 點）';
   return{t,at,gone:null};}
@@ -18755,11 +18824,11 @@ function mainStarStep(){
   if(!mainStar){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.22:.52;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
     mainStar=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffc928}));mainStar.geometry.translate(0,0,-.06);mainStar.userData.dyn=true;scene.add(mainStar);}
   const at=mainPlace(),t=performance.now()/1000;mainStar.visible=Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;
-  mainStar.material.color.setHex(mainDone>=2?0xc9b98a:0xffc928);}
+  mainStar.material.color.setHex(mainDone>=3?0xc9b98a:0xffc928);}
 // the star on the phone map and the little radar (on the radar it stays on the rim when it is farther off)
 function mainMapStar(g,X,Y,k,radar){let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
   const R=radar?k*2.6:k*4,cx=X(x),cy=Y(z),turn=radar?-yaw:0;g.beginPath();for(let i=0;i<10;i++){const a=turn-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
-  g.closePath();g.fillStyle=mainDone>=2?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
+  g.closePath();g.fillStyle=mainDone>=3?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
 
 /* ---------- reflections: photograph the room itself and use it as the mirror image ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,bakedKey='';

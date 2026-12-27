@@ -1205,4 +1205,5 @@ const EN_TPL=[
 [["🍱 "," 號收到便當了！還剩 "," 家。"],"🍱 Number ⟦1⟧ has its lunch! ⟦2⟧ to go."],
 [["⭐ 主線任務 2「熱便當快送」完成！還剩 "," 秒，阿珠給你 $","。"],"⭐ Story mission 2, “Hot Lunch Run”, is done with ⟦1⟧ seconds to spare! Zhu gives you $⟦2⟧."],
 [["⭐ 主線 2/10「熱便當快送」：開車把便當送到 "," 號門口"],"⭐ Story 2/10, “Hot Lunch Run”: drive the lunches to the doors of ⟦1⟧"],
+[["主線 3/10：把車行地上的紫色貨箱放上小貨車貨斗（已放 ","/2）"],"Story 3/10: put the purple boxes at the car yard into the pickup bed (⟦1⟧/2 loaded)"],
 ];

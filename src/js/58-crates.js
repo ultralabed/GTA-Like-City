@@ -2,15 +2,15 @@
 // A carried crate is simply what you hold (held), like a ball, but it is never in the physics list: set down it is a
 // low solid thing (lowWall), so it stops you, and you can climb over it. Painted blue-green, so it is not taken for the
 // fixed wooden crates between the shops.
-const CRATE_S=.6,CRATE_AHEAD=.9,crates=[],jobCrates=[];   // crates: the three by your door. jobCrates: the shop's stock (see the job at the end)
-const allCrates=()=>crates.concat(jobCrates);
+const CRATE_S=.6,CRATE_AHEAD=.9,crates=[],jobCrates=[],mainCrates=[];   // crates: the three by your door. jobCrates: the shop's stock (see the job at the end). mainCrates: 阿福's goods (mission 3, 59-story.js)
+const allCrates=()=>crates.concat(jobCrates,mainCrates);
 (function(){
   const paint=(body,line,band)=>{const c=cv(128,128),g=c.getContext('2d');g.fillStyle=body;g.fillRect(0,0,128,128);
     g.fillStyle=line;for(let i=1;i<4;i++)g.fillRect(0,i*32-2,128,4);
     g.strokeStyle='#e9dcc0';g.lineWidth=12;g.strokeRect(6,6,116,116);
     g.fillStyle=band;g.fillRect(12,54,104,20);g.fillStyle='#173f3d';g.fillRect(44,24,40,14);   // a coloured band and a slot for your fingers
     return new THREE.MeshStandardMaterial({map:tex(c,true),roughness:.8});};
-  const geo=new THREE.BoxGeometry(CRATE_S,CRATE_S,CRATE_S),mine=paint('#2f8f8a','#246f6c','#f2c23d'),stock=paint('#b4763f','#94602f','#c4453a');
+  const geo=new THREE.BoxGeometry(CRATE_S,CRATE_S,CRATE_S),mine=paint('#2f8f8a','#246f6c','#f2c23d'),stock=paint('#b4763f','#94602f','#c4453a'),goods=paint('#8a5fa8','#6f4a8a','#f2c23d');
   const skin=new THREE.MeshStandardMaterial({color:0xe8b996,roughness:.8}),sleeve=new THREE.MeshStandardMaterial({color:0xf2c23d,roughness:.9});   // your own skin and yellow top
   const make=(x,z,mat,job)=>{const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=mesh.receiveShadow=true;dyn.add(mesh);
     // two hands clamped on the sides, fingers hooked over the top edge, arms coming back towards you
@@ -22,6 +22,7 @@ const allCrates=()=>crates.concat(jobCrates);
     b.home=[x,z];b.cells=[];return b;};
   for(const[x,z]of[[-6.75,2.35],[-5.55,2.3],[-3.8,2.1]]){const b=make(x,z,mine,false);crates.push(b);setCrate(b,x,z);}
   for(let i=0;i<3;i++){const b=make(0,0,stock,true);b.mesh.visible=false;jobCrates.push(b);}
+  for(let i=0;i<2;i++){const b=make(0,0,goods,false);b.main=true;b.mesh.visible=false;mainCrates.push(b);}
 })();
 function setCrate(b,x,z){const h=CRATE_S/2;b.p.set(x,h,z);b.mesh.position.copy(b.p);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(1);for(const q of b.hands)q.visible=false;
   b.col.splice(0,4,x-h,x+h,z-h,z+h);lowWall(b.col,CRATE_S);b.box.splice(0,6,x-h,x+h,0,CRATE_S,z-h,z+h);pboxes.push(b.box);interact.push(b.mesh);crateGrid(b);}
@@ -38,7 +39,7 @@ function crateReroute(b){const c=b.col,thru=(x0,z0,x1,z1)=>{const m=Math.ceil(Ma
 // b.bed: which of the two places it is in (null: not loaded). The crate's mesh is then a part of the truck, so it goes where the
 // truck goes; b.from remembers the place while you carry it, so a reload in between puts it back there.
 const BED_X=[-.95,-1.62],BED_Y=.97,BED_MID=1.42;   // local x of the two places and the bed floor (45-cars.js); BED_MID: metres from the truck's middle back to the middle of the bed
-const bedCrate=k=>crates.find(b=>b.bed===k)||null;
+const bedCrate=k=>allCrates().find(b=>b.bed===k)||null;
 const bedMid=()=>[truck.x-Math.cos(truck.h)*BED_MID,truck.z+Math.sin(truck.h)*BED_MID];
 // standing behind the pickup, or beside its back half
 function atBed(){if(ride||onBus||seat||aloft||onRoofTop||climb||vault)return false;const dx=pos.x-truck.x,dz=pos.z-truck.z,c=Math.cos(truck.h),s=Math.sin(truck.h),along=dx*c-dz*s,side=dx*s+dz*c;
@@ -50,16 +51,17 @@ function bedAim(){return carrying()&&!held.job&&atBed()&&bedFacing();}
 function bedSet(b,k){b.bed=k;b.from=null;truck.g.add(b.mesh);b.mesh.position.set(BED_X[k],BED_Y+CRATE_S*.45,0);b.mesh.rotation.set(0,0,0);b.mesh.scale.setScalar(.9);for(const q of b.hands)q.visible=false;}
 function bedOff(b){if(b.bed==null)return;b.bed=null;dyn.add(b.mesh);}
 function bedPut(){const b=held,no=why=>{stats.bedRefused=(stats.bedRefused||0)+1;say(why);return false;};
-  if(truck.demo)return no('試開的車不能載箱子。把小貨車買下來才能載。');
+  if(truck.demo&&!truckLoan())return no('試開的車不能載箱子。把小貨車買下來才能載。');
+  if(truck.demo&&!b.main)return no('借來的小貨車只載阿福的貨。');
   if(truckMoving())return no('車還在動，等它停下來再搬。');
   const k=!bedCrate(0)?0:!bedCrate(1)?1:-1;if(k<0)return no('貨斗滿了，最多放 2 箱。');
   held=null;b.held=false;bedSet(b,k);actKey='';stats.bedPut=(stats.bedPut||0)+1;sfxBump();
   say(bedCrate(0)&&bedCrate(1)?'你把木箱放上貨斗了。貨斗放滿了（2 箱）。':'你把木箱放上貨斗了。貨斗裡有 1 箱。');saveGame();return true;}
 // the crate you would take out (the one nearest the tailgate), when you stand by the bed with empty hands
-function bedNear(){if(held||truck.demo||!atBed())return null;const b=bedCrate(1)||bedCrate(0);if(!b)return null;const[x,z]=bedMid();b.p.set(x,CRATE_S/2,z);return b;}
+function bedNear(){if(held||truck.demo&&!truckLoan()||!atBed())return null;const b=bedCrate(1)||bedCrate(0);if(!b)return null;const[x,z]=bedMid();b.p.set(x,CRATE_S/2,z);return b;}
 // the first time you bring a crate up to your own pickup, say what you can do
 let toldBed=false;
-function bedHint(){if(toldBed||truck.demo||bedCrate(0)&&bedCrate(1)||!bedAim()||Math.hypot(pos.x-bedMid()[0],pos.z-bedMid()[1])>3)return;toldBed=true;
+function bedHint(){if(toldBed||truck.demo&&!(truckLoan()&&held&&held.main)||bedCrate(0)&&bedCrate(1)||!bedAim()||Math.hypot(pos.x-bedMid()[0],pos.z-bedMid()[1])>3)return;toldBed=true;
   say(isTouch?'按「放上貨斗」，木箱就放到小貨車上。':padLive()?'按下右搖桿，把木箱放上小貨車的貨斗。':'按 E 把木箱放上小貨車的貨斗。');}
 // saved: where each crate stands, or ['bed',place]. One in your arms is saved where you last picked it up.
 function crateSave(){return crates.map(b=>{const k=b.bed!=null?b.bed:b.held?b.from:null;return k!=null?['bed',k]:[+((b.col[0]+b.col[1])/2).toFixed(2),+((b.col[2]+b.col[3])/2).toFixed(2)];});}
