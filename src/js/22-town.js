@@ -321,6 +321,7 @@ function gasMenu(line){const P=townAt.gasShop;if(ride){say('先下車，走進�
   if(!inShop(P)){say('走進加油站小舖裡，才能買東西。');return;}
   if(!townOpen(P)){clinicTalk('⛽ 加油站小舖','小舖打烊了。早上 6 點到晚上 10 點營業，颱風天不開。加油機還是可以用。')('好',()=>{$('talk').hidden=true;});return;}
   const add=clinicTalk('⛽ 加油站小舖',line||(fuelCan?'阿芬：「你手上已經有一桶了。車子沒油的時候，站在車旁倒進去就好。」':'阿芬：「備用油桶 $25，一次只能帶一桶。半路沒油，下車站在車旁就能倒。」你有 $'+cash+'。'));
+  mainGasButtons(add);
   if(!fuelCan)add('買備用油桶 $25',()=>{if(cardShort(CAN_PRICE)){gasMenu('阿芬：「一桶 $25，錢帶夠再來喔。」');return;}cash-=CAN_PRICE;fuelCan=true;sfxCoin();stats.gasShop=(stats.gasShop||0)+1;actKey='';saveGame();gasMenu('阿芬遞給你一桶油：「拿好喔，用掉了再來買。」');});
   add(fuelCan?'好':'不用了，謝謝',()=>{$('talk').hidden=true;});}
 // its picture on the two maps

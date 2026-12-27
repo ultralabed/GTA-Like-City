@@ -99,6 +99,7 @@ function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[
   return null;}
 function placeCrate(){if(!carrying())return false;const b=held,x=pos.x-Math.sin(yaw)*CRATE_AHEAD,z=pos.z-Math.cos(yaw)*CRATE_AHEAD;
   if(b.job&&atPallet(x,z))return stockDeliver(b,x,z);
+  if(b.main&&atMain3Drop(x,z))return main3Deliver(b,x,z);
   if(bedAim())return bedPut();
   const why=cratePlaceWhy(x,z);
   if(why){stats.crateRefused=(stats.crateRefused||0)+1;say(why);return false;}

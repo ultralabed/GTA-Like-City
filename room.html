@@ -6852,7 +6852,6 @@ const EN_DICT={
 "⭐ 主線 1/10「老陳的信」：到晚風公寓大廳找老陳（$60）":"⭐ Story 1/10, “Old Chen’s Letter”: see Old Chen in the Evening Breeze lobby ($60)",
 "⭐ 主線 1/10「老陳的信」：走進修車廠，把信交給阿坤（早上 8 點到晚上 7 點）":"⭐ Story 1/10, “Old Chen’s Letter”: walk into the garage and give Kun the letter (8 am to 7 pm)",
 "⭐ 主線 1/10「老陳的信」：回晚風公寓大廳告訴老陳（早上 6 點到晚上 11 點）":"⭐ Story 1/10, “Old Chen’s Letter”: go back to the Evening Breeze lobby and tell Old Chen (6 am to 11 pm)",
-"主線 3/10：2 箱貨都上車了。開到加油站小舖（卸貨點下一版開放）":"Story 3/10: both boxes are loaded. Drive to the gas station shop (the drop-off opens in the next version)",
 "主線 3/10：把你的小貨車開到車行，載阿福的 2 箱貨":"Story 3/10: drive your pickup to the car yard to load Fu’s 2 boxes",
 "主線 3/10：貨斗滿了，先把自己的木箱抱下來，再放阿福的貨":"Story 3/10: the load bed is full. Take your own crates out first, then load Fu’s boxes",
 "阿福：「你手上還有別的事吧？忙完再來幫我送貨。」":"Fu: “You’re busy with something else, aren’t you? Come back for the delivery when you’re done.”",
@@ -6869,6 +6868,16 @@ const EN_DICT={
 "你的小貨車":"Your pickup",
 "阿福的貨":"Fu’s goods",
 "小貨車貨斗":"Pickup bed",
+"卸貨處":"Unloading spot",
+"主線 3/10：2 箱都卸好了。走進加油站小舖找阿芬領錢":"Story 3/10: both boxes are unloaded. Go into the gas station shop and see Fen to get paid",
+"主線 3/10：貨裝好了。開到加油站小舖":"Story 3/10: the goods are loaded. Drive to the gas station shop",
+"貨要用小貨車載過來。先把小貨車開到加油站。":"The goods have to come on the pickup. Drive the pickup to the gas station first.",
+"2 箱都放到卸貨處了。走進加油站小舖找阿芬領錢。":"Both boxes are on the unloading spot. Go into the gas station shop and see Fen to get paid.",
+"放好 1 箱了。還有 1 箱。":"One box is down. One to go.",
+"阿芬看看門口：「才 1 箱喔？還少 1 箱，兩箱都放到卸貨處我再簽收。」":"Fen looks out of the door: “Only one box? There’s one missing. Put both on the unloading spot and I’ll sign for them.”",
+"阿芬：「阿福的貨喔？先把 2 箱放到門口的卸貨處，我再簽收。」":"Fen: “Goods from Fu? Put the 2 boxes on the unloading spot by the door first, then I’ll sign for them.”",
+"阿芬點了點貨：「2 箱都到了，辛苦你！這是運費。」":"Fen checks the goods: “Both boxes are here, thank you! This is for the delivery.”",
+"⭐ 跟阿芬交阿福的貨":"⭐ Hand Fu’s goods over to Fen",
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -8079,6 +8088,8 @@ const EN_TPL=[
 [["⭐ 主線任務 2「熱便當快送」完成！還剩 "," 秒，阿珠給你 $","。"],"⭐ Story mission 2, “Hot Lunch Run”, is done with ⟦1⟧ seconds to spare! Zhu gives you $⟦2⟧."],
 [["⭐ 主線 2/10「熱便當快送」：開車把便當送到 "," 號門口"],"⭐ Story 2/10, “Hot Lunch Run”: drive the lunches to the doors of ⟦1⟧"],
 [["主線 3/10：把車行地上的紫色貨箱放上小貨車貨斗（已放 ","/2）"],"Story 3/10: put the purple boxes at the car yard into the pickup bed (⟦1⟧/2 loaded)"],
+[["主線 3/10：把貨抱下來，放到小舖門口的卸貨處（已卸 ","/2）"],"Story 3/10: lift the boxes out and set them on the unloading spot by the shop door (⟦1⟧/2 unloaded)"],
+[["⭐ 主線任務 3「阿福的貨」完成！你拿到 $","。"],"⭐ Story mission 3, “Fu’s Goods”, is done! You get $⟦1⟧."],
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -9752,6 +9763,7 @@ function gasMenu(line){const P=townAt.gasShop;if(ride){say('先下車，走進�
   if(!inShop(P)){say('走進加油站小舖裡，才能買東西。');return;}
   if(!townOpen(P)){clinicTalk('⛽ 加油站小舖','小舖打烊了。早上 6 點到晚上 10 點營業，颱風天不開。加油機還是可以用。')('好',()=>{$('talk').hidden=true;});return;}
   const add=clinicTalk('⛽ 加油站小舖',line||(fuelCan?'阿芬：「你手上已經有一桶了。車子沒油的時候，站在車旁倒進去就好。」':'阿芬：「備用油桶 $25，一次只能帶一桶。半路沒油，下車站在車旁就能倒。」你有 $'+cash+'。'));
+  mainGasButtons(add);
   if(!fuelCan)add('買備用油桶 $25',()=>{if(cardShort(CAN_PRICE)){gasMenu('阿芬：「一桶 $25，錢帶夠再來喔。」');return;}cash-=CAN_PRICE;fuelCan=true;sfxCoin();stats.gasShop=(stats.gasShop||0)+1;actKey='';saveGame();gasMenu('阿芬遞給你一桶油：「拿好喔，用掉了再來買。」');});
   add(fuelCan?'好':'不用了，謝謝',()=>{$('talk').hidden=true;});}
 // its picture on the two maps
@@ -18655,6 +18667,7 @@ function cratePlaceWhy(x,z){const h=CRATE_S/2,hits=q=>x+h>q[0]&&x-h<q[1]&&z+h>q[
   return null;}
 function placeCrate(){if(!carrying())return false;const b=held,x=pos.x-Math.sin(yaw)*CRATE_AHEAD,z=pos.z-Math.cos(yaw)*CRATE_AHEAD;
   if(b.job&&atPallet(x,z))return stockDeliver(b,x,z);
+  if(b.main&&atMain3Drop(x,z))return main3Deliver(b,x,z);
   if(bedAim())return bedPut();
   const why=cratePlaceWhy(x,z);
   if(why){stats.crateRefused=(stats.crateRefused||0)+1;say(why);return false;}
@@ -18715,7 +18728,8 @@ function stockStep(){if(!quest||quest.type!=='stock'){if(jobCrates.some(b=>b.mes
 // Mission 2, 熱便當快送: three lunch boxes from 夕陽食堂 to three doors on the far side of the block, against the clock. The clock starts when you
 // first get into (or onto) something with wheels; run out and the job is off, to be taken again at the diner.
 // Mission 3, 阿福的貨: two crates from the car yard into the load bed of a pickup (your own, or one 阿福 lends you until the job is over),
-// to go to the gas station shop. Unloading and pay are not built yet.
+// to go to the gas station shop. There you set both down on the marked spot beside its door (with the pickup brought along) and 阿芬 pays.
+const MAIN3_DROP=[-47.6,64.3],MAIN3_NEAR=16;   // the middle of the unloading spot, and how close the pickup must be brought
 const MAIN3_PAY=120,MAIN3_SPOTS=[[34.9,66.2],[34.9,67.3],[34.9,65.1],[34.9,64],[34.9,68.4],[33.9,68.9]];
 const MAIN1_PAY=60,MAIN2_PAY=90,MAIN2_SECS=90,MAIN2_HOUSES=[10,4,7];
 let mainT=0,mainGot=0,mainTipped=false,mainSaveT=0;   // seconds left (0 = the clock has not started) and which doors have their box (bits), both saved
@@ -18724,15 +18738,22 @@ const main3On=()=>mainDone===2&&mainStage===1&&!!quest&&quest.type==='main';
 const truckLoan=()=>mainDone===2&&mainStage>0&&truck.demo;
 const main3Loaded=()=>mainCrates.filter(b=>b.bed!=null).length;
 // your own pickup is nowhere near the goods that are still to be loaded
-const main3Far=()=>!truck.demo&&mainCrates.every(b=>b.bed!=null||Math.hypot(b.p.x-truck.x,b.p.z-truck.z)>14);
-function main3Place(){const P=townAt.gasShop;if(main3Loaded()===2)return[P.doorAt[0],P.doorAt[1],P.name];
+const main3Far=()=>!truck.demo&&mainCrates.every(b=>b.done||b.bed!=null||Math.hypot(b.p.x-truck.x,b.p.z-truck.z)>14);
+const main3Down=()=>mainCrates.filter(b=>b.done).length;   // boxes standing on the unloading spot
+const atDropDist=(x,z)=>Math.hypot(x-MAIN3_DROP[0],z-MAIN3_DROP[1]);
+// the pickup is at the station and no box was left behind somewhere else
+const main3Arrived=()=>atDropDist(truck.x,truck.z)<MAIN3_NEAR&&mainCrates.every(b=>b.done||b.bed!=null||atDropDist(b.p.x,b.p.z)<20);
+function main3Place(){const P=townAt.gasShop;if(main3Down()===2)return[P.doorAt[0],P.doorAt[1],P.name];
+  if(main3Arrived()||main3Loaded()+main3Down()===2)return[MAIN3_DROP[0],MAIN3_DROP[1],'卸貨處'];
   if(main3Far()&&ride!==truck)return[truck.x,truck.z,'你的小貨車'];
   if(main3Far())return[CARLOT.door[0],CARLOT.door[1],'夕陽車行'];
   if(held&&held.main){const[x,z]=bedMid();return[x,z,'小貨車貨斗'];}
-  let best=null;for(const b of mainCrates){if(b.bed!=null)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(!best||d<best.d)best={d,at:[b.p.x,b.p.z,'阿福的貨']};}
-  return best.at;}
-function main3Text(){const n=main3Loaded();
-  if(n===2)return'主線 3/10：2 箱貨都上車了。開到加油站小舖（卸貨點下一版開放）';
+  let best=null;for(const b of mainCrates){if(b.done||b.bed!=null)continue;const d=Math.hypot(b.p.x-pos.x,b.p.z-pos.z);if(!best||d<best.d)best={d,at:[b.p.x,b.p.z,'阿福的貨']};}
+  return best?best.at:[MAIN3_DROP[0],MAIN3_DROP[1],'卸貨處'];}
+function main3Text(){const n=main3Loaded(),down=main3Down();
+  if(down===2)return'主線 3/10：2 箱都卸好了。走進加油站小舖找阿芬領錢';
+  if(main3Arrived())return'主線 3/10：把貨抱下來，放到小舖門口的卸貨處（已卸 '+down+'/2）';
+  if(n+down===2)return'主線 3/10：貨裝好了。開到加油站小舖';
   if(main3Far())return'主線 3/10：把你的小貨車開到車行，載阿福的 2 箱貨';
   if(bedCrate(0)&&bedCrate(1))return'主線 3/10：貨斗滿了，先把自己的木箱抱下來，再放阿福的貨';
   return'主線 3/10：把車行地上的紫色貨箱放上小貨車貨斗（已放 '+n+'/2）';}
@@ -18740,25 +18761,47 @@ function mainYardTake(){if(mainDone!==2||mainStage)return;if(quest){carLotMenu('
   const spots=MAIN3_SPOTS.filter(([x,z])=>stockSpot(x,z));
   if(spots.length<2){carLotMenu('阿福：「地上沒地方放貨，先把旁邊清一清再來。」');return;}
   if(truck.demo){const T=carShop().find(V=>V.r===truck);for(const V of carShop())if(V.r.trial&&V.r!==truck)trialEnd(V);trialEnd(T);truck.trial=true;truck.idle=0;}
-  mainCrates.forEach((b,i)=>{b.mesh.visible=true;setCrate(b,spots[i][0],spots[i][1]);crateReroute(b);});
+  mainCrates.forEach((b,i)=>{b.done=false;b.mesh.visible=true;setCrate(b,spots[i][0],spots[i][1]);crateReroute(b);});
   mainStage=1;quest=mainQuest();actKey='';stats.goodsTaken=(stats.goodsTaken||0)+1;sfxBell();saveGame();
   carLotMenu(truck.demo?'阿福：「這 2 箱要送到加油站小舖。你沒有小貨車，展示台上那台綠色的先借你，事情辦完再還。」':'阿福：「這 2 箱要送到加油站小舖。把你的小貨車開過來，搬上貨斗就好。」');}
 // the goods leave the game, and a lent pickup goes back to its stand
 function mainYardClear(){const lent=truckLoan();
-  for(const b of mainCrates){if(held===b){held=null;b.held=false;}bedOff(b);unsetCrate(b);for(const h of b.hands)h.visible=false;b.mesh.visible=false;b.from=null;}
+  for(const b of mainCrates){if(held===b){held=null;b.held=false;}bedOff(b);unsetCrate(b);for(const h of b.hands)h.visible=false;b.mesh.visible=false;b.from=null;b.done=false;}
   quest=null;mainStage=0;actKey='';
   if(lent&&ride!==truck)trialEnd(carShop().find(V=>V.r===truck));}   // if no stand is free it stays on trial, and trialStep takes it back later
 function mainYardDrop(){if(!main3On())return;mainYardClear();saveGame();carLotMenu('阿福：「沒關係，貨我先收起來，有空再來送。」');}
 function mainYardButtons(add){if(mainDone!==2)return;if(!mainStage)add('⭐ 幫阿福送貨到加油站（主線任務，$120）',mainYardTake);else add('這趟貨先不送了',mainYardDrop);}
+// a box standing on the spot: it stays there until 阿福's job is over
+function main3Stand(b,x,z){setCrate(b,x,z);b.done=true;const i=interact.indexOf(b.mesh);if(i>=0)interact.splice(i,1);}
+// putting one of the goods down on or near the spot (called from placeCrate, 58-crates.js; (x,z) is where it would have gone)
+const atMain3Drop=(x,z)=>main3On()&&Math.abs(x-MAIN3_DROP[0])<1.7&&Math.abs(z-MAIN3_DROP[1])<1.1;
+function main3Deliver(b,x,z){const h=CRATE_S/2,no=why=>{stats.dropRefused=(stats.dropRefused||0)+1;say(why);return false;};
+  if(atDropDist(truck.x,truck.z)>=MAIN3_NEAR)return no('貨要用小貨車載過來。先把小貨車開到加油站。');
+  const free=[-.65,.65].map(k=>[MAIN3_DROP[0]+k,MAIN3_DROP[1]]).filter(([a,c])=>!(Math.abs(a-pos.x)<h+PR&&Math.abs(c-pos.z)<h+PR)&&!colliders.some(w=>a+h>w[0]+.01&&a-h<w[1]-.01&&c+h>w[2]+.01&&c-h<w[3]-.01))
+    .sort((m,n)=>Math.hypot(m[0]-x,m[1]-z)-Math.hypot(n[0]-x,n[1]-z))[0];
+  if(!free)return no('太靠近了，往後退一步再放。');
+  held=null;b.held=false;b.from=null;main3Stand(b,free[0],free[1]);crateReroute(b);actKey='';sfxBump();stats.goodsDown=(stats.goodsDown||0)+1;
+  say(main3Down()===2?'2 箱都放到卸貨處了。走進加油站小舖找阿芬領錢。':'放好 1 箱了。還有 1 箱。');saveGame();return true;}
+function main3Finish(){if(!main3On())return;const n=main3Down();if(n<2){gasMenu(n?'阿芬看看門口：「才 1 箱喔？還少 1 箱，兩箱都放到卸貨處我再簽收。」':'阿芬：「阿福的貨喔？先把 2 箱放到門口的卸貨處，我再簽收。」');return;}
+  mainYardClear();mainDone=3;cash+=MAIN3_PAY;addRep(2);actKey='';sfxCoin();stats.main3=1;saveGame();
+  say('⭐ 主線任務 3「阿福的貨」完成！你拿到 $'+MAIN3_PAY+'。');gasMenu('阿芬點了點貨：「2 箱都到了，辛苦你！這是運費。」');}
+function mainGasButtons(add){if(main3On())add('⭐ 跟阿芬交阿福的貨',main3Finish);}
+// the unloading spot painted on the ground: made the first time it is needed, shown only while the goods are out
+let main3Mark=null;
+function main3MarkStep(){const on=main3On();if(!main3Mark){if(!on)return;const c=cv(512,192),g=c.getContext('2d');g.fillStyle='#e8b52e';g.fillRect(0,0,512,192);g.fillStyle='#4a4650';g.fillRect(18,18,476,156);
+    g.fillStyle='#ffe28a';g.font='bold 92px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('卸 貨 處',256,100);
+    main3Mark=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.98),new THREE.MeshStandardMaterial({map:tex(c,true),roughness:.95,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));main3Mark.rotation.x=-Math.PI/2;main3Mark.position.set(MAIN3_DROP[0],.006,MAIN3_DROP[1]);main3Mark.userData.dyn=true;main3Mark.receiveShadow=true;scene.add(main3Mark);}
+  main3Mark.visible=on;}
 // saved: where each crate stands (or its place in the bed), and where the lent pickup is
 function mainYardSave(){if(!(mainDone===2&&mainStage))return null;
-  return{boxes:mainCrates.map(b=>{const k=b.bed!=null?b.bed:b.held?b.from:null;return k!=null?['bed',k]:[+((b.col[0]+b.col[1])/2).toFixed(2),+((b.col[2]+b.col[3])/2).toFixed(2)];}),
+  return{boxes:mainCrates.map(b=>{const k=b.bed!=null?b.bed:b.held?b.from:null,x=+((b.col[0]+b.col[1])/2).toFixed(2),z=+((b.col[2]+b.col[3])/2).toFixed(2);return k!=null?['bed',k]:b.done?['done',x,z]:[x,z];}),
     loan:truck.demo?[+truck.x.toFixed(2),+truck.z.toFixed(2),+truck.h.toFixed(3),+truck.fuel.toFixed(3),+truck.dmg.toFixed(3)]:null};}
-function mainYardLoad(o){for(const b of mainCrates){bedOff(b);unsetCrate(b);b.mesh.visible=false;b.from=null;}
+function mainYardLoad(o){for(const b of mainCrates){bedOff(b);unsetCrate(b);b.mesh.visible=false;b.from=null;b.done=false;}
   if(!(mainDone===2&&mainStage))return;
   const q=o&&o.loan;if(truck.demo){truck.trial=true;truck.idle=0;if(Array.isArray(q)&&q.every(Number.isFinite)){putRide(truck,q[0],q[1],q[2]);truck.fuel=q[3];truck.dmg=q[4];}}
   mainCrates.forEach((b,i)=>{const s=o&&o.boxes&&o.boxes[i];b.mesh.visible=true;
     if(s&&s[0]==='bed'){const k=s[1]===1?1:0;if(!bedCrate(k)){bedSet(b,k);return;}}
+    if(s&&s[0]==='done'&&Number.isFinite(s[1])&&Number.isFinite(s[2])){main3Stand(b,s[1],s[2]);return;}
     const at=s&&Number.isFinite(s[0])&&Number.isFinite(s[1])&&inWorld(s[0],s[1],CRATE_S/2)?s:MAIN3_SPOTS[i];setCrate(b,at[0],at[1]);});}
 function mainPlace(){
   if(mainDone>=3)return[32.6,69.6,'夕陽車行'];
@@ -18788,7 +18831,7 @@ function mainLunchEnd(){quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';}
 function mainLunchDrop(){if(!main2On())return;mainLunchEnd();saveGame();dinerMenu('阿珠把便當收回保溫箱：「沒關係，有空再來幫我送。」');}
 function mainDinerButtons(add){if(mainDone!==1)return;if(!mainStage)add('⭐ 幫阿珠開車送便當（主線任務，限時，$90）',mainLunchTake);else add('這趟外送先不做了',mainLunchDrop);}
 // every frame while the lunch boxes are out: the clock, and handing one over when you reach a door
-function mainStep(dt){if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
+function mainStep(dt){main3MarkStep();if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
   if(!main2On())return;
   if(!mainT&&ride&&!ride.S.water){mainT=MAIN2_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN2_SECS+' 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。');saveGame();}
   if(mainT>0){mainT=Math.max(0,mainT-dt);
