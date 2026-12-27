@@ -6878,6 +6878,20 @@ const EN_DICT={
 "阿芬：「阿福的貨喔？先把 2 箱放到門口的卸貨處，我再簽收。」":"Fen: “Goods from Fu? Put the 2 boxes on the unloading spot by the door first, then I’ll sign for them.”",
 "阿芬點了點貨：「2 箱都到了，辛苦你！這是運費。」":"Fen checks the goods: “Both boxes are here, thank you! This is for the delivery.”",
 "⭐ 跟阿芬交阿福的貨":"⭐ Hand Fu’s goods over to Fen",
+"阿福借你的跑車":"Fu’s sports car",
+"你的跑車":"your sports car",
+"檢查點":"checkpoint",
+"阿福：「你手上還有別的事吧？忙完再來幫我試車。」":"Fu: “You’ve got something else on, haven’t you? Come and test the car for me after that.”",
+"阿福：「幫我試試跑車！繞街區一圈，四條路上的圈圈照順序穿過，再開回來。你沒有跑車，展示台上那台藍色的先借你。」":"Fu: “Try the sports car for me! One lap of the block, through the rings on the four roads in order, then bring it back. You don’t have one, so borrow the blue one on the stand.”",
+"阿福：「幫我試試路線！開你的跑車來車行，繞街區一圈，四條路上的圈圈照順序穿過，再開回來。」":"Fu: “Try a route for me! Bring your sports car to the yard, do one lap of the block through the rings on the four roads in order, then come back.”",
+"阿福：「沒關係，有空再來幫我試車。」":"Fu: “No problem. Come and test it when you have time.”",
+"⌛ 超過時間了，這一圈不算。回車行找阿福，可以再跑一次。":"⌛ Out of time, that lap doesn’t count. Go back and see Fu at the yard to try again.",
+"還有圈圈沒穿過，這樣不算跑完。跟著地圖上的金色星星走。":"You missed some rings, so the lap isn’t finished. Follow the gold star on the map.",
+"⭐ 阿福的試車路線（主線任務，限時，$150）":"⭐ Fu’s test route (story mission, timed, $150)",
+"這趟試車先不跑了":"Drop this test drive",
+"阿福把借你的跑車牽回車行修好了。":"Fu took the sports car he lent you back to the yard and fixed it.",
+"⭐ 主線 5/10：敬請期待":"⭐ Story 5/10: coming soon",
+"⭐ 主線 4/10「阿福的試車路線」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$150）":"⭐ Story 4/10, “Fu’s Test Route”: see Fu at Sunset Motors (9 am to 8 pm, $150)",
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -8090,6 +8104,13 @@ const EN_TPL=[
 [["主線 3/10：把車行地上的紫色貨箱放上小貨車貨斗（已放 ","/2）"],"Story 3/10: put the purple boxes at the car yard into the pickup bed (⟦1⟧/2 loaded)"],
 [["主線 3/10：把貨抱下來，放到小舖門口的卸貨處（已卸 ","/2）"],"Story 3/10: lift the boxes out and set them on the unloading spot by the shop door (⟦1⟧/2 unloaded)"],
 [["⭐ 主線任務 3「阿福的貨」完成！你拿到 $","。"],"⭐ Story mission 3, “Fu’s Goods”, is done! You get $⟦1⟧."],
+[["主線 4/10：坐上阿福借你的跑車，上車就開始計時 ", " 秒"],"Story 4/10: get into the sports car Fu lent you. The ⟦1⟧-second clock starts when you do"],
+[["主線 4/10：開你的跑車到車行前面，到了就開始計時 ", " 秒"],"Story 4/10: drive your sports car to the front of the car yard. The ⟦1⟧-second clock starts there"],
+[["主線 4/10：回到跑車上！還有 ", " 秒"],"Story 4/10: get back in the sports car! ⟦1⟧ seconds left"],
+[["主線 4/10：穿過發亮的圈圈（已過 ", "/4），還有 ", " 秒"],"Story 4/10: drive through the glowing rings (⟦1⟧/4 done), ⟦2⟧ seconds left"],
+[["主線 4/10：4 個圈圈都過了，開回車行前面！還有 ", " 秒"],"Story 4/10: all 4 rings done. Drive back to the car yard! ⟦1⟧ seconds left"],
+[["⏱️ 開始計時！", " 秒內繞街區一圈。往西開，照順序穿過發亮的圈圈。"],"⏱️ The clock is running! One lap of the block in ⟦1⟧ seconds. Head west and go through the glowing rings in order."],
+[["⭐ 主線任務 4「阿福的試車路線」完成！還剩 ", " 秒，阿福給你 $", "。"],"⭐ Story mission 4, “Fu’s Test Route”, is done with ⟦1⟧ seconds to spare! Fu gives you $⟦2⟧."],
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -9996,8 +10017,8 @@ function trialEnd(V){const r=V.r;if(ride===r)return false;
   const q=[CARLOT.stands[V.stand],...CARLOT.stands].find(free);if(!q)return false;   // every stand taken, or you are standing on it
   putRide(r,q.x,q.z,q.h);r.trial=false;r.fuel=1;r.dmg=0;V.tune(r);r.idle=0;actKey='';return true;}
 function trialStep(dt){for(const V of carShop()){const r=V.r;if(!r.trial)continue;
-  if(r===truck&&truckLoan()){   // lent for a delivery (59-story.js): no reminder and it stays where you leave it; only one that cannot move is fetched
-    if(ride===r||r.dmg<.995&&r.fuel>0){r.idle=0;continue;}r.idle+=dt;if(r.idle>=TRIAL_LEFT&&trialEnd(V)){r.trial=true;say('阿福把借你的小貨車牽回車行修好了。貨還在原來的地方。');saveGame();}continue;}
+  if(carLent(r)){   // lent for a story job (59-story.js): no reminder and it stays where you leave it; only one that cannot move is fetched
+    if(ride===r||r.dmg<.995&&r.fuel>0){r.idle=0;continue;}r.idle+=dt;if(r.idle>=TRIAL_LEFT&&trialEnd(V)){r.trial=true;say(r===truck?'阿福把借你的小貨車牽回車行修好了。貨還在原來的地方。':'阿福把借你的跑車牽回車行修好了。');saveGame();}continue;}
   if(ride===r){r.idle=0;r.nag-=dt;if(Math.hypot(r.x-CARLOT.x,r.z-65)>TRIAL_FAR&&r.nag<=0){r.nag=20;stats.trialNag=(stats.trialNag||0)+1;say(V.far);}continue;}
   r.idle+=dt;if(r.idle>=TRIAL_LEFT&&trialEnd(V))say(V.back);}}
 // Buying: a vehicle stands on its stand (demo) until you pay. Then it is wheeled to a bay by your home, a sold board takes its place,
@@ -10044,8 +10065,8 @@ function carLotMenu(line){const C=CARLOT;if(ride){say('先下車，走到車行�
   const list=carShop(),left=list.filter(V=>V.r.demo);
   const add=clinicTalk('🚗 夕陽車行',line||(left.length===list.length?'阿福：「歡迎光臨夕陽車行！速克達、跑車和小貨車都可以免費試，喜歡就能買回家。」':left.length?'阿福：「新車開得還順嗎？展示台上的也可以試試看。」':'阿福：「三台車開得還順嗎？有空再來坐坐。」'));
   mainYardButtons(add);
-  for(const V of left){const r=V.r,lent=r===truck&&truckLoan();
-    if(lent){}else if(!r.trial)add(V.ask,()=>{for(const o of left)if(o!==V&&o.r.trial&&!(o.r===truck&&truckLoan()))trialEnd(o);r.trial=true;r.idle=0;r.nag=0;stats.trial=(stats.trial||0)+1;actKey='';saveGame();carLotMenu(V.ok);});
+  for(const V of left){const r=V.r,lent=carLent(r);
+    if(lent){}else if(!r.trial)add(V.ask,()=>{for(const o of left)if(o!==V&&o.r.trial&&!carLent(o.r))trialEnd(o);r.trial=true;r.idle=0;r.nag=0;stats.trial=(stats.trial||0)+1;actKey='';saveGame();carLotMenu(V.ok);});
     else add('還車',()=>{if(trialEnd(V))carLotMenu('阿福：「車子收回來了。開起來怎麼樣？喜歡的話，就買一台回家。」');else carLotMenu('阿福：「展示台現在停不下，等一下我再牽回來。」');});
     add(V.buy,()=>{if(buyRide(V))carLotMenu(V.sold);
       else if(!homeBay(r))carLotMenu('阿福：「你家旁邊的停車格有東西擋住了，先移開我才能把車停過去。」');
@@ -12106,7 +12127,7 @@ function rideStep(dt,f,s){
   if(S.tank)schoolZoneStep(r,dt);
   if(r===rides[0]&&S.tank&&safeM>0&&!(quest&&quest.type==='race')&&onAnyRoad(r.x,r.z)){spdT=Math.abs(r.v)>11.9?spdT+dt:0;   // speeding on the town's roads (over about 43 km/h for 2 seconds) ends a safe-driving run
     if(spdT>2){spdT=0;safeBreak('開太快，超過限速 40 km/h');}}else spdT=0;
-  if(S.tank&&Math.abs(r.v)>11.4&&performance.now()/1000-fastAt>25&&!(quest&&quest.type==='race')){const g=people.find(n=>n.guard);   // over 40 km/h right past the patrolman
+  if(S.tank&&Math.abs(r.v)>11.4&&performance.now()/1000-fastAt>25&&!(quest&&quest.type==='race')&&!main4On()){const g=people.find(n=>n.guard);   // over 40 km/h right past the patrolman
     if(g&&!g.hidden&&Math.hypot(g.pos.x-r.x,g.pos.z-r.z)<13){fastAt=performance.now()/1000;stats.fast=(stats.fast||0)+1;addRep(-1);say('你在巡邏員旁邊開到 '+Math.round(Math.abs(r.v)*3.6)+' km/h！街上限速 40。'+'★'.repeat(heat));}}
   if(S.tank&&onRoad(r.z)&&Math.abs(r.v)>3&&!(quest&&quest.type==='race')&&Math.abs(r.x)<46){const mid=(WORLD.street.z0+WORLD.street.z1)/2,fwd=Math.cos(r.h)*Math.sign(r.v),bad=(r.z>mid+.6&&fwd<-.6)||(r.z<mid-.6&&fwd>.6);   // on the wrong side of the main street, against the traffic
     wrongT=bad?wrongT+dt:0;if(wrongT>2.5&&performance.now()/1000-wrongAt>25){wrongAt=performance.now()/1000;wrongT=0;const g=people.find(n=>n.guard);
@@ -18729,6 +18750,45 @@ function stockStep(){if(!quest||quest.type!=='stock'){if(jobCrates.some(b=>b.mes
 // first get into (or onto) something with wheels; run out and the job is off, to be taken again at the diner.
 // Mission 3, 阿福的貨: two crates from the car yard into the load bed of a pickup (your own, or one 阿福 lends you until the job is over),
 // to go to the gas station shop. There you set both down on the marked spot beside its door (with the pickup brought along) and 阿芬 pays.
+// Mission 4, 阿福的試車路線: a timed lap of the block in the sports car (your own, or one 阿福 lends you), through a glowing ring on each of the
+// four roads in order and back to the yard. The clock starts when you are in the sports car by the yard; run out and it is off, to be taken again.
+const MAIN4_PAY=150,MAIN4_SECS=80,MAIN4_NEAR=18,MAIN4_R=5,MAIN4_END=[30,79.5];
+const MAIN4_GATES=[[-20,79.5],[-71.5,42],[0,9.5],[52.5,44]];   // south road, west road, main street, side street: all right turns, on your own side
+const sportLoan=()=>mainDone===3&&mainStage>0&&sportsCar.demo;
+const carLent=r=>r===truck&&truckLoan()||r===sportsCar&&sportLoan();
+const main4On=()=>mainDone===3&&mainStage===1&&!!quest&&quest.type==='main';
+const atMain4Yard=(x,z)=>Math.hypot(x-CARLOT.door[0],z-CARLOT.door[1])<MAIN4_NEAR;
+function main4Place(){const c=sportsCar;
+  if(ride!==c)return[c.x,c.z,c.demo?'阿福借你的跑車':'你的跑車'];
+  if(!mainT)return[CARLOT.door[0],CARLOT.door[1],'夕陽車行'];
+  const G=MAIN4_GATES[mainGot];return G?[G[0],G[1],'檢查點']:[MAIN4_END[0],MAIN4_END[1],'終點'];}
+function main4Text(){if(!mainT)return sportsCar.demo?'主線 4/10：坐上阿福借你的跑車，上車就開始計時 '+MAIN4_SECS+' 秒':'主線 4/10：開你的跑車到車行前面，到了就開始計時 '+MAIN4_SECS+' 秒';
+  const s=Math.ceil(mainT);if(ride!==sportsCar)return'主線 4/10：回到跑車上！還有 '+s+' 秒';
+  return mainGot<4?'主線 4/10：穿過發亮的圈圈（已過 '+mainGot+'/4），還有 '+s+' 秒':'主線 4/10：4 個圈圈都過了，開回車行前面！還有 '+s+' 秒';}
+function main4Take(){if(mainDone!==3||mainStage)return;if(quest){carLotMenu('阿福：「你手上還有別的事吧？忙完再來幫我試車。」');return;}
+  const c=sportsCar;if(c.demo){const V=carShop().find(v=>v.r===c);for(const o of carShop())if(o.r!==c&&o.r.trial)trialEnd(o);trialEnd(V);c.trial=true;c.idle=0;}
+  mainStage=1;mainT=0;mainGot=0;mainTipped=false;quest=mainQuest();actKey='';stats.lapTaken=(stats.lapTaken||0)+1;sfxBell();saveGame();
+  carLotMenu(c.demo?'阿福：「幫我試試跑車！繞街區一圈，四條路上的圈圈照順序穿過，再開回來。你沒有跑車，展示台上那台藍色的先借你。」':'阿福：「幫我試試路線！開你的跑車來車行，繞街區一圈，四條路上的圈圈照順序穿過，再開回來。」');}
+// the run is over, one way or another: a lent car you have stepped out of goes back to its stand (if you are in it, trialStep fetches it later)
+function main4End(){const lent=sportLoan();quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';if(lent&&ride!==sportsCar)trialEnd(carShop().find(v=>v.r===sportsCar));}
+function main4Drop(){if(!main4On())return;main4End();saveGame();carLotMenu('阿福：「沒關係，有空再來幫我試車。」');}
+// the glowing ring at the next checkpoint: its own copy of the time trial's ring, made the first time it is needed
+let main4Ring=null;
+function main4RingStep(){const on=main4On()&&mainT>0;if(!main4Ring){if(!on)return;main4Ring=new THREE.Mesh(gate.geometry,gate.material.clone());main4Ring.userData.dyn=true;scene.add(main4Ring);}
+  main4Ring.visible=on;if(!on)return;const c=MAIN4_GATES[mainGot]||MAIN4_END,a=MAIN4_GATES[mainGot-1]||(mainGot?c:CARLOT.door);
+  main4Ring.position.set(c[0],2.4,c[1]);main4Ring.rotation.y=[-Math.PI/2,0,Math.PI/2,0,-Math.PI/2][mainGot]||0;main4Ring.material.opacity=.6+.3*Math.sin(performance.now()/150);}
+// every frame of the run: the clock, the rings and the finish
+function main4Step(dt){const inCar=ride===sportsCar;
+  if(!mainT){if(inCar&&atMain4Yard(sportsCar.x,sportsCar.z)){mainT=MAIN4_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN4_SECS+' 秒內繞街區一圈。往西開，照順序穿過發亮的圈圈。');saveGame();}}
+  else{mainT=Math.max(0,mainT-dt);
+    if(!mainT){main4End();stats.lapLate=(stats.lapLate||0)+1;sfxBump();say('⌛ 超過時間了，這一圈不算。回車行找阿福，可以再跑一次。');saveGame();return;}
+    if((mainSaveT+=dt)>3){mainSaveT=0;saveGame();}
+    if(inCar){const G=MAIN4_GATES[mainGot];
+      if(G){if(Math.hypot(G[0]-sportsCar.x,G[1]-sportsCar.z)<MAIN4_R){mainGot++;mainTipped=false;tone(880+mainGot*60,.12,.2,'triangle');actKey='';saveGame();}
+        else if(mainGot&&!mainTipped&&Math.hypot(MAIN4_END[0]-sportsCar.x,MAIN4_END[1]-sportsCar.z)<MAIN4_R){mainTipped=true;say('還有圈圈沒穿過，這樣不算跑完。跟著地圖上的金色星星走。');}}
+      else if(Math.hypot(MAIN4_END[0]-sportsCar.x,MAIN4_END[1]-sportsCar.z)<MAIN4_R+1){const secs=Math.ceil(mainT);quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';mainDone=4;cash+=MAIN4_PAY;addRep(2);stats.main4=1;sfxCoin();saveGame();
+        say('⭐ 主線任務 4「阿福的試車路線」完成！還剩 '+secs+' 秒，阿福給你 $'+MAIN4_PAY+'。');return;}}}
+  quest.at=main4Place();quest.text=main4Text();}
 const MAIN3_DROP=[-47.6,64.3],MAIN3_NEAR=16;   // the middle of the unloading spot, and how close the pickup must be brought
 const MAIN3_PAY=120,MAIN3_SPOTS=[[34.9,66.2],[34.9,67.3],[34.9,65.1],[34.9,64],[34.9,68.4],[33.9,68.9]];
 const MAIN1_PAY=60,MAIN2_PAY=90,MAIN2_SECS=90,MAIN2_HOUSES=[10,4,7];
@@ -18770,7 +18830,8 @@ function mainYardClear(){const lent=truckLoan();
   quest=null;mainStage=0;actKey='';
   if(lent&&ride!==truck)trialEnd(carShop().find(V=>V.r===truck));}   // if no stand is free it stays on trial, and trialStep takes it back later
 function mainYardDrop(){if(!main3On())return;mainYardClear();saveGame();carLotMenu('阿福：「沒關係，貨我先收起來，有空再來送。」');}
-function mainYardButtons(add){if(mainDone!==2)return;if(!mainStage)add('⭐ 幫阿福送貨到加油站（主線任務，$120）',mainYardTake);else add('這趟貨先不送了',mainYardDrop);}
+function mainYardButtons(add){if(mainDone===3){if(!mainStage)add('⭐ 阿福的試車路線（主線任務，限時，$150）',main4Take);else add('這趟試車先不跑了',main4Drop);}
+  if(mainDone!==2)return;if(!mainStage)add('⭐ 幫阿福送貨到加油站（主線任務，$120）',mainYardTake);else add('這趟貨先不送了',mainYardDrop);}
 // a box standing on the spot: it stays there until 阿福's job is over
 function main3Stand(b,x,z){setCrate(b,x,z);b.done=true;const i=interact.indexOf(b.mesh);if(i>=0)interact.splice(i,1);}
 // putting one of the goods down on or near the spot (called from placeCrate, 58-crates.js; (x,z) is where it would have gone)
@@ -18793,10 +18854,12 @@ function main3MarkStep(){const on=main3On();if(!main3Mark){if(!on)return;const c
     main3Mark=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.98),new THREE.MeshStandardMaterial({map:tex(c,true),roughness:.95,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));main3Mark.rotation.x=-Math.PI/2;main3Mark.position.set(MAIN3_DROP[0],.006,MAIN3_DROP[1]);main3Mark.userData.dyn=true;main3Mark.receiveShadow=true;scene.add(main3Mark);}
   main3Mark.visible=on;}
 // saved: where each crate stands (or its place in the bed), and where the lent pickup is
-function mainYardSave(){if(!(mainDone===2&&mainStage))return null;
+function mainYardSave(){if(sportLoan()){const c=sportsCar;return{sport:[+c.x.toFixed(2),+c.z.toFixed(2),+c.h.toFixed(3),+c.fuel.toFixed(3),+c.dmg.toFixed(3)]};}
+  if(!(mainDone===2&&mainStage))return null;
   return{boxes:mainCrates.map(b=>{const k=b.bed!=null?b.bed:b.held?b.from:null,x=+((b.col[0]+b.col[1])/2).toFixed(2),z=+((b.col[2]+b.col[3])/2).toFixed(2);return k!=null?['bed',k]:b.done?['done',x,z]:[x,z];}),
     loan:truck.demo?[+truck.x.toFixed(2),+truck.z.toFixed(2),+truck.h.toFixed(3),+truck.fuel.toFixed(3),+truck.dmg.toFixed(3)]:null};}
 function mainYardLoad(o){for(const b of mainCrates){bedOff(b);unsetCrate(b);b.mesh.visible=false;b.from=null;b.done=false;}
+  if(sportLoan()){const c=sportsCar,s=o&&o.sport;c.trial=true;c.idle=0;if(Array.isArray(s)&&s.every(Number.isFinite)){putRide(c,s[0],s[1],s[2]);c.fuel=s[3];c.dmg=s[4];sportTune(c);}}
   if(!(mainDone===2&&mainStage))return;
   const q=o&&o.loan;if(truck.demo){truck.trial=true;truck.idle=0;if(Array.isArray(q)&&q.every(Number.isFinite)){putRide(truck,q[0],q[1],q[2]);truck.fuel=q[3];truck.dmg=q[4];}}
   mainCrates.forEach((b,i)=>{const s=o&&o.boxes&&o.boxes[i];b.mesh.visible=true;
@@ -18804,16 +18867,17 @@ function mainYardLoad(o){for(const b of mainCrates){bedOff(b);unsetCrate(b);b.me
     if(s&&s[0]==='done'&&Number.isFinite(s[1])&&Number.isFinite(s[2])){main3Stand(b,s[1],s[2]);return;}
     const at=s&&Number.isFinite(s[0])&&Number.isFinite(s[1])&&inWorld(s[0],s[1],CRATE_S/2)?s:MAIN3_SPOTS[i];setCrate(b,at[0],at[1]);});}
 function mainPlace(){
-  if(mainDone>=3)return[32.6,69.6,'夕陽車行'];
+  if(mainDone>=4){const P=townAt.boutique;return[P.doorAt[0],P.doorAt[1],P.name];}
+  if(mainDone===3)return mainStage?main4Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===2)return mainStage?main3Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===1){if(!mainStage){const P=townAt.diner;return[P.doorAt[0],P.doorAt[1],P.name];}
     let best=null;for(const no of mainLeft()){const F=houses.find(h=>h.no===no).front,d=Math.hypot(F.x-pos.x,F.z-pos.z);if(!best||d<best.d)best={d,at:[F.x+F.dx*.6,F.z+F.dz*.6,no+' 號門口']};}
     return best.at;}
   const P=townAt[mainStage===1?'garage':'aptHall'];return[P.doorAt[0],P.doorAt[1],P.name];}
 const main2Text=()=>mainT>0?'主線 2/10：外送便當，下車走到門口。已送 '+(3-mainLeft().length)+' 家，還有 '+Math.ceil(mainT)+' 秒':'主線 2/10：3 個便當要開車送。上車就開始計時 '+MAIN2_SECS+' 秒';
-function mainQuest(){const at=mainPlace();if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
+function mainQuest(){const at=mainPlace();if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
 // after a reload the step you were on comes back
-function mainRestore(){if(mainDone<3&&mainStage&&!quest)quest=mainQuest();}
+function mainRestore(){if(mainDone<4&&mainStage&&!quest)quest=mainQuest();}
 const mainOn=s=>!mainDone&&mainStage===s&&!!quest&&quest.type==='main';
 function mainAdvance(s){mainStage=s;quest=mainQuest();actKey='';sfxBell();saveGame();}
 function mainTake(){if(mainDone||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我送信。」');return;}
@@ -18831,7 +18895,7 @@ function mainLunchEnd(){quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';}
 function mainLunchDrop(){if(!main2On())return;mainLunchEnd();saveGame();dinerMenu('阿珠把便當收回保溫箱：「沒關係，有空再來幫我送。」');}
 function mainDinerButtons(add){if(mainDone!==1)return;if(!mainStage)add('⭐ 幫阿珠開車送便當（主線任務，限時，$90）',mainLunchTake);else add('這趟外送先不做了',mainLunchDrop);}
 // every frame while the lunch boxes are out: the clock, and handing one over when you reach a door
-function mainStep(dt){main3MarkStep();if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
+function mainStep(dt){main3MarkStep();main4RingStep();if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
   if(!main2On())return;
   if(!mainT&&ride&&!ride.S.water){mainT=MAIN2_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN2_SECS+' 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。');saveGame();}
   if(mainT>0){mainT=Math.max(0,mainT-dt);
@@ -18848,7 +18912,8 @@ function mainAptButtons(add){if(mainDone)return;if(!mainStage)add('⭐ 幫老陳
 function mainGarageButtons(add){if(mainOn(1))add('⭐ 把老陳的信交給阿坤',mainGive);}
 // the first line of the phone's to-do list
 function mainTodo(){const at=mainPlace();
-  if(mainDone>=3)return{t:'⭐ 主線 4/10：敬請期待',at,gone:null};
+  if(mainDone>=4)return{t:'⭐ 主線 5/10：敬請期待',at,gone:null};
+  if(mainDone===3)return{t:!mainStage?'⭐ 主線 4/10「阿福的試車路線」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$150）':'⭐ '+main4Text(),at,gone:null};
   if(mainDone===2)return{t:!mainStage?'⭐ 主線 3/10「阿福的貨」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$120）':'⭐ '+main3Text(),at,gone:null};
   if(mainDone===1)return{t:!mainStage?'⭐ 主線 2/10「熱便當快送」：到夕陽食堂找阿珠（早上 7 點到晚上 10 點，$90）':'⭐ 主線 2/10「熱便當快送」：開車把便當送到 '+mainLeft().join(' 號、')+' 號門口',at,gone:null};
   const t=!mainStage?'⭐ 主線 1/10「老陳的信」：到晚風公寓大廳找老陳（$60）':mainStage===1?'⭐ 主線 1/10「老陳的信」：走進修車廠，把信交給阿坤（早上 8 點到晚上 7 點）':'⭐ 主線 1/10「老陳的信」：回晚風公寓大廳告訴老陳（早上 6 點到晚上 11 點）';
@@ -18858,12 +18923,12 @@ let mainStar=null;
 function mainStarStep(){
   if(!mainStar){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.22:.52;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
     mainStar=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffc928}));mainStar.geometry.translate(0,0,-.06);mainStar.userData.dyn=true;scene.add(mainStar);}
-  const at=mainPlace(),t=performance.now()/1000;mainStar.visible=Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;
-  mainStar.material.color.setHex(mainDone>=3?0xc9b98a:0xffc928);}
+  const at=mainPlace(),t=performance.now()/1000;mainStar.visible=!(main4On()&&mainT>0)&&Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;
+  mainStar.material.color.setHex(mainDone>=4?0xc9b98a:0xffc928);}
 // the star on the phone map and the little radar (on the radar it stays on the rim when it is farther off)
 function mainMapStar(g,X,Y,k,radar){let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
   const R=radar?k*2.6:k*4,cx=X(x),cy=Y(z),turn=radar?-yaw:0;g.beginPath();for(let i=0;i<10;i++){const a=turn-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
-  g.closePath();g.fillStyle=mainDone>=3?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
+  g.closePath();g.fillStyle=mainDone>=4?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
 
 /* ---------- reflections: photograph the room itself and use it as the mirror image ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,bakedKey='';

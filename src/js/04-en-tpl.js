@@ -1208,4 +1208,11 @@ const EN_TPL=[
 [["主線 3/10：把車行地上的紫色貨箱放上小貨車貨斗（已放 ","/2）"],"Story 3/10: put the purple boxes at the car yard into the pickup bed (⟦1⟧/2 loaded)"],
 [["主線 3/10：把貨抱下來，放到小舖門口的卸貨處（已卸 ","/2）"],"Story 3/10: lift the boxes out and set them on the unloading spot by the shop door (⟦1⟧/2 unloaded)"],
 [["⭐ 主線任務 3「阿福的貨」完成！你拿到 $","。"],"⭐ Story mission 3, “Fu’s Goods”, is done! You get $⟦1⟧."],
+[["主線 4/10：坐上阿福借你的跑車，上車就開始計時 ", " 秒"],"Story 4/10: get into the sports car Fu lent you. The ⟦1⟧-second clock starts when you do"],
+[["主線 4/10：開你的跑車到車行前面，到了就開始計時 ", " 秒"],"Story 4/10: drive your sports car to the front of the car yard. The ⟦1⟧-second clock starts there"],
+[["主線 4/10：回到跑車上！還有 ", " 秒"],"Story 4/10: get back in the sports car! ⟦1⟧ seconds left"],
+[["主線 4/10：穿過發亮的圈圈（已過 ", "/4），還有 ", " 秒"],"Story 4/10: drive through the glowing rings (⟦1⟧/4 done), ⟦2⟧ seconds left"],
+[["主線 4/10：4 個圈圈都過了，開回車行前面！還有 ", " 秒"],"Story 4/10: all 4 rings done. Drive back to the car yard! ⟦1⟧ seconds left"],
+[["⏱️ 開始計時！", " 秒內繞街區一圈。往西開，照順序穿過發亮的圈圈。"],"⏱️ The clock is running! One lap of the block in ⟦1⟧ seconds. Head west and go through the glowing rings in order."],
+[["⭐ 主線任務 4「阿福的試車路線」完成！還剩 ", " 秒，阿福給你 $", "。"],"⭐ Story mission 4, “Fu’s Test Route”, is done with ⟦1⟧ seconds to spare! Fu gives you $⟦2⟧."],
 ];
