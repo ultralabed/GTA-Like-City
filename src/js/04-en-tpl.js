@@ -1198,4 +1198,11 @@ const EN_TPL=[
 [["阿坤：「汽車車況 ", "%，機車車況 ", "%，跑車車況 ", "%，小貨車車況 ", "%。要修的那一台停到門口的水泥坪上。」"], "Kun: “Car health ⟦1⟧%, bike health ⟦2⟧%, sports car health ⟦3⟧%, pickup health ⟦4⟧%. Park the one you want fixed on the concrete out front.”"],
 [["阿坤：「汽車車況 ", "%，機車車況 ", "%，速克達車況 ", "%，小貨車車況 ", "%。要修的那一台停到門口的水泥坪上。」"], "Kun: “Car health ⟦1⟧%, bike health ⟦2⟧%, scooter health ⟦3⟧%, pickup health ⟦4⟧%. Park the one you want fixed on the concrete out front.”"],
 [["阿坤：「汽車車況 ", "%，機車車況 ", "%，速克達車況 ", "%，跑車車況 ", "%，小貨車車況 ", "%。要修的那一台停到門口的水泥坪上。」"], "Kun: “Car health ⟦1⟧%, bike health ⟦2⟧%, scooter health ⟦3⟧%, sports car health ⟦4⟧%, pickup health ⟦5⟧%. Park the one you want fixed on the concrete out front.”"],
+[["主線 2/10：3 個便當要開車送。上車就開始計時 "," 秒"],"Story 2/10: take the 3 lunch boxes by vehicle. The ⟦1⟧-second clock starts when you get in"],
+[["主線 2/10：外送便當，下車走到門口。已送 "," 家，還有 "," 秒"],"Story 2/10: deliver the lunches, walk up to each door. ⟦1⟧ done, ⟦2⟧ seconds left"],
+[["阿珠把 3 個熱便當交給你：「10 號、4 號、7 號，趁熱送到！上車就開始算 "," 秒，到了下車走到門口就好。」"],"Zhu hands you 3 hot lunch boxes: “Numbers 10, 4 and 7, while they’re hot! You have ⟦1⟧ seconds from the moment you get in. Just walk up to each door.”"],
+[["⏱️ 開始計時！"," 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。"],"⏱️ The clock is running! Deliver all 3 in ⟦1⟧ seconds. Follow the orange route and gold star on the map."],
+[["🍱 "," 號收到便當了！還剩 "," 家。"],"🍱 Number ⟦1⟧ has its lunch! ⟦2⟧ to go."],
+[["⭐ 主線任務 2「熱便當快送」完成！還剩 "," 秒，阿珠給你 $","。"],"⭐ Story mission 2, “Hot Lunch Run”, is done with ⟦1⟧ seconds to spare! Zhu gives you $⟦2⟧."],
+[["⭐ 主線 2/10「熱便當快送」：開車把便當送到 "," 號門口"],"⭐ Story 2/10, “Hot Lunch Run”: drive the lunches to the doors of ⟦1⟧"],
 ];

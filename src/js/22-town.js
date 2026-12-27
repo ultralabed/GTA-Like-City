@@ -216,7 +216,7 @@ function dinerMenu(line){const P=townAt.diner;if(ride){say('先下車，走進�
   const buy=(name,c,fn)=>add(name+' $'+c,()=>{if(cardShort(c)){dinerMenu('阿珠：「這個要 $'+c+' 喔，錢帶夠再來。」');return;}cash-=c;sfxCoin();fn();actKey='';saveGame();});
   buy('熱炒定食（在店裡吃：體力補滿，跑步 3 分鐘不累）',45,()=>{stam=1;buzzUntil=performance.now()+180000;stats.diner=(stats.diner||0)+1;dinerMenu('熱騰騰的定食上桌，你吃得一粒飯都不剩。（體力補滿，3 分鐘內跑步不會累）');});
   buy('外帶便當',32,()=>{food.bento++;stats.dinerOut=(stats.dinerOut||0)+1;dinerMenu('阿珠幫你把便當包好。（放進背包：按 I 可以自己吃，也可以送人）');});
-  add('不用了，謝謝',()=>{el.hidden=true;});}
+  mainDinerButtons(add);add('不用了，謝謝',()=>{el.hidden=true;});}
 // the clinic branch: pay at the desk for a number, then walk over to the doctor. One number is good for one visit, today only.
 // What you can only get here is the flu shot: for three days a soaking in the cold rain does not give you a cold.
 let clinicReg=-1,fluShot=-9;const FLU_DAYS=3;
