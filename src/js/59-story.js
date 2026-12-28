@@ -8,7 +8,7 @@
 // to go to the gas station shop. There you set both down on the marked spot beside its door (with the pickup brought along) and 阿芬 pays.
 // Mission 4, 阿福的試車路線: a timed lap of the block in the sports car (your own, or one 阿福 lends you), through a glowing ring on each of the
 // four roads in order and back to the yard. The clock starts when you are in the sports car by the yard; run out and it is off, to be taken again.
-const MAIN4_PAY=150,MAIN4_SECS=80,MAIN4_NEAR=18,MAIN4_R=5,MAIN4_END=[30,79.5];
+const MAIN4_PAY=150,MAIN4_SECS=120,MAIN4_NEAR=18,MAIN4_R=5,MAIN4_END=[30,79.5];
 const MAIN4_GATES=[[-20,79.5],[-71.5,42],[0,9.5],[52.5,44]];   // south road, west road, main street, side street: all right turns, on your own side
 const sportLoan=()=>mainDone===3&&mainStage>0&&sportsCar.demo;
 const carLent=r=>r===truck&&truckLoan()||r===sportsCar&&sportLoan();

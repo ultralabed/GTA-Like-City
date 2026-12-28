@@ -6676,4 +6676,5 @@ const EN_DICT={
 "阿福把借你的跑車牽回車行修好了。":"Fu took the sports car he lent you back to the yard and fixed it.",
 "⭐ 主線 5/10：敬請期待":"⭐ Story 5/10: coming soon",
 "⭐ 主線 4/10「阿福的試車路線」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$150）":"⭐ Story 4/10, “Fu’s Test Route”: see Fu at Sunset Motors (9 am to 8 pm, $150)",
+"🚗 你的車被夾住了。旁邊的車看到了，讓出一點空間給你，慢慢開出來吧。":"🚗 Your car is boxed in. The cars next to you noticed and are making some room. Drive out slowly.",
 };

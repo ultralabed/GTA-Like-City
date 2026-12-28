@@ -6892,6 +6892,7 @@ const EN_DICT={
 "阿福把借你的跑車牽回車行修好了。":"Fu took the sports car he lent you back to the yard and fixed it.",
 "⭐ 主線 5/10：敬請期待":"⭐ Story 5/10: coming soon",
 "⭐ 主線 4/10「阿福的試車路線」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$150）":"⭐ Story 4/10, “Fu’s Test Route”: see Fu at Sunset Motors (9 am to 8 pm, $150)",
+"🚗 你的車被夾住了。旁邊的車看到了，讓出一點空間給你，慢慢開出來吧。":"🚗 Your car is boxed in. The cars next to you noticed and are making some room. Drive out slowly.",
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -8566,7 +8567,7 @@ const WORLD={
     {type:'clinic',x:61.5,z:-3.2,w:8,d:6,h:6,col:0xeef1ec},      // 夕陽診所: on the grass north of the main road, east of the junction, doors facing the road   // 夕陽小學: the street's children walk here on school days (it stands where a plain block used to)
     {type:'apartment',x:43.8,z:69.2,w:5.4,d:7.4,h:10.5,floors:3,cols:[-2,2],col:0xe6d6bf,sign:'夕陽公寓'},   // a three-storey block of flats at the top of the side street, balconies facing the road
     // lamps along the two roads that close the block
-    ...[24,46,66].flatMap(z=>[{type:'streetLamp',x:-76.2,z,rot:1},{type:'streetLamp',x:-66.8,z:z+10,rot:3}]),
+    ...[24,46,66].flatMap(z=>[{type:'streetLamp',x:-76.2,z,rot:1},{type:'streetLamp',x:-66.8,z:z===66?74.8:z+10,rot:3}]),   // (the last one stands back on the pavement: at z 76 it was in the gutter, on the inside of the turn into the west road)
     ...[-56,-32,-8,16,40].flatMap(x=>[{type:'streetLamp',x:x===-32?-27.5:x,z:74.8},...(x+12<47?[{type:'streetLamp',x:x+12,z:84.2,rot:2}]:[])]),   // (the one at -32 stands a little east, clear of the garage's driveway)
     {type:'streetLamp',x:48.2,z:22,rot:1},{type:'streetLamp',x:48.2,z:40,rot:1},{type:'streetLamp',x:56.8,z:31,rot:3},{type:'streetLamp',x:56.8,z:52,rot:3},
     // trees
@@ -10969,7 +10970,7 @@ const JS={};for(const k of['e','w','s'])for(const c of['r','y','g'])JS[k+c]=new 
   const head=(x,z,pre,ry)=>{cyl(.06,.08,3.4,M.steel,x,1.7,z,10);box(.3,.95,.3,M.black,x,3.6,z);
     [['r',3.9],['y',3.6],['g',3.3]].forEach(q=>[0,Math.PI].forEach(a=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.1,16),JS[pre+q[0]]);m.rotation.y=ry+a;m.position.set(x+Math.sin(ry+a)*.152,q[1],z+Math.cos(ry+a)*.152);scene.add(m);}));
     colliders.push([x-.1,x+.1,z-.1,z+.1]);};
-  head(JX0-1.2,ST.z1+.4,'e',Math.PI/2);head(JX1+1.2,ST.z0-.4,'w',Math.PI/2);head(JX1+.5,ST.z1+2.4,'s',0);
+  head(JX0-2.2,ST.z1+.4,'e',Math.PI/2);head(JX1+1.2,ST.z0-.4,'w',Math.PI/2);head(JX1+.5,ST.z1+2.4,'s',0);   // (the eastbound one stands level with the stop line, clear of the inside of the right turn)
 })();
 function updateJunction(t){const u=(t+11)%52,ph=(a,g,y)=>u>=a&&u<g?'g':u>=g&&u<y?'y':'r';
   jE=ph(0,17,20);jW=ph(0,31,34);jWL=ph(22.5,31,34);jS=ph(36.5,47,50);                // gaps (20-22.5, 34-36.5, 50-52) are all-red
@@ -10985,13 +10986,13 @@ const LJ=[{off:7,a:'g',b:'r'},{off:27,a:'g',b:'r'}];for(const J of LJ)for(const 
   const man=(x,z,m,ry)=>{box(.22,.5,.22,M.black,x,2.3,z);[['stop',2.42],['walk',2.18]].forEach(q=>[0,Math.PI].forEach(a=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(.14,.18),m[q[0]]);o.rotation.y=ry+a;o.position.set(x+Math.sin(ry+a)*.112,q[1],z+Math.cos(ry+a)*.112);scene.add(o);}));};
   const[A,B]=LJ,head=(x,z,m,ry)=>{pole(x,z);lamps(x,z,m,ry);};
   // main street x west road. A walk figure shows the light of the road you are about to cross.
-  head(W.x0-1.2,ST.z1+.4,A.ma,Math.PI/2);head(LP.zebraMain+1.9,ST.z0-.4,A.ma,Math.PI/2);man(LP.zebraMain+1.9,ST.z0-.4,A.ma,0);
+  head(W.x0-2.2,ST.z1+.4,A.ma,Math.PI/2);head(LP.zebraMain+1.9,ST.z0-.4,A.ma,Math.PI/2);man(LP.zebraMain+1.9,ST.z0-.4,A.ma,0);
   head(W.x1+.5,LP.zebraWest+2.1,A.mb,0);man(W.x1+.5,LP.zebraWest+2.1,A.mb,Math.PI/2);
   pole(LP.zebraMain-1.2,ST.z1+1.7);man(LP.zebraMain-1.2,ST.z1+1.7,A.ma,0);pole(W.x0-.5,LP.zebraWest);man(W.x0-.5,LP.zebraWest,A.mb,Math.PI/2);
   // side street x south road
   head(JX0-1.2,LP.zebraSide-2.1,B.ma,0);man(JX0-1.2,LP.zebraSide-2.1,B.ma,Math.PI/2);head(JX1+1.2,R.z1+2.4,B.ma,0);
   head(LP.zebraSouth-2.2,R.z1+.4,B.mb,Math.PI/2);man(LP.zebraSouth-2.2,R.z1+.4,B.mb,0);
-  pole(JX1+.6,LP.zebraSide);man(JX1+.6,LP.zebraSide,B.ma,Math.PI/2);pole(LP.zebraSouth+2.2,R.z0-.4);man(LP.zebraSouth+2.2,R.z0-.4,B.mb,0);
+  pole(JX1+.6,LP.zebraSide);man(JX1+.6,LP.zebraSide,B.ma,Math.PI/2);pole(LP.zebraSouth+2.2,R.z0-1);man(LP.zebraSouth+2.2,R.z0-1,B.mb,0);   // set back a metre: this is the inside of a right turn, and a car cutting it a little used to stop dead on the post
 })();
 function updateLoopLights(t){const lit=(m,on,r,g,b)=>m.color.setRGB(on?r:.1,on?g:.04,on?b:.03);
   for(const J of LJ){const u=(t+J.off)%40;
@@ -11049,6 +11050,7 @@ function updateCars(dt){
   carClock+=dt;const now=carClock;updateSignal(now);updateJunction(now);updateLoopLights(now);          // the lights run on game time, so they pause when the game does
   for(const c of cars){
     if(!c.on){c.t-=dt;if(c.t<=0&&!startCar(c))c.t=2;continue;}
+    if(c.giveT>0)c.giveT-=dt;
     if(c.towing){c.v=0;continue;}
     if(c.uturn){taxiTurnStep(c,dt);continue;}                                                          // the taxi turning round in the side street                                                                   // on the tow truck's hook: the tow moves it, but other cars still see it
     // steer toward the next point on the route
@@ -11066,7 +11068,8 @@ function updateCars(dt){
     const off=c.off||0,see=(x,z,half)=>{const dx=x-px0,dz=z-pz0,d=dx*fx+dz*fz;if(d>-.6&&d<gap&&Math.abs(-dx*fz+dz*fx+off)<half)gap=d;};   // something ahead, within `half` metres either side of my line (my line moves over with me while I am overtaking)
     // your own vehicles count too: the one you are driving, and any you have left standing in the road. A car stops behind one, and if nothing is coming it pulls out and goes round
     let nearRd=1e9,rideGap=1e9;{const g0=gap;gap=1e9;const ghost=c.rideWait>28;
-      for(const rd of rides){if(rd.away||rd.S.water)continue;const mine=rd===ride;if(!mine&&!onAnyRoad(rd.x,rd.z))continue;nearRd=Math.min(nearRd,Math.hypot(rd.x-c.x,rd.z-c.z));if(!mine&&ghost)continue;
+      for(const rd of rides){if(rd.away||rd.S.water)continue;const mine=rd===ride;if(!mine&&!onAnyRoad(rd.x,rd.z))continue;nearRd=Math.min(nearRd,Math.hypot(rd.x-c.x,rd.z-c.z));if(!mine&&ghost||mine&&(c.giveT>0||rd.S.pts.some(k=>{const x=rd.x+Math.cos(rd.h)*k,z=rd.z-Math.sin(rd.h)*k,dx=Math.max(c.box[0]-x,0,x-c.box[1]),dz=Math.max(c.box[2]-z,0,z-c.box[3]);return Math.hypot(dx,dz)<rd.S.R-.25;})))continue;   // (the car you are in, once this one has swung into it on a corner: it drives on, the way you may drive on (rideHit), or both would stand there)
+       
         const rx=Math.cos(rd.h),rz=-Math.sin(rd.h);for(const k of[-1,0,1])see(rd.x+rx*k*rd.S.len,rd.z+rz*k*rd.S.len,1.6);}
       rideGap=gap;gap=Math.min(g0,gap);}
     if(towA.on&&towTruck&&towTruck.g.visible){const T=towTruck.g.position,o=towA.obj;for(const k of[-2.4,0,2.4])see(T.x+towA.dx*k,T.z+towA.dz*k,1.7);   // the tow truck and the car on its hook are in the road too
@@ -11074,7 +11077,8 @@ function updateCars(dt){
     if(!ride&&onAnyRoad(pos.x,pos.z))see(pos.x,pos.z,3.3);                              // you, on foot on the road
     for(const d of pets)if(onAnyRoad(d.x,d.z))see(d.x,d.z,3.3);
     if(spill)for(const o of spill.o)if(!o.got&&onAnyRoad(o.x,o.z))see(o.x,o.z,1.6);         // and for an orange that has rolled into the road                        // drivers stop for the dog too
-    for(const P of parked){const G=P.c.g;if(!G.visible||!((P.away&&P.t<9)||(!P.away&&P.back!=null)))continue;const gx=G.position.x,gz=G.position.z;for(const q of[[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]])see(gx+q[0],gz+q[1],1.7);}   // a neighbour's car pulling out of (or into) its space is in the way too (1.7, not more: once it drives in its own lane, the lane beside it, 3.5 m over, must not see it, or three cars at the junction can wait for each other for good)
+    for(const P of parked){const G=P.c.g;if(!G.visible||!((P.away&&P.t<9)||(!P.away&&P.back!=null)))continue;const gx=G.position.x,gz=G.position.z;const wx=Math.cos(G.rotation.y)*1.7,wz=-Math.sin(G.rotation.y)*1.7,inLane=P.away&&P.ls>7;   // under way in its lane it takes up its own length and no more: seen a lane wide, it stopped a car finishing its left turn at the junction while it waited itself for the next one turning, and the whole street stood still for good
+      for(const q of inLane?[[0,0],[wx,wz],[-wx,-wz]]:[[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]])see(gx+q[0],gz+q[1],1.7);}   // a neighbour's car pulling out of (or into) its space is in the way too (1.7, not more: once it drives in its own lane, the lane beside it, 3.5 m over, must not see it, or three cars at the junction can wait for each other for good)
     for(const n of people){if(n.hidden||!onAnyRoad(n.pos.x,n.pos.z))continue;const A=ACT[n.act];if(n.phase==='at'&&A&&(A.type==='exit'||A.type==='trash'))continue;   // someone standing at a bus stop or waiting at the kerb is not crossing: drive on (or a queue at the stop jams the street for good)
       see(n.pos.x,n.pos.z,3.3);}
     c.still=c.v<.1?(c.still||0)+dt:0;const me=cars.indexOf(c);let holdGap=1e9;                                  // the nearest thing ahead that is a car stopped by a bump or a breakdown: worth pulling out round, like one of yours
@@ -11972,18 +11976,25 @@ function rideHit(r,x,z,h){hitCar=null;hitParked=null;
   if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;for(const q of WORLD.rafts)if(Math.abs(cx-q[0])<q[2]+R&&Math.abs(cz-q[1])<q[2]+R)return true;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
   // something can end up against you without your moving into it (a neighbour walks up, a parked car appears, a door swings): then only a move that brings you closer
   // counts, or you could neither drive on nor back out. A car in traffic that has driven into you does not hold you at all until you are apart
+  // (inBox measures the true distance to the nearest edge: a square margin made a thin lamp post stop you with a third of a metre of air still between you)
   const step=Math.hypot(x-r.x,z-r.z)<1,c0=Math.cos(r.h),s0=Math.sin(r.h),already=touch=>step&&r.S.pts.some(k=>touch(r.x+c0*k,r.z-s0*k));
   const backingOff=(ox,oz,touch)=>Math.hypot(x-ox,z-oz)>=Math.hypot(r.x-ox,r.z-oz)&&already(touch);
-  const inBox=(c,px,pz)=>px>c[0]-R&&px<c[1]+R&&pz>c[2]-R&&pz<c[3]+R,wall=(c,px,pz)=>inBox(c,px,pz)&&!backingOff((c[0]+c[1])/2,(c[2]+c[3])/2,(a,b)=>inBox(c,a,b));
+  const inBox=(c,px,pz)=>{const dx=Math.max(c[0]-px,0,px-c[1]),dz=Math.max(c[2]-pz,0,pz-c[3]);return dx*dx+dz*dz<R*R;},wall=(c,px,pz)=>inBox(c,px,pz)&&!backingOff((c[0]+c[1])/2,(c[2]+c[3])/2,(a,b)=>inBox(c,a,b));
   for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k;
     if(!inWorld(cx,cz,R)||cz<WORLD.shore+.4){edgeSay(cx,cz);return true;}                   // no driving into the sea (or on into the city)
     for(const c of colliders)if(wall(c,cx,cz)){if(c.P)hitParked=c.P;return true;}
     for(const d of doors)if(wall(doorArea(d),cx,cz))return true;
-    for(const c of cars)if(c.on&&inBox(c.box,cx,cz)&&!already((a,b)=>inBox(c.box,a,b))){hitCar=c;return true;}
+    for(const c of cars)if(c.on&&!(c.giveT>0)&&inBox(c.box,cx,cz)&&!already((a,b)=>inBox(c.box,a,b))){hitCar=c;return true;}
     for(const o of rides){if(o===r)continue;const on=(px,pz)=>o.S.pts.some(j=>Math.hypot(o.x+Math.cos(o.h)*j-px,o.z-Math.sin(o.h)*j-pz)<R+o.S.R);if(on(cx,cz)&&!backingOff(o.x,o.z,on))return true;}
     for(const n of people){if(n.hidden)continue;const at=(px,pz)=>Math.hypot(n.pos.x-px,n.pos.z-pz)<R+.3;if(at(cx,cz)&&!backingOff(n.pos.x,n.pos.z,at))return n;}}
   return false;
 }
+// boxed in: you have been pushing for a second and there is not 1.2 m of room either way, whichever way you steer, because of cars in traffic (one swung in against
+// your side, or one stopped in front and one behind, all of them waiting for you). They could stand there for good, so those cars let you slip out and drive on themselves
+function boxedIn(r,dt,a){if(!a||Math.abs(r.v)>1.5){r.pushT=0;return;}if(Math.abs(r.v)>.8)return;r.pushT=(r.pushT||0)+dt;if(r.pushT<1)return;r.pushT=.4;const by=new Set();
+  for(const d of[1,-1])for(const w of[0,.45,-.45]){let x=r.x,z=r.z,h=r.h,hit=false;for(let k=0;k<4&&!hit;k++){h+=w*.3*d;x+=Math.cos(h)*.3*d;z-=Math.sin(h)*.3*d;hit=rideHit(r,x,z,h);}
+    if(!hit)return;if(hitCar)by.add(hitCar);}
+  if(!by.size)return;for(const c of by)c.giveT=4;r.pushT=0;stats.boxedOut=(stats.boxedOut||0)+1;say('🚗 你的車被夾住了。旁邊的車看到了，讓出一點空間給你，慢慢開出來吧。');}
 function nearRide(){let best=null,bd=1e9;for(const r of rides){if(r.away||r.demo&&!r.trial)continue;const d=Math.hypot(r.x-pos.x,r.z-pos.z)-r.S.R;if(d<2&&d<bd){bd=d;best=r;}}return best;}
 function getIn(){const r=nearRide();if(!r||ride||crateNo('搭車或騎車'))return;putDown();standUp();ride=r;r.v=0;vel.x=vel.z=0;jumpY=jumpV=0;if(r.rider)r.rider.visible=true;showItems();
   say(r.say?r.say.in:r.scoot?'你騎上速克達了。W 催油門，S 煞車，A D 轉彎。它起步快、轉彎很靈活，可是沒有機車那麼快。':r.kind==='car'?'你上車了。先按 0 繫安全帶。W 或往前推是油門，S 是煞車和倒車，A D 是方向盤。':r.kind==='moto'?'你騎上機車了。W 催油門，S 煞車，A D 轉彎。它比車子還快，小心騎。':r.jet?(stats.jetRides=(stats.jetRides||0)+1,'')+'你騎上水上摩托車了。W 催油門，S 煞車和倒退，A D 轉彎。它比小船快很多，轉彎也快。要下來請騎回沙灘或碼頭旁邊。':r.kind==='boat'?'你坐上小船了。W 往前，S 煞車和倒退，A D 轉彎。船在水上會滑比較久才停。要下船請開回沙灘旁邊。':'你騎上腳踏車了。W 踩踏板，S 煞車，A D 轉彎。腳踏車可以騎上人行道。');}
@@ -12114,6 +12125,7 @@ function rideStep(dt,f,s){
   const nh=r.h+pull+st*Math.max(-1,Math.min(1,r.v/4))*S.turn*(1-(S.dull||0)*Math.min(1,Math.abs(r.v)/S.max))*(hb?1.9:1)*(1-slip)*dt,nx=r.x+Math.cos(nh)*r.v*dt,nz=r.z-Math.sin(nh)*r.v*dt;
   let hit=r.v?rideHit(r,nx,nz,nh):false;if(!hit&&S.water&&rampSide(r,nx,nz,nh))hit=true;r.bumped-=dt;   // the jump ramp is solid from the sides and the back: you can only run up it from the west
   if(!hit){r.x=nx;r.z=nz;r.h=nh;}
+  if(!S.water&&r.kind!=='bike')boxedIn(r,dt,a);
   driftStep(dt,r,hb&&Math.abs(st)>.3&&Math.abs(r.v)>5&&!hit&&r.g.position.y<.05,hit,st);
   const hardStop=!hb&&!S.water&&a*r.v<0&&Math.abs(r.v)>6;if(hardStop){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1600+Math.random()*400,3,.09);}}   // the tyres squeal
   if(r===rides[0]&&!hit)safeAdd(Math.abs(r.v)*dt);
@@ -18752,7 +18764,7 @@ function stockStep(){if(!quest||quest.type!=='stock'){if(jobCrates.some(b=>b.mes
 // to go to the gas station shop. There you set both down on the marked spot beside its door (with the pickup brought along) and 阿芬 pays.
 // Mission 4, 阿福的試車路線: a timed lap of the block in the sports car (your own, or one 阿福 lends you), through a glowing ring on each of the
 // four roads in order and back to the yard. The clock starts when you are in the sports car by the yard; run out and it is off, to be taken again.
-const MAIN4_PAY=150,MAIN4_SECS=80,MAIN4_NEAR=18,MAIN4_R=5,MAIN4_END=[30,79.5];
+const MAIN4_PAY=150,MAIN4_SECS=120,MAIN4_NEAR=18,MAIN4_R=5,MAIN4_END=[30,79.5];
 const MAIN4_GATES=[[-20,79.5],[-71.5,42],[0,9.5],[52.5,44]];   // south road, west road, main street, side street: all right turns, on your own side
 const sportLoan=()=>mainDone===3&&mainStage>0&&sportsCar.demo;
 const carLent=r=>r===truck&&truckLoan()||r===sportsCar&&sportLoan();

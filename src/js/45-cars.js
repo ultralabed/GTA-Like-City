@@ -419,7 +419,7 @@ const JS={};for(const k of['e','w','s'])for(const c of['r','y','g'])JS[k+c]=new 
   const head=(x,z,pre,ry)=>{cyl(.06,.08,3.4,M.steel,x,1.7,z,10);box(.3,.95,.3,M.black,x,3.6,z);
     [['r',3.9],['y',3.6],['g',3.3]].forEach(q=>[0,Math.PI].forEach(a=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.1,16),JS[pre+q[0]]);m.rotation.y=ry+a;m.position.set(x+Math.sin(ry+a)*.152,q[1],z+Math.cos(ry+a)*.152);scene.add(m);}));
     colliders.push([x-.1,x+.1,z-.1,z+.1]);};
-  head(JX0-1.2,ST.z1+.4,'e',Math.PI/2);head(JX1+1.2,ST.z0-.4,'w',Math.PI/2);head(JX1+.5,ST.z1+2.4,'s',0);
+  head(JX0-2.2,ST.z1+.4,'e',Math.PI/2);head(JX1+1.2,ST.z0-.4,'w',Math.PI/2);head(JX1+.5,ST.z1+2.4,'s',0);   // (the eastbound one stands level with the stop line, clear of the inside of the right turn)
 })();
 function updateJunction(t){const u=(t+11)%52,ph=(a,g,y)=>u>=a&&u<g?'g':u>=g&&u<y?'y':'r';
   jE=ph(0,17,20);jW=ph(0,31,34);jWL=ph(22.5,31,34);jS=ph(36.5,47,50);                // gaps (20-22.5, 34-36.5, 50-52) are all-red
@@ -435,13 +435,13 @@ const LJ=[{off:7,a:'g',b:'r'},{off:27,a:'g',b:'r'}];for(const J of LJ)for(const 
   const man=(x,z,m,ry)=>{box(.22,.5,.22,M.black,x,2.3,z);[['stop',2.42],['walk',2.18]].forEach(q=>[0,Math.PI].forEach(a=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(.14,.18),m[q[0]]);o.rotation.y=ry+a;o.position.set(x+Math.sin(ry+a)*.112,q[1],z+Math.cos(ry+a)*.112);scene.add(o);}));};
   const[A,B]=LJ,head=(x,z,m,ry)=>{pole(x,z);lamps(x,z,m,ry);};
   // main street x west road. A walk figure shows the light of the road you are about to cross.
-  head(W.x0-1.2,ST.z1+.4,A.ma,Math.PI/2);head(LP.zebraMain+1.9,ST.z0-.4,A.ma,Math.PI/2);man(LP.zebraMain+1.9,ST.z0-.4,A.ma,0);
+  head(W.x0-2.2,ST.z1+.4,A.ma,Math.PI/2);head(LP.zebraMain+1.9,ST.z0-.4,A.ma,Math.PI/2);man(LP.zebraMain+1.9,ST.z0-.4,A.ma,0);
   head(W.x1+.5,LP.zebraWest+2.1,A.mb,0);man(W.x1+.5,LP.zebraWest+2.1,A.mb,Math.PI/2);
   pole(LP.zebraMain-1.2,ST.z1+1.7);man(LP.zebraMain-1.2,ST.z1+1.7,A.ma,0);pole(W.x0-.5,LP.zebraWest);man(W.x0-.5,LP.zebraWest,A.mb,Math.PI/2);
   // side street x south road
   head(JX0-1.2,LP.zebraSide-2.1,B.ma,0);man(JX0-1.2,LP.zebraSide-2.1,B.ma,Math.PI/2);head(JX1+1.2,R.z1+2.4,B.ma,0);
   head(LP.zebraSouth-2.2,R.z1+.4,B.mb,Math.PI/2);man(LP.zebraSouth-2.2,R.z1+.4,B.mb,0);
-  pole(JX1+.6,LP.zebraSide);man(JX1+.6,LP.zebraSide,B.ma,Math.PI/2);pole(LP.zebraSouth+2.2,R.z0-.4);man(LP.zebraSouth+2.2,R.z0-.4,B.mb,0);
+  pole(JX1+.6,LP.zebraSide);man(JX1+.6,LP.zebraSide,B.ma,Math.PI/2);pole(LP.zebraSouth+2.2,R.z0-1);man(LP.zebraSouth+2.2,R.z0-1,B.mb,0);   // set back a metre: this is the inside of a right turn, and a car cutting it a little used to stop dead on the post
 })();
 function updateLoopLights(t){const lit=(m,on,r,g,b)=>m.color.setRGB(on?r:.1,on?g:.04,on?b:.03);
   for(const J of LJ){const u=(t+J.off)%40;
@@ -499,6 +499,7 @@ function updateCars(dt){
   carClock+=dt;const now=carClock;updateSignal(now);updateJunction(now);updateLoopLights(now);          // the lights run on game time, so they pause when the game does
   for(const c of cars){
     if(!c.on){c.t-=dt;if(c.t<=0&&!startCar(c))c.t=2;continue;}
+    if(c.giveT>0)c.giveT-=dt;
     if(c.towing){c.v=0;continue;}
     if(c.uturn){taxiTurnStep(c,dt);continue;}                                                          // the taxi turning round in the side street                                                                   // on the tow truck's hook: the tow moves it, but other cars still see it
     // steer toward the next point on the route
@@ -516,7 +517,8 @@ function updateCars(dt){
     const off=c.off||0,see=(x,z,half)=>{const dx=x-px0,dz=z-pz0,d=dx*fx+dz*fz;if(d>-.6&&d<gap&&Math.abs(-dx*fz+dz*fx+off)<half)gap=d;};   // something ahead, within `half` metres either side of my line (my line moves over with me while I am overtaking)
     // your own vehicles count too: the one you are driving, and any you have left standing in the road. A car stops behind one, and if nothing is coming it pulls out and goes round
     let nearRd=1e9,rideGap=1e9;{const g0=gap;gap=1e9;const ghost=c.rideWait>28;
-      for(const rd of rides){if(rd.away||rd.S.water)continue;const mine=rd===ride;if(!mine&&!onAnyRoad(rd.x,rd.z))continue;nearRd=Math.min(nearRd,Math.hypot(rd.x-c.x,rd.z-c.z));if(!mine&&ghost)continue;
+      for(const rd of rides){if(rd.away||rd.S.water)continue;const mine=rd===ride;if(!mine&&!onAnyRoad(rd.x,rd.z))continue;nearRd=Math.min(nearRd,Math.hypot(rd.x-c.x,rd.z-c.z));if(!mine&&ghost||mine&&(c.giveT>0||rd.S.pts.some(k=>{const x=rd.x+Math.cos(rd.h)*k,z=rd.z-Math.sin(rd.h)*k,dx=Math.max(c.box[0]-x,0,x-c.box[1]),dz=Math.max(c.box[2]-z,0,z-c.box[3]);return Math.hypot(dx,dz)<rd.S.R-.25;})))continue;   // (the car you are in, once this one has swung into it on a corner: it drives on, the way you may drive on (rideHit), or both would stand there)
+       
         const rx=Math.cos(rd.h),rz=-Math.sin(rd.h);for(const k of[-1,0,1])see(rd.x+rx*k*rd.S.len,rd.z+rz*k*rd.S.len,1.6);}
       rideGap=gap;gap=Math.min(g0,gap);}
     if(towA.on&&towTruck&&towTruck.g.visible){const T=towTruck.g.position,o=towA.obj;for(const k of[-2.4,0,2.4])see(T.x+towA.dx*k,T.z+towA.dz*k,1.7);   // the tow truck and the car on its hook are in the road too
@@ -524,7 +526,8 @@ function updateCars(dt){
     if(!ride&&onAnyRoad(pos.x,pos.z))see(pos.x,pos.z,3.3);                              // you, on foot on the road
     for(const d of pets)if(onAnyRoad(d.x,d.z))see(d.x,d.z,3.3);
     if(spill)for(const o of spill.o)if(!o.got&&onAnyRoad(o.x,o.z))see(o.x,o.z,1.6);         // and for an orange that has rolled into the road                        // drivers stop for the dog too
-    for(const P of parked){const G=P.c.g;if(!G.visible||!((P.away&&P.t<9)||(!P.away&&P.back!=null)))continue;const gx=G.position.x,gz=G.position.z;for(const q of[[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]])see(gx+q[0],gz+q[1],1.7);}   // a neighbour's car pulling out of (or into) its space is in the way too (1.7, not more: once it drives in its own lane, the lane beside it, 3.5 m over, must not see it, or three cars at the junction can wait for each other for good)
+    for(const P of parked){const G=P.c.g;if(!G.visible||!((P.away&&P.t<9)||(!P.away&&P.back!=null)))continue;const gx=G.position.x,gz=G.position.z;const wx=Math.cos(G.rotation.y)*1.7,wz=-Math.sin(G.rotation.y)*1.7,inLane=P.away&&P.ls>7;   // under way in its lane it takes up its own length and no more: seen a lane wide, it stopped a car finishing its left turn at the junction while it waited itself for the next one turning, and the whole street stood still for good
+      for(const q of inLane?[[0,0],[wx,wz],[-wx,-wz]]:[[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]])see(gx+q[0],gz+q[1],1.7);}   // a neighbour's car pulling out of (or into) its space is in the way too (1.7, not more: once it drives in its own lane, the lane beside it, 3.5 m over, must not see it, or three cars at the junction can wait for each other for good)
     for(const n of people){if(n.hidden||!onAnyRoad(n.pos.x,n.pos.z))continue;const A=ACT[n.act];if(n.phase==='at'&&A&&(A.type==='exit'||A.type==='trash'))continue;   // someone standing at a bus stop or waiting at the kerb is not crossing: drive on (or a queue at the stop jams the street for good)
       see(n.pos.x,n.pos.z,3.3);}
     c.still=c.v<.1?(c.still||0)+dt:0;const me=cars.indexOf(c);let holdGap=1e9;                                  // the nearest thing ahead that is a car stopped by a bump or a breakdown: worth pulling out round, like one of yours

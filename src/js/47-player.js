@@ -625,18 +625,25 @@ function rideHit(r,x,z,h){hitCar=null;hitParked=null;
   if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;for(const q of WORLD.rafts)if(Math.abs(cx-q[0])<q[2]+R&&Math.abs(cz-q[1])<q[2]+R)return true;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
   // something can end up against you without your moving into it (a neighbour walks up, a parked car appears, a door swings): then only a move that brings you closer
   // counts, or you could neither drive on nor back out. A car in traffic that has driven into you does not hold you at all until you are apart
+  // (inBox measures the true distance to the nearest edge: a square margin made a thin lamp post stop you with a third of a metre of air still between you)
   const step=Math.hypot(x-r.x,z-r.z)<1,c0=Math.cos(r.h),s0=Math.sin(r.h),already=touch=>step&&r.S.pts.some(k=>touch(r.x+c0*k,r.z-s0*k));
   const backingOff=(ox,oz,touch)=>Math.hypot(x-ox,z-oz)>=Math.hypot(r.x-ox,r.z-oz)&&already(touch);
-  const inBox=(c,px,pz)=>px>c[0]-R&&px<c[1]+R&&pz>c[2]-R&&pz<c[3]+R,wall=(c,px,pz)=>inBox(c,px,pz)&&!backingOff((c[0]+c[1])/2,(c[2]+c[3])/2,(a,b)=>inBox(c,a,b));
+  const inBox=(c,px,pz)=>{const dx=Math.max(c[0]-px,0,px-c[1]),dz=Math.max(c[2]-pz,0,pz-c[3]);return dx*dx+dz*dz<R*R;},wall=(c,px,pz)=>inBox(c,px,pz)&&!backingOff((c[0]+c[1])/2,(c[2]+c[3])/2,(a,b)=>inBox(c,a,b));
   for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k;
     if(!inWorld(cx,cz,R)||cz<WORLD.shore+.4){edgeSay(cx,cz);return true;}                   // no driving into the sea (or on into the city)
     for(const c of colliders)if(wall(c,cx,cz)){if(c.P)hitParked=c.P;return true;}
     for(const d of doors)if(wall(doorArea(d),cx,cz))return true;
-    for(const c of cars)if(c.on&&inBox(c.box,cx,cz)&&!already((a,b)=>inBox(c.box,a,b))){hitCar=c;return true;}
+    for(const c of cars)if(c.on&&!(c.giveT>0)&&inBox(c.box,cx,cz)&&!already((a,b)=>inBox(c.box,a,b))){hitCar=c;return true;}
     for(const o of rides){if(o===r)continue;const on=(px,pz)=>o.S.pts.some(j=>Math.hypot(o.x+Math.cos(o.h)*j-px,o.z-Math.sin(o.h)*j-pz)<R+o.S.R);if(on(cx,cz)&&!backingOff(o.x,o.z,on))return true;}
     for(const n of people){if(n.hidden)continue;const at=(px,pz)=>Math.hypot(n.pos.x-px,n.pos.z-pz)<R+.3;if(at(cx,cz)&&!backingOff(n.pos.x,n.pos.z,at))return n;}}
   return false;
 }
+// boxed in: you have been pushing for a second and there is not 1.2 m of room either way, whichever way you steer, because of cars in traffic (one swung in against
+// your side, or one stopped in front and one behind, all of them waiting for you). They could stand there for good, so those cars let you slip out and drive on themselves
+function boxedIn(r,dt,a){if(!a||Math.abs(r.v)>1.5){r.pushT=0;return;}if(Math.abs(r.v)>.8)return;r.pushT=(r.pushT||0)+dt;if(r.pushT<1)return;r.pushT=.4;const by=new Set();
+  for(const d of[1,-1])for(const w of[0,.45,-.45]){let x=r.x,z=r.z,h=r.h,hit=false;for(let k=0;k<4&&!hit;k++){h+=w*.3*d;x+=Math.cos(h)*.3*d;z-=Math.sin(h)*.3*d;hit=rideHit(r,x,z,h);}
+    if(!hit)return;if(hitCar)by.add(hitCar);}
+  if(!by.size)return;for(const c of by)c.giveT=4;r.pushT=0;stats.boxedOut=(stats.boxedOut||0)+1;say('🚗 你的車被夾住了。旁邊的車看到了，讓出一點空間給你，慢慢開出來吧。');}
 function nearRide(){let best=null,bd=1e9;for(const r of rides){if(r.away||r.demo&&!r.trial)continue;const d=Math.hypot(r.x-pos.x,r.z-pos.z)-r.S.R;if(d<2&&d<bd){bd=d;best=r;}}return best;}
 function getIn(){const r=nearRide();if(!r||ride||crateNo('搭車或騎車'))return;putDown();standUp();ride=r;r.v=0;vel.x=vel.z=0;jumpY=jumpV=0;if(r.rider)r.rider.visible=true;showItems();
   say(r.say?r.say.in:r.scoot?'你騎上速克達了。W 催油門，S 煞車，A D 轉彎。它起步快、轉彎很靈活，可是沒有機車那麼快。':r.kind==='car'?'你上車了。先按 0 繫安全帶。W 或往前推是油門，S 是煞車和倒車，A D 是方向盤。':r.kind==='moto'?'你騎上機車了。W 催油門，S 煞車，A D 轉彎。它比車子還快，小心騎。':r.jet?(stats.jetRides=(stats.jetRides||0)+1,'')+'你騎上水上摩托車了。W 催油門，S 煞車和倒退，A D 轉彎。它比小船快很多，轉彎也快。要下來請騎回沙灘或碼頭旁邊。':r.kind==='boat'?'你坐上小船了。W 往前，S 煞車和倒退，A D 轉彎。船在水上會滑比較久才停。要下船請開回沙灘旁邊。':'你騎上腳踏車了。W 踩踏板，S 煞車，A D 轉彎。腳踏車可以騎上人行道。');}
@@ -767,6 +774,7 @@ function rideStep(dt,f,s){
   const nh=r.h+pull+st*Math.max(-1,Math.min(1,r.v/4))*S.turn*(1-(S.dull||0)*Math.min(1,Math.abs(r.v)/S.max))*(hb?1.9:1)*(1-slip)*dt,nx=r.x+Math.cos(nh)*r.v*dt,nz=r.z-Math.sin(nh)*r.v*dt;
   let hit=r.v?rideHit(r,nx,nz,nh):false;if(!hit&&S.water&&rampSide(r,nx,nz,nh))hit=true;r.bumped-=dt;   // the jump ramp is solid from the sides and the back: you can only run up it from the west
   if(!hit){r.x=nx;r.z=nz;r.h=nh;}
+  if(!S.water&&r.kind!=='bike')boxedIn(r,dt,a);
   driftStep(dt,r,hb&&Math.abs(st)>.3&&Math.abs(r.v)>5&&!hit&&r.g.position.y<.05,hit,st);
   const hardStop=!hb&&!S.water&&a*r.v<0&&Math.abs(r.v)>6;if(hardStop){skidT-=dt;if(skidT<=0){skidT=.16;noise(.18,1600+Math.random()*400,3,.09);}}   // the tyres squeal
   if(r===rides[0]&&!hit)safeAdd(Math.abs(r.v)*dt);
