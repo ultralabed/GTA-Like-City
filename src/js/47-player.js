@@ -622,7 +622,7 @@ function edgeSay(x,z){if(!(x<BB.x0+2||x>BB.x1-2||z>BB.z1-2)||!onAnyRoad(x,z))ret
   say('🚧 前面就是大城市的市區了，路一直通過去，不過這一版還沒開放進去。先在夕陽街逛逛吧！');}
 function rideHit(r,x,z,h){hitCar=null;hitParked=null;
   const fx=Math.cos(h),fz=-Math.sin(h),R=r.S.R;
-  if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;for(const q of WORLD.rafts)if(Math.abs(cx-q[0])<q[2]+R&&Math.abs(cz-q[1])<q[2]+R)return true;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
+  if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;for(const q of WORLD.rafts)if(Math.abs(cx-q[0])<q[2]+R&&Math.abs(cz-q[1])<q[2]+R)return true;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6)&&Math.hypot(x-WORLD.isle.x,z-WORLD.isle.z)<=Math.hypot(r.x-WORLD.isle.x,r.z-WORLD.isle.z))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
   // something can end up against you without your moving into it (a neighbour walks up, a parked car appears, a door swings): then only a move that brings you closer
   // counts, or you could neither drive on nor back out. A car in traffic that has driven into you does not hold you at all until you are apart
   // (inBox measures the true distance to the nearest edge: a square margin made a thin lamp post stop you with a third of a metre of air still between you)

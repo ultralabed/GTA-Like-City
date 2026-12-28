@@ -6953,6 +6953,27 @@ const EN_DICT={
 "：「我要去夜市！車停在附近，我就上車。」":": “I’m off to the night market! Park nearby and I’ll hop in.”",
 "下車了。3 位都到夜市了！回夕陽診所分院找小琪領錢。":" is out. All three are at the night market! Go back to Qi at the clinic branch for your fee.",
 "上車了：「麻煩你了，開慢一點喔。」":" is in: “Thank you. Take it slow, please.”",
+"燈塔門口":"the lighthouse door",
+"阿旺伯":"Uncle Wang",
+"點一下：跟阿旺伯說話":"Click: talk to Uncle Wang",
+"主線 8/10：藥送到了。把船開回碼頭":"Story 8/10: medicine delivered. Take the boat back to the pier",
+"主線 8/10：藥送到了。回到船上，開回碼頭":"Story 8/10: medicine delivered. Get back in the boat and head to the pier",
+"主線 8/10：藥送到了。回夕陽診所分院找王醫生領錢":"Story 8/10: medicine delivered. Go back to Dr. Wang at the clinic branch for your fee",
+"主線 8/10：開到燈塔島的沙灘旁，停下來下船":"Story 8/10: sail to the island's beach, stop, and get out",
+"主線 8/10：走到燈塔門口，把藥交給守燈人":"Story 8/10: walk to the lighthouse door and give the keeper the medicine",
+"主線 8/10：走到碼頭，坐船去燈塔島":"Story 8/10: walk to the pier and take the boat to the lighthouse island",
+"王醫生：「你手上還有別的事吧？忙完再來幫我送藥。」":"Dr. Wang: “You’re busy with something else, aren’t you? Come back to deliver it when you’re done.”",
+"王醫生把藥包好交給你：「守燈塔的阿旺伯藥快吃完了，他走不開。碼頭有船，麻煩你送到燈塔門口給他。」":"Dr. Wang hands you the packet: “Uncle Wang, the lighthouse keeper, is nearly out of medicine and can't leave. There's a boat at the pier. Please take it to him at the lighthouse door.”",
+"王醫生把藥收回櫃子：「沒關係，有空再來幫我送。」":"Dr. Wang puts the packet back: “That’s all right. Come again when you have time.”",
+"王醫生鬆了一口氣：「阿旺伯打電話來說藥收到了。辛苦你跑這一趟！」":"Dr. Wang is relieved: “Uncle Wang phoned, he got it. Thanks for making the trip!”",
+"⭐ 幫王醫生送藥到燈塔（主線任務，坐船，$180）":"⭐ Take Dr. Wang's medicine to the lighthouse (story mission, by boat, $180)",
+"⭐ 告訴王醫生：藥送到了":"⭐ Tell Dr. Wang it's delivered",
+"這包藥先不送了":"Drop this delivery",
+"阿旺伯：「藥收到了，替我謝謝王醫生。」":"Uncle Wang: “Got the medicine. Thank Dr. Wang for me.”",
+"阿旺伯：「是王醫生叫你來的嗎？走近一點，藥給我就好。」":"Uncle Wang: “Did Dr. Wang send you? Come closer and hand it over.”",
+"阿旺伯接過藥：「這麼遠還跑一趟，多謝啦！」回夕陽診所分院找王醫生領錢。":"Uncle Wang takes the medicine: “You came all this way, thank you!” Go back to Dr. Wang at the clinic branch for your fee.",
+"⭐ 主線 9/10：敬請期待":"⭐ Story 9/10: coming soon",
+"⭐ 主線 8/10「燈塔的藥」：走進夕陽診所分院找王醫生（早上 8 點半到晚上 6 點，$180）":"⭐ Story 8/10, “Lighthouse Medicine”: see Dr. Wang inside the clinic branch (8:30 am to 6 pm, $180)",
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -8183,6 +8204,7 @@ const EN_TPL=[
 [["主線 7/10：載","到大馬路的夜市入口，停車放人。不要撞到東西（已送 ","/3）"],"Story 7/10: drive ⟦1⟧ to the night market entrance on the main street and stop there. Don’t hit anything (⟦2⟧/3 delivered)"],
 [["主線 7/10：開你自己的汽車去 "," 號門口接","（已送 ","/3）"],"Story 7/10: take your own car to the door of No. ⟦1⟧ to fetch ⟦2⟧ (⟦3⟧/3 delivered)"],
 [["主線 7/10：開到 "," 號門口附近停好，接","（已送 ","/3）"],"Story 7/10: stop near the door of No. ⟦1⟧ and pick up ⟦2⟧ (⟦3⟧/3 delivered)"],
+[["⭐ 主線任務 8「燈塔的藥」完成！你拿到 $","。"],"⭐ Story mission 8, “Lighthouse Medicine”, is done! You get $⟦1⟧."],
 [["⭐ 主線任務 7「夜市接送」完成！你拿到 $","。"],"⭐ Story mission 7, “Night Market Run”, is done! You get $⟦1⟧."],
 [["💥 ","嚇到了，下車自己走回家了。回夕陽診所分院找小琪，可以再接一次。"],"💥 ⟦1⟧ got a fright and is walking home. Go back to Qi at the clinic branch to try again."],
 [["：「到了，謝謝！」下一位是 "," 號的","。"],": “Here we are, thank you!” Next is ⟦2⟧ at No. ⟦1⟧."],
@@ -9771,14 +9793,14 @@ function regMenu(line){if(!clinicReady())return;const done=clinicReg===day;
   if(!done)add('掛號 $15',()=>{if(cardShort(15)){regMenu('小琪：「掛號費 $15，錢帶夠再來喔。」');return;}cash-=15;clinicReg=day;sfxCoin();stats.clinicB=(stats.clinicB||0)+1;actKey='';saveGame();regMenu('小琪：「掛好了，你是 '+(3+stats.clinicB)+' 號。往右邊走，王醫生在等你。」');});
   mainClinicButtons(add);add(done?'好':'不用了，謝謝',()=>{$('talk').hidden=true;});}
 function doctorMenu(line){if(!clinicReady())return;
-  if(!line&&clinicReg!==day){clinicTalk('🏥 王醫生','王醫生：「請先到櫃台掛號喔。」')('好',()=>{$('talk').hidden=true;});return;}
+  if(!line&&clinicReg!==day){const add=clinicTalk('🏥 王醫生','王醫生：「請先到櫃台掛號喔。」');mainDoctorButtons(add);add('好',()=>{$('talk').hidden=true;});return;}
   const add=clinicTalk('🏥 王醫生',line||'王醫生：「請坐。今天想看什麼？」你有 $'+cash+'。');
   const done=t=>{clinicReg=-1;actKey='';saveGame();doctorMenu(t);};
   if(clinicReg===day){
     if(meCold)add('看感冒（掛號費已付）',()=>{meCold=null;stam=1;stats.clinicBCold=(stats.clinicBCold||0)+1;done('王醫生：「淋雨著涼了。藥拿回去吃，今天就會舒服了。」（感冒好了，體力回滿）');});
     else{add('健康檢查（掛號費已付）',()=>{stam=1;stats.clinicBCheck=(stats.clinicBCheck||0)+1;done('王醫生量了血壓、聽了心跳：「很健康！喝口水，休息一下就有精神了。」（體力回滿）');});
       if(!fluSafe())add('打感冒預防針 $30（'+FLU_DAYS+' 天淋雨不會感冒）',()=>{if(cardShort(30)){doctorMenu('王醫生：「預防針要 $30，錢帶夠再打。掛號還算數。」');return;}cash-=30;fluShot=day;soakLong=0;sfxCoin();stats.fluShot=(stats.fluShot||0)+1;done('王醫生：「好了，一點點痛而已。」（'+FLU_DAYS+' 天內淋雨不會感冒）');});}}
-  add('謝謝醫生',()=>{$('talk').hidden=true;});}
+  mainDoctorButtons(add);add('謝謝醫生',()=>{$('talk').hidden=true;});}
 // 晚風公寓's lobby: your own mailbox holds one new letter each game day (a neighbour's hello, sometimes with a little money in it);
 // the notice board only tells you what the flats cost (none is free to rent).
 let aptMailDay=-9;
@@ -12048,7 +12070,7 @@ function edgeSay(x,z){if(!(x<BB.x0+2||x>BB.x1-2||z>BB.z1-2)||!onAnyRoad(x,z))ret
   say('🚧 前面就是大城市的市區了，路一直通過去，不過這一版還沒開放進去。先在夕陽街逛逛吧！');}
 function rideHit(r,x,z,h){hitCar=null;hitParked=null;
   const fx=Math.cos(h),fz=-Math.sin(h),R=r.S.R;
-  if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;for(const q of WORLD.rafts)if(Math.abs(cx-q[0])<q[2]+R&&Math.abs(cz-q[1])<q[2]+R)return true;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
+  if(r.S.water){for(const k of r.S.pts){const cx=x+fx*k,cz=z+fz*k,P=WORLD.pier;for(const q of WORLD.rafts)if(Math.abs(cx-q[0])<q[2]+R&&Math.abs(cz-q[1])<q[2]+R)return true;if(cx>P.x0-R&&cx<P.x1+R&&cz>P.z0-R)return true;if(onIsle(cx,cz,-R-.6)&&Math.hypot(x-WORLD.isle.x,z-WORLD.isle.z)<=Math.hypot(r.x-WORLD.isle.x,r.z-WORLD.isle.z))return true;if(cz>WORLD.shore-1.1||cz<SEA.z0||cx<SEA.x0||cx>SEA.x1)return true;}return false;}   // a boat only minds the beach and the edge of the map
   // something can end up against you without your moving into it (a neighbour walks up, a parked car appears, a door swings): then only a move that brings you closer
   // counts, or you could neither drive on nor back out. A car in traffic that has driven into you does not hold you at all until you are apart
   // (inBox measures the true distance to the nearest edge: a square margin made a thin lamp post stop you with a third of a metre of air still between you)
@@ -18851,6 +18873,8 @@ function stockStep(){if(!quest||quest.type!=='stock'){if(jobCrates.some(b=>b.mes
 // own, and set each down at the night market's entrance on the main street. No clock. A knock as hard as the ones that damage a car (over 18 km/h)
 // while someone is aboard and they get out and walk home: off, to be taken again at the clinic.
 // mainGot = how many are delivered, plus 4 while the next one is aboard; mainStage 2 = all three are there, the fee is waiting.
+// Mission 8, 燈塔的藥: 王醫生 at the clinic branch gives you medicine for the keeper of the lighthouse out on the island. Walk to the pier, take a
+// boat over, hand it to him by the lighthouse door, then go back for the fee. No clock and nothing to fail. mainStage 2 = he has it.
 const MAIN6_PAY=160,MAIN6_SECS=100,MAIN6_CAR=[61.6,14.1],MAIN6_NEAR=18,MAIN6_PARKED=15,MAIN6_KNOCKS=3;
 const main6On=()=>mainDone===5&&mainStage>0&&!!quest&&quest.type==='main';
 const main6Bike=r=>!!r&&r.kind==='moto'&&!r.demo;   // a scooter still on the display stand (or out on a test ride) does not count
@@ -18897,6 +18921,38 @@ function main6Step(dt){
       else if(far<3.4){if(mainT>0&&main6Parked()){mainStage=2;mainT=0;actKey='';sfxCoin();say('車主接過零件：「太好了，裝上去就能發動了！」回修車廠找阿坤領錢。');saveGame();}
         else if(!mainTipped){mainTipped=true;say('車主：「零件呢？阿坤說會叫人騎機車送來。」');}}}}
   quest.at=main6Place();quest.text=main6Text();}
+const MAIN8_PAY=180,MAIN8_KEEPER=[WORLD.isle.x+.9,WORLD.isle.z+2.1],MAIN8_PIER=[20.2,-11];
+const main8On=()=>mainDone===7&&mainStage>0&&!!quest&&quest.type==='main';
+const main8Boat=r=>!!r&&r.kind==='boat';
+// where to head when the errand is over there (toKeeper) or back in town: by water you need a boat, and the boats wait off the pier
+function main8Place(){const P=townAt.clinicB,I=WORLD.isle,there=onIsle(pos.x,pos.z,-1),toKeeper=mainStage===1;
+  if(main8Boat(ride))return toKeeper?[I.x,I.z,'燈塔島']:[MAIN8_PIER[0],-18,'碼頭'];
+  if(toKeeper&&there)return[MAIN8_KEEPER[0],MAIN8_KEEPER[1],'燈塔門口'];
+  if(!toKeeper&&!there)return[P.doorAt[0],P.doorAt[1],P.name];
+  const d=r=>Math.hypot(r.x-pos.x,r.z-pos.z),b=rides.filter(main8Boat).sort((a,c)=>d(a)-d(c))[0];
+  // a long walk from the water goes by the roads to the foot of the pier first, not in a straight line at the boat
+  if(!there&&Math.hypot(MAIN8_PIER[0]-pos.x,MAIN8_PIER[1]-pos.z)>16&&Math.hypot(MAIN8_PIER[0]-b.x,MAIN8_PIER[1]-b.z)<16)return[MAIN8_PIER[0],MAIN8_PIER[1],'碼頭'];
+  return[b.x,b.z,'小船'];}
+function main8Text(){const there=onIsle(pos.x,pos.z,-1);
+  if(mainStage===2)return main8Boat(ride)?'主線 8/10：藥送到了。把船開回碼頭':there?'主線 8/10：藥送到了。回到船上，開回碼頭':'主線 8/10：藥送到了。回夕陽診所分院找王醫生領錢';
+  if(main8Boat(ride))return'主線 8/10：開到燈塔島的沙灘旁，停下來下船';
+  return there?'主線 8/10：走到燈塔門口，把藥交給守燈人':'主線 8/10：走到碼頭，坐船去燈塔島';}
+function main8Take(){if(mainDone!==7||mainStage)return;if(quest){doctorMenu('王醫生：「你手上還有別的事吧？忙完再來幫我送藥。」');return;}
+  mainStage=1;mainGot=0;quest=mainQuest();actKey='';stats.medicineTaken=(stats.medicineTaken||0)+1;sfxBell();saveGame();
+  doctorMenu('王醫生把藥包好交給你：「守燈塔的阿旺伯藥快吃完了，他走不開。碼頭有船，麻煩你送到燈塔門口給他。」');}
+function main8Drop(){if(!main8On()||mainStage!==1)return;quest=null;mainStage=0;actKey='';saveGame();doctorMenu('王醫生把藥收回櫃子：「沒關係，有空再來幫我送。」');}
+function main8Finish(){if(!main8On()||mainStage!==2)return;quest=null;mainStage=0;mainDone=8;cash+=MAIN8_PAY;addRep(2);actKey='';sfxCoin();stats.main8=1;saveGame();
+  say('⭐ 主線任務 8「燈塔的藥」完成！你拿到 $'+MAIN8_PAY+'。');doctorMenu('王醫生鬆了一口氣：「阿旺伯打電話來說藥收到了。辛苦你跑這一趟！」');}
+function mainDoctorButtons(add){if(mainDone!==7)return;if(!mainStage)add('⭐ 幫王醫生送藥到燈塔（主線任務，坐船，$180）',main8Take);else if(mainStage===2)add('⭐ 告訴王醫生：藥送到了',main8Finish);else add('這包藥先不送了',main8Drop);}
+// the keeper stands by the lighthouse door while the errand is on
+let main8Man=null;
+function main8ManStep(){const on=main8On();
+  if(!main8Man){if(!on)return;const c=makePerson(person('阿旺伯',1.68,0xc68e65,0xd8d8d8,0x2b4a7a,0x3a3a40,0x2a2320,false,null,null,.8,.6,{}));
+    interact[interact.length-1].userData={tip:'點一下：跟阿旺伯說話',act:()=>say(mainStage===2?'阿旺伯：「藥收到了，替我謝謝王醫生。」':'阿旺伯：「是王醫生叫你來的嗎？走近一點，藥給我就好。」')};c.tag.hidden=true;main8Man=c;}
+  const c=main8Man;c.root.visible=on;c.hidden=!on;c.root.position.set(MAIN8_KEEPER[0],on?c.stand:-30,MAIN8_KEEPER[1]);c.root.rotation.y=0;}
+function main8Step(){if(mainStage===1&&!ride&&!aloft&&Math.hypot(MAIN8_KEEPER[0]-pos.x,MAIN8_KEEPER[1]-pos.z)<2.2){
+    mainStage=2;actKey='';sfxCoin();say('阿旺伯接過藥：「這麼遠還跑一趟，多謝啦！」回夕陽診所分院找王醫生領錢。');saveGame();}
+  quest.at=main8Place();quest.text=main8Text();}
 const MAIN7_PAY=170,MAIN7_MARKET=[27,7.8],MAIN7_REACH=8;
 const MAIN7_GUESTS=[{no:7,name:'美玉',h:1.6,skin:0xf0c4a0,hair:0x2a1a14,top:0xe0607a,bottom:0x34303a,long:true},
   {no:10,name:'阿海',h:1.76,skin:0xc68e65,hair:0x1c1a18,top:0x2f8a9a,bottom:0x2b3a55,long:false},
@@ -19090,7 +19146,7 @@ function mainYardLoad(o){for(const b of mainCrates){bedOff(b);unsetCrate(b);b.me
     if(s&&s[0]==='done'&&Number.isFinite(s[1])&&Number.isFinite(s[2])){main3Stand(b,s[1],s[2]);return;}
     const at=s&&Number.isFinite(s[0])&&Number.isFinite(s[1])&&inWorld(s[0],s[1],CRATE_S/2)?s:MAIN3_SPOTS[i];setCrate(b,at[0],at[1]);});}
 function mainPlace(){
-  if(mainDone>=4){if(mainDone===4)return main5Place();if(mainDone===5){if(mainStage)return main6Place();const G=townAt.garage;return[G.doorAt[0],G.doorAt[1],G.name];}if(mainDone===6&&mainStage)return main7Place();const P=townAt.clinicB;return[P.doorAt[0],P.doorAt[1],P.name];}
+  if(mainDone>=4){if(mainDone===4)return main5Place();if(mainDone===5){if(mainStage)return main6Place();const G=townAt.garage;return[G.doorAt[0],G.doorAt[1],G.name];}if(mainDone===6&&mainStage)return main7Place();if(mainDone===7&&mainStage)return main8Place();const P=townAt[mainDone>=8?'aptHall':'clinicB'];return[P.doorAt[0],P.doorAt[1],P.name];}
   if(mainDone===3)return mainStage?main4Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===2)return mainStage?main3Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===1){if(!mainStage){const P=townAt.diner;return[P.doorAt[0],P.doorAt[1],P.name];}
@@ -19098,9 +19154,9 @@ function mainPlace(){
     return best.at;}
   const P=townAt[mainStage===1?'garage':'aptHall'];return[P.doorAt[0],P.doorAt[1],P.name];}
 const main2Text=()=>mainT>0?'主線 2/10：外送便當，下車走到門口。已送 '+(3-mainLeft().length)+' 家，還有 '+Math.ceil(mainT)+' 秒':'主線 2/10：3 個便當要開車送。上車就開始計時 '+MAIN2_SECS+' 秒';
-function mainQuest(){const at=mainPlace();if(mainDone===6)return{type:'main',from:null,reward:MAIN7_PAY,at,text:main7Text()};if(mainDone===5)return{type:'main',from:null,reward:MAIN6_PAY,at,text:main6Text()};if(mainDone===4)return{type:'main',from:null,reward:MAIN5_PAY,at,text:main5Text()};if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
+function mainQuest(){const at=mainPlace();if(mainDone===7)return{type:'main',from:null,reward:MAIN8_PAY,at,text:main8Text()};if(mainDone===6)return{type:'main',from:null,reward:MAIN7_PAY,at,text:main7Text()};if(mainDone===5)return{type:'main',from:null,reward:MAIN6_PAY,at,text:main6Text()};if(mainDone===4)return{type:'main',from:null,reward:MAIN5_PAY,at,text:main5Text()};if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
 // after a reload the step you were on comes back
-function mainRestore(){if(mainDone<7&&mainStage&&!quest)quest=mainQuest();}
+function mainRestore(){if(mainDone<8&&mainStage&&!quest)quest=mainQuest();}
 const mainOn=s=>!mainDone&&mainStage===s&&!!quest&&quest.type==='main';
 function mainAdvance(s){mainStage=s;quest=mainQuest();actKey='';sfxBell();saveGame();}
 function mainTake(){if(mainDone||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我送信。」');return;}
@@ -19118,7 +19174,7 @@ function mainLunchEnd(){quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';}
 function mainLunchDrop(){if(!main2On())return;mainLunchEnd();saveGame();dinerMenu('阿珠把便當收回保溫箱：「沒關係，有空再來幫我送。」');}
 function mainDinerButtons(add){if(mainDone!==1)return;if(!mainStage)add('⭐ 幫阿珠開車送便當（主線任務，限時，$90）',mainLunchTake);else add('這趟外送先不做了',mainLunchDrop);}
 // every frame while the lunch boxes are out: the clock, and handing one over when you reach a door
-function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main7FolkStep(dt);if(main7On()){main7Step();return;}if(main6On()){main6Step(dt);return;}if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
+function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main7FolkStep(dt);main8ManStep();if(main8On()){main8Step();return;}if(main7On()){main7Step();return;}if(main6On()){main6Step(dt);return;}if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
   if(!main2On())return;
   if(!mainT&&ride&&!ride.S.water){mainT=MAIN2_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN2_SECS+' 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。');saveGame();}
   if(mainT>0){mainT=Math.max(0,mainT-dt);
@@ -19136,7 +19192,8 @@ function mainGarageButtons(add){if(mainOn(1))add('⭐ 把老陳的信交給阿�
   if(mainDone!==5)return;if(!mainStage)add('⭐ 阿坤的急件（主線任務，限時，騎機車，$160）',main6Take);else if(mainStage===2)add('⭐ 告訴阿坤：零件送到了',main6Finish);else add('這趟急件先不送了',main6Drop);}
 // the first line of the phone's to-do list
 function mainTodo(){const at=mainPlace();
-  if(mainDone>=7)return{t:'⭐ 主線 8/10：敬請期待',at,gone:null};
+  if(mainDone>=8)return{t:'⭐ 主線 9/10：敬請期待',at,gone:null};
+  if(mainDone===7)return{t:!mainStage?'⭐ 主線 8/10「燈塔的藥」：走進夕陽診所分院找王醫生（早上 8 點半到晚上 6 點，$180）':'⭐ '+main8Text(),at,gone:null};
   if(mainDone===6)return{t:!mainStage?'⭐ 主線 7/10「夜市接送」：到夕陽診所分院找小琪（早上 8 點半到晚上 6 點，$170）':'⭐ '+main7Text(),at,gone:null};
   if(mainDone===5)return{t:!mainStage?'⭐ 主線 6/10「阿坤的急件」：到修車廠找阿坤（早上 8 點到晚上 7 點，$160）':'⭐ '+main6Text(),at,gone:null};
   if(mainDone===4)return{t:!mainStage?'⭐ 主線 5/10「改好的衣服」：到晚霞衣舖找小雯（早上 10 點到晚上 9 點，$130）':'⭐ '+main5Text(),at,gone:null};
@@ -19151,11 +19208,11 @@ function mainStarStep(){
   if(!mainStar){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.22:.52;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
     mainStar=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffc928}));mainStar.geometry.translate(0,0,-.06);mainStar.userData.dyn=true;scene.add(mainStar);}
   const at=mainPlace(),t=performance.now()/1000;mainStar.visible=!(main4On()&&mainT>0)&&Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;
-  mainStar.material.color.setHex(mainDone>=7?0xc9b98a:0xffc928);}
+  mainStar.material.color.setHex(mainDone>=8?0xc9b98a:0xffc928);}
 // the star on the phone map and the little radar (on the radar it stays on the rim when it is farther off)
 function mainMapStar(g,X,Y,k,radar){let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
   const R=radar?k*2.6:k*4,cx=X(x),cy=Y(z),turn=radar?-yaw:0;g.beginPath();for(let i=0;i<10;i++){const a=turn-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
-  g.closePath();g.fillStyle=mainDone>=7?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
+  g.closePath();g.fillStyle=mainDone>=8?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
 
 /* ---------- reflections: photograph the room itself and use it as the mirror image ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,bakedKey='';

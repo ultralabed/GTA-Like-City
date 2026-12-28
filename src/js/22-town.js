@@ -232,14 +232,14 @@ function regMenu(line){if(!clinicReady())return;const done=clinicReg===day;
   if(!done)add('掛號 $15',()=>{if(cardShort(15)){regMenu('小琪：「掛號費 $15，錢帶夠再來喔。」');return;}cash-=15;clinicReg=day;sfxCoin();stats.clinicB=(stats.clinicB||0)+1;actKey='';saveGame();regMenu('小琪：「掛好了，你是 '+(3+stats.clinicB)+' 號。往右邊走，王醫生在等你。」');});
   mainClinicButtons(add);add(done?'好':'不用了，謝謝',()=>{$('talk').hidden=true;});}
 function doctorMenu(line){if(!clinicReady())return;
-  if(!line&&clinicReg!==day){clinicTalk('🏥 王醫生','王醫生：「請先到櫃台掛號喔。」')('好',()=>{$('talk').hidden=true;});return;}
+  if(!line&&clinicReg!==day){const add=clinicTalk('🏥 王醫生','王醫生：「請先到櫃台掛號喔。」');mainDoctorButtons(add);add('好',()=>{$('talk').hidden=true;});return;}
   const add=clinicTalk('🏥 王醫生',line||'王醫生：「請坐。今天想看什麼？」你有 $'+cash+'。');
   const done=t=>{clinicReg=-1;actKey='';saveGame();doctorMenu(t);};
   if(clinicReg===day){
     if(meCold)add('看感冒（掛號費已付）',()=>{meCold=null;stam=1;stats.clinicBCold=(stats.clinicBCold||0)+1;done('王醫生：「淋雨著涼了。藥拿回去吃，今天就會舒服了。」（感冒好了，體力回滿）');});
     else{add('健康檢查（掛號費已付）',()=>{stam=1;stats.clinicBCheck=(stats.clinicBCheck||0)+1;done('王醫生量了血壓、聽了心跳：「很健康！喝口水，休息一下就有精神了。」（體力回滿）');});
       if(!fluSafe())add('打感冒預防針 $30（'+FLU_DAYS+' 天淋雨不會感冒）',()=>{if(cardShort(30)){doctorMenu('王醫生：「預防針要 $30，錢帶夠再打。掛號還算數。」');return;}cash-=30;fluShot=day;soakLong=0;sfxCoin();stats.fluShot=(stats.fluShot||0)+1;done('王醫生：「好了，一點點痛而已。」（'+FLU_DAYS+' 天內淋雨不會感冒）');});}}
-  add('謝謝醫生',()=>{$('talk').hidden=true;});}
+  mainDoctorButtons(add);add('謝謝醫生',()=>{$('talk').hidden=true;});}
 // 晚風公寓's lobby: your own mailbox holds one new letter each game day (a neighbour's hello, sometimes with a little money in it);
 // the notice board only tells you what the flats cost (none is free to rent).
 let aptMailDay=-9;
