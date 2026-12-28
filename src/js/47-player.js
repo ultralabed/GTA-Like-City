@@ -537,7 +537,7 @@ const rides=WORLD.rides.map(o=>{const m=o.kind==='car'?carMesh(0xf2c23d):o.kind=
   if(o.kind==='car')paxMesh(m,m.seatX+.15);   // the front passenger seat, for whoever you give a lift to
   return Object.assign(m,{kind:o.kind,S:SPEC[o.kind],x:o.x,z:o.z,h:o.h,v:0,bumped:0,fuel:o.kind==='car'?.5:.7});});
 // the neighbour (or paying passenger) you are driving sits beside you where you can see them; when a drift thrills them their arms go up, when it scares them they shrink down
-function ridePax(r){const P=r.pax;if(!P)return;const q=quest,n=q&&q.type==='ride'&&q.in&&ride===r&&q.from||null;P.visible=!!n;if(!n){P.userData.n=null;return;}
+function ridePax(r){const P=r.pax;if(!P)return;const q=quest,n=q&&q.type==='ride'&&q.in&&ride===r&&q.from||main7Pax(r);P.visible=!!n;if(!n){P.userData.n=null;return;}
   const U=P.userData;if(U.n!==n){U.n=n;U.top.color.setHex(n.o.top);U.skin.color.setHex(n.o.skin);U.hair.color.setHex(n.o.hair);U.long.visible=!!n.o.long;stats.paxSeen=(stats.paxSeen||0)+1;}
   const t=performance.now()/1000,fx=(q.paxFx||0)>t?q.paxFxK:'';P.position.y=(n.o.kid?-.12:0)+(fx==='fun'?.05*Math.abs(Math.sin(t*12)):fx==='scared'?-.07:0);P.rotation.x=fx==='scared'?-.06:0;}
 // the street-corner hire bike (orange): there is one, and it is only out on the street while you have it rented
@@ -780,7 +780,7 @@ function rideStep(dt,f,s){
   if(r===rides[0]&&!hit)safeAdd(Math.abs(r.v)*dt);
   if(!S.water){const car=r.kind==='car';skidMark(r,!hit&&(hb||hardStop)&&r.g.position.y<.05,r.x,r.z,r.h,-S.len*.55,car?[.72,-.72]:[0],car?.24:.14);}   // a hard stop or the handbrake leaves black rubber on the road
   if(hit){if(hit!==true){notify(hit,'car',r);stepAside(hit,r,dt);r.v=0;}                            // a person: stop dead, they will tell you what they think, and get out of the way
-    else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();if(r.kind==='moto')motoBump(Math.abs(r.v));if(r.kind==='car')beltBump(Math.abs(r.v));if(r===rides[0])safeBreak('撞到東西了');const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard&&r.shop){sportCrash(Math.abs(r.v),!!other,r);}else if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到修車廠找阿坤修。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以開到修車廠找阿坤修。');}
+    else{if(Math.abs(r.v)>2.5&&r.bumped<=0){r.bumped=1;sfxBump();if(r.kind==='moto')motoBump(Math.abs(r.v));if(r.kind==='car')beltBump(Math.abs(r.v));if(r===rides[0])safeBreak('撞到東西了');const other=hitCar&&crashWith(hitCar,Math.abs(r.v))||!hitCar&&hitParked&&dentParked(hitParked,Math.abs(r.v)),hard=r.kind==='car'&&Math.abs(r.v)>5;if(hard)main7Knock(r);if(hard&&r===rides[0]&&!tire.flat&&Math.random()<.35)tireFlat();if(hard&&r.shop){sportCrash(Math.abs(r.v),!!other,r);}else if(hard){const d0=carDmg;carDmg=Math.min(1,carDmg+(Math.abs(r.v)-4)/40);applyTune();if(other){}else if(d0<.6&&carDmg>=.6)say('車子撞得太嚴重，引擎蓋開始冒煙了！車子會越來越跑不動。把它開到修車廠找阿坤修。');else say('碰！撞得很大力，車子凹了（車況 '+Math.round((1-carDmg)*100)+'%）。撞得越快，壞得越多。可以開到修車廠找阿坤修。');}
       else if(r.kind==='moto'&&Math.abs(r.v)>5){motoCrash(Math.abs(r.v),!!other,r);main6Knock(r,!!other);}
       else if(!other)say('碰！'+S.name+'撞到東西，東西也用一樣大的力把'+S.name+'推回來，所以彈了一下。');}r.v*=-.2;}}
   pos.x=r.x;pos.z=r.z;revStep(r,dt);

@@ -1222,4 +1222,12 @@ const EN_TPL=[
 [["⭐ 主線任務 6「阿坤的急件」完成！你拿到 $","。"],"⭐ Story mission 6, “Kun’s Rush Part”, is done! You get $⟦1⟧."],
 [["📦 碰！零件晃得很厲害，還能撞 "," 次。"],"📦 Bang! The part took a hard shake. Knocks before it breaks: ⟦1⟧."],
 [["⏱️ 開始計時！"," 秒內把零件送到，不要撞到東西。"],"⏱️ The clock is running! Deliver the part within ⟦1⟧ seconds, and don’t hit anything."],
+[["主線 7/10：","在車上等你，回到車上"],"Story 7/10: ⟦1⟧ is waiting in the car. Get back in"],
+[["主線 7/10：載","到大馬路的夜市入口，停車放人。不要撞到東西（已送 ","/3）"],"Story 7/10: drive ⟦1⟧ to the night market entrance on the main street and stop there. Don’t hit anything (⟦2⟧/3 delivered)"],
+[["主線 7/10：開你自己的汽車去 "," 號門口接","（已送 ","/3）"],"Story 7/10: take your own car to the door of No. ⟦1⟧ to fetch ⟦2⟧ (⟦3⟧/3 delivered)"],
+[["主線 7/10：開到 "," 號門口附近停好，接","（已送 ","/3）"],"Story 7/10: stop near the door of No. ⟦1⟧ and pick up ⟦2⟧ (⟦3⟧/3 delivered)"],
+[["⭐ 主線任務 7「夜市接送」完成！你拿到 $","。"],"⭐ Story mission 7, “Night Market Run”, is done! You get $⟦1⟧."],
+[["💥 ","嚇到了，下車自己走回家了。回夕陽診所分院找小琪，可以再接一次。"],"💥 ⟦1⟧ got a fright and is walking home. Go back to Qi at the clinic branch to try again."],
+[["：「到了，謝謝！」下一位是 "," 號的","。"],": “Here we are, thank you!” Next is ⟦2⟧ at No. ⟦1⟧."],
+[["：「我排後面啦，先去接 "," 號的","。」"],": “I’m later in the queue. Go and get ⟦2⟧ at No. ⟦1⟧ first.”"],
 ];

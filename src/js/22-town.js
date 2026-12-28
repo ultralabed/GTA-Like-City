@@ -230,7 +230,7 @@ function clinicReady(){const P=townAt.clinicB;if(ride){say('先下車，走進�
 function regMenu(line){if(!clinicReady())return;const done=clinicReg===day;
   const add=clinicTalk('🏥 掛號櫃台',line||(done?'小琪：「你已經掛號了，直接去找王醫生就可以。」':'小琪：「你好，今天哪裡不舒服？先掛號，再讓王醫生看看。」你有 $'+cash+'。'));
   if(!done)add('掛號 $15',()=>{if(cardShort(15)){regMenu('小琪：「掛號費 $15，錢帶夠再來喔。」');return;}cash-=15;clinicReg=day;sfxCoin();stats.clinicB=(stats.clinicB||0)+1;actKey='';saveGame();regMenu('小琪：「掛好了，你是 '+(3+stats.clinicB)+' 號。往右邊走，王醫生在等你。」');});
-  add(done?'好':'不用了，謝謝',()=>{$('talk').hidden=true;});}
+  mainClinicButtons(add);add(done?'好':'不用了，謝謝',()=>{$('talk').hidden=true;});}
 function doctorMenu(line){if(!clinicReady())return;
   if(!line&&clinicReg!==day){clinicTalk('🏥 王醫生','王醫生：「請先到櫃台掛號喔。」')('好',()=>{$('talk').hidden=true;});return;}
   const add=clinicTalk('🏥 王醫生',line||'王醫生：「請坐。今天想看什麼？」你有 $'+cash+'。');
