@@ -206,7 +206,7 @@ function boutiqueMenu(line,pick){const P=townAt.boutique;if(ride){say('先下車
       cash-=c;wearOwned.push(SHOP_WEAR.length+i);tryOn=null;sfxCoin();stats.boutique=(stats.boutique||0)+1;actKey='';saveGame();boutiqueMenu('小雯：「謝謝光臨！」這套是你的了，回家點衣櫃左邊的門也換得到。');});
     add('換回原本的衣服',()=>{endTry();boutiqueMenu();});}
   TOWN_WEAR.forEach((W,i)=>{if(tryOn&&tryOn.i===i||outfit===id(i))return;add(mine(i)?'穿上：'+W[0]+'（已買）':'試穿：'+W[0]+' $'+W[5],()=>boutiqueMenu(null,i));});
-  add('不用了，謝謝',()=>{endTry();el.hidden=true;});}
+  mainBoutiqueButtons(add);add('不用了，謝謝',()=>{endTry();el.hidden=true;});}
 function dinerMenu(line){const P=townAt.diner;if(ride){say('先下車，走進食堂再點餐。');return;}
   if(Math.hypot(pos.x-P.counter[0],pos.z-P.counter[1])>4){say('走近櫃台一點，才能點餐。');return;}
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🍜 夕陽食堂';const p=document.createElement('p');el.append(h,p);

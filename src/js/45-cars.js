@@ -559,7 +559,7 @@ function updateCars(dt){
         const d=along(n.pos.x,n.pos.z);if(d>-1&&d<9&&d+.3<gap)gap=Math.max(1.3,d+.3);                    // someone is waiting at the kerb ahead: draw up beside them
         if(c.v<.25&&d<1.6&&d>-2.4){c.dwell=2.4;sfxDoor(c.x,c.z);for(const m2 of people)if(!m2.hidden&&m2.goal&&m2.goal.id==='trash'&&m2.phase==='at'&&beside(m2.pos.x,m2.pos.z)&&Math.abs(along(m2.pos.x,m2.pos.z))<3.2)trashDone(m2);break;}}}
     if(c.line==='south'&&c.served&&!c.served2&&!(c.dwell>0)&&fz>.9&&Math.abs(c.x-LN.s)<1.5){const d=SIDE_STOP+c.hl-pz0;      // its second stop, on the side street
-      if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served2=true;sfxDoor(c.x,c.z);if(c===onBus)say('第二條馬路站到了。要下車請按「下車」。');}}
+      if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served2=true;c.tookYou=c===onBus;sfxDoor(c.x,c.z);if(c===onBus)say('第二條馬路站到了。要下車請按「下車」。');}}
     if(c.line==='south'&&c.served2&&!c.served3&&!(c.dwell>0)&&fx<-.9&&Math.abs(c.z-BL.sw)<1.5){const d=px0-(SOUTH_STOP-c.hl);   // its third stop, westbound on the south road
       if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served3=true;sfxDoor(c.x,c.z);if(c===onBus)say('南路站到了。要下車請按「下車」。');}}
     if(c.taxi){const g=taxiSideStep(c,fz,pz0);if(g<gap)gap=g;taxiPax(c);taxiChat(c,dt);taxiTipStep(c,dt);const busy=onBus===c||!!c.npcIn;if(c.sign.userData.busy!==busy){c.sign.userData.busy=busy;c.sign.material.color.setRGB(busy?.22:1.5,busy?.16:.85,busy?.06:.05);}}   // the roof sign is lit while it is free, dark with someone aboard

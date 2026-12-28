@@ -8,6 +8,36 @@
 // to go to the gas station shop. There you set both down on the marked spot beside its door (with the pickup brought along) and 阿芬 pays.
 // Mission 4, 阿福的試車路線: a timed lap of the block in the sports car (your own, or one 阿福 lends you), through a glowing ring on each of the
 // four roads in order and back to the yard. The clock starts when you are in the sports car by the yard; run out and it is off, to be taken again.
+// Mission 5, 改好的衣服: take a parcel from 小雯 at the boutique to number 12 on the side street by the South Line bus (no fare on this errand),
+// getting off at the side street stop, then go back for the fee. No clock. Coming on foot or in your own vehicle does not count.
+// mainGot = 1 once the bus has set you down at that stop; mainStage 2 = the parcel is delivered.
+const MAIN5_PAY=130,MAIN5_HOUSE=12,MAIN5_STOPS=[[4,74.6],[15,14.3]];
+const main5On=()=>mainDone===4&&mainStage>0&&!!quest&&quest.type==='main';
+const main5Door=()=>{const F=houses.find(h=>h.no===MAIN5_HOUSE).front;return[F.x+F.dx*.6,F.z+F.dz*.6];};
+const main5Free=c=>main5On()&&mainStage===1&&!mainGot&&c.line==='south';   // 小雯 pays the fare while you carry the parcel
+function main5Place(){const P=townAt.boutique;if(mainStage!==1)return[P.doorAt[0],P.doorAt[1],P.name];
+  if(mainGot){const d=main5Door();return[d[0],d[1],MAIN5_HOUSE+' 號門口'];}
+  if(onBus&&onBus.line==='south')return[LN.s+1.6,SIDE_STOP,'支線街的公車站'];
+  const d=a=>Math.hypot(a[0]-pos.x,a[1]-pos.z),S=d(MAIN5_STOPS[1])<d(MAIN5_STOPS[0])?MAIN5_STOPS[1]:MAIN5_STOPS[0];return[S[0],S[1],'南線公車站'];}
+function main5Text(){if(mainStage===2)return'主線 5/10：衣服送到了。回晚霞衣舖找小雯領錢';
+  if(mainGot)return'主線 5/10：走到 12 號門口，把衣服交給小凱';
+  return onBus&&onBus.line==='south'?'主線 5/10：坐到支線街的公車站，停車時下車':'主線 5/10：搭藍綠色的南線公車（車票小雯請），到支線街那一站下車';}
+function main5Take(){if(mainDone!==4||mainStage)return;if(quest){boutiqueMenu('小雯：「你手上還有別的事吧？忙完再來幫我送衣服。」');return;}
+  mainStage=1;mainGot=0;mainTipped=false;quest=mainQuest();actKey='';stats.parcelTaken=(stats.parcelTaken||0)+1;sfxBell();saveGame();
+  boutiqueMenu('小雯把改好的衣服包好：「送去支線街 12 號給小凱。請搭南線公車去，支線街那一站下車就到了，車票我請。」');}
+function main5Drop(){if(!main5On())return;quest=null;mainStage=0;mainGot=0;actKey='';saveGame();boutiqueMenu('小雯把衣服掛回架上：「沒關係，有空再來幫我送。」');}
+function main5Finish(){if(!main5On()||mainStage!==2)return;quest=null;mainStage=0;mainGot=0;mainDone=5;cash+=MAIN5_PAY;addRep(2);actKey='';sfxCoin();stats.main5=1;saveGame();
+  say('⭐ 主線任務 5「改好的衣服」完成！你拿到 $'+MAIN5_PAY+'。');boutiqueMenu('小雯笑得很開心：「太好了！這是你的跑腿費。」');}
+function mainBoutiqueButtons(add){if(mainDone!==4)return;if(!mainStage){add('⭐ 幫小雯搭公車送衣服（主線任務，$130）',main5Take);return;}
+  if(mainStage===2)add('⭐ 告訴小雯：衣服送到了',main5Finish);add('這包衣服先不送了',main5Drop);}
+// the bus has let you off (called from leaveBus): it counts when the south line carried you to its side street stop and you got down there
+function mainLeftBus(c){if(!main5On()||mainStage!==1||mainGot||!c.tookYou||Math.abs(c.x-LN.s)>2||Math.abs(c.z-SIDE_STOP)>4)return;
+  mainGot=1;actKey='';sfxBell();say('支線街這一站到了。12 號就在附近，走到門口把衣服交給小凱。');saveGame();}
+function main5Step(){if(mainStage===1&&!onBus&&!aloft){const d=main5Door(),far=Math.hypot(d[0]-pos.x,d[1]-pos.z);
+    if(far>6)mainTipped=false;
+    else if(far<2.2){if(mainGot&&!ride){mainStage=2;actKey='';sfxCoin();say('小凱收下衣服：「剛燙好的，還熱熱的！謝啦。」回晚霞衣舖找小雯領錢。');saveGame();}
+      else if(!mainGot&&!mainTipped){mainTipped=true;stats.parcelRefused=(stats.parcelRefused||0)+1;say('小凱：「剛燙好的衣服要趁熱送！請你搭南線公車來，在支線街那一站下車。」');}}}
+  quest.at=main5Place();quest.text=main5Text();}
 const MAIN4_PAY=150,MAIN4_SECS=120,MAIN4_NEAR=18,MAIN4_R=5,MAIN4_END=[30,79.5];
 const MAIN4_GATES=[[-20,79.5],[-71.5,42],[0,9.5],[52.5,44]];   // south road, west road, main street, side street: all right turns, on your own side
 const sportLoan=()=>mainDone===3&&mainStage>0&&sportsCar.demo;
@@ -123,7 +153,7 @@ function mainYardLoad(o){for(const b of mainCrates){bedOff(b);unsetCrate(b);b.me
     if(s&&s[0]==='done'&&Number.isFinite(s[1])&&Number.isFinite(s[2])){main3Stand(b,s[1],s[2]);return;}
     const at=s&&Number.isFinite(s[0])&&Number.isFinite(s[1])&&inWorld(s[0],s[1],CRATE_S/2)?s:MAIN3_SPOTS[i];setCrate(b,at[0],at[1]);});}
 function mainPlace(){
-  if(mainDone>=4){const P=townAt.boutique;return[P.doorAt[0],P.doorAt[1],P.name];}
+  if(mainDone>=4){if(mainDone===4)return main5Place();const P=townAt.boutique;return[P.doorAt[0],P.doorAt[1],P.name];}
   if(mainDone===3)return mainStage?main4Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===2)return mainStage?main3Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===1){if(!mainStage){const P=townAt.diner;return[P.doorAt[0],P.doorAt[1],P.name];}
@@ -131,9 +161,9 @@ function mainPlace(){
     return best.at;}
   const P=townAt[mainStage===1?'garage':'aptHall'];return[P.doorAt[0],P.doorAt[1],P.name];}
 const main2Text=()=>mainT>0?'主線 2/10：外送便當，下車走到門口。已送 '+(3-mainLeft().length)+' 家，還有 '+Math.ceil(mainT)+' 秒':'主線 2/10：3 個便當要開車送。上車就開始計時 '+MAIN2_SECS+' 秒';
-function mainQuest(){const at=mainPlace();if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
+function mainQuest(){const at=mainPlace();if(mainDone===4)return{type:'main',from:null,reward:MAIN5_PAY,at,text:main5Text()};if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
 // after a reload the step you were on comes back
-function mainRestore(){if(mainDone<4&&mainStage&&!quest)quest=mainQuest();}
+function mainRestore(){if(mainDone<5&&mainStage&&!quest)quest=mainQuest();}
 const mainOn=s=>!mainDone&&mainStage===s&&!!quest&&quest.type==='main';
 function mainAdvance(s){mainStage=s;quest=mainQuest();actKey='';sfxBell();saveGame();}
 function mainTake(){if(mainDone||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我送信。」');return;}
@@ -151,7 +181,7 @@ function mainLunchEnd(){quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';}
 function mainLunchDrop(){if(!main2On())return;mainLunchEnd();saveGame();dinerMenu('阿珠把便當收回保溫箱：「沒關係，有空再來幫我送。」');}
 function mainDinerButtons(add){if(mainDone!==1)return;if(!mainStage)add('⭐ 幫阿珠開車送便當（主線任務，限時，$90）',mainLunchTake);else add('這趟外送先不做了',mainLunchDrop);}
 // every frame while the lunch boxes are out: the clock, and handing one over when you reach a door
-function mainStep(dt){main3MarkStep();main4RingStep();if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
+function mainStep(dt){main3MarkStep();main4RingStep();if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
   if(!main2On())return;
   if(!mainT&&ride&&!ride.S.water){mainT=MAIN2_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN2_SECS+' 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。');saveGame();}
   if(mainT>0){mainT=Math.max(0,mainT-dt);
@@ -168,7 +198,8 @@ function mainAptButtons(add){if(mainDone)return;if(!mainStage)add('⭐ 幫老陳
 function mainGarageButtons(add){if(mainOn(1))add('⭐ 把老陳的信交給阿坤',mainGive);}
 // the first line of the phone's to-do list
 function mainTodo(){const at=mainPlace();
-  if(mainDone>=4)return{t:'⭐ 主線 5/10：敬請期待',at,gone:null};
+  if(mainDone>=5)return{t:'⭐ 主線 6/10：敬請期待',at,gone:null};
+  if(mainDone===4)return{t:!mainStage?'⭐ 主線 5/10「改好的衣服」：到晚霞衣舖找小雯（早上 10 點到晚上 9 點，$130）':'⭐ '+main5Text(),at,gone:null};
   if(mainDone===3)return{t:!mainStage?'⭐ 主線 4/10「阿福的試車路線」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$150）':'⭐ '+main4Text(),at,gone:null};
   if(mainDone===2)return{t:!mainStage?'⭐ 主線 3/10「阿福的貨」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$120）':'⭐ '+main3Text(),at,gone:null};
   if(mainDone===1)return{t:!mainStage?'⭐ 主線 2/10「熱便當快送」：到夕陽食堂找阿珠（早上 7 點到晚上 10 點，$90）':'⭐ 主線 2/10「熱便當快送」：開車把便當送到 '+mainLeft().join(' 號、')+' 號門口',at,gone:null};
@@ -180,8 +211,8 @@ function mainStarStep(){
   if(!mainStar){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.22:.52;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
     mainStar=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffc928}));mainStar.geometry.translate(0,0,-.06);mainStar.userData.dyn=true;scene.add(mainStar);}
   const at=mainPlace(),t=performance.now()/1000;mainStar.visible=!(main4On()&&mainT>0)&&Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;
-  mainStar.material.color.setHex(mainDone>=4?0xc9b98a:0xffc928);}
+  mainStar.material.color.setHex(mainDone>=5?0xc9b98a:0xffc928);}
 // the star on the phone map and the little radar (on the radar it stays on the rim when it is farther off)
 function mainMapStar(g,X,Y,k,radar){let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
   const R=radar?k*2.6:k*4,cx=X(x),cy=Y(z),turn=radar?-yaw:0;g.beginPath();for(let i=0;i<10;i++){const a=turn-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
-  g.closePath();g.fillStyle=mainDone>=4?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
+  g.closePath();g.fillStyle=mainDone>=5?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}

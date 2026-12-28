@@ -2179,6 +2179,7 @@ const EN_DICT={
 "繼續堆沙堡（":"Keep building sand castle (",
 "上計程車":"Get in taxi",
 "搭南線公車 $5":"Take South Line bus $5",
+"搭南線公車（小雯請）":"Take South Line bus (Wen pays)",
 "下車":"Get off",
 "已按鈴，等停車":"Bell pressed, wait to stop",
 "下車鈴":"Stop bell",
@@ -6893,6 +6894,24 @@ const EN_DICT={
 "⭐ 主線 5/10：敬請期待":"⭐ Story 5/10: coming soon",
 "⭐ 主線 4/10「阿福的試車路線」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$150）":"⭐ Story 4/10, “Fu’s Test Route”: see Fu at Sunset Motors (9 am to 8 pm, $150)",
 "🚗 你的車被夾住了。旁邊的車看到了，讓出一點空間給你，慢慢開出來吧。":"🚗 Your car is boxed in. The cars next to you noticed and are making some room. Drive out slowly.",
+"你上了南線公車（車票小雯請）。坐到支線街那一站，停車時下車。":"You got on the South Line bus (Wen is paying). Ride to the side street stop and get off when it stops.",
+"南線公車站":"South Line bus stop",
+"主線 5/10：衣服送到了。回晚霞衣舖找小雯領錢":"Story 5/10: parcel delivered. Go back to Wen at Afterglow Boutique for your fee",
+"主線 5/10：走到 12 號門口，把衣服交給小凱":"Story 5/10: walk to the door of number 12 and give Kai the clothes",
+"主線 5/10：坐到支線街的公車站，停車時下車":"Story 5/10: ride to the side street stop and get off when the bus stops",
+"主線 5/10：搭藍綠色的南線公車（車票小雯請），到支線街那一站下車":"Story 5/10: take the teal South Line bus (Wen pays) and get off at the side street stop",
+"小雯：「你手上還有別的事吧？忙完再來幫我送衣服。」":"Wen: “You’re busy with something else, aren’t you? Come back for the parcel when you’re done.”",
+"小雯把改好的衣服包好：「送去支線街 12 號給小凱。請搭南線公車去，支線街那一站下車就到了，車票我請。」":"Wen wraps up the altered clothes: “These are for Kai at number 12 on the side street. Take the South Line bus and get off at the side street stop. The fare is on me.”",
+"小雯把衣服掛回架上：「沒關係，有空再來幫我送。」":"Wen hangs the clothes back on the rail: “That’s all right. Help me when you have time.”",
+"小雯笑得很開心：「太好了！這是你的跑腿費。」":"Wen beams: “Wonderful! Here is your delivery fee.”",
+"⭐ 幫小雯搭公車送衣服（主線任務，$130）":"⭐ Take Wen's parcel by bus (story mission, $130)",
+"⭐ 告訴小雯：衣服送到了":"⭐ Tell Wen the clothes are delivered",
+"這包衣服先不送了":"Leave the parcel for now",
+"支線街這一站到了。12 號就在附近，走到門口把衣服交給小凱。":"This is the side street stop. Number 12 is close by: walk to the door and give Kai the clothes.",
+"小凱收下衣服：「剛燙好的，還熱熱的！謝啦。」回晚霞衣舖找小雯領錢。":"Kai takes the clothes: “Freshly pressed and still warm! Thanks.” Go back to Wen at Afterglow Boutique for your fee.",
+"小凱：「剛燙好的衣服要趁熱送！請你搭南線公車來，在支線街那一站下車。」":"Kai: “Freshly pressed clothes should arrive warm! Please come on the South Line bus and get off at the side street stop.”",
+"⭐ 主線 6/10：敬請期待":"⭐ Story 6/10: coming soon",
+"⭐ 主線 5/10「改好的衣服」：到晚霞衣舖找小雯（早上 10 點到晚上 9 點，$130）":"⭐ Story 5/10, “The Altered Clothes”: see Wen at Afterglow Boutique (10 am to 9 pm, $130)",
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -8112,6 +8131,7 @@ const EN_TPL=[
 [["主線 4/10：4 個圈圈都過了，開回車行前面！還有 ", " 秒"],"Story 4/10: all 4 rings done. Drive back to the car yard! ⟦1⟧ seconds left"],
 [["⏱️ 開始計時！", " 秒內繞街區一圈。往西開，照順序穿過發亮的圈圈。"],"⏱️ The clock is running! One lap of the block in ⟦1⟧ seconds. Head west and go through the glowing rings in order."],
 [["⭐ 主線任務 4「阿福的試車路線」完成！還剩 ", " 秒，阿福給你 $", "。"],"⭐ Story mission 4, “Fu’s Test Route”, is done with ⟦1⟧ seconds to spare! Fu gives you $⟦2⟧."],
+[["⭐ 主線任務 5「改好的衣服」完成！你拿到 $","。"],"⭐ Story mission 5, “The Altered Clothes”, is done! You get $⟦1⟧."],
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -9670,7 +9690,7 @@ function boutiqueMenu(line,pick){const P=townAt.boutique;if(ride){say('先下車
       cash-=c;wearOwned.push(SHOP_WEAR.length+i);tryOn=null;sfxCoin();stats.boutique=(stats.boutique||0)+1;actKey='';saveGame();boutiqueMenu('小雯：「謝謝光臨！」這套是你的了，回家點衣櫃左邊的門也換得到。');});
     add('換回原本的衣服',()=>{endTry();boutiqueMenu();});}
   TOWN_WEAR.forEach((W,i)=>{if(tryOn&&tryOn.i===i||outfit===id(i))return;add(mine(i)?'穿上：'+W[0]+'（已買）':'試穿：'+W[0]+' $'+W[5],()=>boutiqueMenu(null,i));});
-  add('不用了，謝謝',()=>{endTry();el.hidden=true;});}
+  mainBoutiqueButtons(add);add('不用了，謝謝',()=>{endTry();el.hidden=true;});}
 function dinerMenu(line){const P=townAt.diner;if(ride){say('先下車，走進食堂再點餐。');return;}
   if(Math.hypot(pos.x-P.counter[0],pos.z-P.counter[1])>4){say('走近櫃台一點，才能點餐。');return;}
   const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='🍜 夕陽食堂';const p=document.createElement('p');el.append(h,p);
@@ -11110,7 +11130,7 @@ function updateCars(dt){
         const d=along(n.pos.x,n.pos.z);if(d>-1&&d<9&&d+.3<gap)gap=Math.max(1.3,d+.3);                    // someone is waiting at the kerb ahead: draw up beside them
         if(c.v<.25&&d<1.6&&d>-2.4){c.dwell=2.4;sfxDoor(c.x,c.z);for(const m2 of people)if(!m2.hidden&&m2.goal&&m2.goal.id==='trash'&&m2.phase==='at'&&beside(m2.pos.x,m2.pos.z)&&Math.abs(along(m2.pos.x,m2.pos.z))<3.2)trashDone(m2);break;}}}
     if(c.line==='south'&&c.served&&!c.served2&&!(c.dwell>0)&&fz>.9&&Math.abs(c.x-LN.s)<1.5){const d=SIDE_STOP+c.hl-pz0;      // its second stop, on the side street
-      if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served2=true;sfxDoor(c.x,c.z);if(c===onBus)say('第二條馬路站到了。要下車請按「下車」。');}}
+      if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served2=true;c.tookYou=c===onBus;sfxDoor(c.x,c.z);if(c===onBus)say('第二條馬路站到了。要下車請按「下車」。');}}
     if(c.line==='south'&&c.served2&&!c.served3&&!(c.dwell>0)&&fx<-.9&&Math.abs(c.z-BL.sw)<1.5){const d=px0-(SOUTH_STOP-c.hl);   // its third stop, westbound on the south road
       if(d>-1&&d+1.3<gap)gap=d+1.3;if(c.v<.15&&Math.abs(d)<1.4){c.dwell=7;c.served3=true;sfxDoor(c.x,c.z);if(c===onBus)say('南路站到了。要下車請按「下車」。');}}
     if(c.taxi){const g=taxiSideStep(c,fz,pz0);if(g<gap)gap=g;taxiPax(c);taxiChat(c,dt);taxiTipStep(c,dt);const busy=onBus===c||!!c.npcIn;if(c.sign.userData.busy!==busy){c.sign.userData.busy=busy;c.sign.material.color.setRGB(busy?.22:1.5,busy?.16:.85,busy?.06:.05);}}   // the roof sign is lit while it is free, dark with someone aboard
@@ -12465,15 +12485,16 @@ let onBus=null,busBell=false,isleSeen=false,hbT=0,skidT=0,toldHb=false;
 function nearBus(){if(ride||onBus)return null;for(const c of cars)if((c.bus||c.taxi&&!c.fare&&!c.npcIn)&&c.on&&c.dwell>0&&Math.hypot(c.x-pos.x,c.z-pos.z)<(c.taxi&&c.x>JX0&&c.z>ST.z1+4?9.2:5.2))return c;return null;}   // on the side street you can get in from either pavement
 function boardBus(){const c=nearBus();if(!c||crateNo('搭車或騎車'))return;
   if(c.taxi){putDown();standUp();onBus=c;busBell=false;vel.x=vel.z=0;jumpY=jumpV=0;sfxDoor(c.x,c.z);taxiMenu();return;}
-  if(cardShort(5)){say('公車票要 $5，你的錢不夠。');return;}
-  putDown();standUp();cash-=5;sfxCoin();onBus=c;busBell=false;c.dwell=Math.max(c.dwell,1.5);vel.x=vel.z=0;jumpY=jumpV=0;busTrips++;
-  say(c.line==='south'?'你上了南線公車（藍綠色，車票 $5）。它會右轉進第二條馬路停一站，再繞到南路停一站。':'你上公車了（車票 $5）。到下一站會停；想提早下車就按「下車鈴」。');}
+  const free=main5Free(c);
+  if(!free&&cardShort(5)){say('公車票要 $5，你的錢不夠。');return;}
+  putDown();standUp();if(!free){cash-=5;sfxCoin();}c.tookYou=false;onBus=c;busBell=false;c.dwell=Math.max(c.dwell,1.5);vel.x=vel.z=0;jumpY=jumpV=0;busTrips++;
+  say(free?'你上了南線公車（車票小雯請）。坐到支線街那一站，停車時下車。':c.line==='south'?'你上了南線公車（藍綠色，車票 $5）。它會右轉進第二條馬路停一站，再繞到南路停一站。':'你上公車了（車票 $5）。到下一站會停；想提早下車就按「下車鈴」。');}
 let busTrips=0;
 function leaveBus(){const c=onBus;if(!c)return;
   if(!(c.dwell>0)){if(!busBell){busBell=true;sfxBell();say('叮！司機聽到了，會在前面安全的路邊停車。');}return;}
   const fx=Math.cos(c.h),fz=-Math.sin(c.h);
   for(const q of[[2.6,0],[3.3,0],[2.6,2.4],[2.6,-2.4],[3.3,2.4],[3.3,-2.4],[2.6,4],[2.6,-4],[-2.6,0],[-3.3,0]]){const d=q[0],x=c.x-fz*d+fx*q[1],z=c.z+fx*d+fz*q[1];   // the kerb side first, a little forward or back if the shelter is in the way; the road side only as a last resort
-    if(!blocked(x,z)){onBus=null;busBell=false;pos.x=x;pos.z=z;yaw=Math.atan2(fz*Math.sign(d),-fx*Math.sign(d));pitch=-.05;say('你下公車了。');return;}}
+    if(!blocked(x,z)){onBus=null;busBell=false;pos.x=x;pos.z=z;yaw=Math.atan2(fz*Math.sign(d),-fx*Math.sign(d));pitch=-.05;say('你下公車了。');mainLeftBus(c);return;}}
   say('車門外面被擋住了，等一下再下車。');}
 function busStep(dt){const c=onBus;if(!c.on){onBus=null;return;}
   if(c.taxi&&!c.dest&&c.dwell>0&&!$('talk').hidden)c.dwell=Math.max(c.dwell,2);              // the driver waits while you choose
@@ -13561,7 +13582,7 @@ function updateActs(){
   const key=list.join(',')+(bedAim()?'L':'')+(nb&&nb.bed!=null?'U':'')+(fp?fp.o.name:'')+(stats.bubbleLeft||0)+'c'+(stats.chalkLeft||0)+'p'+(stats.planeLeft||0)+(hazard?'H':'')+(kidAskOk()?'h':'')+(sorryOk()?'s':'')+(dogSorryOk()?'D':'')+(yawnOk()?'y':'')+(whistleOk()?'w':'')+(trunkPutOk()?'T':trunkTakeOk()?'t'+rides[0].trunk.length:'')+(danceJoinOk()?'j':'')+(lockOk()?'k':findOk()?'f':'')+manSig+(highBeam?'B':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on+(list.includes('jump')&&vaultPlan()?'V':'');
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='jump'&&vaultPlan()?'翻過去':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?(isTouch?'抓著梯子（搖桿往上爬、往下退）':'抓著梯子（W 上、S 下、空白鍵放手）'):onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?'搭南線公車 $5':id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(id==='pick'&&nb&&nb.kind==='crate'?(nb.bed!=null?'拿下':'搬起'):id==='drop'&&bedAim()?'放上貨斗':typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'&&!bedAim()?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='jump'&&vaultPlan()?'翻過去':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?(isTouch?'抓著梯子（搖桿往上爬、往下退）':'抓著梯子（W 上、S 下、空白鍵放手）'):onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?(main5Free(nbus)?'搭南線公車（小雯請）':'搭南線公車 $5'):id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(id==='pick'&&nb&&nb.kind==='crate'?(nb.bed!=null?'拿下':'搬起'):id==='drop'&&bedAim()?'放上貨斗':typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'&&!bedAim()?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));
@@ -18764,6 +18785,36 @@ function stockStep(){if(!quest||quest.type!=='stock'){if(jobCrates.some(b=>b.mes
 // to go to the gas station shop. There you set both down on the marked spot beside its door (with the pickup brought along) and 阿芬 pays.
 // Mission 4, 阿福的試車路線: a timed lap of the block in the sports car (your own, or one 阿福 lends you), through a glowing ring on each of the
 // four roads in order and back to the yard. The clock starts when you are in the sports car by the yard; run out and it is off, to be taken again.
+// Mission 5, 改好的衣服: take a parcel from 小雯 at the boutique to number 12 on the side street by the South Line bus (no fare on this errand),
+// getting off at the side street stop, then go back for the fee. No clock. Coming on foot or in your own vehicle does not count.
+// mainGot = 1 once the bus has set you down at that stop; mainStage 2 = the parcel is delivered.
+const MAIN5_PAY=130,MAIN5_HOUSE=12,MAIN5_STOPS=[[4,74.6],[15,14.3]];
+const main5On=()=>mainDone===4&&mainStage>0&&!!quest&&quest.type==='main';
+const main5Door=()=>{const F=houses.find(h=>h.no===MAIN5_HOUSE).front;return[F.x+F.dx*.6,F.z+F.dz*.6];};
+const main5Free=c=>main5On()&&mainStage===1&&!mainGot&&c.line==='south';   // 小雯 pays the fare while you carry the parcel
+function main5Place(){const P=townAt.boutique;if(mainStage!==1)return[P.doorAt[0],P.doorAt[1],P.name];
+  if(mainGot){const d=main5Door();return[d[0],d[1],MAIN5_HOUSE+' 號門口'];}
+  if(onBus&&onBus.line==='south')return[LN.s+1.6,SIDE_STOP,'支線街的公車站'];
+  const d=a=>Math.hypot(a[0]-pos.x,a[1]-pos.z),S=d(MAIN5_STOPS[1])<d(MAIN5_STOPS[0])?MAIN5_STOPS[1]:MAIN5_STOPS[0];return[S[0],S[1],'南線公車站'];}
+function main5Text(){if(mainStage===2)return'主線 5/10：衣服送到了。回晚霞衣舖找小雯領錢';
+  if(mainGot)return'主線 5/10：走到 12 號門口，把衣服交給小凱';
+  return onBus&&onBus.line==='south'?'主線 5/10：坐到支線街的公車站，停車時下車':'主線 5/10：搭藍綠色的南線公車（車票小雯請），到支線街那一站下車';}
+function main5Take(){if(mainDone!==4||mainStage)return;if(quest){boutiqueMenu('小雯：「你手上還有別的事吧？忙完再來幫我送衣服。」');return;}
+  mainStage=1;mainGot=0;mainTipped=false;quest=mainQuest();actKey='';stats.parcelTaken=(stats.parcelTaken||0)+1;sfxBell();saveGame();
+  boutiqueMenu('小雯把改好的衣服包好：「送去支線街 12 號給小凱。請搭南線公車去，支線街那一站下車就到了，車票我請。」');}
+function main5Drop(){if(!main5On())return;quest=null;mainStage=0;mainGot=0;actKey='';saveGame();boutiqueMenu('小雯把衣服掛回架上：「沒關係，有空再來幫我送。」');}
+function main5Finish(){if(!main5On()||mainStage!==2)return;quest=null;mainStage=0;mainGot=0;mainDone=5;cash+=MAIN5_PAY;addRep(2);actKey='';sfxCoin();stats.main5=1;saveGame();
+  say('⭐ 主線任務 5「改好的衣服」完成！你拿到 $'+MAIN5_PAY+'。');boutiqueMenu('小雯笑得很開心：「太好了！這是你的跑腿費。」');}
+function mainBoutiqueButtons(add){if(mainDone!==4)return;if(!mainStage){add('⭐ 幫小雯搭公車送衣服（主線任務，$130）',main5Take);return;}
+  if(mainStage===2)add('⭐ 告訴小雯：衣服送到了',main5Finish);add('這包衣服先不送了',main5Drop);}
+// the bus has let you off (called from leaveBus): it counts when the south line carried you to its side street stop and you got down there
+function mainLeftBus(c){if(!main5On()||mainStage!==1||mainGot||!c.tookYou||Math.abs(c.x-LN.s)>2||Math.abs(c.z-SIDE_STOP)>4)return;
+  mainGot=1;actKey='';sfxBell();say('支線街這一站到了。12 號就在附近，走到門口把衣服交給小凱。');saveGame();}
+function main5Step(){if(mainStage===1&&!onBus&&!aloft){const d=main5Door(),far=Math.hypot(d[0]-pos.x,d[1]-pos.z);
+    if(far>6)mainTipped=false;
+    else if(far<2.2){if(mainGot&&!ride){mainStage=2;actKey='';sfxCoin();say('小凱收下衣服：「剛燙好的，還熱熱的！謝啦。」回晚霞衣舖找小雯領錢。');saveGame();}
+      else if(!mainGot&&!mainTipped){mainTipped=true;stats.parcelRefused=(stats.parcelRefused||0)+1;say('小凱：「剛燙好的衣服要趁熱送！請你搭南線公車來，在支線街那一站下車。」');}}}
+  quest.at=main5Place();quest.text=main5Text();}
 const MAIN4_PAY=150,MAIN4_SECS=120,MAIN4_NEAR=18,MAIN4_R=5,MAIN4_END=[30,79.5];
 const MAIN4_GATES=[[-20,79.5],[-71.5,42],[0,9.5],[52.5,44]];   // south road, west road, main street, side street: all right turns, on your own side
 const sportLoan=()=>mainDone===3&&mainStage>0&&sportsCar.demo;
@@ -18879,7 +18930,7 @@ function mainYardLoad(o){for(const b of mainCrates){bedOff(b);unsetCrate(b);b.me
     if(s&&s[0]==='done'&&Number.isFinite(s[1])&&Number.isFinite(s[2])){main3Stand(b,s[1],s[2]);return;}
     const at=s&&Number.isFinite(s[0])&&Number.isFinite(s[1])&&inWorld(s[0],s[1],CRATE_S/2)?s:MAIN3_SPOTS[i];setCrate(b,at[0],at[1]);});}
 function mainPlace(){
-  if(mainDone>=4){const P=townAt.boutique;return[P.doorAt[0],P.doorAt[1],P.name];}
+  if(mainDone>=4){if(mainDone===4)return main5Place();const P=townAt.boutique;return[P.doorAt[0],P.doorAt[1],P.name];}
   if(mainDone===3)return mainStage?main4Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===2)return mainStage?main3Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===1){if(!mainStage){const P=townAt.diner;return[P.doorAt[0],P.doorAt[1],P.name];}
@@ -18887,9 +18938,9 @@ function mainPlace(){
     return best.at;}
   const P=townAt[mainStage===1?'garage':'aptHall'];return[P.doorAt[0],P.doorAt[1],P.name];}
 const main2Text=()=>mainT>0?'主線 2/10：外送便當，下車走到門口。已送 '+(3-mainLeft().length)+' 家，還有 '+Math.ceil(mainT)+' 秒':'主線 2/10：3 個便當要開車送。上車就開始計時 '+MAIN2_SECS+' 秒';
-function mainQuest(){const at=mainPlace();if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
+function mainQuest(){const at=mainPlace();if(mainDone===4)return{type:'main',from:null,reward:MAIN5_PAY,at,text:main5Text()};if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
 // after a reload the step you were on comes back
-function mainRestore(){if(mainDone<4&&mainStage&&!quest)quest=mainQuest();}
+function mainRestore(){if(mainDone<5&&mainStage&&!quest)quest=mainQuest();}
 const mainOn=s=>!mainDone&&mainStage===s&&!!quest&&quest.type==='main';
 function mainAdvance(s){mainStage=s;quest=mainQuest();actKey='';sfxBell();saveGame();}
 function mainTake(){if(mainDone||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我送信。」');return;}
@@ -18907,7 +18958,7 @@ function mainLunchEnd(){quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';}
 function mainLunchDrop(){if(!main2On())return;mainLunchEnd();saveGame();dinerMenu('阿珠把便當收回保溫箱：「沒關係，有空再來幫我送。」');}
 function mainDinerButtons(add){if(mainDone!==1)return;if(!mainStage)add('⭐ 幫阿珠開車送便當（主線任務，限時，$90）',mainLunchTake);else add('這趟外送先不做了',mainLunchDrop);}
 // every frame while the lunch boxes are out: the clock, and handing one over when you reach a door
-function mainStep(dt){main3MarkStep();main4RingStep();if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
+function mainStep(dt){main3MarkStep();main4RingStep();if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
   if(!main2On())return;
   if(!mainT&&ride&&!ride.S.water){mainT=MAIN2_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN2_SECS+' 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。');saveGame();}
   if(mainT>0){mainT=Math.max(0,mainT-dt);
@@ -18924,7 +18975,8 @@ function mainAptButtons(add){if(mainDone)return;if(!mainStage)add('⭐ 幫老陳
 function mainGarageButtons(add){if(mainOn(1))add('⭐ 把老陳的信交給阿坤',mainGive);}
 // the first line of the phone's to-do list
 function mainTodo(){const at=mainPlace();
-  if(mainDone>=4)return{t:'⭐ 主線 5/10：敬請期待',at,gone:null};
+  if(mainDone>=5)return{t:'⭐ 主線 6/10：敬請期待',at,gone:null};
+  if(mainDone===4)return{t:!mainStage?'⭐ 主線 5/10「改好的衣服」：到晚霞衣舖找小雯（早上 10 點到晚上 9 點，$130）':'⭐ '+main5Text(),at,gone:null};
   if(mainDone===3)return{t:!mainStage?'⭐ 主線 4/10「阿福的試車路線」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$150）':'⭐ '+main4Text(),at,gone:null};
   if(mainDone===2)return{t:!mainStage?'⭐ 主線 3/10「阿福的貨」：到夕陽車行找阿福（早上 9 點到晚上 8 點，$120）':'⭐ '+main3Text(),at,gone:null};
   if(mainDone===1)return{t:!mainStage?'⭐ 主線 2/10「熱便當快送」：到夕陽食堂找阿珠（早上 7 點到晚上 10 點，$90）':'⭐ 主線 2/10「熱便當快送」：開車把便當送到 '+mainLeft().join(' 號、')+' 號門口',at,gone:null};
@@ -18936,11 +18988,11 @@ function mainStarStep(){
   if(!mainStar){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.22:.52;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
     mainStar=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffc928}));mainStar.geometry.translate(0,0,-.06);mainStar.userData.dyn=true;scene.add(mainStar);}
   const at=mainPlace(),t=performance.now()/1000;mainStar.visible=!(main4On()&&mainT>0)&&Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;
-  mainStar.material.color.setHex(mainDone>=4?0xc9b98a:0xffc928);}
+  mainStar.material.color.setHex(mainDone>=5?0xc9b98a:0xffc928);}
 // the star on the phone map and the little radar (on the radar it stays on the rim when it is farther off)
 function mainMapStar(g,X,Y,k,radar){let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
   const R=radar?k*2.6:k*4,cx=X(x),cy=Y(z),turn=radar?-yaw:0;g.beginPath();for(let i=0;i<10;i++){const a=turn-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
-  g.closePath();g.fillStyle=mainDone>=4?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
+  g.closePath();g.fillStyle=mainDone>=5?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
 
 /* ---------- reflections: photograph the room itself and use it as the mirror image ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,bakedKey='';

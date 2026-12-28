@@ -1215,4 +1215,5 @@ const EN_TPL=[
 [["主線 4/10：4 個圈圈都過了，開回車行前面！還有 ", " 秒"],"Story 4/10: all 4 rings done. Drive back to the car yard! ⟦1⟧ seconds left"],
 [["⏱️ 開始計時！", " 秒內繞街區一圈。往西開，照順序穿過發亮的圈圈。"],"⏱️ The clock is running! One lap of the block in ⟦1⟧ seconds. Head west and go through the glowing rings in order."],
 [["⭐ 主線任務 4「阿福的試車路線」完成！還剩 ", " 秒，阿福給你 $", "。"],"⭐ Story mission 4, “Fu’s Test Route”, is done with ⟦1⟧ seconds to spare! Fu gives you $⟦2⟧."],
+[["⭐ 主線任務 5「改好的衣服」完成！你拿到 $","。"],"⭐ Story mission 5, “The Altered Clothes”, is done! You get $⟦1⟧."],
 ];
