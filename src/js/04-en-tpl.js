@@ -1235,4 +1235,6 @@ const EN_TPL=[
 [["主線 9/10：停電了！走到","的綠色電箱按 F 合閘（已合 ","/4）"],"Story 9/10: blackout! Walk to the green box on ⟦1⟧ and press F (⟦2⟧/4 switches on)"],
 [["喀！","的路燈亮了。下一個是","的電箱。（已合 ","/4）"],"Clunk! The lamps on ⟦1⟧ are lit. Next is the box on ⟦2⟧. (⟦3⟧/4 switches on)"],
 [["這個開關推不上去。要照順序來：先合","的電箱。"],"This switch won’t move. Go in order: the box on ⟦1⟧ comes first."],
+[["主線 10/10：邀大家到公園（已邀 ","/5）。"],"Story 10/10: invite everyone to the park (⟦1⟧/5 asked). "],
+[["⭐ 邀","來祭典"],"⭐ Invite ⟦1⟧ to the festival"],
 ];
