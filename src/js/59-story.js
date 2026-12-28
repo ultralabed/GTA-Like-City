@@ -26,6 +26,8 @@
 // mainGot = switches closed; mainStage 2 = the power is back. While it is dark neither the power company nor the neighbours can fix it.
 // Mission 10, 夕陽祭典: 老陳 asks you to invite the five shop people you have helped to a festival in the park, in any order. Each shop's menu
 // gets a button. No clock. mainGot = who has been asked (bits, in the order of MAIN10); mainStage 2 = all five are coming.
+// Then they and 老陳 wait in the park. Walking up to them pays out and ends the story at once (so a reload never repeats it); the fireworks
+// and the closing lines that follow are only the show (main10T seconds left, not saved). After mainDone 10 the gold star is gone.
 const MAIN6_PAY=160,MAIN6_SECS=100,MAIN6_CAR=[61.6,14.1],MAIN6_NEAR=18,MAIN6_PARKED=15,MAIN6_KNOCKS=3;
 const main6On=()=>mainDone===5&&mainStage>0&&!!quest&&quest.type==='main';
 const main6Bike=r=>!!r&&r.kind==='moto'&&!r.demo;   // a scooter still on the display stand (or out on a test ride) does not count
@@ -120,7 +122,7 @@ const main10Spot=P=>P===CARLOT?[32.6,69.6]:P.doorAt;
 function main10Next(){let best=null;MAIN10.forEach((e,i)=>{if(mainGot>>i&1)return;const P=e.P(),at=main10Spot(P),d=Math.hypot(at[0]-pos.x,at[1]-pos.z)+(townOpen(P)?0:10000);if(!best||d<best.d)best={d,e,at,open:townOpen(P),name:P===CARLOT?'夕陽車行':P.name};});return best;}
 function main10Place(){if(mainStage===2)return[MAIN10_PARK[0],MAIN10_PARK[1],'公園'];
   const n=main10Next();if(n)return[n.at[0],n.at[1],n.name];const P=townAt.aptHall;return[P.doorAt[0],P.doorAt[1],P.name];}
-function main10Text(){if(mainStage===2)return'主線 10/10：5 位都答應了！到公園看看（祭典下一版開始）';
+function main10Text(){if(mainStage===2)return ride?'主線 10/10：5 位都答應了！到公園下車，走過去看煙火':'主線 10/10：5 位都答應了！走到公園，跟大家一起看煙火';
   const n=main10Next();return'主線 10/10：邀大家到公園（已邀 '+main10Count()+'/5）。'+(n?n.open?n.e.open:n.e.shut:'');}
 function main10Take(){if(mainDone!==9||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我邀人。」');return;}
   mainStage=1;mainGot=0;quest=mainQuest();actKey='';stats.festTaken=(stats.festTaken||0)+1;sfxBell();saveGame();
@@ -131,6 +133,27 @@ function main10Ask(i){const e=MAIN10[i];if(!main10On()||mainStage!==1||mainGot>>
 // the button on a shop's menu (gone once that one has said yes)
 function main10Button(add,i){if(main10On()&&mainStage===1&&!(mainGot>>i&1))add('⭐ 邀'+MAIN10[i].who+'來祭典',()=>main10Ask(i));}
 function main10Drop(){if(!main10On())return;quest=null;mainStage=0;mainGot=0;actKey='';saveGame();aptMenu('老陳：「沒關係，祭典晚點再辦也行。有空再來。」');}
+// the festival: the six stand in a half ring in front of the park benches, only while the job waits for you there and during the show
+const MAIN10_REACH=5,MAIN10_SHOW=34;
+const MAIN10_FOLK=[['garage',18.2,18.3],['diner',19.2,17.6],['aptHall',20.4,17.4],['car',21.6,17.4],['boutique',22.8,17.8],['gasShop',24,18.3]];
+const MAIN10_LINES=[[0,'🏮 夕陽祭典開始了！'],[4,'阿坤顧烤肉架，阿珠端米粉，阿芬分汽水，阿福搬椅子，小雯換上新洋裝。'],[10,'這條街的人，因為你幫過的每一件小事，今天聚在一起了。'],
+  [16,'老陳：「謝謝你。從今天起，這裡就是你的家。」'],[22,'— 夕陽街　主線 10 個任務全部完成 —']];
+let main10T=0,main10Folk=null,main10Shown=0;
+function main10Start(){quest=null;mainStage=0;mainGot=0;mainDone=10;cash+=MAIN10_PAY;addRep(5);actKey='';sfxBell();sfxCoin();stats.main10=1;saveGame();
+  main10T=MAIN10_SHOW;main10Shown=0;const dx=-Math.sin(yaw),dz=-Math.cos(yaw);fwParty=[pos.x+dx*70,pos.z+dz*70];fwT=0;   // the bursts go up ahead of where you are looking
+  const el=$('ending');el.textContent='';el.hidden=false;say('⭐ 主線任務 10「夕陽祭典」完成！老陳把大家湊的 $'+MAIN10_PAY+' 大獎交給你。');}
+function main10FolkStep(dt){const wait=main10On()&&mainStage===2,on=wait||main10T>0;
+  if(!main10Folk){if(!on)return;main10Folk=MAIN10_FOLK.map(([id,x,z])=>{const P=id==='car'?null:TOWN.find(t=>t.id===id),S=P?P.staff:['車行業務員阿福',1.76,0xd9a57e,0x201812,0xe0702c,0x243a5e];
+    const c=makePerson(person(S[0],S[1],S[2],S[3],S[4],S[5],0x151515,!!P,null,null,.8,.6,{})),who=S[0].slice(-2);
+    interact[interact.length-1].userData={tip:'點一下：跟'+who+'說話',act:()=>say(who+(main10T>0?'：「好漂亮的煙火！」':'：「就等你了，走過來一起看煙火。」'))};c.tag.hidden=true;return{c,x,z};});}
+  const t=performance.now()/1000;
+  main10Folk.forEach((F,i)=>{const c=F.c;c.root.visible=on;c.hidden=!on;c.root.position.set(F.x,on?c.stand:-30,F.z);c.root.rotation.y=Math.atan2(MAIN10_PARK[0]-F.x,MAIN10_PARK[1]-F.z);
+    const up=main10T>0&&Math.sin(t*1.7+i*2.1)>.2?2.5+.3*Math.sin(t*9+i):0;c.J.al.rotation.z=up;c.J.ar.rotation.z=-up;});   // arms up now and then while it lasts
+  if(main10T>0){main10T=Math.max(0,main10T-dt);const L=MAIN10_LINES[main10Shown];
+    if(L&&MAIN10_SHOW-main10T>=L[0]){main10Shown++;const p=document.createElement('p');p.textContent=L[1];$('ending').appendChild(p);}
+    if(!main10T){fwParty=null;$('ending').hidden=true;}}}
+function main10Step(){if(mainStage===2&&!ride&&!onBus&&!aloft&&Math.hypot(MAIN10_PARK[0]-pos.x,MAIN10_PARK[1]-pos.z)<MAIN10_REACH){main10Start();return;}
+  quest.at=main10Place();quest.text=main10Text();}
 const MAIN8_PAY=180,MAIN8_KEEPER=[WORLD.isle.x+.9,WORLD.isle.z+2.1],MAIN8_PIER=[20.2,-11];
 const main8On=()=>mainDone===7&&mainStage>0&&!!quest&&quest.type==='main';
 const main8Boat=r=>!!r&&r.kind==='boat';
@@ -384,7 +407,7 @@ function mainLunchEnd(){quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';}
 function mainLunchDrop(){if(!main2On())return;mainLunchEnd();saveGame();dinerMenu('阿珠把便當收回保溫箱：「沒關係，有空再來幫我送。」');}
 function mainDinerButtons(add){main10Button(add,1);if(mainDone!==1)return;if(!mainStage)add('⭐ 幫阿珠開車送便當（主線任務，限時，$90）',mainLunchTake);else add('這趟外送先不做了',mainLunchDrop);}
 // every frame while the lunch boxes are out: the clock, and handing one over when you reach a door
-function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main9Step();if(main9On())return;if(main10On()){quest.at=main10Place();quest.text=main10Text();return;}main7FolkStep(dt);main8ManStep();if(main8On()){main8Step();return;}if(main7On()){main7Step();return;}if(main6On()){main6Step(dt);return;}if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
+function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main9Step();if(main9On())return;main10FolkStep(dt);if(main10On()){main10Step();return;}main7FolkStep(dt);main8ManStep();if(main8On()){main8Step();return;}if(main7On()){main7Step();return;}if(main6On()){main6Step(dt);return;}if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
   if(!main2On())return;
   if(!mainT&&ride&&!ride.S.water){mainT=MAIN2_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN2_SECS+' 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。');saveGame();}
   if(mainT>0){mainT=Math.max(0,mainT-dt);
@@ -404,7 +427,7 @@ function mainGarageButtons(add){main10Button(add,0);if(mainOn(1))add('⭐ 把老
   if(mainDone!==5)return;if(!mainStage)add('⭐ 阿坤的急件（主線任務，限時，騎機車，$160）',main6Take);else if(mainStage===2)add('⭐ 告訴阿坤：零件送到了',main6Finish);else add('這趟急件先不送了',main6Drop);}
 // the first line of the phone's to-do list
 function mainTodo(){const at=mainPlace();
-  if(mainDone>=10)return{t:'⭐ 主線全部完成',at,gone:null};
+  if(mainDone>=10)return{t:'⭐ 主線全部完成',at:null,gone:null};
   if(mainDone===9)return{t:!mainStage?'⭐ 主線 10/10「夕陽祭典」：走進晚風公寓大廳找老陳（早上 6 點到晚上 11 點，$500）':'⭐ '+main10Text(),at,gone:null};
   if(mainDone===8)return{t:!mainStage?'⭐ 主線 9/10「把燈修回來」：走進晚風公寓大廳找老陳（早上 6 點到晚上 11 點，$200）':'⭐ '+main9Text(),at,gone:null};
   if(mainDone===7)return{t:!mainStage?'⭐ 主線 8/10「燈塔的藥」：走進夕陽診所分院找王醫生（早上 8 點半到晚上 6 點，$180）':'⭐ '+main8Text(),at,gone:null};
@@ -421,9 +444,8 @@ let mainStar=null;
 function mainStarStep(){
   if(!mainStar){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.22:.52;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
     mainStar=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffc928}));mainStar.geometry.translate(0,0,-.06);mainStar.userData.dyn=true;scene.add(mainStar);}
-  const at=mainPlace(),t=performance.now()/1000;mainStar.visible=!(main4On()&&mainT>0)&&Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;
-  mainStar.material.color.setHex(mainDone>=10?0xc9b98a:0xffc928);}
+  const at=mainPlace(),t=performance.now()/1000;mainStar.visible=mainDone<10&&!(main4On()&&mainT>0)&&Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;}
 // the star on the phone map and the little radar (on the radar it stays on the rim when it is farther off)
-function mainMapStar(g,X,Y,k,radar){let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
+function mainMapStar(g,X,Y,k,radar){if(mainDone>=10)return;let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
   const R=radar?k*2.6:k*4,cx=X(x),cy=Y(z),turn=radar?-yaw:0;g.beginPath();for(let i=0;i<10;i++){const a=turn-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
-  g.closePath();g.fillStyle=mainDone>=10?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
+  g.closePath();g.fillStyle='#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}

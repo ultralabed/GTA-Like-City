@@ -1237,4 +1237,5 @@ const EN_TPL=[
 [["這個開關推不上去。要照順序來：先合","的電箱。"],"This switch won’t move. Go in order: the box on ⟦1⟧ comes first."],
 [["主線 10/10：邀大家到公園（已邀 ","/5）。"],"Story 10/10: invite everyone to the park (⟦1⟧/5 asked). "],
 [["⭐ 邀","來祭典"],"⭐ Invite ⟦1⟧ to the festival"],
+[["⭐ 主線任務 10「夕陽祭典」完成！老陳把大家湊的 $"," 大獎交給你。"],"⭐ Story mission 10, “Sunset Festival”, complete! Old Chen hands you the $⟦1⟧ prize everyone chipped in for."],
 ];

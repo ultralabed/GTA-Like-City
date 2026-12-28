@@ -121,6 +121,12 @@ body.photo .hud,body.photo #tags,body.photo #cross,body.photo #tip,body.photo .a
 .tag{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;
   background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
 #err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:15px;line-height:1.6}
+/* the closing lines of the story's festival: low on the screen, out of the way of the sky */
+.ending{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);width:min(calc(100% - 32px),30rem);
+  pointer-events:none;text-align:center;z-index:4;font:600 14px/1.45 var(--body);color:var(--text);background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 14px}
+.ending:empty{display:none}
+.ending p{margin:3px 0}
+@media (max-height:480px){.ending{bottom:calc(14px + env(safe-area-inset-bottom, 0px));font-size:12px;width:min(44%,22rem)}.ending p:not(:last-child){display:none}}   /* a low phone screen: one line at a time */
 /* standing under the beach shower in first person: water streaks run down the screen */
 #showerFx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;z-index:3;
   background:repeating-linear-gradient(97deg,rgba(220,240,255,0) 0 22px,rgba(220,240,255,.22) 22px 24px,rgba(220,240,255,0) 24px 61px),
@@ -168,6 +174,7 @@ body.photo .hud,body.photo #tags,body.photo #cross,body.photo #tip,body.photo .a
 </div>
 <button id="bPhotoEnd" type="button" class="photoend" hidden>結束拍照</button>
 <button id="bShot" type="button" class="photoend" style="right:auto;left:50%;transform:translateX(-50%)" hidden>📷 拍一張（Enter）</button>
+<div id="ending" class="ending" hidden></div>
 <div id="flash" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s"></div>
 <div id="showerFx" aria-hidden="true"></div>
 <div id="shotNote" class="photoend" style="right:auto;left:50%;top:18px;bottom:auto;transform:translateX(-50%);pointer-events:none" hidden></div>

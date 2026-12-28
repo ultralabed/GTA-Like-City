@@ -77,6 +77,7 @@ function windStep(dt){windT-=dt;if(windT<=0){windT=rnd(15,40);windGoal=typhoonNo
   if(flagMesh){const k=Math.min(1,windS/6);flagMesh.rotation.y=-windDir+Math.sin(carClock*(3+windS))*(.1+.25*k);flagMesh.rotation.z=-(1-k)*1.1;}   // the flag points downwind, hangs limp in a calm, flaps in a blow
   if(windS>4.2&&!toldWind){toldWind=true;say('起風了！風推東西的力氣跟「面積」有關：又大又輕的海灘球最容易被吹走，小小的網球和很重的保齡球幾乎不動。');}if(windS<2)toldWind=false;}
 // fireworks over the sea: Saturday and Sunday evening from 8 to 9, if it is not raining
+let fwParty=null;   // [x,z]: the story's closing festival (59-story.js) has its own show there, at any hour and in any weather
 let fwOn=false,fwForce=false,fwT=0,fwTold=false,fwCount=0;
 const FW=[];for(let i=0;i<5;i++){const N=70,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
   const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:1.6,transparent:true,opacity:0,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,color:0xffffff}));pts.frustumCulled=false;pts.visible=false;scene.add(pts);
@@ -89,9 +90,11 @@ function fwStep(dt){
       if(!n.o.kid&&Math.random()<.35&&utility(n,'roofview')>0){react(n,'放煙火了！去公寓頂樓看，那裡最清楚！',1.6,'startle',()=>{n.resume=null;setGoal(n,'roofview');});continue;}   // a few grown-ups head for the apartment roof instead, while the bench has room
       if(!freeAct(n,'watch'))continue;        // the first bang: most people who are up drop what they are doing
       react(n,'外面在放煙火！去海邊看！',1.6,'startle',()=>{n.resume=null;setGoal(n,'watch');});}}if(!fwOn)fwTold=false;
-  if(fwOn){fwT-=dt;if(fwT<=0){fwT=rnd(.7,2.2);const f=FW.find(q=>q.t>2.6);if(f){const cx=pos.x+rnd(-45,45),cy=rnd(26,44),cz=WORLD.shore-rnd(45,80),A=f.geo.attributes.position,c=FW_COL[Math.floor(Math.random()*FW_COL.length)],sp=rnd(7,12);
+  if(fwOn||fwParty){fwT-=dt;if(fwT<=0){fwT=fwParty?rnd(.3,.8):rnd(.7,2.2);const f=FW.find(q=>q.t>2.6);if(f){const cx=fwParty?fwParty[0]+rnd(-22,22):pos.x+rnd(-45,45),cy=fwParty?rnd(20,36):rnd(26,44),cz=fwParty?fwParty[1]+rnd(-22,22):WORLD.shore-rnd(45,80),A=f.geo.attributes.position,c=FW_COL[Math.floor(Math.random()*FW_COL.length)],sp=rnd(7,12);
         for(let i=0;i<f.N;i++){const u=Math.random()*2-1,a=Math.random()*6.283,s=Math.sqrt(1-u*u),k=sp*(.75+Math.random()*.3);A.setXYZ(i,cx,cy,cz);f.v[i*3]=Math.cos(a)*s*k;f.v[i*3+1]=u*k;f.v[i*3+2]=Math.sin(a)*s*k;}
-        f.pts.material.color.setRGB(c[0],c[1],c[2]);f.t=0;f.pts.visible=true;fwCount++;const d=Math.hypot(cx-pos.x,cz-pos.z);setTimeout(()=>sfxBoom(1-d/160),d/343*1000);}}}
+        f.pts.material.color.setRGB(c[0],c[1],c[2]);
+        const M=f.pts.material,day=!!fwParty&&dark<.5;M.blending=day?THREE.NormalBlending:THREE.AdditiveBlending;M.size=day?2.2:1.6;if(day)M.color.multiplyScalar(1/Math.max(c[0],c[1],c[2]));   // added light vanishes against a bright sky
+        f.t=0;f.pts.visible=true;fwCount++;const d=Math.hypot(cx-pos.x,cz-pos.z);setTimeout(()=>sfxBoom(1-d/160),d/343*1000);}}}
   for(const f of FW){if(f.t>2.6)continue;f.t+=dt;const A=f.geo.attributes.position,a=A.array,drag=Math.exp(-dt*1.4);
     for(let i=0;i<f.N*3;i+=3){f.v[i]*=drag;f.v[i+1]=f.v[i+1]*drag-2.2*dt;f.v[i+2]*=drag;a[i]+=f.v[i]*dt;a[i+1]+=f.v[i+1]*dt;a[i+2]+=f.v[i+2]*dt;}
     A.needsUpdate=true;f.pts.material.opacity=Math.max(0,1-f.t/2.4);if(f.t>2.6)f.pts.visible=false;}}

@@ -121,6 +121,12 @@ body.photo .hud,body.photo #tags,body.photo #cross,body.photo #tip,body.photo .a
 .tag{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;
   background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
 #err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:15px;line-height:1.6}
+/* the closing lines of the story's festival: low on the screen, out of the way of the sky */
+.ending{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);width:min(calc(100% - 32px),30rem);
+  pointer-events:none;text-align:center;z-index:4;font:600 14px/1.45 var(--body);color:var(--text);background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 14px}
+.ending:empty{display:none}
+.ending p{margin:3px 0}
+@media (max-height:480px){.ending{bottom:calc(14px + env(safe-area-inset-bottom, 0px));font-size:12px;width:min(44%,22rem)}.ending p:not(:last-child){display:none}}   /* a low phone screen: one line at a time */
 /* standing under the beach shower in first person: water streaks run down the screen */
 #showerFx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;z-index:3;
   background:repeating-linear-gradient(97deg,rgba(220,240,255,0) 0 22px,rgba(220,240,255,.22) 22px 24px,rgba(220,240,255,0) 24px 61px),
@@ -168,6 +174,7 @@ body.photo .hud,body.photo #tags,body.photo #cross,body.photo #tip,body.photo .a
 </div>
 <button id="bPhotoEnd" type="button" class="photoend" hidden>結束拍照</button>
 <button id="bShot" type="button" class="photoend" style="right:auto;left:50%;transform:translateX(-50%)" hidden>📷 拍一張（Enter）</button>
+<div id="ending" class="ending" hidden></div>
 <div id="flash" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s"></div>
 <div id="showerFx" aria-hidden="true"></div>
 <div id="shotNote" class="photoend" style="right:auto;left:50%;top:18px;bottom:auto;transform:translateX(-50%);pointer-events:none" hidden></div>
@@ -7003,7 +7010,6 @@ const EN_DICT={
 "下一位：加油站小舖的阿芬":"Next: Fen at the gas station shop",
 "阿芬的小舖打烊了，早上 6 點到晚上 10 點再來":"Fen's shop is closed; come back between 6 am and 10 pm",
 "阿芬：「算我一份！汽水我請。」":"Fen: “I'm in! The sodas are on me.”",
-"主線 10/10：5 位都答應了！到公園看看（祭典下一版開始）":"Story 10/10: all five said yes! Have a look at the park (the festival starts in the next update)",
 "老陳：「你手上還有別的事吧？忙完再來幫我邀人。」":"Old Chen: “You're busy with something else, aren't you? Come back to do the inviting when you're done.”",
 "老陳：「大家幫了彼此這麼多忙，我想在公園辦個夕陽祭典。幫我邀修車廠的阿坤、食堂的阿珠、車行的阿福、衣舖的小雯、加油站的阿芬，順序隨你。」":"Old Chen: “We've all helped each other so much. I want to hold a Sunset Festival in the park. Please invite Kun at the garage, Zhu at the diner, Fu at the car yard, Wen at the boutique and Fen at the gas station, in any order.”",
 "🏮 5 位都答應來祭典了！":"🏮 All five are coming to the festival!",
@@ -7012,6 +7018,16 @@ const EN_DICT={
 "祭典的事先不做了":"Leave the festival for now",
 "⭐ 主線全部完成":"⭐ Story complete",
 "⭐ 主線 10/10「夕陽祭典」：走進晚風公寓大廳找老陳（早上 6 點到晚上 11 點，$500）":"⭐ Story 10/10, “Sunset Festival”: see Old Chen in the Evening Breeze Apartments lobby (6 am to 11 pm, $500)",
+"主線 10/10：5 位都答應了！到公園下車，走過去看煙火":"Story 10/10: all five said yes! Get out at the park and walk over for the fireworks",
+"主線 10/10：5 位都答應了！走到公園，跟大家一起看煙火":"Story 10/10: all five said yes! Walk to the park and watch the fireworks with everyone",
+"夕陽街的自己人：主線 10 個任務全部完成":"One of the street: all 10 story missions done",
+"🏮 夕陽祭典開始了！":"🏮 The Sunset Festival has begun!",
+"阿坤顧烤肉架，阿珠端米粉，阿芬分汽水，阿福搬椅子，小雯換上新洋裝。":"Kun minds the grill, Zhu brings the noodles, Fen hands out sodas, Fu carries chairs and Wen wears her new dress.",
+"這條街的人，因為你幫過的每一件小事，今天聚在一起了。":"Every small favour you did has brought the people of this street together today.",
+"老陳：「謝謝你。從今天起，這裡就是你的家。」":"Old Chen: “Thank you. From today, this is your home.”",
+"— 夕陽街　主線 10 個任務全部完成 —":"— Sunset Street · all 10 story missions complete —",
+"：「好漂亮的煙火！」":": “What beautiful fireworks!”",
+"：「就等你了，走過來一起看煙火。」":": “We were waiting for you. Come and watch the fireworks.”",
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -8253,6 +8269,7 @@ const EN_TPL=[
 [["這個開關推不上去。要照順序來：先合","的電箱。"],"This switch won’t move. Go in order: the box on ⟦1⟧ comes first."],
 [["主線 10/10：邀大家到公園（已邀 ","/5）。"],"Story 10/10: invite everyone to the park (⟦1⟧/5 asked). "],
 [["⭐ 邀","來祭典"],"⭐ Invite ⟦1⟧ to the festival"],
+[["⭐ 主線任務 10「夕陽祭典」完成！老陳把大家湊的 $"," 大獎交給你。"],"⭐ Story mission 10, “Sunset Festival”, complete! Old Chen hands you the $⟦1⟧ prize everyone chipped in for."],
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -11381,6 +11398,7 @@ function windStep(dt){windT-=dt;if(windT<=0){windT=rnd(15,40);windGoal=typhoonNo
   if(flagMesh){const k=Math.min(1,windS/6);flagMesh.rotation.y=-windDir+Math.sin(carClock*(3+windS))*(.1+.25*k);flagMesh.rotation.z=-(1-k)*1.1;}   // the flag points downwind, hangs limp in a calm, flaps in a blow
   if(windS>4.2&&!toldWind){toldWind=true;say('起風了！風推東西的力氣跟「面積」有關：又大又輕的海灘球最容易被吹走，小小的網球和很重的保齡球幾乎不動。');}if(windS<2)toldWind=false;}
 // fireworks over the sea: Saturday and Sunday evening from 8 to 9, if it is not raining
+let fwParty=null;   // [x,z]: the story's closing festival (59-story.js) has its own show there, at any hour and in any weather
 let fwOn=false,fwForce=false,fwT=0,fwTold=false,fwCount=0;
 const FW=[];for(let i=0;i<5;i++){const N=70,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
   const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:1.6,transparent:true,opacity:0,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,color:0xffffff}));pts.frustumCulled=false;pts.visible=false;scene.add(pts);
@@ -11393,9 +11411,11 @@ function fwStep(dt){
       if(!n.o.kid&&Math.random()<.35&&utility(n,'roofview')>0){react(n,'放煙火了！去公寓頂樓看，那裡最清楚！',1.6,'startle',()=>{n.resume=null;setGoal(n,'roofview');});continue;}   // a few grown-ups head for the apartment roof instead, while the bench has room
       if(!freeAct(n,'watch'))continue;        // the first bang: most people who are up drop what they are doing
       react(n,'外面在放煙火！去海邊看！',1.6,'startle',()=>{n.resume=null;setGoal(n,'watch');});}}if(!fwOn)fwTold=false;
-  if(fwOn){fwT-=dt;if(fwT<=0){fwT=rnd(.7,2.2);const f=FW.find(q=>q.t>2.6);if(f){const cx=pos.x+rnd(-45,45),cy=rnd(26,44),cz=WORLD.shore-rnd(45,80),A=f.geo.attributes.position,c=FW_COL[Math.floor(Math.random()*FW_COL.length)],sp=rnd(7,12);
+  if(fwOn||fwParty){fwT-=dt;if(fwT<=0){fwT=fwParty?rnd(.3,.8):rnd(.7,2.2);const f=FW.find(q=>q.t>2.6);if(f){const cx=fwParty?fwParty[0]+rnd(-22,22):pos.x+rnd(-45,45),cy=fwParty?rnd(20,36):rnd(26,44),cz=fwParty?fwParty[1]+rnd(-22,22):WORLD.shore-rnd(45,80),A=f.geo.attributes.position,c=FW_COL[Math.floor(Math.random()*FW_COL.length)],sp=rnd(7,12);
         for(let i=0;i<f.N;i++){const u=Math.random()*2-1,a=Math.random()*6.283,s=Math.sqrt(1-u*u),k=sp*(.75+Math.random()*.3);A.setXYZ(i,cx,cy,cz);f.v[i*3]=Math.cos(a)*s*k;f.v[i*3+1]=u*k;f.v[i*3+2]=Math.sin(a)*s*k;}
-        f.pts.material.color.setRGB(c[0],c[1],c[2]);f.t=0;f.pts.visible=true;fwCount++;const d=Math.hypot(cx-pos.x,cz-pos.z);setTimeout(()=>sfxBoom(1-d/160),d/343*1000);}}}
+        f.pts.material.color.setRGB(c[0],c[1],c[2]);
+        const M=f.pts.material,day=!!fwParty&&dark<.5;M.blending=day?THREE.NormalBlending:THREE.AdditiveBlending;M.size=day?2.2:1.6;if(day)M.color.multiplyScalar(1/Math.max(c[0],c[1],c[2]));   // added light vanishes against a bright sky
+        f.t=0;f.pts.visible=true;fwCount++;const d=Math.hypot(cx-pos.x,cz-pos.z);setTimeout(()=>sfxBoom(1-d/160),d/343*1000);}}}
   for(const f of FW){if(f.t>2.6)continue;f.t+=dt;const A=f.geo.attributes.position,a=A.array,drag=Math.exp(-dt*1.4);
     for(let i=0;i<f.N*3;i+=3){f.v[i]*=drag;f.v[i+1]=f.v[i+1]*drag-2.2*dt;f.v[i+2]*=drag;a[i]+=f.v[i]*dt;a[i+1]+=f.v[i+1]*dt;a[i+2]+=f.v[i+2]*dt;}
     A.needsUpdate=true;f.pts.material.opacity=Math.max(0,1-f.t/2.4);if(f.t>2.6)f.pts.visible=false;}}
@@ -14494,6 +14514,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['ice',()=>iceCreams>=1,'吃到冰淇淋車的冰淇淋',5],
   ['isle',()=>isleSeen,'登上燈塔島',30],
   ['home',()=>homeOwned&&!homeRented,'有自己的家了',0],
+  ['story10',()=>mainDone>=10,'夕陽街的自己人：主線 10 個任務全部完成',0],
   ['rich',()=>cash>=500,'小富翁：身上有 $500',0],['photo',()=>Object.keys(album).length>=4,'小小攝影師：相簿收集 4 張',30],['walk3',()=>walks>=3,'好夥伴：跟朋友散步 3 次',30],['shell',()=>shells>=15,'貝殼收藏家：撿了 15 個貝殼',30],['best',()=>Object.keys(gifted).length>=1,'有了第一個最好的朋友（♥♥♥♥♥）',0],['friend',()=>people.filter(n=>n.like>=3).length>=3,'好人緣：有 3 個好朋友（♥♥♥）',40],['story3',()=>Object.keys(PSTORIES3).every(k=>stats.done['p3_'+k]),'街坊的老朋友：陪 8 位鄰居走完故事第三章',150]];
 // --- three small goals a day, picked fresh each morning ---
 let waves=0;
@@ -18928,6 +18949,8 @@ function stockStep(){if(!quest||quest.type!=='stock'){if(jobCrates.some(b=>b.mes
 // mainGot = switches closed; mainStage 2 = the power is back. While it is dark neither the power company nor the neighbours can fix it.
 // Mission 10, 夕陽祭典: 老陳 asks you to invite the five shop people you have helped to a festival in the park, in any order. Each shop's menu
 // gets a button. No clock. mainGot = who has been asked (bits, in the order of MAIN10); mainStage 2 = all five are coming.
+// Then they and 老陳 wait in the park. Walking up to them pays out and ends the story at once (so a reload never repeats it); the fireworks
+// and the closing lines that follow are only the show (main10T seconds left, not saved). After mainDone 10 the gold star is gone.
 const MAIN6_PAY=160,MAIN6_SECS=100,MAIN6_CAR=[61.6,14.1],MAIN6_NEAR=18,MAIN6_PARKED=15,MAIN6_KNOCKS=3;
 const main6On=()=>mainDone===5&&mainStage>0&&!!quest&&quest.type==='main';
 const main6Bike=r=>!!r&&r.kind==='moto'&&!r.demo;   // a scooter still on the display stand (or out on a test ride) does not count
@@ -19022,7 +19045,7 @@ const main10Spot=P=>P===CARLOT?[32.6,69.6]:P.doorAt;
 function main10Next(){let best=null;MAIN10.forEach((e,i)=>{if(mainGot>>i&1)return;const P=e.P(),at=main10Spot(P),d=Math.hypot(at[0]-pos.x,at[1]-pos.z)+(townOpen(P)?0:10000);if(!best||d<best.d)best={d,e,at,open:townOpen(P),name:P===CARLOT?'夕陽車行':P.name};});return best;}
 function main10Place(){if(mainStage===2)return[MAIN10_PARK[0],MAIN10_PARK[1],'公園'];
   const n=main10Next();if(n)return[n.at[0],n.at[1],n.name];const P=townAt.aptHall;return[P.doorAt[0],P.doorAt[1],P.name];}
-function main10Text(){if(mainStage===2)return'主線 10/10：5 位都答應了！到公園看看（祭典下一版開始）';
+function main10Text(){if(mainStage===2)return ride?'主線 10/10：5 位都答應了！到公園下車，走過去看煙火':'主線 10/10：5 位都答應了！走到公園，跟大家一起看煙火';
   const n=main10Next();return'主線 10/10：邀大家到公園（已邀 '+main10Count()+'/5）。'+(n?n.open?n.e.open:n.e.shut:'');}
 function main10Take(){if(mainDone!==9||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我邀人。」');return;}
   mainStage=1;mainGot=0;quest=mainQuest();actKey='';stats.festTaken=(stats.festTaken||0)+1;sfxBell();saveGame();
@@ -19033,6 +19056,27 @@ function main10Ask(i){const e=MAIN10[i];if(!main10On()||mainStage!==1||mainGot>>
 // the button on a shop's menu (gone once that one has said yes)
 function main10Button(add,i){if(main10On()&&mainStage===1&&!(mainGot>>i&1))add('⭐ 邀'+MAIN10[i].who+'來祭典',()=>main10Ask(i));}
 function main10Drop(){if(!main10On())return;quest=null;mainStage=0;mainGot=0;actKey='';saveGame();aptMenu('老陳：「沒關係，祭典晚點再辦也行。有空再來。」');}
+// the festival: the six stand in a half ring in front of the park benches, only while the job waits for you there and during the show
+const MAIN10_REACH=5,MAIN10_SHOW=34;
+const MAIN10_FOLK=[['garage',18.2,18.3],['diner',19.2,17.6],['aptHall',20.4,17.4],['car',21.6,17.4],['boutique',22.8,17.8],['gasShop',24,18.3]];
+const MAIN10_LINES=[[0,'🏮 夕陽祭典開始了！'],[4,'阿坤顧烤肉架，阿珠端米粉，阿芬分汽水，阿福搬椅子，小雯換上新洋裝。'],[10,'這條街的人，因為你幫過的每一件小事，今天聚在一起了。'],
+  [16,'老陳：「謝謝你。從今天起，這裡就是你的家。」'],[22,'— 夕陽街　主線 10 個任務全部完成 —']];
+let main10T=0,main10Folk=null,main10Shown=0;
+function main10Start(){quest=null;mainStage=0;mainGot=0;mainDone=10;cash+=MAIN10_PAY;addRep(5);actKey='';sfxBell();sfxCoin();stats.main10=1;saveGame();
+  main10T=MAIN10_SHOW;main10Shown=0;const dx=-Math.sin(yaw),dz=-Math.cos(yaw);fwParty=[pos.x+dx*70,pos.z+dz*70];fwT=0;   // the bursts go up ahead of where you are looking
+  const el=$('ending');el.textContent='';el.hidden=false;say('⭐ 主線任務 10「夕陽祭典」完成！老陳把大家湊的 $'+MAIN10_PAY+' 大獎交給你。');}
+function main10FolkStep(dt){const wait=main10On()&&mainStage===2,on=wait||main10T>0;
+  if(!main10Folk){if(!on)return;main10Folk=MAIN10_FOLK.map(([id,x,z])=>{const P=id==='car'?null:TOWN.find(t=>t.id===id),S=P?P.staff:['車行業務員阿福',1.76,0xd9a57e,0x201812,0xe0702c,0x243a5e];
+    const c=makePerson(person(S[0],S[1],S[2],S[3],S[4],S[5],0x151515,!!P,null,null,.8,.6,{})),who=S[0].slice(-2);
+    interact[interact.length-1].userData={tip:'點一下：跟'+who+'說話',act:()=>say(who+(main10T>0?'：「好漂亮的煙火！」':'：「就等你了，走過來一起看煙火。」'))};c.tag.hidden=true;return{c,x,z};});}
+  const t=performance.now()/1000;
+  main10Folk.forEach((F,i)=>{const c=F.c;c.root.visible=on;c.hidden=!on;c.root.position.set(F.x,on?c.stand:-30,F.z);c.root.rotation.y=Math.atan2(MAIN10_PARK[0]-F.x,MAIN10_PARK[1]-F.z);
+    const up=main10T>0&&Math.sin(t*1.7+i*2.1)>.2?2.5+.3*Math.sin(t*9+i):0;c.J.al.rotation.z=up;c.J.ar.rotation.z=-up;});   // arms up now and then while it lasts
+  if(main10T>0){main10T=Math.max(0,main10T-dt);const L=MAIN10_LINES[main10Shown];
+    if(L&&MAIN10_SHOW-main10T>=L[0]){main10Shown++;const p=document.createElement('p');p.textContent=L[1];$('ending').appendChild(p);}
+    if(!main10T){fwParty=null;$('ending').hidden=true;}}}
+function main10Step(){if(mainStage===2&&!ride&&!onBus&&!aloft&&Math.hypot(MAIN10_PARK[0]-pos.x,MAIN10_PARK[1]-pos.z)<MAIN10_REACH){main10Start();return;}
+  quest.at=main10Place();quest.text=main10Text();}
 const MAIN8_PAY=180,MAIN8_KEEPER=[WORLD.isle.x+.9,WORLD.isle.z+2.1],MAIN8_PIER=[20.2,-11];
 const main8On=()=>mainDone===7&&mainStage>0&&!!quest&&quest.type==='main';
 const main8Boat=r=>!!r&&r.kind==='boat';
@@ -19286,7 +19330,7 @@ function mainLunchEnd(){quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';}
 function mainLunchDrop(){if(!main2On())return;mainLunchEnd();saveGame();dinerMenu('阿珠把便當收回保溫箱：「沒關係，有空再來幫我送。」');}
 function mainDinerButtons(add){main10Button(add,1);if(mainDone!==1)return;if(!mainStage)add('⭐ 幫阿珠開車送便當（主線任務，限時，$90）',mainLunchTake);else add('這趟外送先不做了',mainLunchDrop);}
 // every frame while the lunch boxes are out: the clock, and handing one over when you reach a door
-function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main9Step();if(main9On())return;if(main10On()){quest.at=main10Place();quest.text=main10Text();return;}main7FolkStep(dt);main8ManStep();if(main8On()){main8Step();return;}if(main7On()){main7Step();return;}if(main6On()){main6Step(dt);return;}if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
+function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main9Step();if(main9On())return;main10FolkStep(dt);if(main10On()){main10Step();return;}main7FolkStep(dt);main8ManStep();if(main8On()){main8Step();return;}if(main7On()){main7Step();return;}if(main6On()){main6Step(dt);return;}if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
   if(!main2On())return;
   if(!mainT&&ride&&!ride.S.water){mainT=MAIN2_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN2_SECS+' 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。');saveGame();}
   if(mainT>0){mainT=Math.max(0,mainT-dt);
@@ -19306,7 +19350,7 @@ function mainGarageButtons(add){main10Button(add,0);if(mainOn(1))add('⭐ 把老
   if(mainDone!==5)return;if(!mainStage)add('⭐ 阿坤的急件（主線任務，限時，騎機車，$160）',main6Take);else if(mainStage===2)add('⭐ 告訴阿坤：零件送到了',main6Finish);else add('這趟急件先不送了',main6Drop);}
 // the first line of the phone's to-do list
 function mainTodo(){const at=mainPlace();
-  if(mainDone>=10)return{t:'⭐ 主線全部完成',at,gone:null};
+  if(mainDone>=10)return{t:'⭐ 主線全部完成',at:null,gone:null};
   if(mainDone===9)return{t:!mainStage?'⭐ 主線 10/10「夕陽祭典」：走進晚風公寓大廳找老陳（早上 6 點到晚上 11 點，$500）':'⭐ '+main10Text(),at,gone:null};
   if(mainDone===8)return{t:!mainStage?'⭐ 主線 9/10「把燈修回來」：走進晚風公寓大廳找老陳（早上 6 點到晚上 11 點，$200）':'⭐ '+main9Text(),at,gone:null};
   if(mainDone===7)return{t:!mainStage?'⭐ 主線 8/10「燈塔的藥」：走進夕陽診所分院找王醫生（早上 8 點半到晚上 6 點，$180）':'⭐ '+main8Text(),at,gone:null};
@@ -19323,12 +19367,11 @@ let mainStar=null;
 function mainStarStep(){
   if(!mainStar){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.22:.52;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
     mainStar=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffc928}));mainStar.geometry.translate(0,0,-.06);mainStar.userData.dyn=true;scene.add(mainStar);}
-  const at=mainPlace(),t=performance.now()/1000;mainStar.visible=!(main4On()&&mainT>0)&&Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;
-  mainStar.material.color.setHex(mainDone>=10?0xc9b98a:0xffc928);}
+  const at=mainPlace(),t=performance.now()/1000;mainStar.visible=mainDone<10&&!(main4On()&&mainT>0)&&Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;}
 // the star on the phone map and the little radar (on the radar it stays on the rim when it is farther off)
-function mainMapStar(g,X,Y,k,radar){let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
+function mainMapStar(g,X,Y,k,radar){if(mainDone>=10)return;let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
   const R=radar?k*2.6:k*4,cx=X(x),cy=Y(z),turn=radar?-yaw:0;g.beginPath();for(let i=0;i<10;i++){const a=turn-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
-  g.closePath();g.fillStyle=mainDone>=10?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
+  g.closePath();g.fillStyle='#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
 
 /* ---------- reflections: photograph the room itself and use it as the mirror image ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,bakedKey='';

@@ -601,6 +601,7 @@ const BADGES=[['walk1',()=>stats.walk>=500,'小小散步家：走了 500 公尺'
   ['ice',()=>iceCreams>=1,'吃到冰淇淋車的冰淇淋',5],
   ['isle',()=>isleSeen,'登上燈塔島',30],
   ['home',()=>homeOwned&&!homeRented,'有自己的家了',0],
+  ['story10',()=>mainDone>=10,'夕陽街的自己人：主線 10 個任務全部完成',0],
   ['rich',()=>cash>=500,'小富翁：身上有 $500',0],['photo',()=>Object.keys(album).length>=4,'小小攝影師：相簿收集 4 張',30],['walk3',()=>walks>=3,'好夥伴：跟朋友散步 3 次',30],['shell',()=>shells>=15,'貝殼收藏家：撿了 15 個貝殼',30],['best',()=>Object.keys(gifted).length>=1,'有了第一個最好的朋友（♥♥♥♥♥）',0],['friend',()=>people.filter(n=>n.like>=3).length>=3,'好人緣：有 3 個好朋友（♥♥♥）',40],['story3',()=>Object.keys(PSTORIES3).every(k=>stats.done['p3_'+k]),'街坊的老朋友：陪 8 位鄰居走完故事第三章',150]];
 // --- three small goals a day, picked fresh each morning ---
 let waves=0;
