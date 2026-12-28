@@ -1231,4 +1231,8 @@ const EN_TPL=[
 [["💥 ","嚇到了，下車自己走回家了。回夕陽診所分院找小琪，可以再接一次。"],"💥 ⟦1⟧ got a fright and is walking home. Go back to Qi at the clinic branch to try again."],
 [["：「到了，謝謝！」下一位是 "," 號的","。"],": “Here we are, thank you!” Next is ⟦2⟧ at No. ⟦1⟧."],
 [["：「我排後面啦，先去接 "," 號的","。」"],": “I’m later in the queue. Go and get ⟦2⟧ at No. ⟦1⟧ first.”"],
+[["⭐ 主線任務 9「把燈修回來」完成！你拿到 $","。"],"⭐ Story mission 9, “Lights Back On”, is done! You get $⟦1⟧."],
+[["主線 9/10：停電了！走到","的綠色電箱按 F 合閘（已合 ","/4）"],"Story 9/10: blackout! Walk to the green box on ⟦1⟧ and press F (⟦2⟧/4 switches on)"],
+[["喀！","的路燈亮了。下一個是","的電箱。（已合 ","/4）"],"Clunk! The lamps on ⟦1⟧ are lit. Next is the box on ⟦2⟧. (⟦3⟧/4 switches on)"],
+[["這個開關推不上去。要照順序來：先合","的電箱。"],"This switch won’t move. Go in order: the box on ⟦1⟧ comes first."],
 ];

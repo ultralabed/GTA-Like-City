@@ -21,6 +21,9 @@
 // mainGot = how many are delivered, plus 4 while the next one is aboard; mainStage 2 = all three are there, the fee is waiting.
 // Mission 8, 燈塔的藥: 王醫生 at the clinic branch gives you medicine for the keeper of the lighthouse out on the island. Walk to the pier, take a
 // boat over, hand it to him by the lighthouse door, then go back for the fee. No clock and nothing to fail. mainStage 2 = he has it.
+// Mission 9, 把燈修回來: 老陳 asks you to close the switches after a blackout that starts the moment you say yes. One green power box on each of the
+// four roads, in order; each one brings that road's lamps back, the fourth brings back everything. Then tell 老陳. No clock, nothing to fail.
+// mainGot = switches closed; mainStage 2 = the power is back. While it is dark neither the power company nor the neighbours can fix it.
 const MAIN6_PAY=160,MAIN6_SECS=100,MAIN6_CAR=[61.6,14.1],MAIN6_NEAR=18,MAIN6_PARKED=15,MAIN6_KNOCKS=3;
 const main6On=()=>mainDone===5&&mainStage>0&&!!quest&&quest.type==='main';
 const main6Bike=r=>!!r&&r.kind==='moto'&&!r.demo;   // a scooter still on the display stand (or out on a test ride) does not count
@@ -67,6 +70,40 @@ function main6Step(dt){
       else if(far<3.4){if(mainT>0&&main6Parked()){mainStage=2;mainT=0;actKey='';sfxCoin();say('車主接過零件：「太好了，裝上去就能發動了！」回修車廠找阿坤領錢。');saveGame();}
         else if(!mainTipped){mainTipped=true;say('車主：「零件呢？阿坤說會叫人騎機車送來。」');}}}}
   quest.at=main6Place();quest.text=main6Text();}
+const MAIN9_PAY=200,MAIN9_ROADS=['south','west','main','side'],MAIN9_NAMES=['南路','西路','大馬路','支線街'];
+const main9On=()=>mainDone===8&&mainStage>0&&!!quest&&quest.type==='main';
+const main9Dark=()=>main9On()&&mainStage===1;
+const main9Box=i=>WORLD.outdoor.find(o=>o.type==='powerBox'&&o.road===MAIN9_ROADS[i]);
+const main9Front=(b,d)=>{const a=(b.rot||0)*Math.PI/2;return[b.x+Math.sin(a)*d,b.z+Math.cos(a)*d];};   // a step out from the box's door
+// which box not yet closed you are standing at (-1: none)
+function main9Near(){for(let i=mainGot;i<4;i++){const[x,z]=main9Front(main9Box(i),.75);if(Math.hypot(pos.x-x,pos.z-z)<1.4)return i;}return-1;}
+// which road a street lamp belongs to, and whether that road already has its power back (23-outdoors.js)
+const lampRoad=m=>m.x<-64?'west':m.z>72?'south':m.x>45&&m.z>18&&m.z<60?'side':m.z>3&&m.z<16&&m.x>-40&&m.x<45?'main':'';
+const main9Lit=m=>main9Dark()&&MAIN9_ROADS.indexOf(lampRoad(m))>=0&&MAIN9_ROADS.indexOf(lampRoad(m))<mainGot;
+function main9Place(){if(mainStage===2){const P=townAt.aptHall;return[P.doorAt[0],P.doorAt[1],P.name];}
+  const at=main9Front(main9Box(Math.min(mainGot,3)),.75);return[at[0],at[1],MAIN9_NAMES[Math.min(mainGot,3)]+'電箱'];}
+function main9Text(){if(mainStage===2)return'主線 9/10：整條街復電了。回晚風公寓大廳找老陳領錢';
+  return'主線 9/10：停電了！走到'+MAIN9_NAMES[mainGot]+'的綠色電箱按 F 合閘（已合 '+mainGot+'/4）';}
+function main9Take(){if(mainDone!==8||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我看電箱。」');return;}
+  mainStage=1;mainGot=0;quest=mainQuest();actKey='';stats.lightsTaken=(stats.lightsTaken||0)+1;powerOut(true);saveGame();
+  aptMenu('老陳：「話才說完就跳電了！我腿不方便，麻煩你照順序去合閘：南路、西路、大馬路、支線街，各有一個綠色電箱。」');}
+function main9Switch(){const i=main9Near();if(i<0)return;
+  if(i!==mainGot){stats.lightsOrder=(stats.lightsOrder||0)+1;noise(.08,300,2,.15);say('這個開關推不上去。要照順序來：先合'+MAIN9_NAMES[mainGot]+'的電箱。');return;}
+  mainGot++;actKey='';noise(.1,600,2,.25);tone(520+mainGot*110,.14,.2,'triangle');
+  if(mainGot===4){mainStage=2;power.left=0;powerBack(false,'💡 4 個開關都合上了，整條街復電！回晚風公寓找老陳領錢。');}
+  else{updateStreetLamps();say('喀！'+MAIN9_NAMES[i]+'的路燈亮了。下一個是'+MAIN9_NAMES[mainGot]+'的電箱。（已合 '+mainGot+'/4）');}
+  saveGame();}
+function main9Drop(){if(!main9Dark())return;quest=null;mainStage=0;mainGot=0;actKey='';powerBack(false,'💡 電力公司的人趕來把電修好了。');saveGame();aptMenu('老陳：「沒關係，我打給電力公司就好。有空再來。」');}
+function main9Finish(){if(!main9On()||mainStage!==2)return;quest=null;mainStage=0;mainGot=0;mainDone=9;cash+=MAIN9_PAY;addRep(2);actKey='';sfxCoin();stats.main9=1;saveGame();
+  say('⭐ 主線任務 9「把燈修回來」完成！你拿到 $'+MAIN9_PAY+'。');aptMenu('老陳開心地拍拍手：「整條街都亮了！這是大家湊的謝禮。」');}
+// a small green light on each box you have closed (the big shared one keeps blinking red until the whole street is back)
+let main9Leds=null;
+function main9Step(){const dark=main9Dark();
+  if(dark){if(!power.out)powerOut(true);power.left=99;}   // also puts the lights out again after a reload
+  if(!main9Leds){if(!dark)return;const mat=new THREE.MeshBasicMaterial({color:0x40ff70});main9Leds=MAIN9_ROADS.map((r,i)=>{const b=main9Box(i),a=(b.rot||0)*Math.PI/2,at=main9Front(b,.23),
+    m=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),mat);m.position.set(at[0]+Math.cos(a)*.22,1.05,at[1]-Math.sin(a)*.22);m.userData.dyn=true;scene.add(m);return m;});}
+  main9Leds.forEach((m,i)=>m.visible=dark&&i<mainGot);
+  if(!main9On())return;quest.at=main9Place();quest.text=main9Text();}
 const MAIN8_PAY=180,MAIN8_KEEPER=[WORLD.isle.x+.9,WORLD.isle.z+2.1],MAIN8_PIER=[20.2,-11];
 const main8On=()=>mainDone===7&&mainStage>0&&!!quest&&quest.type==='main';
 const main8Boat=r=>!!r&&r.kind==='boat';
@@ -292,7 +329,7 @@ function mainYardLoad(o){for(const b of mainCrates){bedOff(b);unsetCrate(b);b.me
     if(s&&s[0]==='done'&&Number.isFinite(s[1])&&Number.isFinite(s[2])){main3Stand(b,s[1],s[2]);return;}
     const at=s&&Number.isFinite(s[0])&&Number.isFinite(s[1])&&inWorld(s[0],s[1],CRATE_S/2)?s:MAIN3_SPOTS[i];setCrate(b,at[0],at[1]);});}
 function mainPlace(){
-  if(mainDone>=4){if(mainDone===4)return main5Place();if(mainDone===5){if(mainStage)return main6Place();const G=townAt.garage;return[G.doorAt[0],G.doorAt[1],G.name];}if(mainDone===6&&mainStage)return main7Place();if(mainDone===7&&mainStage)return main8Place();const P=townAt[mainDone>=8?'aptHall':'clinicB'];return[P.doorAt[0],P.doorAt[1],P.name];}
+  if(mainDone>=4){if(mainDone===4)return main5Place();if(mainDone===5){if(mainStage)return main6Place();const G=townAt.garage;return[G.doorAt[0],G.doorAt[1],G.name];}if(mainDone===6&&mainStage)return main7Place();if(mainDone===7&&mainStage)return main8Place();if(mainDone===8&&mainStage)return main9Place();const P=townAt[mainDone>=8?'aptHall':'clinicB'];return[P.doorAt[0],P.doorAt[1],P.name];}
   if(mainDone===3)return mainStage?main4Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===2)return mainStage?main3Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===1){if(!mainStage){const P=townAt.diner;return[P.doorAt[0],P.doorAt[1],P.name];}
@@ -300,9 +337,9 @@ function mainPlace(){
     return best.at;}
   const P=townAt[mainStage===1?'garage':'aptHall'];return[P.doorAt[0],P.doorAt[1],P.name];}
 const main2Text=()=>mainT>0?'主線 2/10：外送便當，下車走到門口。已送 '+(3-mainLeft().length)+' 家，還有 '+Math.ceil(mainT)+' 秒':'主線 2/10：3 個便當要開車送。上車就開始計時 '+MAIN2_SECS+' 秒';
-function mainQuest(){const at=mainPlace();if(mainDone===7)return{type:'main',from:null,reward:MAIN8_PAY,at,text:main8Text()};if(mainDone===6)return{type:'main',from:null,reward:MAIN7_PAY,at,text:main7Text()};if(mainDone===5)return{type:'main',from:null,reward:MAIN6_PAY,at,text:main6Text()};if(mainDone===4)return{type:'main',from:null,reward:MAIN5_PAY,at,text:main5Text()};if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
+function mainQuest(){const at=mainPlace();if(mainDone===8)return{type:'main',from:null,reward:MAIN9_PAY,at,text:main9Text()};if(mainDone===7)return{type:'main',from:null,reward:MAIN8_PAY,at,text:main8Text()};if(mainDone===6)return{type:'main',from:null,reward:MAIN7_PAY,at,text:main7Text()};if(mainDone===5)return{type:'main',from:null,reward:MAIN6_PAY,at,text:main6Text()};if(mainDone===4)return{type:'main',from:null,reward:MAIN5_PAY,at,text:main5Text()};if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
 // after a reload the step you were on comes back
-function mainRestore(){if(mainDone<8&&mainStage&&!quest)quest=mainQuest();}
+function mainRestore(){if(mainDone<9&&mainStage&&!quest)quest=mainQuest();}
 const mainOn=s=>!mainDone&&mainStage===s&&!!quest&&quest.type==='main';
 function mainAdvance(s){mainStage=s;quest=mainQuest();actKey='';sfxBell();saveGame();}
 function mainTake(){if(mainDone||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我送信。」');return;}
@@ -320,7 +357,7 @@ function mainLunchEnd(){quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';}
 function mainLunchDrop(){if(!main2On())return;mainLunchEnd();saveGame();dinerMenu('阿珠把便當收回保溫箱：「沒關係，有空再來幫我送。」');}
 function mainDinerButtons(add){if(mainDone!==1)return;if(!mainStage)add('⭐ 幫阿珠開車送便當（主線任務，限時，$90）',mainLunchTake);else add('這趟外送先不做了',mainLunchDrop);}
 // every frame while the lunch boxes are out: the clock, and handing one over when you reach a door
-function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main7FolkStep(dt);main8ManStep();if(main8On()){main8Step();return;}if(main7On()){main7Step();return;}if(main6On()){main6Step(dt);return;}if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
+function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main9Step();if(main9On())return;main7FolkStep(dt);main8ManStep();if(main8On()){main8Step();return;}if(main7On()){main7Step();return;}if(main6On()){main6Step(dt);return;}if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
   if(!main2On())return;
   if(!mainT&&ride&&!ride.S.water){mainT=MAIN2_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN2_SECS+' 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。');saveGame();}
   if(mainT>0){mainT=Math.max(0,mainT-dt);
@@ -333,12 +370,14 @@ function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main7FolkSt
     else{const secs=Math.ceil(mainT);mainLunchEnd();mainDone=2;cash+=MAIN2_PAY;addRep(2);stats.main2=1;say('⭐ 主線任務 2「熱便當快送」完成！還剩 '+secs+' 秒，阿珠給你 $'+MAIN2_PAY+'。');saveGame();return;}}
   quest.at=mainPlace();quest.text=main2Text();}
 // the extra buttons at the two counters of mission 1
-function mainAptButtons(add){if(mainDone)return;if(!mainStage)add('⭐ 幫老陳送信（主線任務，$60）',mainTake);else if(mainOn(2))add('⭐ 告訴老陳：阿坤的回話',mainFinish);if(mainStage)add('這封信的事先不做了',mainDrop);}
+function mainAptButtons(add){if(mainDone===8){if(!mainStage)add('⭐ 幫老陳把燈修回來（主線任務，停電，$200）',main9Take);else if(mainStage===2)add('⭐ 告訴老陳：燈都亮了',main9Finish);else add('修燈的事先不做了',main9Drop);return;}
+  if(mainDone)return;if(!mainStage)add('⭐ 幫老陳送信（主線任務，$60）',mainTake);else if(mainOn(2))add('⭐ 告訴老陳：阿坤的回話',mainFinish);if(mainStage)add('這封信的事先不做了',mainDrop);}
 function mainGarageButtons(add){if(mainOn(1))add('⭐ 把老陳的信交給阿坤',mainGive);
   if(mainDone!==5)return;if(!mainStage)add('⭐ 阿坤的急件（主線任務，限時，騎機車，$160）',main6Take);else if(mainStage===2)add('⭐ 告訴阿坤：零件送到了',main6Finish);else add('這趟急件先不送了',main6Drop);}
 // the first line of the phone's to-do list
 function mainTodo(){const at=mainPlace();
-  if(mainDone>=8)return{t:'⭐ 主線 9/10：敬請期待',at,gone:null};
+  if(mainDone>=9)return{t:'⭐ 主線 10/10：敬請期待',at,gone:null};
+  if(mainDone===8)return{t:!mainStage?'⭐ 主線 9/10「把燈修回來」：走進晚風公寓大廳找老陳（早上 6 點到晚上 11 點，$200）':'⭐ '+main9Text(),at,gone:null};
   if(mainDone===7)return{t:!mainStage?'⭐ 主線 8/10「燈塔的藥」：走進夕陽診所分院找王醫生（早上 8 點半到晚上 6 點，$180）':'⭐ '+main8Text(),at,gone:null};
   if(mainDone===6)return{t:!mainStage?'⭐ 主線 7/10「夜市接送」：到夕陽診所分院找小琪（早上 8 點半到晚上 6 點，$170）':'⭐ '+main7Text(),at,gone:null};
   if(mainDone===5)return{t:!mainStage?'⭐ 主線 6/10「阿坤的急件」：到修車廠找阿坤（早上 8 點到晚上 7 點，$160）':'⭐ '+main6Text(),at,gone:null};
@@ -354,8 +393,8 @@ function mainStarStep(){
   if(!mainStar){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.22:.52;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
     mainStar=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffc928}));mainStar.geometry.translate(0,0,-.06);mainStar.userData.dyn=true;scene.add(mainStar);}
   const at=mainPlace(),t=performance.now()/1000;mainStar.visible=!(main4On()&&mainT>0)&&Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;
-  mainStar.material.color.setHex(mainDone>=8?0xc9b98a:0xffc928);}
+  mainStar.material.color.setHex(mainDone>=9?0xc9b98a:0xffc928);}
 // the star on the phone map and the little radar (on the radar it stays on the rim when it is farther off)
 function mainMapStar(g,X,Y,k,radar){let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
   const R=radar?k*2.6:k*4,cx=X(x),cy=Y(z),turn=radar?-yaw:0;g.beginPath();for(let i=0;i<10;i++){const a=turn-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
-  g.closePath();g.fillStyle=mainDone>=8?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
+  g.closePath();g.fillStyle=mainDone>=9?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}

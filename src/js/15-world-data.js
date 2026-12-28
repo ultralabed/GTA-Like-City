@@ -171,6 +171,8 @@ const WORLD={
     {type:'school',x:62.3,z:69,w:7,d:9,h:6.5,col:0xf0e2c4},
     {type:'clinic',x:61.5,z:-3.2,w:8,d:6,h:6,col:0xeef1ec},      // 夕陽診所: on the grass north of the main road, east of the junction, doors facing the road   // 夕陽小學: the street's children walk here on school days (it stands where a plain block used to)
     {type:'apartment',x:43.8,z:69.2,w:5.4,d:7.4,h:10.5,floors:3,cols:[-2,2],col:0xe6d6bf,sign:'夕陽公寓'},   // a three-storey block of flats at the top of the side street, balconies facing the road
+    // a power box on each of the other three roads too (they matter only in mission 9, 59-story.js)
+    {type:'powerBox',x:10,z:84.4,rot:2,road:'south'},{type:'powerBox',x:-66.6,z:44,rot:3,road:'west'},{type:'powerBox',x:56.9,z:42,rot:3,road:'side'},
     // lamps along the two roads that close the block
     ...[24,46,66].flatMap(z=>[{type:'streetLamp',x:-76.2,z,rot:1},{type:'streetLamp',x:-66.8,z:z===66?74.8:z+10,rot:3}]),   // (the last one stands back on the pavement: at z 76 it was in the gutter, on the inside of the turn into the west road)
     ...[-56,-32,-8,16,40].flatMap(x=>[{type:'streetLamp',x:x===-32?-27.5:x,z:74.8},...(x+12<47?[{type:'streetLamp',x:x+12,z:84.2,rot:2}]:[])]),   // (the one at -32 stands a little east, clear of the garage's driveway)
@@ -200,7 +202,7 @@ const WORLD={
     {type:'gazebo',x:-52,z:-1.2},{type:'bench',x:-52,z:-.7,rot:2},{type:'bench',x:-45.5,z:-4.6,rot:2},{type:'bench',x:-42.2,z:-4.6,rot:2},{type:'bumpArena',x:-59.6,z:-.2},
     {type:'tree',x:-44,z:1.5,s:1.1},{type:'tree',x:-42.3,z:17.2},{type:'tree',x:-62.4,z:21,s:1.15},{type:'tree',x:-62,z:15.9,s:.9},{type:'tree',x:-62.6,z:27.2,s:1.05},{type:'ferrisBase',x:-52,z:28.3},
     {type:'streetLamp',x:-42,z:5.8},{type:'streetLamp',x:-54,z:5.8},{type:'streetLamp',x:-48,z:13.2,rot:2},{type:'streetLamp',x:-60,z:13.2,rot:2},
-    {type:'vending',x:-41.6,z:3.45},{type:'powerBox',x:-9.2,z:4.3},{type:'blanket',x:-47.5,z:-3.6},{type:'bench',x:-52,z:15.4},
+    {type:'vending',x:-41.6,z:3.45},{type:'powerBox',x:-9.2,z:4.3,road:'main'},{type:'blanket',x:-47.5,z:-3.6},{type:'bench',x:-52,z:15.4},
     {type:'spot',kind:'stroll',x:-55,z:-5.4,yaw:Math.PI,pose:'window',shared:true,label:'在海濱草地看海'},{type:'spot',kind:'stroll',x:-49,z:-5.4,yaw:Math.PI,pose:'window',shared:true,label:'在海濱草地看海'},
     // bus stops: where people leave for work and come back
     {type:'busStop',x:-21.8,z:4.7,dir:-1},                           // dir = which way that stop's bus is heading (-1 = toward -x)

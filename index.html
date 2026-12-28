@@ -6974,6 +6974,23 @@ const EN_DICT={
 "阿旺伯接過藥：「這麼遠還跑一趟，多謝啦！」回夕陽診所分院找王醫生領錢。":"Uncle Wang takes the medicine: “You came all this way, thank you!” Go back to Dr. Wang at the clinic branch for your fee.",
 "⭐ 主線 9/10：敬請期待":"⭐ Story 9/10: coming soon",
 "⭐ 主線 8/10「燈塔的藥」：走進夕陽診所分院找王醫生（早上 8 點半到晚上 6 點，$180）":"⭐ Story 8/10, “Lighthouse Medicine”: see Dr. Wang inside the clinic branch (8:30 am to 6 pm, $180)",
+"⭐ 主線 10/10：敬請期待":"⭐ Story 10/10: coming soon",
+"⭐ 主線 9/10「把燈修回來」：走進晚風公寓大廳找老陳（早上 6 點到晚上 11 點，$200）":"⭐ Story 9/10, “Lights Back On”: see Old Chen in the Evening Breeze Apartments lobby (6 am to 11 pm, $200)",
+"⭐ 告訴老陳：燈都亮了":"⭐ Tell Old Chen the lights are all on",
+"⭐ 幫老陳把燈修回來（主線任務，停電，$200）":"⭐ Help Old Chen get the lights back (story mission, blackout, $200)",
+"主線 9/10：整條街復電了。回晚風公寓大廳找老陳領錢":"Story 9/10: the whole street has power again. Go back to Old Chen in the apartment lobby for your fee",
+"修燈的事先不做了":"Leave the lights for now",
+"南路":"South Road",
+"西路":"West Road",
+"大馬路":"the main road",
+"支線街":"the side street",
+"合閘":"Flip the switch",
+"老陳開心地拍拍手：「整條街都亮了！這是大家湊的謝禮。」":"Old Chen claps: “The whole street is lit! Everyone chipped in to thank you.”",
+"老陳：「你手上還有別的事吧？忙完再來幫我看電箱。」":"Old Chen: “You’re busy with something else, aren’t you? Come back to check the power boxes when you’re done.”",
+"老陳：「沒關係，我打給電力公司就好。有空再來。」":"Old Chen: “That’s all right, I’ll ring the power company. Come again when you have time.”",
+"老陳：「話才說完就跳電了！我腿不方便，麻煩你照順序去合閘：南路、西路、大馬路、支線街，各有一個綠色電箱。」":"Old Chen: “There goes the power, just as I was saying! My legs aren’t up to it, so please flip the switches in order: South Road, West Road, the main road, the side street. Each has a green box.”",
+"💡 4 個開關都合上了，整條街復電！回晚風公寓找老陳領錢。":"💡 All 4 switches are on and the whole street has power! Go back to Old Chen at the apartments for your fee.",
+"💡 電力公司的人趕來把電修好了。":"💡 The power company came and fixed the power.",
 };
 
 /* ---------- English for whole glued sentences (used by 05-lang.js) ---------- */
@@ -8209,6 +8226,10 @@ const EN_TPL=[
 [["💥 ","嚇到了，下車自己走回家了。回夕陽診所分院找小琪，可以再接一次。"],"💥 ⟦1⟧ got a fright and is walking home. Go back to Qi at the clinic branch to try again."],
 [["：「到了，謝謝！」下一位是 "," 號的","。"],": “Here we are, thank you!” Next is ⟦2⟧ at No. ⟦1⟧."],
 [["：「我排後面啦，先去接 "," 號的","。」"],": “I’m later in the queue. Go and get ⟦2⟧ at No. ⟦1⟧ first.”"],
+[["⭐ 主線任務 9「把燈修回來」完成！你拿到 $","。"],"⭐ Story mission 9, “Lights Back On”, is done! You get $⟦1⟧."],
+[["主線 9/10：停電了！走到","的綠色電箱按 F 合閘（已合 ","/4）"],"Story 9/10: blackout! Walk to the green box on ⟦1⟧ and press F (⟦2⟧/4 switches on)"],
+[["喀！","的路燈亮了。下一個是","的電箱。（已合 ","/4）"],"Clunk! The lamps on ⟦1⟧ are lit. Next is the box on ⟦2⟧. (⟦3⟧/4 switches on)"],
+[["這個開關推不上去。要照順序來：先合","的電箱。"],"This switch won’t move. Go in order: the box on ⟦1⟧ comes first."],
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -8663,6 +8684,8 @@ const WORLD={
     {type:'school',x:62.3,z:69,w:7,d:9,h:6.5,col:0xf0e2c4},
     {type:'clinic',x:61.5,z:-3.2,w:8,d:6,h:6,col:0xeef1ec},      // 夕陽診所: on the grass north of the main road, east of the junction, doors facing the road   // 夕陽小學: the street's children walk here on school days (it stands where a plain block used to)
     {type:'apartment',x:43.8,z:69.2,w:5.4,d:7.4,h:10.5,floors:3,cols:[-2,2],col:0xe6d6bf,sign:'夕陽公寓'},   // a three-storey block of flats at the top of the side street, balconies facing the road
+    // a power box on each of the other three roads too (they matter only in mission 9, 59-story.js)
+    {type:'powerBox',x:10,z:84.4,rot:2,road:'south'},{type:'powerBox',x:-66.6,z:44,rot:3,road:'west'},{type:'powerBox',x:56.9,z:42,rot:3,road:'side'},
     // lamps along the two roads that close the block
     ...[24,46,66].flatMap(z=>[{type:'streetLamp',x:-76.2,z,rot:1},{type:'streetLamp',x:-66.8,z:z===66?74.8:z+10,rot:3}]),   // (the last one stands back on the pavement: at z 76 it was in the gutter, on the inside of the turn into the west road)
     ...[-56,-32,-8,16,40].flatMap(x=>[{type:'streetLamp',x:x===-32?-27.5:x,z:74.8},...(x+12<47?[{type:'streetLamp',x:x+12,z:84.2,rot:2}]:[])]),   // (the one at -32 stands a little east, clear of the garage's driveway)
@@ -8692,7 +8715,7 @@ const WORLD={
     {type:'gazebo',x:-52,z:-1.2},{type:'bench',x:-52,z:-.7,rot:2},{type:'bench',x:-45.5,z:-4.6,rot:2},{type:'bench',x:-42.2,z:-4.6,rot:2},{type:'bumpArena',x:-59.6,z:-.2},
     {type:'tree',x:-44,z:1.5,s:1.1},{type:'tree',x:-42.3,z:17.2},{type:'tree',x:-62.4,z:21,s:1.15},{type:'tree',x:-62,z:15.9,s:.9},{type:'tree',x:-62.6,z:27.2,s:1.05},{type:'ferrisBase',x:-52,z:28.3},
     {type:'streetLamp',x:-42,z:5.8},{type:'streetLamp',x:-54,z:5.8},{type:'streetLamp',x:-48,z:13.2,rot:2},{type:'streetLamp',x:-60,z:13.2,rot:2},
-    {type:'vending',x:-41.6,z:3.45},{type:'powerBox',x:-9.2,z:4.3},{type:'blanket',x:-47.5,z:-3.6},{type:'bench',x:-52,z:15.4},
+    {type:'vending',x:-41.6,z:3.45},{type:'powerBox',x:-9.2,z:4.3,road:'main'},{type:'blanket',x:-47.5,z:-3.6},{type:'bench',x:-52,z:15.4},
     {type:'spot',kind:'stroll',x:-55,z:-5.4,yaw:Math.PI,pose:'window',shared:true,label:'在海濱草地看海'},{type:'spot',kind:'stroll',x:-49,z:-5.4,yaw:Math.PI,pose:'window',shared:true,label:'在海濱草地看海'},
     // bus stops: where people leave for work and come back
     {type:'busStop',x:-21.8,z:4.7,dir:-1},                           // dir = which way that stop's bus is heading (-1 = toward -x)
@@ -9972,10 +9995,11 @@ function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.C
 // three real lights that jump to whichever street lamps are nearest to you, so the street can have any number of lamps
 const streetGlow=[0,1,2].map(()=>{const l=new THREE.PointLight(0xffc88a,0,15,2);scene.add(l);return l;});
 function updateStreetLamps(){
-  const k=power.out?0:Math.max(0,Math.min(1,(dark-.25)/.5));                    // in a blackout every lamp on the street is dark
+  const b=Math.max(0,Math.min(1,(dark-.25)/.5)),k=power.out?0:b;                  // in a blackout every lamp on the street is dark
+  const kOf=m=>power.out&&main9Lit(m)?Math.max(b,.6):k;   // ...except on the roads already switched back on in mission 9 (lit even by day, so you see it)
   const near=marks.streetLamp.map(m=>[Math.hypot(m.x-pos.x,m.z-pos.z),m]).sort((a,b)=>a[0]-b[0]);
-  for(const m of marks.streetLamp)m.mat.color.setRGB(.07+k*5,.07+k*3.6,.07+k*2);
-  streetGlow.forEach((l,i)=>{const m=near[i]&&near[i][1];if(m){l.position.set(m.x,m.y-.15,m.z);l.intensity=k*1.1;}else l.intensity=0;});
+  for(const m of marks.streetLamp){const k=kOf(m);m.mat.color.setRGB(.07+k*5,.07+k*3.6,.07+k*2);}
+  streetGlow.forEach((l,i)=>{const m=near[i]&&near[i][1];if(m){l.position.set(m.x,m.y-.15,m.z);l.intensity=kOf(m)*1.1;}else l.intensity=0;});
 }
 
 /* ---------- the sea moves: ripples drift across it and a line of foam washes up and down the sand ---------- */
@@ -11797,7 +11821,7 @@ function drawMap(radar){
   for(const d of pets)dot(d.x,d.z,k*.4,'#d9a441');dot(cat.x,cat.z,k*.3,'#e08a3c');
   for(const n of people)if(!n.hidden&&!(seek&&seek.n===n))dot(n.pos.x,n.pos.z,k*.55,'#'+n.o.top.toString(16).padStart(6,'0'));
   g.fillStyle='#35c9a0';for(const p of PUMPS)g.fillRect(X(p.x)-k*.7,Y(p.z)-k*.7,k*1.4,k*1.4);
-  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();g.fillRect(X(RAMP.x-RAMP.L/2),Y(RAMP.z-RAMP.W),k*RAMP.L,k*RAMP.W*2);g.fillStyle='#b5423a';g.beginPath();g.arc(X(-52),Y(-1.2),k*2.6,0,7);g.fill();g.fillStyle='#9a9da3';g.fillRect(X(SKATE.x0),Y(SKATE.z0),k*(SKATE.x1-SKATE.x0),k*(SKATE.z1-SKATE.z0));g.fillStyle=power.out?'#ffd23d':'#3f6b4c';g.fillRect(X(POWER.x)-k*(power.out?1.1:.5),Y(POWER.z)-k*(power.out?1.1:.5),k*(power.out?2.2:1),k*(power.out?2.2:1));if(power.out){g.fillStyle='#20242c';g.fillText('⚡',X(POWER.x),Y(POWER.z));}g.fillStyle='#4a5160';g.fillRect(X(BUMP.x0),Y(BUMP.z0),k*(BUMP.x1-BUMP.x0),k*(BUMP.z1-BUMP.z0));g.fillStyle='#e36a9a';g.fillRect(X(FERRIS.x-FERRIS.R),Y(FERRIS.z-.8),k*FERRIS.R*2,k*1.6);if(!radar){g.fillStyle='#20242c';g.fillText(cvT('🎡摩天輪'),X(FERRIS.x),Y(FERRIS.z)+k*2.6);g.fillText(cvT('🚗碰碰車'),X((BUMP.x0+BUMP.x1)/2),Y((BUMP.z0+BUMP.z1)/2));g.fillText('🛹',X((SKATE.x0+SKATE.x1)/2),Y((SKATE.z0+SKATE.z1)/2));}g.fillStyle='#f2761d';g.strokeStyle='#d8402f';g.lineWidth=Math.max(1,k*.5);g.beginPath();g.arc(X(GL_TARGET[0]),Y(GL_TARGET[1]),k*2.4,0,7);g.stroke();if(airJob){g.fillStyle='#f5c518';for(const i of airJob.left){g.beginPath();g.arc(X(AIR_SPOTS[i][1]),Y(AIR_SPOTS[i][2]),k*1.6,0,7);g.fill();}g.fillStyle='#f2761d';}if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the sea-courier buoy, and where the parcels still have to go
+  g.fillStyle='#f2761d';g.beginPath();g.arc(X(CR_START[0]),Y(CR_START[1]),k*.9,0,7);g.fill();g.fillRect(X(RAMP.x-RAMP.L/2),Y(RAMP.z-RAMP.W),k*RAMP.L,k*RAMP.W*2);g.fillStyle='#b5423a';g.beginPath();g.arc(X(-52),Y(-1.2),k*2.6,0,7);g.fill();g.fillStyle='#9a9da3';g.fillRect(X(SKATE.x0),Y(SKATE.z0),k*(SKATE.x1-SKATE.x0),k*(SKATE.z1-SKATE.z0));g.fillStyle=power.out?'#ffd23d':'#3f6b4c';g.fillRect(X(POWER.x)-k*(power.out?1.1:.5),Y(POWER.z)-k*(power.out?1.1:.5),k*(power.out?2.2:1),k*(power.out?2.2:1));if(power.out&&!main9Dark()){g.fillStyle='#20242c';g.fillText('⚡',X(POWER.x),Y(POWER.z));}g.fillStyle='#4a5160';g.fillRect(X(BUMP.x0),Y(BUMP.z0),k*(BUMP.x1-BUMP.x0),k*(BUMP.z1-BUMP.z0));g.fillStyle='#e36a9a';g.fillRect(X(FERRIS.x-FERRIS.R),Y(FERRIS.z-.8),k*FERRIS.R*2,k*1.6);if(!radar){g.fillStyle='#20242c';g.fillText(cvT('🎡摩天輪'),X(FERRIS.x),Y(FERRIS.z)+k*2.6);g.fillText(cvT('🚗碰碰車'),X((BUMP.x0+BUMP.x1)/2),Y((BUMP.z0+BUMP.z1)/2));g.fillText('🛹',X((SKATE.x0+SKATE.x1)/2),Y((SKATE.z0+SKATE.z1)/2));}g.fillStyle='#f2761d';g.strokeStyle='#d8402f';g.lineWidth=Math.max(1,k*.5);g.beginPath();g.arc(X(GL_TARGET[0]),Y(GL_TARGET[1]),k*2.4,0,7);g.stroke();if(airJob){g.fillStyle='#f5c518';for(const i of airJob.left){g.beginPath();g.arc(X(AIR_SPOTS[i][1]),Y(AIR_SPOTS[i][2]),k*1.6,0,7);g.fill();}g.fillStyle='#f2761d';}if(seaJob)for(const d of seaJob.left){g.beginPath();g.arc(X(d.x),Y(d.z),k*1.8,0,7);g.fill();}   // the sea-courier buoy, and where the parcels still have to go
   g.fillStyle='#1f7f8c';g.fillRect(X(BANK_AT[0])-k*.7,Y(BANK_AT[1])-k*.7,k*1.4,k*1.4);if(!radar){g.fillStyle='#20242c';g.fillText('🏧',X(BANK_AT[0]),Y(BANK_AT[1])-k*1.9);}   // the cash machine
   for(const D of BIKE_DOCKS){g.fillStyle='#ff8a1f';g.fillRect(X(D.x)-k*.8,Y(D.z)-k*.8,k*1.6,k*1.6);if(!radar){g.fillStyle='#20242c';g.fillText('🚲'+D.n,X(D.x),Y(D.z)-k*1.9);}}   // hire-bike docks: orange squares, with how many bikes are there
   if(wallet.on){g.fillStyle='#ffd77a';g.strokeStyle='#5a3a1c';g.lineWidth=2;g.beginPath();g.arc(X(wallet.m.position.x),Y(wallet.m.position.z),Math.max(4,k*.8),0,7);g.fill();g.stroke();}   // a dropped wallet shows as a gold dot                        // the petrol pump
@@ -13158,23 +13182,24 @@ function nearFerris(){return!ride&&!onBus&&!seat&&!aloft&&!ferris.on&&Math.hypot
 //     people outside jump. Walk to the green power box on the pavement in front of house 3, press F and stay for three seconds: the power comes back,
 //     everyone cheers, and you get $30 and a better name. Left alone, the power company fixes it after about three game hours. ---
 const power={out:false,at:-1,day:-1,left:0,fix:0,n:0,checker:null,called:null};
-const nearPower=()=>!ride&&!onBus&&!seat&&!aloft&&!ferris.on&&!bump.on&&Math.hypot(pos.x-POWER.x,pos.z-(POWER.z+.75))<1.4;
+const nearPower=()=>!ride&&!onBus&&!seat&&!aloft&&!ferris.on&&!bump.on&&(main9Dark()?main9Near()>=0:Math.hypot(pos.x-POWER.x,pos.z-(POWER.z+.75))<1.4);
 const powerText=()=>'⚡ 停電中：綠色電箱在人行道上（地圖上的黃色閃電），走過去按 F 修好'+(power.fix>0?'｜修理中 '+Math.min(100,power.fix/3*100).toFixed(0)+'%':'')+(use.flashlight?'':'｜按 1 打開手電筒');
 const powerLamps=()=>{for(const m of POWERED)m.color.setScalar(power.out?.16:1);};   // the machines' screens: dim in a blackout, lit again after
-function powerOut(){const P=power;if(P.out)return;if(marketOn&&Math.hypot(pos.x-27,pos.z+8)<60)setTimeout(()=>say('🏮 夜市的燈籠也暗了！攤販點起小蠟燭繼續賣（只收現金），套圈圈的轉盤也停住不轉了。',true),3500);
+function powerOut(story){const P=power;   // story: mission 9's blackout (59-story.js): nobody else goes to fix it, and it has its own words
+if(P.out)return;if(marketOn&&Math.hypot(pos.x-27,pos.z+8)<60)setTimeout(()=>say('🏮 夜市的燈籠也暗了！攤販點起小蠟燭繼續賣（只收現金），套圈圈的轉盤也停住不轉了。',true),3500);
 P.out=true;powerLamps();P.left=3;P.fix=0;P.n++;stats.blackouts=(stats.blackouts||0)+1;updateStreetLamps();noise(.35,80,1,.55);setTimeout(()=>noise(.12,1400,3,.12),60);actKey='';
-  P.checker=null;P.called=null;{let best=null,bd=45;for(const n of people){const g=n.goal&&n.goal.id;   // one grown-up nearby goes out with a torch to look at the box
+  P.checker=null;P.called=null;if(!story){let best=null,bd=45;for(const n of people){const g=n.goal&&n.goal.id;   // one grown-up nearby goes out with a torch to look at the box
     if(n.o.kid||n.hidden||n.lie||n.visitor||n.guard||n.sick>0||!g||['work','sleep','ferris','ferrisPal','hang','lift','bump','party','visit','guest'].includes(g)||quest&&quest.from===n)continue;
     const d=Math.hypot(n.pos.x-POWER.x,n.pos.z-POWER.z);if(d<bd){bd=d;best=n;}}
     if(best){P.checker=best;torchFor(best);best.resume=best.goal;setGoal(best,'powerCheck');react(best,best.o.patience<.5?'怎麼又停電了！我去看看電箱。':'停電了？我拿手電筒去看看電箱。',2,'startle');}}
-  say('⚡ 啪！停電了！整條街的路燈一下子全部熄掉。綠色的電箱在 3 號前面的人行道上（地圖上的黃色閃電）：走過去按 F 修好它'+(bag.flashlight?'，按 1 可以打開手電筒':'')+'。紅綠燈也熄了：車子到路口會先停一下再走，過馬路要看車！販賣機、提款機和刷卡機也都沒電，只能付現金。');
+  if(!story)say('⚡ 啪！停電了！整條街的路燈一下子全部熄掉。綠色的電箱在 3 號前面的人行道上（地圖上的黃色閃電）：走過去按 F 修好它'+(bag.flashlight?'，按 1 可以打開手電筒':'')+'。紅綠燈也熄了：車子到路口會先停一下再走，過馬路要看車！販賣機、提款機和刷卡機也都沒電，只能付現金。');
   let k=0;for(const n of people){if(k>=6||n.hidden||n.lie||n.react||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>35)continue;k++;const inside=roomAt(n.pos.x,n.pos.z);   // people at home notice too: their lamps went out
     react(n,n.o.kid?['好黑喔！','哇！停電了！','我看不到了！'][k%3]:inside?['咦？家裡的燈怎麼熄了？','停電了？','誰去看一下電箱？'][k%3]:['咦？停電了？','路燈怎麼全熄了……','誰去看一下電箱？'][k%3],2,'startle');}}
-function powerBack(byYou){const P=power;if(!P.out)return;P.out=false;P.fix=0;actKey='';updateStreetLamps();powerLamps();tone(660,.12,.15,'triangle');setTimeout(()=>tone(990,.2,.15,'triangle'),120);
+function powerBack(byYou,words){const P=power;if(!P.out)return;P.out=false;P.fix=0;actKey='';updateStreetLamps();powerLamps();tone(660,.12,.15,'triangle');setTimeout(()=>tone(990,.2,.15,'triangle'),120);
   if(byYou){cash+=30;sfxCoin();addRep(1);stats.powerFixed=(stats.powerFixed||0)+1;}
   {const c=P.checker;if(c&&byYou&&!c.hidden&&Math.hypot(c.pos.x-pos.x,c.pos.z-pos.z)<10){c.like=Math.min(5,c.like+.3);stats.powerHelped=(stats.powerHelped||0)+1;react(c,'哇，你一下就修好了！我在這裡看了半天都不會。謝謝你！',2.6,'wave');}P.checker=null;}   // the neighbour who came out to look is right there to see it
   for(const H of houses)H.wantLamp=null;                                          // let every house switch its lamp back on at the next check
-  say(byYou?'💡 電來了！路燈一盞一盞亮起來。鄰居都在拍手：謝謝你修好電箱！（+$30，名聲 +1）':'💡 電來了。電力公司的人修好了，路燈又亮了。');
+  say(words?words:byYou?'💡 電來了！路燈一盞一盞亮起來。鄰居都在拍手：謝謝你修好電箱！（+$30，名聲 +1）':'💡 電來了。電力公司的人修好了，路燈又亮了。');
   let k=0;for(const n of people){if(k>=5||n.hidden||n.lie||n.react||roomAt(n.pos.x,n.pos.z)||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)>(byYou?30:20))continue;k++;
     if(byYou)n.like=Math.min(5,n.like+.1);react(n,byYou?['電來了！謝謝你！','好厲害，你會修電箱！','亮了亮了！'][k%3]:['終於來電了。','啊，亮了。'][k%2],2,byYou?'wave':null);}}
 // --- a flat tyre: a hard crash in your car can burst one. The car limps (slow, pulling to the left, thumping) until you get out, stand beside it and press F to put the spare on (about 5 seconds) ---
@@ -13195,7 +13220,7 @@ function tireStep(dt){insStep();const r=rides[0];if(r.kind!=='car')return;
   if(tire.fix>0){if(!nearFlat()){tire.fix=0;tire.helper=null;actKey='';say('你走開了，輪胎還沒換好。',true);}else{tire.fix+=dt*(tire.helper?2:1);if(tire.fix>=5){tire.flat=false;tire.fix=0;actKey='';stats.tireChanges=(stats.tireChanges||0)+1;sfxCoin();
     const h=tire.helper;tire.helper=null;if(h){h.like=Math.min(5,h.like+.3);h.mood=Math.min(1,h.mood+.08);stats.tireHelps=(stats.tireHelps||0)+1;h.react={say:'換好啦！開車小心喔。',t:2.4,pose:'wave'};}
     say('🔧 換好了！備胎裝上去，螺絲都鎖緊了，車子又可以正常開了。'+(h?h.o.name+'幫你扶著輪胎，所以快了一倍。':''));}}}}
-function powerFixStart(){const P=power;if(!P.out){say('電箱的綠燈亮著，電很正常。');return;}if(P.fix>0||!nearPower())return;P.fix=.001;actKey='';noise(.1,600,2,.2);
+function powerFixStart(){if(main9Dark()){main9Switch();return;}const P=power;if(!P.out){say('電箱的綠燈亮著，電很正常。');return;}if(P.fix>0||!nearPower())return;P.fix=.001;actKey='';noise(.1,600,2,.2);
   say('你打開電箱的小門，把跳掉的開關一個一個推回去……站著別走開（大約 3 秒）。');}
 // --- volunteer at the school gate: on a school-day morning (7:20 to 8:00) stand at the gate of 夕陽小學 and press F. Stay close until the 8 o'clock bell:
 //     every child who arrives while you are there says good morning (and likes you a little more); at the bell you get $15 plus $5 a child, and a better name.
@@ -13656,10 +13681,10 @@ function updateActs(){
     if(fish||atShore())list.push('fish');
     if(!seat&&onSand(pos.x,pos.z))list.push('sand');}
   const what=it?ITEM[it.item].name:nb?nb.name:held?held.name:'',fp=fivePal();if(fp)list.push('five');if(pawOk()){list.push('paw');if(spinOk())list.push('spin');}if(bubbleOk())list.push('bubble');if(planeOk())list.push('plane');if(chalkOk()){list.push('chalk');if(hopDrawOk())list.push('hopDraw');}
-  const key=list.join(',')+(bedAim()?'L':'')+(nb&&nb.bed!=null?'U':'')+(fp?fp.o.name:'')+(stats.bubbleLeft||0)+'c'+(stats.chalkLeft||0)+'p'+(stats.planeLeft||0)+(hazard?'H':'')+(kidAskOk()?'h':'')+(sorryOk()?'s':'')+(dogSorryOk()?'D':'')+(yawnOk()?'y':'')+(whistleOk()?'w':'')+(trunkPutOk()?'T':trunkTakeOk()?'t'+rides[0].trunk.length:'')+(danceJoinOk()?'j':'')+(lockOk()?'k':findOk()?'f':'')+manSig+(highBeam?'B':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on+(list.includes('jump')&&vaultPlan()?'V':'');
+  const key=list.join(',')+(bedAim()?'L':'')+(nb&&nb.bed!=null?'U':'')+(fp?fp.o.name:'')+(stats.bubbleLeft||0)+'c'+(stats.chalkLeft||0)+'p'+(stats.planeLeft||0)+(hazard?'H':'')+(kidAskOk()?'h':'')+(sorryOk()?'s':'')+(dogSorryOk()?'D':'')+(yawnOk()?'y':'')+(whistleOk()?'w':'')+(trunkPutOk()?'T':trunkTakeOk()?'t'+rides[0].trunk.length:'')+(danceJoinOk()?'j':'')+(lockOk()?'k':findOk()?'f':'')+manSig+(highBeam?'B':'')+what+(nr?nr.kind:'')+Object.keys(bag).join('')+JSON.stringify(use)+drinks+radioIdx+runLock+crouch+aloft+glide.on+bump.on+ferris.on+power.out+(power.fix>0)+main9Dark()+nearFlat()+(tire.fix>0)+(boostT>0)+nearBroke()+gateDuty.on+(gateNear()&&gateOpen())+(list[0]==='wheel'&&ferrisPalNow()?'P':'')+scope+emote+(quest?'q':'')+(onBus?'B'+(onBus.dwell>0)+busBell:'')+(nbus&&nbus.taxi?'tx':nbus&&nbus.line?'sl':'')+(fish?fish.bite:'')+(castle?castle.s+(castleNear()?'n':''):'')+drone.on+(list.includes('jump')&&vaultPlan()?'V':'');
   if(key===actKey)return;actKey=key;
   const el=$('acts');el.textContent='';
-  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='jump'&&vaultPlan()?'翻過去':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?(isTouch?'抓著梯子（搖桿往上爬、往下退）':'抓著梯子（W 上、S 下、空白鍵放手）'):onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?(main5Free(nbus)?'搭南線公車（小雯請）':'搭南線公車 $5'):id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(id==='pick'&&nb&&nb.kind==='crate'?(nb.bed!=null?'拿下':'搬起'):id==='drop'&&bedAim()?'放上貨斗':typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'&&!bedAim()?what:''),KEY[id],ACTS[id][1]));
+  for(const id of list)el.appendChild(mkBtn(id==='jump'&&climb?'放手跳下':id==='jump'&&vaultPlan()?'翻過去':id==='fish'?(fish?(fish.bite?'拉！':'收線（還沒咬）'):'釣魚'):id==='run'?(runLock?'跑步中':'跑'):id==='crouch'?(crouch?'站起來（蹲著）':'蹲下'):id==='tire'?(tire.fix>0?'換輪胎中…':'換備胎（爆胎了）'):id==='power'?(main9Dark()?'合閘':power.fix>0?'修電箱中…':'修電箱（停電了）'):id==='boost'?(boostT>0?'接電中…':'接救車線（$35）'):id==='gate'?(gateDuty.on?'導護中…（等 8 點鐘聲）':'當導護志工'):id==='bumpcar'?(bump.on?'提早下碰碰車':'開碰碰車（$'+BUMP.cost+'）'):id==='wheel'?(ferris.on?'提早下摩天輪':ferrisPalNow()&&cash>=FERRIS.cost*2?'跟'+ferrisPalNow().o.name+'一起坐摩天輪（$'+FERRIS.cost*2+'）':'坐摩天輪（$'+FERRIS.cost+'）'):id==='climb'?(climb?(isTouch?'抓著梯子（搖桿往上爬、往下退）':'抓著梯子（W 上、S 下、空白鍵放手）'):onRoofTop?'爬下梯子':aloft?'下燈塔':nearLadder()?(nearLadder()===APT_ROOF?'爬梯子上公寓頂樓':nearLadder()===SCHOOL_ROOF?'爬梯子上學校屋頂':'爬梯子上屋頂'):'爬上燈塔'):id==='scope'?(scope?'放開望遠鏡':'看望遠鏡'):id==='dance'?(emote==='dance'?'停止跳舞':'跳舞'):id==='sand'?(castle&&castle.s<4&&castleNear()?'繼續堆沙堡（'+castle.s+'/4）':'堆沙堡'):id==='bus'&&nbus.taxi?'上計程車':id==='bus'&&nbus.line?(main5Free(nbus)?'搭南線公車（小雯請）':'搭南線公車 $5'):id==='off'?(onBus.dwell>0?'下車':busBell?'已按鈴，等停車':'下車鈴'):id==='in'?(nr.kind==='car'?'上車':nr.kind==='boat'?'上船':'騎'+nr.S.name):(id==='pick'&&nb&&nb.kind==='crate'?(nb.bed!=null?'拿下':'搬起'):id==='drop'&&bedAim()?'放上貨斗':typeof ACTS[id][0]==='function'?ACTS[id][0]():ACTS[id][0])+(id==='pick'||id==='throw'||id==='drop'&&!bedAim()?what:''),KEY[id],ACTS[id][1]));
   const bg=$('bag');bg.textContent='';
   for(const k in ITEM)if(bag[k])bg.appendChild(mkBtn(ITEM[k].name,ITEM[k].key,()=>toggleItem(k),use[k]));
   if(drinks)bg.appendChild(mkBtn('喝飲料 ×'+drinks,'3',drinkUp));
@@ -14601,7 +14626,7 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   if(tow.on)L.unshift({t:'🚛 你的車被拖吊了：拿手機打給修車廠，付 $'+(insured()?30:90)+' 把車領回來（要站在大馬路旁邊）'});
   if(!quest&&!rides[0].away)for(const w of liftWaiters().slice(0,2))add('🚏 '+w.o.name+'正在公車站等車：開你的車停到公車站旁邊（7 公尺內、停好），可以順路載對方一程',[w.pos.x,w.pos.z,w.o.name+'等車的公車站'],[()=>!liftWaiters().includes(w)&&!(quest&&quest.from===w),w.o.name+'已經不在公車站等了（可能坐上公車了），導航取消。']);
   const SR=sns.req;if(SR&&SR.day===day&&!SR.done){const at=snsReqAt(SR.subj);add('💌 幫'+SR.who+'拍一張「'+SR.subj+'」：按 P 拍照，再打開手機的夕陽圈貼出來（今天之內，謝禮 $'+SNS_REQ_PAY+'）',at,[()=>sns.req!==SR||!!SR.done||SR.day!==day,()=>SR.done?'照片已經送到'+SR.who+'那裡了，導航關掉。':'這張照片已經不用拍了，導航取消。']);}
-  if(power.out)L.unshift({t:'⚡ 停電了！綠色電箱在 3 號前面的人行道上：走過去按 F，站 3 秒就修好（$30、名聲 +1）',at:[POWER.x,POWER.z+.9,'電箱']});
+  if(power.out&&!main9Dark())L.unshift({t:'⚡ 停電了！綠色電箱在 3 號前面的人行道上：走過去按 F，站 3 秒就修好（$30、名聲 +1）',at:[POWER.x,POWER.z+.9,'電箱']});
   if(!stats.diner&&townOpen(townAt.diner))add('🍜 市中心開了「夕陽食堂」（南邊那條路旁）：走進去吃一份熱炒定食，跑步 3 分鐘不會累',[townAt.diner.doorAt[0],townAt.diner.doorAt[1],'夕陽食堂']);
   if(!stats.boutique&&townOpen(townAt.boutique))add('👗 市中心的「晚霞衣舖」有三套別的地方買不到的衣服：走進去可以先試穿',[townAt.boutique.doorAt[0],townAt.boutique.doorAt[1],'晚霞衣舖']);
   if(!stats.clinicB&&townOpen(townAt.clinicB))add('🏥 市中心開了「夕陽診所分院」：掛號看醫生，也可以打感冒預防針',[townAt.clinicB.doorAt[0],townAt.clinicB.doorAt[1],'夕陽診所分院']);
@@ -18875,6 +18900,9 @@ function stockStep(){if(!quest||quest.type!=='stock'){if(jobCrates.some(b=>b.mes
 // mainGot = how many are delivered, plus 4 while the next one is aboard; mainStage 2 = all three are there, the fee is waiting.
 // Mission 8, 燈塔的藥: 王醫生 at the clinic branch gives you medicine for the keeper of the lighthouse out on the island. Walk to the pier, take a
 // boat over, hand it to him by the lighthouse door, then go back for the fee. No clock and nothing to fail. mainStage 2 = he has it.
+// Mission 9, 把燈修回來: 老陳 asks you to close the switches after a blackout that starts the moment you say yes. One green power box on each of the
+// four roads, in order; each one brings that road's lamps back, the fourth brings back everything. Then tell 老陳. No clock, nothing to fail.
+// mainGot = switches closed; mainStage 2 = the power is back. While it is dark neither the power company nor the neighbours can fix it.
 const MAIN6_PAY=160,MAIN6_SECS=100,MAIN6_CAR=[61.6,14.1],MAIN6_NEAR=18,MAIN6_PARKED=15,MAIN6_KNOCKS=3;
 const main6On=()=>mainDone===5&&mainStage>0&&!!quest&&quest.type==='main';
 const main6Bike=r=>!!r&&r.kind==='moto'&&!r.demo;   // a scooter still on the display stand (or out on a test ride) does not count
@@ -18921,6 +18949,40 @@ function main6Step(dt){
       else if(far<3.4){if(mainT>0&&main6Parked()){mainStage=2;mainT=0;actKey='';sfxCoin();say('車主接過零件：「太好了，裝上去就能發動了！」回修車廠找阿坤領錢。');saveGame();}
         else if(!mainTipped){mainTipped=true;say('車主：「零件呢？阿坤說會叫人騎機車送來。」');}}}}
   quest.at=main6Place();quest.text=main6Text();}
+const MAIN9_PAY=200,MAIN9_ROADS=['south','west','main','side'],MAIN9_NAMES=['南路','西路','大馬路','支線街'];
+const main9On=()=>mainDone===8&&mainStage>0&&!!quest&&quest.type==='main';
+const main9Dark=()=>main9On()&&mainStage===1;
+const main9Box=i=>WORLD.outdoor.find(o=>o.type==='powerBox'&&o.road===MAIN9_ROADS[i]);
+const main9Front=(b,d)=>{const a=(b.rot||0)*Math.PI/2;return[b.x+Math.sin(a)*d,b.z+Math.cos(a)*d];};   // a step out from the box's door
+// which box not yet closed you are standing at (-1: none)
+function main9Near(){for(let i=mainGot;i<4;i++){const[x,z]=main9Front(main9Box(i),.75);if(Math.hypot(pos.x-x,pos.z-z)<1.4)return i;}return-1;}
+// which road a street lamp belongs to, and whether that road already has its power back (23-outdoors.js)
+const lampRoad=m=>m.x<-64?'west':m.z>72?'south':m.x>45&&m.z>18&&m.z<60?'side':m.z>3&&m.z<16&&m.x>-40&&m.x<45?'main':'';
+const main9Lit=m=>main9Dark()&&MAIN9_ROADS.indexOf(lampRoad(m))>=0&&MAIN9_ROADS.indexOf(lampRoad(m))<mainGot;
+function main9Place(){if(mainStage===2){const P=townAt.aptHall;return[P.doorAt[0],P.doorAt[1],P.name];}
+  const at=main9Front(main9Box(Math.min(mainGot,3)),.75);return[at[0],at[1],MAIN9_NAMES[Math.min(mainGot,3)]+'電箱'];}
+function main9Text(){if(mainStage===2)return'主線 9/10：整條街復電了。回晚風公寓大廳找老陳領錢';
+  return'主線 9/10：停電了！走到'+MAIN9_NAMES[mainGot]+'的綠色電箱按 F 合閘（已合 '+mainGot+'/4）';}
+function main9Take(){if(mainDone!==8||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我看電箱。」');return;}
+  mainStage=1;mainGot=0;quest=mainQuest();actKey='';stats.lightsTaken=(stats.lightsTaken||0)+1;powerOut(true);saveGame();
+  aptMenu('老陳：「話才說完就跳電了！我腿不方便，麻煩你照順序去合閘：南路、西路、大馬路、支線街，各有一個綠色電箱。」');}
+function main9Switch(){const i=main9Near();if(i<0)return;
+  if(i!==mainGot){stats.lightsOrder=(stats.lightsOrder||0)+1;noise(.08,300,2,.15);say('這個開關推不上去。要照順序來：先合'+MAIN9_NAMES[mainGot]+'的電箱。');return;}
+  mainGot++;actKey='';noise(.1,600,2,.25);tone(520+mainGot*110,.14,.2,'triangle');
+  if(mainGot===4){mainStage=2;power.left=0;powerBack(false,'💡 4 個開關都合上了，整條街復電！回晚風公寓找老陳領錢。');}
+  else{updateStreetLamps();say('喀！'+MAIN9_NAMES[i]+'的路燈亮了。下一個是'+MAIN9_NAMES[mainGot]+'的電箱。（已合 '+mainGot+'/4）');}
+  saveGame();}
+function main9Drop(){if(!main9Dark())return;quest=null;mainStage=0;mainGot=0;actKey='';powerBack(false,'💡 電力公司的人趕來把電修好了。');saveGame();aptMenu('老陳：「沒關係，我打給電力公司就好。有空再來。」');}
+function main9Finish(){if(!main9On()||mainStage!==2)return;quest=null;mainStage=0;mainGot=0;mainDone=9;cash+=MAIN9_PAY;addRep(2);actKey='';sfxCoin();stats.main9=1;saveGame();
+  say('⭐ 主線任務 9「把燈修回來」完成！你拿到 $'+MAIN9_PAY+'。');aptMenu('老陳開心地拍拍手：「整條街都亮了！這是大家湊的謝禮。」');}
+// a small green light on each box you have closed (the big shared one keeps blinking red until the whole street is back)
+let main9Leds=null;
+function main9Step(){const dark=main9Dark();
+  if(dark){if(!power.out)powerOut(true);power.left=99;}   // also puts the lights out again after a reload
+  if(!main9Leds){if(!dark)return;const mat=new THREE.MeshBasicMaterial({color:0x40ff70});main9Leds=MAIN9_ROADS.map((r,i)=>{const b=main9Box(i),a=(b.rot||0)*Math.PI/2,at=main9Front(b,.23),
+    m=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),mat);m.position.set(at[0]+Math.cos(a)*.22,1.05,at[1]-Math.sin(a)*.22);m.userData.dyn=true;scene.add(m);return m;});}
+  main9Leds.forEach((m,i)=>m.visible=dark&&i<mainGot);
+  if(!main9On())return;quest.at=main9Place();quest.text=main9Text();}
 const MAIN8_PAY=180,MAIN8_KEEPER=[WORLD.isle.x+.9,WORLD.isle.z+2.1],MAIN8_PIER=[20.2,-11];
 const main8On=()=>mainDone===7&&mainStage>0&&!!quest&&quest.type==='main';
 const main8Boat=r=>!!r&&r.kind==='boat';
@@ -19146,7 +19208,7 @@ function mainYardLoad(o){for(const b of mainCrates){bedOff(b);unsetCrate(b);b.me
     if(s&&s[0]==='done'&&Number.isFinite(s[1])&&Number.isFinite(s[2])){main3Stand(b,s[1],s[2]);return;}
     const at=s&&Number.isFinite(s[0])&&Number.isFinite(s[1])&&inWorld(s[0],s[1],CRATE_S/2)?s:MAIN3_SPOTS[i];setCrate(b,at[0],at[1]);});}
 function mainPlace(){
-  if(mainDone>=4){if(mainDone===4)return main5Place();if(mainDone===5){if(mainStage)return main6Place();const G=townAt.garage;return[G.doorAt[0],G.doorAt[1],G.name];}if(mainDone===6&&mainStage)return main7Place();if(mainDone===7&&mainStage)return main8Place();const P=townAt[mainDone>=8?'aptHall':'clinicB'];return[P.doorAt[0],P.doorAt[1],P.name];}
+  if(mainDone>=4){if(mainDone===4)return main5Place();if(mainDone===5){if(mainStage)return main6Place();const G=townAt.garage;return[G.doorAt[0],G.doorAt[1],G.name];}if(mainDone===6&&mainStage)return main7Place();if(mainDone===7&&mainStage)return main8Place();if(mainDone===8&&mainStage)return main9Place();const P=townAt[mainDone>=8?'aptHall':'clinicB'];return[P.doorAt[0],P.doorAt[1],P.name];}
   if(mainDone===3)return mainStage?main4Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===2)return mainStage?main3Place():[32.6,69.6,'夕陽車行'];
   if(mainDone===1){if(!mainStage){const P=townAt.diner;return[P.doorAt[0],P.doorAt[1],P.name];}
@@ -19154,9 +19216,9 @@ function mainPlace(){
     return best.at;}
   const P=townAt[mainStage===1?'garage':'aptHall'];return[P.doorAt[0],P.doorAt[1],P.name];}
 const main2Text=()=>mainT>0?'主線 2/10：外送便當，下車走到門口。已送 '+(3-mainLeft().length)+' 家，還有 '+Math.ceil(mainT)+' 秒':'主線 2/10：3 個便當要開車送。上車就開始計時 '+MAIN2_SECS+' 秒';
-function mainQuest(){const at=mainPlace();if(mainDone===7)return{type:'main',from:null,reward:MAIN8_PAY,at,text:main8Text()};if(mainDone===6)return{type:'main',from:null,reward:MAIN7_PAY,at,text:main7Text()};if(mainDone===5)return{type:'main',from:null,reward:MAIN6_PAY,at,text:main6Text()};if(mainDone===4)return{type:'main',from:null,reward:MAIN5_PAY,at,text:main5Text()};if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
+function mainQuest(){const at=mainPlace();if(mainDone===8)return{type:'main',from:null,reward:MAIN9_PAY,at,text:main9Text()};if(mainDone===7)return{type:'main',from:null,reward:MAIN8_PAY,at,text:main8Text()};if(mainDone===6)return{type:'main',from:null,reward:MAIN7_PAY,at,text:main7Text()};if(mainDone===5)return{type:'main',from:null,reward:MAIN6_PAY,at,text:main6Text()};if(mainDone===4)return{type:'main',from:null,reward:MAIN5_PAY,at,text:main5Text()};if(mainDone===3)return{type:'main',from:null,reward:MAIN4_PAY,at,text:main4Text()};if(mainDone===2)return{type:'main',from:null,reward:MAIN3_PAY,at,text:main3Text()};if(mainDone===1)return{type:'main',from:null,reward:MAIN2_PAY,at,text:main2Text()};return{type:'main',from:null,reward:MAIN1_PAY,at,text:mainStage===1?'主線 1/10：把老陳的信送到修車廠，走進去交給阿坤':'主線 1/10：帶阿坤的回話回晚風公寓，告訴老陳'};}
 // after a reload the step you were on comes back
-function mainRestore(){if(mainDone<8&&mainStage&&!quest)quest=mainQuest();}
+function mainRestore(){if(mainDone<9&&mainStage&&!quest)quest=mainQuest();}
 const mainOn=s=>!mainDone&&mainStage===s&&!!quest&&quest.type==='main';
 function mainAdvance(s){mainStage=s;quest=mainQuest();actKey='';sfxBell();saveGame();}
 function mainTake(){if(mainDone||mainStage)return;if(quest){aptMenu('老陳：「你手上還有別的事吧？忙完再來幫我送信。」');return;}
@@ -19174,7 +19236,7 @@ function mainLunchEnd(){quest=null;mainStage=0;mainT=0;mainGot=0;actKey='';}
 function mainLunchDrop(){if(!main2On())return;mainLunchEnd();saveGame();dinerMenu('阿珠把便當收回保溫箱：「沒關係，有空再來幫我送。」');}
 function mainDinerButtons(add){if(mainDone!==1)return;if(!mainStage)add('⭐ 幫阿珠開車送便當（主線任務，限時，$90）',mainLunchTake);else add('這趟外送先不做了',mainLunchDrop);}
 // every frame while the lunch boxes are out: the clock, and handing one over when you reach a door
-function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main7FolkStep(dt);main8ManStep();if(main8On()){main8Step();return;}if(main7On()){main7Step();return;}if(main6On()){main6Step(dt);return;}if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
+function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main9Step();if(main9On())return;main7FolkStep(dt);main8ManStep();if(main8On()){main8Step();return;}if(main7On()){main7Step();return;}if(main6On()){main6Step(dt);return;}if(main5On()){main5Step();return;}if(main4On()){main4Step(dt);return;}if(main3On()){quest.at=main3Place();quest.text=main3Text();return;}
   if(!main2On())return;
   if(!mainT&&ride&&!ride.S.water){mainT=MAIN2_SECS;mainSaveT=0;sfxBell();say('⏱️ 開始計時！'+MAIN2_SECS+' 秒內把 3 個便當送到。看地圖上的橘色路線和金色星星。');saveGame();}
   if(mainT>0){mainT=Math.max(0,mainT-dt);
@@ -19187,12 +19249,14 @@ function mainStep(dt){main3MarkStep();main4RingStep();main6CarStep();main7FolkSt
     else{const secs=Math.ceil(mainT);mainLunchEnd();mainDone=2;cash+=MAIN2_PAY;addRep(2);stats.main2=1;say('⭐ 主線任務 2「熱便當快送」完成！還剩 '+secs+' 秒，阿珠給你 $'+MAIN2_PAY+'。');saveGame();return;}}
   quest.at=mainPlace();quest.text=main2Text();}
 // the extra buttons at the two counters of mission 1
-function mainAptButtons(add){if(mainDone)return;if(!mainStage)add('⭐ 幫老陳送信（主線任務，$60）',mainTake);else if(mainOn(2))add('⭐ 告訴老陳：阿坤的回話',mainFinish);if(mainStage)add('這封信的事先不做了',mainDrop);}
+function mainAptButtons(add){if(mainDone===8){if(!mainStage)add('⭐ 幫老陳把燈修回來（主線任務，停電，$200）',main9Take);else if(mainStage===2)add('⭐ 告訴老陳：燈都亮了',main9Finish);else add('修燈的事先不做了',main9Drop);return;}
+  if(mainDone)return;if(!mainStage)add('⭐ 幫老陳送信（主線任務，$60）',mainTake);else if(mainOn(2))add('⭐ 告訴老陳：阿坤的回話',mainFinish);if(mainStage)add('這封信的事先不做了',mainDrop);}
 function mainGarageButtons(add){if(mainOn(1))add('⭐ 把老陳的信交給阿坤',mainGive);
   if(mainDone!==5)return;if(!mainStage)add('⭐ 阿坤的急件（主線任務，限時，騎機車，$160）',main6Take);else if(mainStage===2)add('⭐ 告訴阿坤：零件送到了',main6Finish);else add('這趟急件先不送了',main6Drop);}
 // the first line of the phone's to-do list
 function mainTodo(){const at=mainPlace();
-  if(mainDone>=8)return{t:'⭐ 主線 9/10：敬請期待',at,gone:null};
+  if(mainDone>=9)return{t:'⭐ 主線 10/10：敬請期待',at,gone:null};
+  if(mainDone===8)return{t:!mainStage?'⭐ 主線 9/10「把燈修回來」：走進晚風公寓大廳找老陳（早上 6 點到晚上 11 點，$200）':'⭐ '+main9Text(),at,gone:null};
   if(mainDone===7)return{t:!mainStage?'⭐ 主線 8/10「燈塔的藥」：走進夕陽診所分院找王醫生（早上 8 點半到晚上 6 點，$180）':'⭐ '+main8Text(),at,gone:null};
   if(mainDone===6)return{t:!mainStage?'⭐ 主線 7/10「夜市接送」：到夕陽診所分院找小琪（早上 8 點半到晚上 6 點，$170）':'⭐ '+main7Text(),at,gone:null};
   if(mainDone===5)return{t:!mainStage?'⭐ 主線 6/10「阿坤的急件」：到修車廠找阿坤（早上 8 點到晚上 7 點，$160）':'⭐ '+main6Text(),at,gone:null};
@@ -19208,11 +19272,11 @@ function mainStarStep(){
   if(!mainStar){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.22:.52;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
     mainStar=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffc928}));mainStar.geometry.translate(0,0,-.06);mainStar.userData.dyn=true;scene.add(mainStar);}
   const at=mainPlace(),t=performance.now()/1000;mainStar.visible=!(main4On()&&mainT>0)&&Math.hypot(at[0]-pos.x,at[1]-pos.z)<70;mainStar.position.set(at[0],4.1+.12*Math.sin(t*2.4),at[1]+.25);mainStar.rotation.y=Math.sin(t*1.3)*.7;
-  mainStar.material.color.setHex(mainDone>=8?0xc9b98a:0xffc928);}
+  mainStar.material.color.setHex(mainDone>=9?0xc9b98a:0xffc928);}
 // the star on the phone map and the little radar (on the radar it stays on the rim when it is farther off)
 function mainMapStar(g,X,Y,k,radar){let[x,z]=mainPlace();if(radar){const d=Math.hypot(x-pos.x,z-pos.z);if(d>26){x=pos.x+(x-pos.x)*26/d;z=pos.z+(z-pos.z)*26/d;}}
   const R=radar?k*2.6:k*4,cx=X(x),cy=Y(z),turn=radar?-yaw:0;g.beginPath();for(let i=0;i<10;i++){const a=turn-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
-  g.closePath();g.fillStyle=mainDone>=8?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
+  g.closePath();g.fillStyle=mainDone>=9?'#c9b98a':'#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
 
 /* ---------- reflections: photograph the room itself and use it as the mirror image ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,bakedKey='';
