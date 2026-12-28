@@ -1216,4 +1216,10 @@ const EN_TPL=[
 [["⏱️ 開始計時！", " 秒內繞街區一圈。往西開，照順序穿過發亮的圈圈。"],"⏱️ The clock is running! One lap of the block in ⟦1⟧ seconds. Head west and go through the glowing rings in order."],
 [["⭐ 主線任務 4「阿福的試車路線」完成！還剩 ", " 秒，阿福給你 $", "。"],"⭐ Story mission 4, “Fu’s Test Route”, is done with ⟦1⟧ seconds to spare! Fu gives you $⟦2⟧."],
 [["⭐ 主線任務 5「改好的衣服」完成！你拿到 $","。"],"⭐ Story mission 5, “The Altered Clothes”, is done! You get $⟦1⟧."],
+[["主線 6/10：騎機車到修車廠前面，上車就開始計時 "," 秒"],"Story 6/10: ride a motorbike to the front of the garage. The ⟦1⟧-second clock starts when you are on it there"],
+[["主線 6/10：零件在機車上，回到機車上！還有 "," 秒，還能撞 "," 次"],"Story 6/10: the part is on the bike, get back to it! ⟦1⟧ seconds left, knocks before it breaks: ⟦2⟧"],
+[["主線 6/10：騎到大馬路最東邊的拋錨車旁，下車走過去。還有 "," 秒，還能撞 "," 次"],"Story 6/10: ride to the broken car at the far east of the main street, get off and walk up. ⟦1⟧ seconds left, knocks before the part breaks: ⟦2⟧"],
+[["⭐ 主線任務 6「阿坤的急件」完成！你拿到 $","。"],"⭐ Story mission 6, “Kun’s Rush Part”, is done! You get $⟦1⟧."],
+[["📦 碰！零件晃得很厲害，還能撞 "," 次。"],"📦 Bang! The part took a hard shake. Knocks before it breaks: ⟦1⟧."],
+[["⏱️ 開始計時！"," 秒內把零件送到，不要撞到東西。"],"⏱️ The clock is running! Deliver the part within ⟦1⟧ seconds, and don’t hit anything."],
 ];
