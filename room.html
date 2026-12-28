@@ -18806,7 +18806,7 @@ function main5Drop(){if(!main5On())return;quest=null;mainStage=0;mainGot=0;actKe
 function main5Finish(){if(!main5On()||mainStage!==2)return;quest=null;mainStage=0;mainGot=0;mainDone=5;cash+=MAIN5_PAY;addRep(2);actKey='';sfxCoin();stats.main5=1;saveGame();
   say('⭐ 主線任務 5「改好的衣服」完成！你拿到 $'+MAIN5_PAY+'。');boutiqueMenu('小雯笑得很開心：「太好了！這是你的跑腿費。」');}
 function mainBoutiqueButtons(add){if(mainDone!==4)return;if(!mainStage){add('⭐ 幫小雯搭公車送衣服（主線任務，$130）',main5Take);return;}
-  if(mainStage===2)add('⭐ 告訴小雯：衣服送到了',main5Finish);add('這包衣服先不送了',main5Drop);}
+  if(mainStage===2)add('⭐ 告訴小雯：衣服送到了',main5Finish);else add('這包衣服先不送了',main5Drop);}   // once it is delivered there is only the fee left to collect
 // the bus has let you off (called from leaveBus): it counts when the south line carried you to its side street stop and you got down there
 function mainLeftBus(c){if(!main5On()||mainStage!==1||mainGot||!c.tookYou||Math.abs(c.x-LN.s)>2||Math.abs(c.z-SIDE_STOP)>4)return;
   mainGot=1;actKey='';sfxBell();say('支線街這一站到了。12 號就在附近，走到門口把衣服交給小凱。');saveGame();}
