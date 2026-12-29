@@ -162,7 +162,8 @@ const parked=marks.parking.map(m=>{const c=carMesh(m.col||0x5b86c9,'hatch');c.g.
 parked.forEach(P=>{P.col.P=P;});   // so a bump into this box knows whose car it was
 function shooAside(P,G,ppl,ax,away,dt){P.shooT=(P.shooT||0)+dt;   // a neighbour in the way: after a moment a light toot, they say sorry and step aside
   if(P.shooT>1.5&&!P.shooed){P.shooed=true;sfxHonk(G.position.x,G.position.z);for(const m of ppl)if(!m.react)react(m,m.o.kid?'啊，有車車！我讓開～':'喔，抱歉抱歉！我讓一下。',1.6,null);stats.npcShoo=(stats.npcShoo||0)+1;}
-  if(P.shooed)for(const m of ppl)m.pos[ax]+=away(m)*1.6*dt;}
+  // five seconds of stepping back, then five of waiting: somebody on the way across would step out again at once, be sent back again, and hold the car (and the whole street behind it) there for good
+  if(P.shooed&&P.shooT%10<6.5)for(const m of ppl)m.pos[ax]+=away(m)*1.6*dt;}
 const DT_BUY=[['一杯熱咖啡',.06],['一瓶冰紅茶',.05],['兩顆茶葉蛋',.05],['一個微波便當',.08]];
 function driveThruNpc(n,P){const b=DT_BUY[Math.floor(Math.random()*DT_BUY.length)];n.mood=Math.min(1,n.mood+b[1]);P.dtBuy=b[0];stats.npcDtBuy=b[0];stats.npcDtWho=n.o.name;stats.npcDriveThru=(stats.npcDriveThru||0)+1;sfxHonk(P.c.g.position.x,P.c.g.position.z);
   if(Math.hypot(KIOSK.x-pos.x,KIOSK.z-pos.z)<28)say('🚗 '+n.o.name+'回家路上，在便利亭的得來速停一下，買了'+b[0]+'。小林從窗口探出頭：「'+(n.like>=2?'回來啦！':'謝謝光臨，')+'開車小心喔～」',true);}
@@ -257,6 +258,9 @@ function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find
         else{const nx=dtPath(T-dt,lane,P.ra);if(T>4||!dtBlocked(nx[0],nx[1])){P.dtHold-=dt;P.dtWait=0;}else P.dtWait=(P.dtWait||0)+dt;   // in your way: it waits (and after a while gives up and slips past)
         if(P.dtWait>6){P.dtHold-=dt;}}
         if(P.dtHold<=0)setY(base+sg*Math.PI/2);continue;}}
+    if(!P.away&&P.back===0&&P.ra==null){const a0=mA-dir*(S?Math.min(40,mA-16):40),taken=(x,z)=>{const l=L(x,z);return Math.abs(l[0]-a0)<7.5&&Math.abs(l[1]-lane)<2.2;};   // it comes into the street down the road from home: not on top of a car already standing there (the two would wait for each other for good)
+      if(cars.some(o=>o.on&&taken(o.x,o.z))||rides.some(r=>!r.away&&!r.S.water&&taken(r.x,r.z))){G.visible=false;P.col[0]=P.col[1]=1e9;P.col.mv=false;P.backWait=0;continue;}
+      setP(a0,lane);G.visible=true;}
     if(!P.away&&P.back!=null){const u0=P.back;let stop=false,you=false;   // on the way home it stops for whatever is in front of it, and for anyone walking behind it while it backs in
       if(u0<5){const inFront=(x,z)=>{const l=L(x,z),a=(l[0]-gA)*dir;return a>0&&a<7&&Math.abs(l[1]-lane)<1.7;};
         you=!!ride&&!ride.S.water&&inFront(ride.x,ride.z)||!ride&&inFront(pos.x,pos.z);const ppl=people.filter(m=>!m.hidden&&m!==n&&inFront(m.pos.x,m.pos.z));stop=you||cars.some(o=>o.on&&inFront(o.x,o.z))||ppl.length>0;if(ppl.length&&!you)shooAside(P,G,ppl,axB,()=>Math.sign(mB-lane)||1,dt);}
@@ -477,7 +481,7 @@ function startCar(c){
   c.parkX=null;c.parkDone=false;c.dwellP=0;c.orderCar=false;c.courier=null;                                                     // now and then an ordinary car is only going as far as a house on the street: it pulls up, hazards on, and waits a while
   if(!c.bus&&!c.taxi&&!c.van&&!c.valet&&!c.truck&&!c.line&&(name==='east'||name==='west')&&Math.random()<.3){for(let k=0;k<6;k++){const x=rnd(-30,38);if(x>-4&&x<8)continue;c.parkX=x;break;}}
   if(!c.bus&&!c.taxi&&!c.van&&!c.valet&&!c.truck&&!c.line)orderCarPick(c,name);
-  c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.broke=false;c.hold=0;c.served=!!(c.taxi||c.valet)&&c.served;if(c.taxi&&!onBus&&!c.sidePick){c.sideZ=null;c.sideN=false;}c.uturn=null;c.served2=c.served3=false;c.dwell=0;return true;
+  c.route=R;c.stops=STOPS[name];c.wi=1;c.x=R[0][0];c.z=R[0][1];c.h=Math.atan2(-(R[1][1]-c.z),R[1][0]-c.x);c.v=CAR_SPEED;c.on=true;c.g.visible=true;c.off=0;c.passing=false;c.X=c.Z=null;c.rideWait=0;c.blockT=0;c.slipT=c.slipN=0;c.slipBy=c.blk=null;c.still=0;c.broke=false;c.hold=0;c.served=!!(c.taxi||c.valet)&&c.served;if(c.taxi&&!onBus&&!c.sidePick){c.sideZ=null;c.sideN=false;}c.uturn=null;c.served2=c.served3=false;c.dwell=0;return true;
 }
 // you are aboard: the bus goes round the block off the end of the street and comes back the other way
 function busTurn(c){const nd=-c.busDir,R2=ROUTES[nd>0?'east':'west'],sx=-nd*76,sz=R2[0][1];
@@ -494,6 +498,11 @@ for(const H of houses){const f=H.front;if(!f||H.lot.tpl==='shop')continue;const 
   ACT['trash'+H.id]={type:'trash',ap:side?[f.dx>0?JX0-.55:JX1+.55,f.z]:[f.x,f.dz>0?ST.z0-.55:ST.z1+.55],yaw:side?(f.dx>0?Math.PI/2:-Math.PI/2):(f.dz>0?0:Math.PI),pose:'idle',label:'提著垃圾等垃圾車',shared:true,house:H.id,owner:-1,room:null};}
 function trashDone(n){n.need.care=Math.min(1,n.need.care+.25);endGoal(n,true);react(n,n.o.playful>.5?'丟進去囉！咻～':'好，垃圾丟好了。',1.8,null);}
 const cv3=new THREE.Vector3();
+// cars standing in a ring, each waiting for the next (a bus caught in the junction when the lights changed and a car turning in front of it, say): none of them would ever move
+// again. Follow who waits for whom from c; if it comes back round to c, the one whose blocker is furthest off to its side goes first, or the next one if that got it nowhere (c.slipN: tries since it last moved; c.blk: the car it has stopped for, null at a red light)
+function standoff(c){const side=q=>{const o=q.blk;return Math.abs(-(o.x-q.x)*Math.sin(-q.h)+(o.z-q.z)*Math.cos(q.h))-20*(q.slipN||0);};let best=c,bs=side(c),p=c.blk;
+  for(let n=0;p!==c;n++){if(n>12||!p.on||!p.blk||p.v>.1||p.slipT>0)return false;const s=side(p);if(s>bs+.01||s>bs-.01&&cars.indexOf(p)<cars.indexOf(best)){best=p;bs=s;}p=p.blk;}
+  return best===c;}
 function updateCars(dt){
   trashStep();
   carClock+=dt;const now=carClock;updateSignal(now);updateJunction(now);updateLoopLights(now);          // the lights run on game time, so they pause when the game does
@@ -530,12 +539,12 @@ function updateCars(dt){
       for(const q of inLane?[[0,0],[wx,wz],[-wx,-wz]]:[[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]])see(gx+q[0],gz+q[1],1.7);}   // a neighbour's car pulling out of (or into) its space is in the way too (1.7, not more: once it drives in its own lane, the lane beside it, 3.5 m over, must not see it, or three cars at the junction can wait for each other for good)
     for(const n of people){if(n.hidden||!onAnyRoad(n.pos.x,n.pos.z))continue;const A=ACT[n.act];if(n.phase==='at'&&A&&(A.type==='exit'||A.type==='trash'))continue;   // someone standing at a bus stop or waiting at the kerb is not crossing: drive on (or a queue at the stop jams the street for good)
       see(n.pos.x,n.pos.z,3.3);}
-    c.still=c.v<.1?(c.still||0)+dt:0;const me=cars.indexOf(c);let holdGap=1e9;                                  // the nearest thing ahead that is a car stopped by a bump or a breakdown: worth pulling out round, like one of yours
+    c.still=c.v<.1?(c.still||0)+dt:0;if(c.v>1.5)c.slipN=0;let holdGap=1e9,blk=null,blkGap=1e9;if(c.slipT>0)c.slipT-=dt;                                  // the nearest thing ahead that is a car stopped by a bump or a breakdown: worth pulling out round, like one of yours
     for(const P of parked){if(!P.leftOut||!P.c.g.visible)continue;if((c.loWait||0)>20||P.loGo){P.loGo=true;if(Math.hypot(c.x-P.c.g.position.x,c.z-P.c.g.position.z)>25)c.loWait=0;continue;}const g0=gap,X=P.c.g.position.x,Z=P.c.g.position.z;gap=1e9;for(const q of[[0,0],[1.8,0],[-1.8,0]])see(X+q[0],Z+q[1],1.7);holdGap=Math.min(holdGap,gap);c.loWait=gap<8&&c.v<.3?(c.loWait||0)+dt:gap>20?0:(c.loWait||0);gap=Math.min(g0,gap);}   // stuck behind it for 20 s with no way round: like a jam behind your own car, the driver squeezes past (drives through it)   // a neighbour's car left in the road (you took their space): drive round it like a breakdown
     for(let k=0;k<cars.length;k++){const o=cars[k];if(o===c||!o.on)continue;
-      if(c.still>4&&o.v<.3&&me<k)continue;                                          // two cars each waiting for the other: the first one goes
+      if(c.slipT>0&&(o===c.slipBy||c.slipN>1&&o.v<.3&&Math.hypot(o.x-c.x,o.z-c.z)<8))continue;   // the one it was in a standoff with (standoff, above): it slips past, and on a second try past the others standing in the same knot too
       const ox=Math.cos(o.h),oz=-Math.sin(o.h),oX=o.X==null?o.x:o.X,oZ=o.Z==null?o.z:o.Z;const g1=gap;for(const q of[-1,0,1])see(oX+ox*o.hl*q,oZ+oz*o.hl*q,1.7);if(gap<g1&&(o.hold>1.5||o.dwellP>1))holdGap=gap;
-      if(gap<g1&&(o.off||0)>1&&ox*fx+oz*fz<-.5)gap=Math.max(0,gap-14);}                 // someone overtaking is coming towards me in my lane: stop well short, so they have room to finish and pull back in
+      if(gap<g1&&(o.off||0)>1&&ox*fx+oz*fz<-.5)gap=Math.max(0,gap-14);if(gap<g1){blk=o;blkGap=gap;}}                 // someone overtaking is coming towards me in my lane: stop well short, so they have room to finish and pull back in
     for(const sp of c.stops){const st=sp.st();if(st==='g')continue;
       if(st==='o'){const dx=sp.p[0]-px0,dz=sp.p[1]-pz0,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)>=2)continue;   // dark lights: stop at the line, wait a moment (and, at the junction, until nobody is driving across it), then go
         c.oDone=c.oDone||new Set();if(d<-.6){c.oDone.delete(sp);continue;}if(c.oDone.has(sp))continue;if(d<gap)gap=d;
@@ -565,6 +574,7 @@ function updateCars(dt){
     if(c.taxi){const g=taxiSideStep(c,fz,pz0);if(g<gap)gap=g;taxiPax(c);taxiChat(c,dt);taxiTipStep(c,dt);const busy=onBus===c||!!c.npcIn;if(c.sign.userData.busy!==busy){c.sign.userData.busy=busy;c.sign.material.color.setRGB(busy?.22:1.5,busy?.16:.85,busy?.06:.05);}}   // the roof sign is lit while it is free, dark with someone aboard
     if(c===onBus&&busBell&&!(c.dwell>0)&&c.dir!==0&&(c.x<JX0-8||c.x>JX1+8)&&(c.x<ZEBRA[0]-6||c.x>ZEBRA[1]+6)&&(c.x<LP.west.x0-6||c.x>LP.zebraMain+6)){gap=0;   // you rang the bell: pull up at the next safe bit of kerb
       if(c.v<.15){c.dwell=4;busBell=false;sfxDoor(c.x,c.z);leaveBus();}}
+    c.blk=blk&&gap>=blkGap&&!(c.hold>0||c.dwell>0||c.dwellP>0)?blk:null;if(c.still>4&&c.blk&&!(c.slipT>0)&&standoff(c)){c.slipT=4;c.slipBy=c.blk;c.slipN=(c.slipN||0)+1;stats.standoffs=(stats.standoffs||0)+1;}
     const wk=Math.min(1,wet);   // a wet road: drivers keep their speed down (up to 15% slower) and leave more room to stop (they count on 30% less braking)
     let want=gap<1.3?0:Math.min(CAR_SPEED*(1-.15*wk),Math.sqrt(2*5*(1-.3*wk)*(gap-1.3)));const wantGap=want;                             // the fastest speed that can still stop in time
     if(c.truck)want=Math.min(want,2.8);
@@ -585,6 +595,9 @@ function updateCars(dt){
       if(!c.passing){c.blockT=stuck?(c.blockT||0)+dt:0;
         if(c.blockT>2.5&&str8&&!(c.dwell>0)&&!(c.yieldT>0)){let clear=true;const chk=(x,z)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz,L=dx*fz-dz*fx;if(L>1.6&&L<5.6&&d>-9&&d<62)clear=false;};   // is the other lane empty far enough ahead?
           for(const o of cars)if(o!==c&&o.on)chk(o.X==null?o.x:o.X,o.Z==null?o.z:o.Z);if(pcar.on)chk(pcar.x,pcar.z);
+          // and is there room to pull back in? If what I am behind is itself waiting in a queue or at a red light, I would end up inside the car in front of it: wait my turn (a car broken down or pulled up at a house is one to go round, not a queue)
+          const room=(x,z)=>{const dx=x-px0,dz=z-pz0,d=dx*fx+dz*fz;if(d>0&&d<gap+18&&Math.abs(-dx*fz+dz*fx)<1.7)clear=false;};
+          for(const o of cars)if(o!==c&&o.on&&o.v<2&&!(o.hold>1.5||o.dwellP>1))room(o.X==null?o.x:o.X,o.Z==null?o.z:o.Z);for(const sp of c.stops)if(sp.st()!=='g')room(sp.p[0],sp.p[1]);
           if(clear){c.passing=true;c.passT=0;c.blockT=0;}}}
       else{c.passT+=dt;let beside=false;for(const rd of rides){if(rd.away||rd.S.water)continue;const dx=rd.x-c.x,dz=rd.z-c.z,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)<1.9&&d>-(c.hl+rd.S.len+3)&&d<16)beside=true;}
         for(const o of cars){if(o===c||!o.on)continue;const dx=(o.X==null?o.x:o.X)-c.x,dz=(o.Z==null?o.z:o.Z)-c.z,d=dx*fx+dz*fz;if(Math.abs(-dx*fz+dz*fx)<1.9&&d>-(c.hl+o.hl+2)&&d<c.hl+o.hl+5)beside=true;}   // and do not pull back in on top of a bus standing at its stop

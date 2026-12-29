@@ -546,15 +546,16 @@ function kioskStep(t){if(!kiosk.clerk){const K=KIOSK,c=makePerson(person('便利
   if(c.root.visible){c.J.neck.rotation.y=Math.sin(t*.4)*.5;c.J.ar.rotation.x=-.5+Math.sin(t*1.3)*.1;}}
 function patrolStep(dt,t){const c=pcar,r=ride,now=performance.now(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   if(!c.on){if(heat>=2&&r&&r.S.tank&&onAnyRoad(r.x,r.z)&&!(quest&&quest.type==='race')&&now-c.offAt>20000){const S=WORLD.street,back=Math.cos(r.h)*Math.sign(r.v||1)>=0?-1:1;
-      c.x=cl(r.x+back*46,-100,100);c.z=(S.z0+S.z1)/2;c.h=back<0?0:Math.PI;c.v=7;c.on=true;c.chase=(c.chase||0)+1;c.g.visible=true;c.lost=0;c.stopT=0;c.doneT=0;c.sir=0;say('🚨 巡邏車追來了！把車停下來，讓巡邏員開單（越多顆星罰越多）。想跑也可以：它只走馬路，開上草地、沙灘或開船離它遠一點，撐 9 秒就甩掉了。');}
+      c.x=cl(r.x+back*46,-100,100);c.z=(S.z0+S.z1)/2;c.h=back<0?0:Math.PI;c.v=7;c.on=true;c.chase=(c.chase||0)+1;c.g.visible=true;c.lost=0;c.stopT=0;c.jamT=c.flowT=0;c.doneT=0;c.sir=0;say('🚨 巡邏車追來了！把車停下來，讓巡邏員開單（越多顆星罰越多）。想跑也可以：它只走馬路，開上草地、沙灘或開船離它遠一點，撐 9 秒就甩掉了。');}
     return;}
   const fl=Math.floor(t*5)%2;c.red.color.setRGB(fl?4:.2,.03,.03);c.blue.color.setRGB(.03,.06,fl?.2:4);
   if(c.doneT>0){c.doneT-=dt;c.v=Math.max(0,c.v-10*dt);if(c.doneT<=0){c.on=false;c.g.visible=false;c.offAt=now;}return;}
   const tx=r?r.x:pos.x,tz=r?r.z:pos.z,dx=tx-c.x,dz=tz-c.z,d=Math.hypot(dx,dz),pv=r?Math.abs(r.v):Math.hypot(vel.x,vel.z);
   c.h+=cl(angDiff(Math.atan2(-dz,dx),c.h),-2.4*dt,2.4*dt);
+  c.jamT=c.v<.5&&d>=10?(c.jamT||0)+dt:0;c.flowT=c.jamT>4?8:Math.max(0,(c.flowT||0)-dt);   // held up behind a car that has stopped to let it by: for a few seconds the traffic drives on, or the two would wait for each other, with the street shut behind them
   const top=(r?r.S.max:5)*1.06+.6,vt0=d>13?top:d>7.5?Math.min(top,pv+2):0;let vt=vt0;
   {const fx=Math.cos(c.h),fz=-Math.sin(c.h);for(const k of cars){if(!k.on)continue;const ax=k.x-c.x,az=k.z-c.z,f=ax*fx+az*fz,lat=-ax*fz+az*fx;
-    if(f>-7&&f<40&&Math.abs(lat)<6&&!(k.bus&&k.dwell>0)){k.yieldT=.4;if(k.pcYield!==c.chase){k.pcYield=c.chase;stats.pcarYield=(stats.pcarYield||0)+1;}}   // siren on: the traffic ahead, both ways, pulls over to the kerb the way it does for the ambulance
+    if(f>-7&&f<40&&Math.abs(lat)<6&&!(k.bus&&k.dwell>0)&&!(c.flowT>0)){k.yieldT=.4;if(k.pcYield!==c.chase){k.pcYield=c.chase;stats.pcarYield=(stats.pcarYield||0)+1;}}   // siren on: the traffic ahead, both ways, pulls over to the kerb the way it does for the ambulance
     if(k.yieldT>0&&k.v<.4&&Math.abs(lat)>1)continue;   // already stopped at the side: it squeezes past
     if(f>0&&f<7+c.v*c.v/16&&Math.abs(lat)<1.7)vt=Math.min(vt,k.v*.9+Math.sqrt(Math.max(0,20*(f-5.8))));}}   // it does not drive through the traffic: it slows behind whatever is in front
   c.v+=cl(vt-c.v,-16*dt,5.5*dt);
