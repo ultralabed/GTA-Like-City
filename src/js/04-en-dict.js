@@ -6806,4 +6806,8 @@ const EN_DICT={
 "— 夕陽街　主線 10 個任務全部完成 —":"— Sunset Street · all 10 story missions complete —",
 "：「好漂亮的煙火！」":": “What beautiful fireworks!”",
 "：「就等你了，走過來一起看煙火。」":": “We were waiting for you. Come and watch the fireworks.”",
+"最近在忙什麼？":"What keeps you busy these days?",
+"我現在沒有上班，日子過得很悠閒。":"I don’t have a job right now. I’m taking life easy.",
+"今天颱風，不用出門。":"It is a typhoon today, so I’m staying in.",
+"今天放假。":"Today is a day off.",
 };

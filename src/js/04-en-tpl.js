@@ -1238,4 +1238,10 @@ const EN_TPL=[
 [["主線 10/10：邀大家到公園（已邀 ","/5）。"],"Story 10/10: invite everyone to the park (⟦1⟧/5 asked). "],
 [["⭐ 邀","來祭典"],"⭐ Invite ⟦1⟧ to the festival"],
 [["⭐ 主線任務 10「夕陽祭典」完成！老陳把大家湊的 $"," 大獎交給你。"],"⭐ Story mission 10, “Sunset Festival”, complete! Old Chen hands you the $⟦1⟧ prize everyone chipped in for."],
+[["我在街外上班，平日 "," 到 ","，自己開車去。"],"I work outside the neighbourhood, weekdays ⟦1⟧ to ⟦2⟧, and I drive there."],
+[["我在街外上班，平日 "," 到 ","，搭公車去。"],"I work outside the neighbourhood, weekdays ⟦1⟧ to ⟦2⟧, and I take the bus."],
+[["我在街外上夜班，平日 "," 到隔天 ","，自己開車去。"],"I work the night shift outside the neighbourhood, weekdays ⟦1⟧ to ⟦2⟧ the next morning, and I drive there."],
+[["我在街外上夜班，平日 "," 到隔天 ","，搭公車去。"],"I work the night shift outside the neighbourhood, weekdays ⟦1⟧ to ⟦2⟧ the next morning, and I take the bus."],
+[["我在上學呀！星期一到星期五，"," 去，"," 放學。"],"I’m at school! Monday to Friday, I leave at ⟦1⟧ and finish at ⟦2⟧."],
+[["我在夕陽商店顧店，每天 "," 到 ","。"],"I look after Sunset Store, every day from ⟦1⟧ to ⟦2⟧."],
 ];

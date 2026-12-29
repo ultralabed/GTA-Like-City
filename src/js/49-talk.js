@@ -1387,6 +1387,14 @@ function describe(n){const g=n.goal,G=GOALS[g.id],pr=progress(n);
   let low='energy';for(const k in NEED_ZH)if(n.need[k]<n.need[low])low=k;
   const feel={food:'我肚子餓了。',energy:'我有點累了。',fun:'我好無聊。',fit:'我想動一動。',calm:'我想安靜一下。',care:'我還有家事沒做。'}[low];
   return(n.phase==='at'?'我在'+G.label+(pr>=0?'，做了 '+Math.round(pr*100)+'% 了。':'。'):'我正要去'+G.label+'。')+(n.need[low]<.35?feel:'其他都還好。');}
+// 「最近在忙什麼？」: where they work and when, from the same data that sends them out of the door (no long-term goals yet)
+const hhmm=t=>Math.floor(t)+':'+String(Math.round(t%1*60)).padStart(2,'0');
+function busyTalk(n){const S=n.o.shift;if(!S)return'我現在沒有上班，日子過得很悠閒。';
+  const a=hhmm(S[0]),b=hhmm(S[1]),off=typhoonNow()?'今天颱風，不用出門。':isWeekend()&&!n.o.job?'今天放假。':'';
+  if(n.o.kid)return'我在上學呀！星期一到星期五，'+a+' 去，'+b+' 放學。'+off;
+  if(n.o.job==='shop')return'我在夕陽商店顧店，每天 '+a+' 到 '+b+'。'+off;
+  const how=Object.values(ACT).some(A=>A.only===n.o.name&&A.type==='exit')?'自己開車去':'搭公車去';
+  return(S[0]>S[1]?'我在街外上夜班，平日 '+a+' 到隔天 '+b:'我在街外上班，平日 '+a+' 到 '+b)+'，'+how+'。'+off;}
 function offer(n){                                                          // think of something this person would like done
   const others=people.filter(m=>m!==n&&m.home>=0&&!m.hidden&&m.home!==n.home);     // only people with an address can get a letter
   if(others.length&&Math.random()<.3){const to=others[Math.floor(Math.random()*others.length)];
@@ -2093,6 +2101,7 @@ function showTalk(n,line,opts){
   if(rep<=-4){add('好吧…',closeTalk);return;}
   add('嗨！',()=>{n.mood=Math.min(1,n.mood+.03);showTalk(n,n.mood>.6?['嗨！今天天氣不錯。','嗨！很高興看到你。','你好啊！'][Math.floor(Math.random()*3)]:n.mood>.38?'嗯，你好。':'…嗯。');});
   add('你在做什麼？',()=>showTalk(n,describe(n)));
+  if(!n.guard&&!n.visitor&&n.home>=0)add('最近在忙什麼？',()=>showTalk(n,busyTalk(n)));
   if(!n.guard&&!n.visitor&&!n.o.job&&n.home>=0&&n.like>=2&&buddy!==n)add('要不要一起去走走？',()=>askWalk(n));
   if(rainOn&&use.umbrella&&!n.brolly&&!buddy&&!quest&&!n.guard&&!n.visitor&&n.home>=0&&n.like>-2&&!roomAt(n.pos.x,n.pos.z)&&houses[n.home].front)add('☂️ 要不要一起撐傘？我送你回家',()=>{
     const H=houses[n.home];buddy=n;buddyRoof=false;buddyRoofNo=false;buddyCome=false;buddyUmb=true;buddyT=200;buddySay=6;n.resume=null;setGoal(n,'hang');closeTalk();
