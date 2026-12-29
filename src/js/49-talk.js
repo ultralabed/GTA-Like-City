@@ -1393,6 +1393,7 @@ function busyTalk(n){const S=n.o.shift;if(!S)return'我現在沒有上班，日�
   const a=hhmm(S[0]),b=hhmm(S[1]),off=typhoonNow()?'今天颱風，不用出門。':isWeekend()&&!n.o.job?'今天放假。':'';
   if(n.o.kid)return'我在上學呀！星期一到星期五，'+a+' 去，'+b+' 放學。'+off;
   if(n.o.job==='shop')return'我在夕陽商店顧店，每天 '+a+' 到 '+b+'。'+off;
+  const J=TOWN_JOBS[n.o.name];if(J)return'我在'+J.shop+'上班，平日 '+a+' 到 '+b+'，走路過去。'+off;
   const how=Object.values(ACT).some(A=>A.only===n.o.name&&A.type==='exit')?'自己開車去':'搭公車去';
   return(S[0]>S[1]?'我在街外上夜班，平日 '+a+' 到隔天 '+b:'我在街外上班，平日 '+a+' 到 '+b)+'，'+how+'。'+off;}
 function offer(n){                                                          // think of something this person would like done

@@ -7038,6 +7038,7 @@ const EN_DICT={
 "：「好漂亮的煙火！」":": “What beautiful fireworks!”",
 "：「就等你了，走過來一起看煙火。」":": “We were waiting for you. Come and watch the fireworks.”",
 "最近在忙什麼？":"What keeps you busy these days?",
+"夕陽食堂上班":"work at Sunset Diner",
 "我現在沒有上班，日子過得很悠閒。":"I don’t have a job right now. I’m taking life easy.",
 "今天颱風，不用出門。":"It is a typhoon today, so I’m staying in.",
 "今天放假。":"Today is a day off.",
@@ -8288,6 +8289,7 @@ const EN_TPL=[
 [["我在街外上夜班，平日 "," 到隔天 ","，自己開車去。"],"I work the night shift outside the neighbourhood, weekdays ⟦1⟧ to ⟦2⟧ the next morning, and I drive there."],
 [["我在街外上夜班，平日 "," 到隔天 ","，搭公車去。"],"I work the night shift outside the neighbourhood, weekdays ⟦1⟧ to ⟦2⟧ the next morning, and I take the bus."],
 [["我在上學呀！星期一到星期五，"," 去，"," 放學。"],"I’m at school! Monday to Friday, I leave at ⟦1⟧ and finish at ⟦2⟧."],
+[["我在夕陽食堂上班，平日 "," 到 ","，走路過去。"],"I work at Sunset Diner, weekdays ⟦1⟧ to ⟦2⟧, and I walk there."],
 [["我在夕陽商店顧店，每天 "," 到 ","。"],"I look after Sunset Store, every day from ⟦1⟧ to ⟦2⟧."],
 ];
 
@@ -15338,6 +15340,7 @@ function busyTalk(n){const S=n.o.shift;if(!S)return'我現在沒有上班，日�
   const a=hhmm(S[0]),b=hhmm(S[1]),off=typhoonNow()?'今天颱風，不用出門。':isWeekend()&&!n.o.job?'今天放假。':'';
   if(n.o.kid)return'我在上學呀！星期一到星期五，'+a+' 去，'+b+' 放學。'+off;
   if(n.o.job==='shop')return'我在夕陽商店顧店，每天 '+a+' 到 '+b+'。'+off;
+  const J=TOWN_JOBS[n.o.name];if(J)return'我在'+J.shop+'上班，平日 '+a+' 到 '+b+'，走路過去。'+off;
   const how=Object.values(ACT).some(A=>A.only===n.o.name&&A.type==='exit')?'自己開車去':'搭公車去';
   return(S[0]>S[1]?'我在街外上夜班，平日 '+a+' 到隔天 '+b:'我在街外上班，平日 '+a+' 到 '+b)+'，'+how+'。'+off;}
 function offer(n){                                                          // think of something this person would like done
@@ -16801,8 +16804,29 @@ function hpush(f,i){let k=hf.length;hf.push(f);hi.push(i);while(k>0){const p=(k-
 function hpop(){const top=hi[0],f=hf.pop(),i=hi.pop(),n=hf.length;
   if(n){let k=0;for(;;){let c=2*k+1;if(c>=n)break;if(c+1<n&&hf[c+1]<hf[c])c++;if(hf[c]>=f)break;hf[k]=hf[c];hi[k]=hi[c];k=c;}hf[k]=f;hi[k]=i;}
   return top;}
+// Long walks (say from home to the shopping street) are too big to search square by square, so they are planned on a 4x coarser set of
+// points first: one free square out of every 40 cm block, joined only where the straight line between two of them is clear.
+const FAR_WALK=50,CK=4,CW=Math.ceil(GW/CK),CH=Math.ceil(GH/CK);let reps=null;
+function segFree(a,b){const ax=a%GW,az=a/GW|0,dx=b%GW-ax,dz=(b/GW|0)-az,n=Math.ceil(Math.hypot(dx,dz)/.6);
+  for(let k=1;k<n;k++){if(grid[Math.round(az+dz*k/n)*GW+Math.round(ax+dx*k/n)])return false;}return true;}
+function coarsePath(si,ei){
+  if(!reps){reps=new Int32Array(CW*CH).fill(-1);const best=new Float32Array(CW*CH).fill(1e9);
+    for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const k=j*GW+i;if(grid[k])continue;const c=(j/CK|0)*CW+(i/CK|0),v=cost[k]*10+Math.abs(i%CK-1.5)+Math.abs(j%CK-1.5);if(v<best[c]){best[c]=v;reps[c]=k;}}}
+  const block=k=>((k/GW|0)/CK|0)*CW+((k%GW)/CK|0),around=k=>{const c=block(k),out=[];for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const i=c%CW+di,j=(c/CW|0)+dj;if(i<0||j<0||i>=CW||j>=CH)continue;const r=reps[j*CW+i];if(r>=0&&segFree(k,r))out.push(j*CW+i);}return out;};
+  const goal=new Set(around(ei)),ex=ei%GW,ez=ei/GW|0,no=++searchNo,far=(i,j)=>{const a=Math.abs(i-ex),b=Math.abs(j-ez);return Math.max(a,b)+.41*Math.min(a,b);};hf.length=0;hi.length=0;
+  for(const c of around(si)){const r=reps[c];gs[c]=Math.hypot(r%GW-si%GW,(r/GW|0)-(si/GW|0));mark[c]=no;from[c]=-1;hpush(gs[c]+far(r%GW,r/GW|0),c);}
+  while(hf.length){const cur=hpop();if(shut[cur]===no)continue;shut[cur]=no;
+    if(goal.has(cur)){const out=[];for(let c=cur;c>=0;c=from[c])out.push(reps[c]);return out;}   // from the far end back to the start
+    const a=reps[cur];
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const i=cur%CW+di,j=(cur/CW|0)+dj;if(i<0||j<0||i>=CW||j>=CH)continue;
+      const n=j*CW+i,b=reps[n];if(b<0||shut[n]===no||!segFree(a,b))continue;
+      const ng=gs[cur]+Math.hypot(b%GW-a%GW,(b/GW|0)-(a/GW|0))*(cost[a]+cost[b])/2;
+      if(mark[n]!==no||ng<gs[n]){gs[n]=ng;mark[n]=no;from[n]=cur;hpush(ng+far(b%GW,b/GW|0),n);}}}
+  return null;}
 function findPath(x0,z0,x1,z1){
   const si=nearestFree(cellX(x0),cellZ(z0)),ei=nearestFree(cellX(x1),cellZ(z1));if(si<0||ei<0)return null;
+  const long=Math.hypot(x1-x0,z1-z0)>FAR_WALK;let way=long?coarsePath(si,ei):null;   // squares from the end back to the start
+  if(!way){
   const ex=ei%GW,ez=ei/GW|0,no=++searchNo;hf.length=0;hi.length=0;
   gs[si]=0;mark[si]=no;from[si]=-1;hpush(0,si);let found=si===ei,guard=0;
   while(hf.length&&guard++<600000){const cur=hpop();if(cur===ei){found=true;break;}if(shut[cur]===no)continue;shut[cur]=no;
@@ -16811,9 +16835,10 @@ function findPath(x0,z0,x1,z1){
       const n=nj*GW+ni;if(grid[n]||shut[n]===no)continue;if(di&&dj&&(grid[cj*GW+ni]||grid[nj*GW+ci]))continue;
       const ng=gs[cur]+(di&&dj?1.414:1)*cost[n];
       if(mark[n]!==no||ng<gs[n]){gs[n]=ng;mark[n]=no;from[n]=cur;const a=Math.abs(ni-ex),b=Math.abs(nj-ez);hpush(ng+Math.max(a,b)+.41*Math.min(a,b),n);}}}
-  if(!found)return null;
-  const pts=[nBlocked(x1,z1)?[BB.x0+(ex+.5)*GC,BB.z0+(ez+.5)*GC]:[x1,z1]];
-  for(let c=ei;c!==si&&c>=0;c=from[c])pts.push([BB.x0+(c%GW+.5)*GC,BB.z0+((c/GW|0)+.5)*GC]);pts.reverse();
+  if(found){way=[];for(let c=ei;c!==si&&c>=0;c=from[c])way.push(c);}else if(!long)way=coarsePath(si,ei);}
+  if(!way)return null;
+  const pts=[nBlocked(x1,z1)?[BB.x0+(ei%GW+.5)*GC,BB.z0+((ei/GW|0)+.5)*GC]:[x1,z1]];
+  for(const c of way)pts.push([BB.x0+(c%GW+.5)*GC,BB.z0+((c/GW|0)+.5)*GC]);pts.reverse();
   const out=[];let cx=x0,cz=z0,i=0;                                        // straighten: skip ahead while the straight line is clear and cheap
   while(i<pts.length){let k=i;while(k+1<pts.length&&k-i<90&&lineFree(cx,cz,pts[k+1][0],pts[k+1][1]))k++;out.push(pts[k]);cx=pts[k][0];cz=pts[k][1];i=k+1;}
   return out;
@@ -17040,12 +17065,17 @@ const GOALS={                                                           // type 
   treeWait:{label:'在樹下躲雨',type:'shade',need:'calm',gain:.03,dur:6},   // no bus shelter near: the next best thing (but never in a thunderstorm)
   drive:{label:'開車出去兜風',type:'exit',need:'fun',gain:1.2,dur:1.1,also:'calm'}   // weekends: people with a car of their own take it out for a spin
 };
+// neighbours whose job is at one of the shops on the shopping street: they walk there, stand inside all shift and walk home again.
+// lead = how many game hours before the shift they set off (the walk is long)
+const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂'}};
+Object.keys(TOWN_JOBS).forEach((name,i)=>{const J=TOWN_JOBS[name];ACT['townWork'+i]={type:'townWork',only:name,ap:J.at,yaw:J.yaw,pose:'window',label:J.label,owner:-1400-i,pub:true};});
 const inSpan=(sp,h)=>!!sp&&(sp[0]<sp[1]?(h>=sp[0]&&h<sp[1]):(h>=sp[0]||h<sp[1]));
 // at work right now? Weekends are free, except for people with a job on the street (the shop stays open) and visitors (their 'shift' is just time away)
-const onShift=n=>!typhoonNow()&&inSpan(n.o.shift,clock)&&(n.visitor||n.o.job||!isWeekend());
+const onShift=n=>!typhoonNow()&&inSpan(TOWN_JOBS[n.o.name]?[n.o.shift[0]-TOWN_JOBS[n.o.name].lead,n.o.shift[1]]:n.o.shift,clock)&&(n.visitor||n.o.job||!isWeekend());
 const mates=n=>people.filter(m=>m!==n&&m.home===n.home&&!m.hidden);
 function freeAct(n,id){                                                 // find a spot of the right kind that nobody else is using
   const type=id==='work'&&n.o.job?'serve':GOALS[id].type;let best=null,bs=-1e9;   // someone with a job on the street works there instead of leaving
+  if(id==='work'&&TOWN_JOBS[n.o.name])for(const k in ACT)if(ACT[k].type==='townWork'&&ACT[k].only===n.o.name)return k;
   if(type==='exit'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='exit')return k;}
   if(type==='washcar'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='washcar')return k;return null;}   // only your own car                      // someone with a car of their own drives; everyone else takes the bus
   const types=id==='dinner'?['snack','tv']:id==='tv'?['tv','stoolSeat','chairSeat']:null;   // TV: the sofa first, then the stool, then the wooden chair                                // family dinner: the table, and the sofa when the table is full
@@ -17161,6 +17191,8 @@ function setGoal(n,id){let w=freeAct(n,id);
 function choose(n){
   if(n.resume){const r=n.resume;n.resume=null;                          // go back to what you were doing before
     const w=utility(n,r.id)>0&&freeAct(n,r.id);if(w){n.goal=r;n.want=w;return;}}      // only if its spot is still free (it may have been taken meanwhile)
+  if(n.headHome){n.headHome=false;let h=null,hu=-1;for(const id in GOALS){if(id==='work')continue;const w=freeAct(n,id);if(!w||ACT[w].house!==n.home)continue;const u=utility(n,id);if(u>hu){hu=u;h=id;}}   // the shift at the shop is over: home first
+    setGoal(n,h||'tv');n.goal.home=true;return;}
   let best='window',bu=-1;for(const id in GOALS){const u=utility(n,id);if(u>bu){bu=u;best=id;}}
   if(bu<0){best=n.visitor?'work':freeAct(n,'window')?'window':'stretch';}
   setGoal(n,best);
@@ -17219,7 +17251,7 @@ function swingStep(dt,t){for(const k in ACT){const A=ACT[k];if(!A.pv)continue;
     A.ph+=dt*2.25;const th=A.amp*Math.sin(A.ph),off=-Math.sin(th)*A.L,up=(1-Math.cos(th))*A.L;A.pv.rotation.x=th;
     A.an[0]=A.an0[0]+A.dx*off;A.an[2]=A.an0[2]+A.dz*off;A.an[1]=A.an0[1]+up;}}
 function brain(n,dt){
-  const dh=dt*SPEEDS[speedIdx][0],g=n.goal,G=GOALS[g.id],atWork=(g.id==='work'&&n.hidden)||n.lie;   // needs run down slower at work and asleep
+  const dh=dt*SPEEDS[speedIdx][0],g=n.goal,G=GOALS[g.id],atWork=(g.id==='work'&&(n.hidden||TOWN_JOBS[n.o.name]&&n.phase==='at'))||n.lie;   // needs run down slower at work and asleep
   for(const k in DECAY)n.need[k]=Math.max(0,n.need[k]-DECAY[k]*dh*(atWork&&k!=='energy'?.35:n.o.kid&&atWork&&!n.lie?.3:1));   // school is not as tiring as a job: children come home with energy left to play
   for(const k in n.cool)n.cool[k]-=dh;
   n.mood+=(.75-n.mood)*dt*.01;
@@ -17323,7 +17355,7 @@ function brain(n,dt){
   let done=g.id==='work'?!onShift(n):g.id==='sleep'?n.need.energy>=.97:(g.elapsed>=G.dur||(G.kicks&&g.kicks>=G.kicks));
   if(done&&rainOn&&!n.brolly&&doing&&G.outside&&g.elapsed<G.dur+3&&coverShade(n.pos.x,n.pos.z)){                      // finished, but it is still pouring and they are dry where they are: sit a while longer
     if(!g.waitSaid){g.waitSaid=true;stats.npcWaitCover=(stats.npcWaitCover||0)+1;react(n,G.type==='eat'?'吃飽了，可是雨還沒停……再坐一下好了。':'雨還沒停……再等一下好了。',2,null);}return;}
-  if(done)endGoal(n,true);
+  if(done){if(g.id==='work'&&TOWN_JOBS[n.o.name])n.headHome=true;endGoal(n,true);}
 }
 function progress(n){const g=n.goal,G=GOALS[g.id];
   return g.id==='work'?-1:g.id==='sleep'?n.need.energy:Math.max(g.elapsed/G.dur,G.kicks?g.kicks/G.kicks:0);}
@@ -17496,7 +17528,7 @@ function updNPC(n,dt,t){
       else if(dP<.65&&n.wait<1+n.o.patience*3){n.wait+=dt;tyaw=Math.atan2(dpx,dpz);  // you are in the way: patient people wait longer
         if(n.wait>.5&&!n.said){n.said=true;notify(n,'blocked');}}
       else{if(dP>.9){n.wait=0;n.said=false;}
-        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry0=(n.goal.id==='hideSeek'?2.3:n.goal.id==='chaseBirds'?2.2:n.goal.id==='iceVan'?1.5:n.goal.id==='seekYou'?1.7:n.goal.id==='hang'&&dP>3.2?1.9:n.goal.id==='umbRet'&&dP>6?1.5:n.goal.id==='fiveCome'?1.6:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1)*(n.dash?3.3:1),hurry=n.iceT>0?Math.min(hurry0,1.3):hurry0,stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
+        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry0=(n.goal.id==='hideSeek'?2.3:n.goal.id==='chaseBirds'?2.2:n.goal.id==='iceVan'?1.5:n.goal.id==='seekYou'?1.7:n.goal.id==='hang'&&dP>3.2?1.9:n.goal.id==='umbRet'&&dP>6?1.5:n.goal.id==='fiveCome'?1.6:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1)*(TOWN_JOBS[n.o.name]&&(n.goal.id==='work'||n.goal.home)?1.6:1)*(n.dash?3.3:1),hurry=n.iceT>0?Math.min(hurry0,1.3):hurry0,stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
         n.atCurb=carDanger(n,q);
         if(n.atCurb){label=n.waitWhy;tyaw=Math.atan2(dx,dz);}                  // a car is coming: wait at the kerb
         else{if(d<=stp){n.pos.x=q[0];n.pos.z=q[1];n.path.shift();}else{n.pos.x+=dx/d*stp;n.pos.z+=dz/d*stp;tyaw=Math.atan2(dx,dz);}

@@ -27,8 +27,29 @@ function hpush(f,i){let k=hf.length;hf.push(f);hi.push(i);while(k>0){const p=(k-
 function hpop(){const top=hi[0],f=hf.pop(),i=hi.pop(),n=hf.length;
   if(n){let k=0;for(;;){let c=2*k+1;if(c>=n)break;if(c+1<n&&hf[c+1]<hf[c])c++;if(hf[c]>=f)break;hf[k]=hf[c];hi[k]=hi[c];k=c;}hf[k]=f;hi[k]=i;}
   return top;}
+// Long walks (say from home to the shopping street) are too big to search square by square, so they are planned on a 4x coarser set of
+// points first: one free square out of every 40 cm block, joined only where the straight line between two of them is clear.
+const FAR_WALK=50,CK=4,CW=Math.ceil(GW/CK),CH=Math.ceil(GH/CK);let reps=null;
+function segFree(a,b){const ax=a%GW,az=a/GW|0,dx=b%GW-ax,dz=(b/GW|0)-az,n=Math.ceil(Math.hypot(dx,dz)/.6);
+  for(let k=1;k<n;k++){if(grid[Math.round(az+dz*k/n)*GW+Math.round(ax+dx*k/n)])return false;}return true;}
+function coarsePath(si,ei){
+  if(!reps){reps=new Int32Array(CW*CH).fill(-1);const best=new Float32Array(CW*CH).fill(1e9);
+    for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const k=j*GW+i;if(grid[k])continue;const c=(j/CK|0)*CW+(i/CK|0),v=cost[k]*10+Math.abs(i%CK-1.5)+Math.abs(j%CK-1.5);if(v<best[c]){best[c]=v;reps[c]=k;}}}
+  const block=k=>((k/GW|0)/CK|0)*CW+((k%GW)/CK|0),around=k=>{const c=block(k),out=[];for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const i=c%CW+di,j=(c/CW|0)+dj;if(i<0||j<0||i>=CW||j>=CH)continue;const r=reps[j*CW+i];if(r>=0&&segFree(k,r))out.push(j*CW+i);}return out;};
+  const goal=new Set(around(ei)),ex=ei%GW,ez=ei/GW|0,no=++searchNo,far=(i,j)=>{const a=Math.abs(i-ex),b=Math.abs(j-ez);return Math.max(a,b)+.41*Math.min(a,b);};hf.length=0;hi.length=0;
+  for(const c of around(si)){const r=reps[c];gs[c]=Math.hypot(r%GW-si%GW,(r/GW|0)-(si/GW|0));mark[c]=no;from[c]=-1;hpush(gs[c]+far(r%GW,r/GW|0),c);}
+  while(hf.length){const cur=hpop();if(shut[cur]===no)continue;shut[cur]=no;
+    if(goal.has(cur)){const out=[];for(let c=cur;c>=0;c=from[c])out.push(reps[c]);return out;}   // from the far end back to the start
+    const a=reps[cur];
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const i=cur%CW+di,j=(cur/CW|0)+dj;if(i<0||j<0||i>=CW||j>=CH)continue;
+      const n=j*CW+i,b=reps[n];if(b<0||shut[n]===no||!segFree(a,b))continue;
+      const ng=gs[cur]+Math.hypot(b%GW-a%GW,(b/GW|0)-(a/GW|0))*(cost[a]+cost[b])/2;
+      if(mark[n]!==no||ng<gs[n]){gs[n]=ng;mark[n]=no;from[n]=cur;hpush(ng+far(b%GW,b/GW|0),n);}}}
+  return null;}
 function findPath(x0,z0,x1,z1){
   const si=nearestFree(cellX(x0),cellZ(z0)),ei=nearestFree(cellX(x1),cellZ(z1));if(si<0||ei<0)return null;
+  const long=Math.hypot(x1-x0,z1-z0)>FAR_WALK;let way=long?coarsePath(si,ei):null;   // squares from the end back to the start
+  if(!way){
   const ex=ei%GW,ez=ei/GW|0,no=++searchNo;hf.length=0;hi.length=0;
   gs[si]=0;mark[si]=no;from[si]=-1;hpush(0,si);let found=si===ei,guard=0;
   while(hf.length&&guard++<600000){const cur=hpop();if(cur===ei){found=true;break;}if(shut[cur]===no)continue;shut[cur]=no;
@@ -37,9 +58,10 @@ function findPath(x0,z0,x1,z1){
       const n=nj*GW+ni;if(grid[n]||shut[n]===no)continue;if(di&&dj&&(grid[cj*GW+ni]||grid[nj*GW+ci]))continue;
       const ng=gs[cur]+(di&&dj?1.414:1)*cost[n];
       if(mark[n]!==no||ng<gs[n]){gs[n]=ng;mark[n]=no;from[n]=cur;const a=Math.abs(ni-ex),b=Math.abs(nj-ez);hpush(ng+Math.max(a,b)+.41*Math.min(a,b),n);}}}
-  if(!found)return null;
-  const pts=[nBlocked(x1,z1)?[BB.x0+(ex+.5)*GC,BB.z0+(ez+.5)*GC]:[x1,z1]];
-  for(let c=ei;c!==si&&c>=0;c=from[c])pts.push([BB.x0+(c%GW+.5)*GC,BB.z0+((c/GW|0)+.5)*GC]);pts.reverse();
+  if(found){way=[];for(let c=ei;c!==si&&c>=0;c=from[c])way.push(c);}else if(!long)way=coarsePath(si,ei);}
+  if(!way)return null;
+  const pts=[nBlocked(x1,z1)?[BB.x0+(ei%GW+.5)*GC,BB.z0+((ei/GW|0)+.5)*GC]:[x1,z1]];
+  for(const c of way)pts.push([BB.x0+(c%GW+.5)*GC,BB.z0+((c/GW|0)+.5)*GC]);pts.reverse();
   const out=[];let cx=x0,cz=z0,i=0;                                        // straighten: skip ahead while the straight line is clear and cheap
   while(i<pts.length){let k=i;while(k+1<pts.length&&k-i<90&&lineFree(cx,cz,pts[k+1][0],pts[k+1][1]))k++;out.push(pts[k]);cx=pts[k][0];cz=pts[k][1];i=k+1;}
   return out;
