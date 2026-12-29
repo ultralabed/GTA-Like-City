@@ -1222,16 +1222,18 @@ let walkGrumble=-1e9;
 // people walking past your parked car (or moto, or bike: those are narrower and shorter) go round it instead of through it: anyone on the way somewhere who ends up inside its outline is slid out to the side
 function carSkirt(r){if(ride===r||r.away)return 0;if(r.kind==='boat')return 0;const big=r.kind==='car',c=Math.cos(r.h),sn=Math.sin(r.h),HA=big?2.35:1.05,HS=big?1.2:.5;let k=0;
   for(const n of people){if(n.hidden||n.riding||n.lie||n.phase!=='go'||n.pos.y>.6)continue;const dx=n.pos.x-r.x,dz=n.pos.z-r.z;if(dx*dx+dz*dz>9)continue;
-    const al=dx*sn+dz*c,sd=dx*c-dz*sn;if(Math.abs(al)>=HA||Math.abs(sd)>=HS)continue;
-    const q=n.path&&n.path.length>1&&n.path[0];if(q){const qx=q[0]-r.x,qz=q[1]-r.z;if(Math.abs(qx*sn+qz*c)<HA&&Math.abs(qx*c-qz*sn)<HS){n.path.shift();stats.carWpSkip=(stats.carWpSkip||0)+1;}}   // the next step of their route lies under the vehicle: aim for the one after it, or they walk back into it every frame and never get anywhere
+    const al=dx*c-dz*sn,sd=dx*sn+dz*c;if(   // forward is (cos h, -sin h), as everywhere a vehicle moves
+      Math.abs(al)>=HA||Math.abs(sd)>=HS)continue;
+    const q=n.path&&n.path.length>1&&n.path[0];if(q){const qx=q[0]-r.x,qz=q[1]-r.z;if(Math.abs(qx*c-qz*sn)<HA&&Math.abs(qx*sn+qz*c)<HS){n.path.shift();stats.carWpSkip=(stats.carWpSkip||0)+1;}}   // the next step of their route lies under the vehicle: aim for the one after it, or they walk back into it every frame and never get anywhere
     const nsd=Math.sign(sd||1)*HS;   // always out to the side they are on, so someone coming at it end-on walks along its side and past, instead of being bounced back into it forever
-    n.pos.x=r.x+al*sn+nsd*c;n.pos.z=r.z+al*c-nsd*sn;skirtFace(n,sn,c);k++;}
+    n.pos.x=r.x+al*c+nsd*sn;n.pos.z=r.z-al*sn+nsd*c;skirtFace(n,c,-sn);k++;}
   return k;}
 // while being steered round something, turn the body to walk along its side (toward where they are heading) instead of sliding sideways still facing into it
 function skirtFace(n,ax,az){const q=n.path&&n.path[0];let s=q?(q[0]-n.pos.x)*ax+(q[1]-n.pos.z)*az:Math.sin(n.yaw)*ax+Math.cos(n.yaw)*az;s=s<0?-1:1;
   n.edge={until:performance.now()+450,yaw:Math.atan2(ax*s,az*s)};}
 // the neighbours' cars at home on their parking pads: the same, using the box each one keeps on its pad (pushed out across its short side)
-function padSkirt(){let k=0;for(const P of parked){if(P.away||Math.hypot(P.c.g.position.x-P.m.x,P.c.g.position.z-P.m.z)>.3)continue;const b=P.home,cx=(b[0]+b[1])/2,cz=(b[2]+b[3])/2,hx=(b[1]-b[0])/2+.25,hz=(b[3]-b[2])/2+.25;
+function padSkirt(){let k=0;for(const P of parked){if(P.away||Math.hypot(P.c.g.position.x-P.m.x,P.c.g.position.z-P.m.z)>.3)continue;const b=P.home,cx=(b[0]+b[1])/2,cz=(b[2]+b[3])/2,hx=(b[1]-b[0])/2+.19,hz=(b[3]-b[2])/2+.19;   // (.19: just inside the .2 that routes keep clear, or a route running along the car pushes the walker back for ever)
+    
     for(const n of people){if(n.hidden||n.riding||n.lie||n.phase!=='go'||n.pos.y>.6)continue;const dx=n.pos.x-cx,dz=n.pos.z-cz;if(Math.abs(dx)>=hx||Math.abs(dz)>=hz)continue;
       if(hx<hz){n.pos.x=cx+Math.sign(dx||1)*hx;skirtFace(n,0,1);}else{n.pos.z=cz+Math.sign(dz||1)*hz;skirtFace(n,1,0);}k++;}}return k;}
 // chairs and stools standing on the floor: someone walking (on the way somewhere) who would pass through one is slid out round its edge and turned to walk along it, the same way they go round a parked car

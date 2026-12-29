@@ -1393,7 +1393,7 @@ function busyTalk(n){const S=n.o.shift;if(!S)return'我現在沒有上班，日�
   const a=hhmm(S[0]),b=hhmm(S[1]),off=typhoonNow()?'今天颱風，不用出門。':isWeekend()&&!n.o.job?'今天放假。':'';
   if(n.o.kid)return'我在上學呀！星期一到星期五，'+a+' 去，'+b+' 放學。'+off;
   if(n.o.job==='shop')return'我在夕陽商店顧店，每天 '+a+' 到 '+b+'。'+off;
-  const J=TOWN_JOBS[n.o.name];if(J)return'我在'+J.shop+'上班，平日 '+a+' 到 '+b+'，走路過去。'+off;
+  const J=TOWN_JOBS[n.o.name];if(J)return'我在'+J.shop+'上班，平日 '+a+' 到 '+b+(J.bus?'，搭南線公車到南路站再走過去。':'，走路過去。')+off;
   const how=Object.values(ACT).some(A=>A.only===n.o.name&&A.type==='exit')?'自己開車去':'搭公車去';
   return(S[0]>S[1]?'我在街外上夜班，平日 '+a+' 到隔天 '+b:'我在街外上班，平日 '+a+' 到 '+b)+'，'+how+'。'+off;}
 function offer(n){                                                          // think of something this person would like done
@@ -1848,7 +1848,7 @@ function homeMenu(H,line){const el=$('talk');el.hidden=false;el.textContent='';t
 function buyHome(H){if(Math.hypot(H.front.x-pos.x,H.front.z-pos.z)>4){say('走近一點才看得到門上的出售牌。');return;}homeMenu(H);}
 // --- a lift for a neighbour: stop your car by a bus stop where someone you know is waiting, and they ask to come along (no money, but they like you for it) ---
 // neighbours waiting at a bus stop right now who would accept a lift from you (nearest first)
-function liftWaiters(){return people.filter(n=>{const A=ACT[n.act];return A&&A.bus&&n.phase==='at'&&!n.hidden&&!n.o.kid&&!n.guard&&n.liftDay!==day&&n.like>=0&&taxi.fare!==n;}).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z));}
+function liftWaiters(){return people.filter(n=>{const A=ACT[n.act];return A&&A.bus&&n.phase==='at'&&!n.hidden&&!n.o.kid&&!n.guard&&!(TOWN_JOBS[n.o.name]&&n.goal.id==='work')&&n.liftDay!==day&&n.like>=0&&taxi.fare!==n;}).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z));}
 const LIFT_D=[['公園',19.5,11.3],['夕陽商店',36.5,11.3],['街的西邊',-30,7.8],['街的東邊',41,11.3]];
 // a good friend stuck at a bus stop rings you while you are out driving: drive over and pick them up before the bus comes
 let plT=0,plDay=-1;

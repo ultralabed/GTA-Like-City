@@ -1244,5 +1244,7 @@ const EN_TPL=[
 [["我在街外上夜班，平日 "," 到隔天 ","，搭公車去。"],"I work the night shift outside the neighbourhood, weekdays ⟦1⟧ to ⟦2⟧ the next morning, and I take the bus."],
 [["我在上學呀！星期一到星期五，"," 去，"," 放學。"],"I’m at school! Monday to Friday, I leave at ⟦1⟧ and finish at ⟦2⟧."],
 [["我在夕陽食堂上班，平日 "," 到 ","，走路過去。"],"I work at Sunset Diner, weekdays ⟦1⟧ to ⟦2⟧, and I walk there."],
+[["我在夕陽車行上班，平日 "," 到 ","，走路過去。"],"I work at Sunset Motors, weekdays ⟦1⟧ to ⟦2⟧, and I walk there."],
+[["我在晚霞衣舖上班，平日 "," 到 ","，搭南線公車到南路站再走過去。"],"I work at Afterglow Boutique, weekdays ⟦1⟧ to ⟦2⟧. I take the South Line to the South Road stop and walk from there."],
 [["我在夕陽商店顧店，每天 "," 到 ","。"],"I look after Sunset Store, every day from ⟦1⟧ to ⟦2⟧."],
 ];

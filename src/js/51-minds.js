@@ -82,7 +82,20 @@ const GOALS={                                                           // type 
 };
 // neighbours whose job is at one of the shops on the shopping street: they walk there, stand inside all shift and walk home again.
 // lead = how many game hours before the shift they set off (the walk is long)
-const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂'}};
+// bus:true = takes the south line from the side-street stop to 南路站 and walks in from there (going home they walk)
+const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂'},
+  '佩佩':{at:[34.7,68.4],yaw:0,lead:3,label:'夕陽車行上班',shop:'夕陽車行'},
+  '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true}};
+let townRides=false;   // off while everybody is first put in place: someone already on shift starts at the shop, not at the bus stop
+// the side-street stop, if the bus is still the shorter way from where they stand (from the shopping street they just walk)
+function townBusStop(n,J){if(!townRides||typhoonNow())return null;const k=Object.keys(ACT).find(k=>ACT[k].bus===2);if(!k)return null;const S=ACT[k].ap;
+  return Math.hypot(S[0]-n.pos.x,S[1]-n.pos.z)+10<Math.hypot(J.at[0]-n.pos.x,J.at[1]-n.pos.z)?k:null;}
+// on board: out of sight until the bus pulls up at 南路站, then step off there and walk in (no bus for an hour and a half: they turn up anyway)
+function townBusStep(n,dt){const c=cars.find(c=>c.line==='south');n.busT=(n.busT||0)+dt*SPEEDS[speedIdx][0];
+  if(!(c&&c.on&&c.dwell>0&&c.served3)&&n.busT<1.5)return;
+  let k=null;for(const q in ACT)if(ACT[q].type==='townWork'&&ACT[q].only===n.o.name)k=q;
+  const S=WORLD.outdoor.find(o=>o.type==='busStop'&&o.dir===3);
+  n.busT=0;n.pos.set(S.x,0,S.z+.55);n.y=n.stand;n.root.position.set(n.pos.x,n.y,n.pos.z);n.hidden=false;n.root.visible=true;n.want=n.act=k;stats.townBusOff=(stats.townBusOff||0)+1;begin(n);}
 Object.keys(TOWN_JOBS).forEach((name,i)=>{const J=TOWN_JOBS[name];ACT['townWork'+i]={type:'townWork',only:name,ap:J.at,yaw:J.yaw,pose:'window',label:J.label,owner:-1400-i,pub:true};});
 const inSpan=(sp,h)=>!!sp&&(sp[0]<sp[1]?(h>=sp[0]&&h<sp[1]):(h>=sp[0]||h<sp[1]));
 // at work right now? Weekends are free, except for people with a job on the street (the shop stays open) and visitors (their 'shift' is just time away)
@@ -90,7 +103,8 @@ const onShift=n=>!typhoonNow()&&inSpan(TOWN_JOBS[n.o.name]?[n.o.shift[0]-TOWN_JO
 const mates=n=>people.filter(m=>m!==n&&m.home===n.home&&!m.hidden);
 function freeAct(n,id){                                                 // find a spot of the right kind that nobody else is using
   const type=id==='work'&&n.o.job?'serve':GOALS[id].type;let best=null,bs=-1e9;   // someone with a job on the street works there instead of leaving
-  if(id==='work'&&TOWN_JOBS[n.o.name])for(const k in ACT)if(ACT[k].type==='townWork'&&ACT[k].only===n.o.name)return k;
+  const J=id==='work'&&TOWN_JOBS[n.o.name];
+  if(J){const b=J.bus&&townBusStop(n,J);if(b)return b;for(const k in ACT)if(ACT[k].type==='townWork'&&ACT[k].only===n.o.name)return k;}
   if(type==='exit'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='exit')return k;}
   if(type==='washcar'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='washcar')return k;return null;}   // only your own car                      // someone with a car of their own drives; everyone else takes the bus
   const types=id==='dinner'?['snack','tv']:id==='tv'?['tv','stoolSeat','chairSeat']:null;   // TV: the sofa first, then the stool, then the wooden chair                                // family dinner: the table, and the sofa when the table is full
@@ -460,6 +474,7 @@ people.forEach((n,i)=>{const H=houses[n.home];if(n.guard){setGoal(n,'patrol');co
   else{const q=A.an||[A.ap[0],n.stand,A.ap[1]];n.pos.set(q[0],0,q[2]);n.y=q[1];n.yaw=A.yaw||0;n.phase='at';if(A.climb)n.onRoof=A.roof;
     if(A.hide){n.hidden=true;n.root.visible=false;}}
   n.root.position.set(n.pos.x,n.y,n.pos.z);n.root.quaternion.copy(A.lie?A.q:qSpin.setFromAxisAngle(up3,n.yaw));});
+townRides=true;
 function pose(P,name,n,t){
   JK.forEach(k=>P[k]=0);P.alz=.07;P.arz=-.07;P.sx=Math.sin(t*1.4+n.stand*9)*.012;
   if(name==='walk'){const w=Math.sin(n.ph);P.hlx=-w*.55;P.hrx=w*.55;P.klx=Math.max(0,Math.sin(n.ph+.9))*.9;P.krx=Math.max(0,Math.sin(n.ph+.9+Math.PI))*.9;
@@ -500,6 +515,7 @@ function updNPC(n,dt,t){
     else if(n.phase==='go'){n.act=want;begin(n);}
     else if(n.phase!=='exit'){n.phase='exit';n.from=ACT[n.act];}
   }
+  if(n.hidden&&TOWN_JOBS[n.o.name]&&TOWN_JOBS[n.o.name].bus&&ACT[n.act].bus===2&&n.goal.id==='work')townBusStep(n,dt);
   if(n.hidden){n.tag.hidden=true;return;}
   const A=ACT[n.act],k4=1-Math.exp(-dt*4),ox=n.pos.x,oz=n.pos.z;
   let name='idle',ty=n.stand,lie=false,tyaw=n.yaw,label=A.label;
@@ -567,7 +583,7 @@ function updNPC(n,dt,t){
         if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<14)say('🤒 '+n.o.name+'來探望感冒的'+sickWho.o.name+'了。');}}
     if(A.bus)label=taxi.fare===n?'等計程車':'等公車';
     if(A.bus&&A.bus!==2&&n.phase==='at'&&n.settle>40&&!n.o.kid&&n.goal&&n.goal.id==='work'&&n.taxiDay!==day&&!busAt(A.bus)&&!(quest&&quest.from===n))npcHail(n,A);   // the bus is very late and work is waiting: wave down the taxi instead (not while you are on your way to pick them up)
-    if(A.bus&&n.phase==='at'&&!n.o.kid&&!n.guard&&n.liftDay!==day&&n.like>=0&&taxi.fare!==n&&ride&&ride.kind==='car'&&!quest&&Math.abs(ride.v)<.6&&Math.hypot(ride.x-n.pos.x,ride.z-n.pos.z)<7)liftAsk(n);   // you pull up by the stop in your car: a neighbour asks for a lift
+    if(A.bus&&n.phase==='at'&&!n.o.kid&&!n.guard&&!(TOWN_JOBS[n.o.name]&&n.goal.id==='work')&&n.liftDay!==day&&n.like>=0&&taxi.fare!==n&&ride&&ride.kind==='car'&&!quest&&Math.abs(ride.v)<.6&&Math.hypot(ride.x-n.pos.x,ride.z-n.pos.z)<7)liftAsk(n);   // you pull up by the stop in your car: a neighbour asks for a lift
     if(n.phase==='at'&&A.hide&&(!A.bus||busAt(A.bus)||n.o.kid&&n.settle>25)){n.hidden=true;n.root.visible=false;n.tag.hidden=true;return;}   // gets on when the bus has stopped
   }
   n.lie=lie;n.sit=name==='sit'||name==='eat'||name==='ground';
