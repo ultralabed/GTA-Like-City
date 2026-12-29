@@ -220,6 +220,7 @@ const EN_DICT={
 "小芳":"Xiao Fang",
 "志明":"Zhi Ming",
 "春嬌":"Chun Jiao",
+"車子買到了，就停在我家門口！":"I got the car! It is parked right by my door. ",
 "建宏":"Jian Hong",
 "美玲":"Mei Ling",
 "小凱":"Xiao Kai",

@@ -8,6 +8,7 @@ function tickBody(now){
   // time passes
   if(!sliding){clock+=dt*SPEEDS[speedIdx][0];if(clock>=24){clock-=24;day++;sickRoll();say('新的一天：星期'+DOW[day%7]+(isWeekend()?'。今天放假，大家不用上班。':'。')+shopDayEnd()+bankDayEnd()+stkDayEnd());}}
   dreamStep();
+  dreamCarStep();
   applyTime();
   if(frame%20===0&&!sliding)slider.value=clock;
   let dc=Math.abs(clock-bakeClock);dc=Math.min(dc,24-dc);

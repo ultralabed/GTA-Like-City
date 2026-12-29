@@ -1253,4 +1253,7 @@ const EN_TPL=[
 [["我在存錢買腳踏車，存了 "," 天，存夠了！"],"I’m saving up for a bicycle. Days saved: ⟦1⟧. I have enough now!"],
 [["我在存錢去旅行，存了 "," 天，還差 "," 天。"],"I’m saving up for a trip. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
 [["我在存錢去旅行，存了 "," 天，存夠了！"],"I’m saving up for a trip. Days saved: ⟦1⟧. I have enough now!"],
+[["我在存錢開一家小飾品店，存了 "," 天，還差 "," 天。"],"I’m saving up to open a little accessory shop. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
+[["我在存錢開一家小飾品店，存了 "," 天，存夠了！"],"I’m saving up to open a little accessory shop. Days saved: ⟦1⟧. I have enough now!"],
+[["📱 ","傳訊息：「我存夠錢，車子買到了！就停在我家門口，有空來看看～」"],"📱 ⟦1⟧ sends a message: “I saved enough and got the car! It is parked right by my door. Come and see it~”"],
 ];
