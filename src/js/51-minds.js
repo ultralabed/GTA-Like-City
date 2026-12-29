@@ -86,22 +86,32 @@ const GOALS={                                                           // type 
 const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂',dream:['買車',5],next:['開一家小飾品店',10],car:{x:-23.2,z:16.2,col:0xd772a8}},
   '佩佩':{at:[34.7,68.4],yaw:0,lead:3,label:'夕陽車行上班',shop:'夕陽車行',dream:['買腳踏車',4]},
   '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true,dream:['去旅行',7]}};
-// Long-term goals: one step of saving for each workday finished (the clock passing the end of their shift). No weekends, no typhoon days. Nothing happens yet when full.
+// Long-term goals: one step of saving for each workday finished (the clock passing the end of their shift, if they stood in the shop at all that day: not when off sick). No weekends, no typhoon days. Nothing happens yet when full.
 let dreamClock=null;
 // a dream is [workdays saved, last day counted, 1 once the first one has come true]
 const dreamGoal=(J,d)=>d&&d[2]&&J.next?J.next:J.dream;
 // the car bought with those savings stands on the grass in front of their house (nobody drives it yet)
-const dreamCars={};
+const dreamCars={},dreamDents={};   // dreamDents: dents from the save file, for cars that are not standing there yet
+const homeCars=()=>parked.concat(Object.values(dreamCars).filter(C=>C.out).map(C=>C.P));   // every neighbour's car that can stand at home
 function dreamCarStep(){for(const name in TOWN_JOBS){const J=TOWN_JOBS[name],P=J.car;if(!P)continue;const d=dreams[name];
     if(d&&!d[2]&&d[0]>=J.dream[1]){d[2]=1;d[0]=0;stats.dreamCar=(stats.dreamCar||0)+1;sfxBell();saveGame();say('📱 '+name+'傳訊息：「我存夠錢，車子買到了！就停在我家門口，有空來看看～」');}
     let C=dreamCars[name];const on=!!(d&&d[2]);
+    if(C&&C.P.dent&&(C.P.dentDay??(C.P.dentDay=day))!==day){C.P.dent=false;C.P.dentDay=null;dentShow(C.P,false);C.P.owner.mood=Math.max(0,C.P.owner.mood-.1);}   // nobody owned up: by the next day they have had it mended
+    else if(C&&!C.P.dent)C.P.dentDay=null;
     if(on&&!(C&&C.out)){const col=[P.x-2.2,P.x+2.2,P.z-1,P.z+1],inside=(x,z,r)=>x>col[0]-r&&x<col[1]+r&&z>col[2]-r&&z<col[3]+r;   // it waits while you, a vehicle or a neighbour is standing there
       if(inside(ride?ride.x:pos.x,ride?ride.z:pos.z,ride?2.2:.5)||rides.some(r=>!r.away&&inside(r.x,r.z,2.2))||people.some(n=>!n.hidden&&inside(n.pos.x,n.pos.z,.4)))continue;
-      if(!C){const m=carMesh(P.col,'hatch');m.g.position.set(P.x,0,P.z);m.g.userData.dyn=true;m.rider.visible=false;carLights(m,false,true);C=dreamCars[name]={m,col,cells:[],out:false};}
-      C.out=true;C.m.g.visible=true;colliders.push(C.col);crateGrid(C);crateReroute(C);reps=null;}
+      if(!C){const m=carMesh(P.col,'hatch');m.g.position.set(P.x,0,P.z);m.g.userData.dyn=true;m.rider.visible=false;carLights(m,false,true);C=dreamCars[name]={m,col,cells:[],out:false};col.P=C.P={c:m,m:{x:P.x,z:P.z,owner:name},owner:people.find(n=>n.o.name===name),away:false};}   // bumping it is bumping a neighbour's car, like any other (dentParked)
+      C.out=true;C.m.g.visible=true;if(dreamDents[name]){C.P.dent=true;C.P.dentFee=dreamDents[name];dentShow(C.P,true);delete dreamDents[name];}colliders.push(C.col);crateGrid(C);crateReroute(C);reps=null;}
     else if(!on&&C&&C.out){C.out=false;C.m.g.visible=false;colliders.splice(colliders.indexOf(C.col),1);for(const k of C.cells)grid[k]=0;C.cells=[];reps=null;for(const c of allCrates())if(colliders.includes(c.col))crateGrid(c);}}}
-function dreamStep(){const was=dreamClock;dreamClock=clock;if(was===null||clock<=was||isWeekend()||typhoonNow())return;
-  let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift)continue;const end=n.o.shift[1];if(!(was<end&&clock>=end))continue;
+// Two hours into the shift and still on the way (no bus came, or time is running fast and the walk is long): when you are near neither them nor the shop, they are simply there
+function townLate(n,J){const S=J.at,s=n.o.shift;if(n.goal.id!=='work'||n.phase==='at'&&ACT[n.act].type==='townWork'||!(clock>=s[0]+2&&clock<s[1])||!onShift(n)||n.sick>0||n.inClinic||n.riding||n.react||n.onRoof||n.climbH>0||n.phase==='exit')return;
+  const k=Object.keys(ACT).find(k=>ACT[k].type==='townWork'&&ACT[k].only===n.o.name);
+  if(Math.hypot(S[0]-pos.x,S[1]-pos.z)<45||!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){   // you could see it: someone still at the bus stop gives up on the bus and walks, everyone else just keeps walking
+    if(!n.hidden&&n.phase==='at'&&ACT[n.act].bus===2&&!busAt(2)){n.want=k;react(n,'公車一直不來，我用走的好了。',2.4,null);}return;}
+  n.busT=0;n.want=n.act=k;n.path=[];n.settle=0;n.from=null;n.pos.set(S[0],0,S[1]);n.y=n.stand;n.yaw=J.yaw;n.phase='at';n.hidden=false;n.root.visible=true;n.root.position.set(S[0],n.y,S[1]);stats.townLate=(stats.townLate||0)+1;}
+function dreamStep(){for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift||isWeekend()||typhoonNow())continue;townLate(n,J);if(!n.hidden&&n.goal.id==='work'&&n.phase==='at'&&ACT[n.act].type==='townWork')n.shopDay=day;}
+  const was=dreamClock;dreamClock=clock;if(was===null||clock<=was||isWeekend()||typhoonNow())return;
+  let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift)continue;const end=n.o.shift[1];if(!(was<end&&clock>=end)||n.shopDay!==day)continue;
     const d=dreams[n.o.name]||(dreams[n.o.name]=[0,-1]);if(d[1]===day||d[0]>=dreamGoal(J,d)[1])continue;d[0]++;d[1]=day;got=true;}
   if(got)saveGame();}
 let townRides=false;   // off while everybody is first put in place: someone already on shift starts at the shop, not at the bus stop

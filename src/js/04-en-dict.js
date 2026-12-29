@@ -852,6 +852,7 @@ const EN_DICT={
 "（保險付了另一半）":" (insurance paid the other half)",
 "我的車！……好啦，你有停下來就好。":"My car!… OK, at least you stopped.",
 "喂！我的車被你撞凹了！":"Hey! You put a dent in my car!",
+"公車一直不來，我用走的好了。":"The bus just isn’t coming. I’ll walk.",
 "停在家門口的車了。":"’s car parked at their door. ",
 "聽到聲音跑出來看。":" hears it and runs out to look.",
 "旁邊的人都看到了。":"People nearby saw it.",
