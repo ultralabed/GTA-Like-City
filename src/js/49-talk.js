@@ -35,8 +35,8 @@ function ambStep(dt,t){const c=amb,S=WORLD.street;
     else if(d<.6){c.v=Math.max(0,c.v-20*dt);if(c.v<.5){c.v=0;T.stop=5;sfxDoor(c.x,c.z);stats.ambClinic=(stats.ambClinic||0)+1;if(Math.hypot(c.x-pos.x,c.z-pos.z)<45)say('🏥 救護車停在夕陽診所門口，救護人員把'+T.n.o.name+'推進診所裡檢查。');}}
     else c.v=Math.min(12,Math.max(3,d*.7));
     c.z+=((d<35?kz:mid)-c.z)*Math.min(1,dt*1.2);}
-  else if(c.on&&!c.forN){const mid=(S.z0+S.z1)/2;c.z+=(mid-c.z)*Math.min(1,dt*.8);}                                   // back out into the middle of the road
-  if(!c.on){c.next-=dt;if(c.next>0||clock<6.5||clock>23)return;c.next=rnd(300,600);c.dir=Math.random()<.5?1:-1;c.x=c.dir>0?-75:120;c.z=(S.z0+S.z1)/2;c.h=c.dir>0?0:Math.PI;c.v=12;c.on=true;c.g.visible=true;c.seen=false;c.cap=12;c.blkT=0;c.blkSaid=0;c.pd0=0;return;}
+  else if(c.on&&!c.forN&&!c.dodge){const mid=(S.z0+S.z1)/2;c.z+=(mid-c.z)*Math.min(1,dt*.8);}                                   // back out into the middle of the road
+  if(!c.on){c.next-=dt;if(c.next>0||clock<6.5||clock>23)return;c.next=rnd(300,600);c.dir=Math.random()<.5?1:-1;c.x=c.dir>0?-75:120;c.z=(S.z0+S.z1)/2;c.h=c.dir>0?0:Math.PI;c.v=12;c.on=true;c.g.visible=true;c.seen=false;c.cap=12;c.blkT=0;c.blkSaid=0;c.dodge=false;c.pd0=0;return;}
   const fl=Math.floor(t*6)%2;c.r1.color.setRGB(fl?4:.2,.02,.02);c.r2.color.setRGB(fl?.2:4,.02,.02);
   if(c.turn){const T=c.turn;T.t+=dt;const k=Math.min(1,T.t/T.dur),a=(1-Math.cos(k*Math.PI))/2*Math.PI;   // halfway through a U-turn: round a half circle, slow at both ends
     c.x=T.x0+T.dir0*T.r*Math.sin(a);c.z=T.zc-T.sg*T.r*Math.cos(a);c.h=Math.atan2(-T.sg*Math.sin(a),T.dir0*Math.cos(a));c.v=0;
@@ -58,7 +58,12 @@ function ambStep(dt,t){const c=amb,S=WORLD.street;
     if(d>2&&d<13&&k.v>.3&&Math.abs(kz-c.z)-k.hw<.95)vt=Math.min(vt,d<6.5?0:5);}                                       // a car that has not got out of the way yet: the ambulance eases off rather than drive through it
   for(const n of people){if(n.hidden||n===c.forN)continue;const d=(n.pos.x-c.x)*c.dir;if(d>1&&d<18&&Math.abs(n.pos.z-c.z)<1.5&&!roomAt(n.pos.x,n.pos.z))vt=Math.min(vt,Math.max(0,(d-4)*1.6));}   // someone crossing in front: it waits for them
   {const out=!myRoom()&&!aloft&&!onBus&&!(ride&&ride.S.water),px=ride?ride.x:pos.x,pz=ride?ride.z:pos.z,pd=(px-c.x)*c.dir,lat=Math.abs(pz-c.z),hw=ride?ride.S.R:.3,inWay=out&&pd>1&&pd<18&&lat-hw<1.2;   // you, in the middle of the road in front of it
-    if(inWay)vt=Math.min(vt,Math.max(0,(pd-(ride?ride.S.len:0)-4)*1.6));
+    // stuck behind you for 10 s (you may be boxed in by the cars that pulled up for it): it steers round you and creeps past
+    c.dodge=out&&c.blkT>10&&pd>-6&&pd<18&&lat<3.5;
+    if(c.dodge){const tz=Math.max(S.z0+.9,Math.min(S.z1-.9,pz+(pz<(S.z0+S.z1)/2?2.1:-2.1)));c.z+=(tz-c.z)*Math.min(1,dt*2);
+      if(c.blkSaid<3){c.blkSaid=3;say('🚑 救護車繞過你，從旁邊慢慢開過去了。');}
+      vt=Math.min(vt,lat-hw>=.8?3:0);}
+    else if(inWay)vt=Math.min(vt,Math.max(0,(pd-(ride?ride.S.len:0)-4)*1.6));
     if(inWay&&c.v<1.5){c.blkT=(c.blkT||0)+dt;if(!c.blkSaid){c.blkSaid=1;sfxHonk(c.x,c.z);say('🚑 你擋到救護車了！快讓到路邊！',true);}
       if(c.blkT>7&&c.blkSaid<2){c.blkSaid=2;stats.ambBlock=(stats.ambBlock||0)+1;addRep(-1);say('🚑 你擋住救護車太久了，被記了一顆星。'+'★'.repeat(heat));}}
     if(out&&ride&&c.pd0>0&&pd<=0&&!c.blkSaid&&lat<9){const sp=Math.abs(ride.v||0);if(lat>=2.3&&sp<2.5){stats.ambYield=(stats.ambYield||0)+1;const first=c.thankDay!==day;c.thankDay=day;if(first)addRep(1);

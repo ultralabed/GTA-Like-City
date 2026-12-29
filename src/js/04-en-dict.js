@@ -2014,6 +2014,7 @@ const EN_DICT={
 "扶上救護車，送去夕陽診所檢查。你做得很好！（名聲 +1）":" into the ambulance and take them to Sunset Clinic for a check. Great job! (reputation +1)",
 "🚑 你擋到救護車了！快讓到路邊！":"🚑 You are in the ambulance's way! Move to the side of the road!",
 "🚑 你擋住救護車太久了，被記了一顆星。":"🚑 You blocked the ambulance too long and got one star. ",
+"🚑 救護車繞過你，從旁邊慢慢開過去了。":"🚑 The ambulance steers round you and creeps past.",
 "🚑 你靠邊停下來讓救護車先過，救護車司機跟你揮手說謝謝！":"🚑 You pulled over to let the ambulance pass. The driver waved to say thank you! ",
 "（名聲 +1，一天一次）":"(reputation +1, once a day)",
 "🚑 救護車來了！慢下來，讓它先過。":"🚑 Here comes an ambulance! Slow down and let it pass.",
