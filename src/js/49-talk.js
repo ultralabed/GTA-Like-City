@@ -1393,11 +1393,11 @@ function busyTalk(n){const S=n.o.shift;if(!S)return'我現在沒有上班，日�
   const a=hhmm(S[0]),b=hhmm(S[1]),off=typhoonNow()?'今天颱風，不用出門。':isWeekend()&&!n.o.job?'今天放假。':'';
   if(n.o.kid)return'我在上學呀！星期一到星期五，'+a+' 去，'+b+' 放學。'+off;
   if(n.o.job==='shop')return'我在夕陽商店顧店，每天 '+a+' 到 '+b+'。'+off;
-  const J=TOWN_JOBS[n.o.name];if(J)return'我在'+J.shop+'上班，平日 '+a+' 到 '+b+(J.bus?'，搭南線公車到南路站再走過去。':'，走路過去。')+off+dreamTalk(n,J);
+  const J=TOWN_JOBS[n.o.name];if(J)return'我在'+J.shop+'上班，平日 '+a+' 到 '+b+(J.bus?'，搭南線公車到南路站再走過去。':hasBike(n.o.name)?'，騎腳踏車過去。':'，走路過去。')+off+dreamTalk(n,J);
   const how=Object.values(ACT).some(A=>A.only===n.o.name&&A.type==='exit')?'自己開車去':'搭公車去';
   return(S[0]>S[1]?'我在街外上夜班，平日 '+a+' 到隔天 '+b:'我在街外上班，平日 '+a+' 到 '+b)+'，'+how+'。'+off;}
 function dreamTalk(n,J){const d=dreams[n.o.name],got=(d||[0])[0],[what,need]=dreamGoal(J,d);
-  return(d&&d[2]?'車子買到了，就停在我家門口！':'')+'我在存錢'+what+'，存了 '+got+(got<need?' 天，還差 '+(need-got)+' 天。':' 天，存夠了！');}
+  return(d&&d[2]&&J.got||'')+'我在存錢'+what+'，存了 '+got+(got<need?' 天，還差 '+(need-got)+' 天。':' 天，存夠了！');}
 function offer(n){                                                          // think of something this person would like done
   const others=people.filter(m=>m!==n&&m.home>=0&&!m.hidden&&m.home!==n.home);     // only people with an address can get a letter
   if(others.length&&Math.random()<.3){const to=others[Math.floor(Math.random()*others.length)];

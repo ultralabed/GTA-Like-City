@@ -83,8 +83,9 @@ const GOALS={                                                           // type 
 // neighbours whose job is at one of the shops on the shopping street: they walk there, stand inside all shift and walk home again.
 // lead = how many game hours before the shift they set off (the walk is long)
 // bus:true = takes the south line from the side-street stop to 南路站 and walks in from there (going home they walk)
-const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂',dream:['買車',5],next:['開一家小飾品店',10],car:{x:-23.2,z:16.2,col:0xd772a8}},
-  '佩佩':{at:[34.7,68.4],yaw:0,lead:3,label:'夕陽車行上班',shop:'夕陽車行',dream:['買腳踏車',4]},
+const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂',dream:['買車',5],got:'車子買到了，就停在我家門口！',next:['開一家小飾品店',10],car:{x:-23.2,z:16.2,col:0xd772a8}},
+  '佩佩':{at:[34.7,68.4],yaw:0,lead:3,label:'夕陽車行上班',shop:'夕陽車行',dream:['買腳踏車',4],got:'腳踏車買到了，現在我騎車上下班！',next:['上游泳課',6],
+    bikeLead:2.25,bike:{home:[-22.6,2.95],work:[36.5,69.3],col:0x8a5fd0}},
   '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true,dream:['去旅行',7]}};
 // Long-term goals: one step of saving for each workday finished (the clock passing the end of their shift, if they stood in the shop at all that day: not when off sick). No weekends, no typhoon days. Nothing happens yet when full.
 let dreamClock=null;
@@ -103,6 +104,19 @@ function dreamCarStep(){for(const name in TOWN_JOBS){const J=TOWN_JOBS[name],P=J
       if(!C){const m=carMesh(P.col,'hatch');m.g.position.set(P.x,0,P.z);m.g.userData.dyn=true;m.rider.visible=false;carLights(m,false,true);C=dreamCars[name]={m,col,cells:[],out:false};col.P=C.P={c:m,m:{x:P.x,z:P.z,owner:name},owner:people.find(n=>n.o.name===name),away:false};}   // bumping it is bumping a neighbour's car, like any other (dentParked)
       C.out=true;C.m.g.visible=true;if(dreamDents[name]){C.P.dent=true;C.P.dentFee=dreamDents[name];dentShow(C.P,true);delete dreamDents[name];}colliders.push(C.col);crateGrid(C);crateReroute(C);reps=null;}
     else if(!on&&C&&C.out){C.out=false;C.m.g.visible=false;colliders.splice(colliders.indexOf(C.col),1);for(const k of C.cells)grid[k]=0;C.cells=[];reps=null;for(const c of allCrates())if(colliders.includes(c.col))crateGrid(c);}}}
+// the bicycle bought with savings: ridden to work and back. When not under them it stands by their door, or by the edge of the yard while they are at work
+const dreamBikes={};
+const hasBike=name=>{const J=TOWN_JOBS[name],d=dreams[name];return !!(J&&J.bike&&d&&d[2]);};
+const bikeRiding=n=>hasBike(n.o.name)&&!n.hidden&&n.phase==='go'&&!!n.goal&&(n.goal.id==='work'||!!n.goal.home||!!n.onBike)&&n.path.length>0&&!roomAt(n.pos.x,n.pos.z)&&!(n.goal.id==='work'&&Math.hypot(n.pos.x-TOWN_JOBS[n.o.name].at[0],n.pos.z-TOWN_JOBS[n.o.name].at[1])<2.5);
+function dreamBikeStep(){for(const name in TOWN_JOBS){const J=TOWN_JOBS[name],K=J.bike;if(!K)continue;const d=dreams[name];
+    if(d&&!d[2]&&d[0]>=J.dream[1]){d[2]=1;d[0]=0;stats.dreamBike=(stats.dreamBike||0)+1;sfxBell();saveGame();say('📱 '+name+'傳訊息：「我存夠錢，腳踏車買到了！以後上下班都騎車～」');}
+    let B=dreamBikes[name];if(!hasBike(name)){if(B)B.g.visible=false;continue;}
+    const n=people.find(n=>n.o.name===name);
+    if(!B){const pc=cur,paint=new THREE.MeshStandardMaterial({color:K.col,roughness:.4,metalness:.4});B=dreamBikes[name]=bikeMesh(false);cur=pc;B.rider.visible=false;B.g.traverse(q=>{if(q.isMesh&&q.material.color&&q.material.color.getHex()===0xff5fa8)q.material=paint;});}
+    const g=B.g;
+    if(n.onBike){spinWheels(B,Math.min(.5,Math.hypot(n.pos.x-g.position.x,n.pos.z-g.position.z)),1,0);g.position.set(n.pos.x,n.y-n.stand,n.pos.z);g.rotation.y=n.yaw-Math.PI/2;}
+    else{const S=!n.hidden&&Math.hypot(n.pos.x-J.at[0],n.pos.z-J.at[1])<9?K.work:K.home;g.position.set(S[0],0,S[1]);g.rotation.y=0;}
+    g.visible=Math.hypot(g.position.x-pos.x,g.position.z-pos.z)<60;}}
 // Two hours into the shift and still on the way (no bus came, or time is running fast and the walk is long): when you are near neither them nor the shop, they are simply there
 function townLate(n,J){const S=J.at,s=n.o.shift;if(n.goal.id!=='work'||n.phase==='at'&&ACT[n.act].type==='townWork'||!(clock>=s[0]+2&&clock<s[1])||!onShift(n)||n.sick>0||n.inClinic||n.riding||n.react||n.onRoof||n.climbH>0||n.phase==='exit')return;
   const k=Object.keys(ACT).find(k=>ACT[k].type==='townWork'&&ACT[k].only===n.o.name);
@@ -127,7 +141,7 @@ function townBusStep(n,dt){const c=cars.find(c=>c.line==='south');n.busT=(n.busT
 Object.keys(TOWN_JOBS).forEach((name,i)=>{const J=TOWN_JOBS[name];ACT['townWork'+i]={type:'townWork',only:name,ap:J.at,yaw:J.yaw,pose:'window',label:J.label,owner:-1400-i,pub:true};});
 const inSpan=(sp,h)=>!!sp&&(sp[0]<sp[1]?(h>=sp[0]&&h<sp[1]):(h>=sp[0]||h<sp[1]));
 // at work right now? Weekends are free, except for people with a job on the street (the shop stays open) and visitors (their 'shift' is just time away)
-const onShift=n=>!typhoonNow()&&inSpan(TOWN_JOBS[n.o.name]?[n.o.shift[0]-TOWN_JOBS[n.o.name].lead,n.o.shift[1]]:n.o.shift,clock)&&(n.visitor||n.o.job||!isWeekend());
+const onShift=n=>!typhoonNow()&&inSpan(TOWN_JOBS[n.o.name]?[n.o.shift[0]-(hasBike(n.o.name)?TOWN_JOBS[n.o.name].bikeLead:TOWN_JOBS[n.o.name].lead),n.o.shift[1]]:n.o.shift,clock)&&(n.visitor||n.o.job||!isWeekend());
 const mates=n=>people.filter(m=>m!==n&&m.home===n.home&&!m.hidden);
 function freeAct(n,id){                                                 // find a spot of the right kind that nobody else is using
   const type=id==='work'&&n.o.job?'serve':GOALS[id].type;let best=null,bs=-1e9;   // someone with a job on the street works there instead of leaving
@@ -587,7 +601,7 @@ function updNPC(n,dt,t){
       else if(dP<.65&&n.wait<1+n.o.patience*3){n.wait+=dt;tyaw=Math.atan2(dpx,dpz);  // you are in the way: patient people wait longer
         if(n.wait>.5&&!n.said){n.said=true;notify(n,'blocked');}}
       else{if(dP>.9){n.wait=0;n.said=false;}
-        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry0=(n.goal.id==='hideSeek'?2.3:n.goal.id==='chaseBirds'?2.2:n.goal.id==='iceVan'?1.5:n.goal.id==='seekYou'?1.7:n.goal.id==='hang'&&dP>3.2?1.9:n.goal.id==='umbRet'&&dP>6?1.5:n.goal.id==='fiveCome'?1.6:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1)*(TOWN_JOBS[n.o.name]&&(n.goal.id==='work'||n.goal.home)?1.6:1)*(n.dash?3.3:1),hurry=n.iceT>0?Math.min(hurry0,1.3):hurry0,stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
+        const q=n.path[0],dx=q[0]-n.pos.x,dz=q[1]-n.pos.z,d=Math.hypot(dx,dz),hurry0=(n.goal.id==='hideSeek'?2.3:n.goal.id==='chaseBirds'?2.2:n.goal.id==='iceVan'?1.5:n.goal.id==='seekYou'?1.7:n.goal.id==='hang'&&dP>3.2?1.9:n.goal.id==='umbRet'&&dP>6?1.5:n.goal.id==='fiveCome'?1.6:1)*(rainOn&&!n.brolly&&!roomAt(n.pos.x,n.pos.z)?1.7:1)*(n.o.jog&&!roomAt(n.pos.x,n.pos.z)?2.1:1)*(lateKid(n)?1.9:1)*(n.onBike?2.8:TOWN_JOBS[n.o.name]&&(n.goal.id==='work'||n.goal.home)?1.6:1)*(n.dash?3.3:1),hurry=n.iceT>0?Math.min(hurry0,1.3):hurry0,stp=1.15*hurry*(n.guard&&heat?1.25+.3*heat:1)*dt;
         n.atCurb=carDanger(n,q);
         if(n.atCurb){label=n.waitWhy;tyaw=Math.atan2(dx,dz);}                  // a car is coming: wait at the kerb
         else{if(d<=stp){n.pos.x=q[0];n.pos.z=q[1];n.path.shift();}else{n.pos.x+=dx/d*stp;n.pos.z+=dz/d*stp;tyaw=Math.atan2(dx,dz);}
@@ -641,6 +655,9 @@ function updNPC(n,dt,t){
   if(n.waveT>0){n.waveT-=dt;const w=performance.now()/1000;P.arx=-2.7;P.arz=-.25+Math.sin(w*11)*.35;P.erx=-.35;n.phOn=false;}   // waving to you from far off (up on the big wheel, in a bumper car) without stopping what they are doing
   if(n.carryStool&&n.carryStool.carry===n){P.alx=P.arx=-.7;P.elx=P.erx=-.5;P.alz=.04;P.arz=-.04;n.phOn=false;}   // both hands forward under the seat, holding the stool in front at the waist
   if(n.climbH>0&&!n.onRoof){const k=Math.sin(n.climbH/.3*Math.PI);P.alx=-2.55-k*.35;P.arx=-2.55+k*.35;P.elx=P.erx=-.55;P.alz=.12;P.arz=-.12;P.hlx=-.55-Math.max(0,k)*.6;P.hrx=-.55-Math.max(0,-k)*.6;P.klx=.7+Math.max(0,k)*.7;P.krx=.7+Math.max(0,-k)*.7;P.sx=.05;P.ny=0;n.phOn=false;}   // on the ladder: both hands up on the rails, hands and feet in turn, the same as you
+  n.onBike=bikeRiding(n);
+  if(n.onBike){const Q=RIDE_POSE.bike;if(!n.atCurb&&name==='walk')n.bikePh=(n.bikePh||0)+Math.hypot(n.pos.x-ox,n.pos.z-oz)*2.4;const w=Math.sin(n.bikePh||0),az=.1;
+    P.sx=Q.sx*.7;P.sz=0;P.nx=Q.nx*.7;P.ny=0;P.alx=P.arx=Q.a;P.alz=az;P.arz=-az;P.elx=P.erx=Q.e;P.hlx=Q.h+w*.32;P.hrx=Q.h-w*.32;P.klx=Q.k-w*.3;P.krx=Q.k+w*.3;P.yo=0;name='idle';n.phOn=false;}   // on their own bicycle: the same seat and pedalling as the cyclists
   n.phone.visible=!!n.phOn;
   if(n.iceT>0){n.iceT-=dt;const w=performance.now()/1000,lk=Math.sin(w*2.2);if(!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)){P.alx=-1.15+lk*.2;P.elx=-1.8+lk*.25;P.alz=-.1;if(lk>.6)P.nx=.14;}   // an ice cream in the left hand: up to the mouth for a lick, and the scoop gets smaller
     if(n.cone){n.cone.visible=true;n.coneScoop.scale.setScalar(Math.max(.3,Math.min(1,n.iceT/20)));}}
@@ -650,7 +667,7 @@ function updNPC(n,dt,t){
   if(n.plushT>0){n.plushT-=dt;const hug=!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)&&!n.hidden;if(hug){P.arx=-.75;P.erx=-1.75;}if(n.toy)n.toy.visible=hug;}   // a toy bear hugged in the right arm
   else if(n.toy&&n.toy.visible)n.toy.visible=false;
   {const far=dP>13,want=far&&!lie&&!n.sit;if(n.blob&&(n.shadowFar!==far||n.blob.castShadow!==want)){n.shadowFar=far;n.blob.castShadow=want;for(const m of n.casters)m.castShadow=!far;}}   // swap between the real shadow and the far-away blob
-  const kp=1-Math.exp(-dt*(name==='walk'?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);
+  const kp=1-Math.exp(-dt*(name==='walk'||n.onBike?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);
   const c=n.cur,J=n.J;
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);
   J.al.rotation.set(c.alx,0,c.alz);J.ar.rotation.set(c.arx,0,c.arz);J.el.rotation.x=c.elx;J.er.rotation.x=c.erx;
@@ -659,9 +676,10 @@ function updNPC(n,dt,t){
     const R2=n.react,speak=(R2&&R2.say||talkN===n)&&Math.sin(t*13+n.stand*5)>0;
     const fc=speak?'o':R2&&(R2.pose==='glare'||R2.pose==='startle')?'u':R2&&(R2.pose==='wave'||R2.pose==='give'||R2.pose==='five')?'h':n.mood<.3||n.like<=-2&&dP<5?'u':n.mood>.66||n.like>=3&&dP<5?'h':'n';
     liveBody(n,t,dt,name==='walk',lk,lie&&ACT[n.act]&&ACT[n.act].type==='sleep',fc);}
-  n.book.visible=name==='read';n.tbag.visible=!!n.goal&&n.goal.id==='trash'&&!lie;if(n.torch)n.torch.visible=!!n.goal&&n.goal.id==='powerCheck'&&!lie;n.scarf.visible=seasonIdx===3&&!roomAt(n.pos.x,n.pos.z);n.um.visible=n.brolly&&rain>.25&&!lie&&!roomAt(n.pos.x,n.pos.z);n.umS.visible=!!n.umbLoan&&!n.um.visible&&!lie&&!n.riding&&!roomAt(n.pos.x,n.pos.z);
+  n.book.visible=name==='read';n.tbag.visible=!!n.goal&&n.goal.id==='trash'&&!lie;if(n.torch)n.torch.visible=!!n.goal&&n.goal.id==='powerCheck'&&!lie;n.scarf.visible=seasonIdx===3&&!roomAt(n.pos.x,n.pos.z);n.um.visible=n.brolly&&rain>.25&&!lie&&!n.onBike&&!roomAt(n.pos.x,n.pos.z);n.umS.visible=!!n.umbLoan&&!n.um.visible&&!lie&&!n.riding&&!roomAt(n.pos.x,n.pos.z);
   if(hopKid&&hopKid.n===n&&hopKid.px!==undefined){n.pos.x=hopKid.px;n.pos.z=hopKid.pz;}   // a child taking a turn on the hopscotch: their place along the row wins over whatever they were doing (56-chalk.js)
   n.root.position.set(n.pos.x,n.y+c.yo,n.pos.z);
+  if(n.onBike){const Q=RIDE_POSE.bike;n.root.position.set(n.pos.x+Math.sin(n.yaw)*Q.x,n.y-n.stand+Q.y-.05,n.pos.z+Math.cos(n.yaw)*Q.x);}
   n.root.quaternion.slerp(lie?A.q:qT.setFromAxisAngle(up3,n.yaw),1-Math.exp(-dt*5));
   // name tag above the head
   n.head.getWorldPosition(hv);hv.y+=.3;hv.project(camera);

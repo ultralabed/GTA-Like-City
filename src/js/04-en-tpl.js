@@ -1245,6 +1245,7 @@ const EN_TPL=[
 [["我在上學呀！星期一到星期五，"," 去，"," 放學。"],"I’m at school! Monday to Friday, I leave at ⟦1⟧ and finish at ⟦2⟧."],
 [["我在夕陽食堂上班，平日 "," 到 ","，走路過去。"],"I work at Sunset Diner, weekdays ⟦1⟧ to ⟦2⟧, and I walk there."],
 [["我在夕陽車行上班，平日 "," 到 ","，走路過去。"],"I work at Sunset Motors, weekdays ⟦1⟧ to ⟦2⟧, and I walk there."],
+[["我在夕陽車行上班，平日 "," 到 ","，騎腳踏車過去。"],"I work at Sunset Motors, weekdays ⟦1⟧ to ⟦2⟧, and I ride my bike there."],
 [["我在晚霞衣舖上班，平日 "," 到 ","，搭南線公車到南路站再走過去。"],"I work at Afterglow Boutique, weekdays ⟦1⟧ to ⟦2⟧. I take the South Line to the South Road stop and walk from there."],
 [["我在夕陽商店顧店，每天 "," 到 ","。"],"I look after Sunset Store, every day from ⟦1⟧ to ⟦2⟧."],
 [["我在存錢買車，存了 "," 天，還差 "," 天。"],"I’m saving up for a car. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
@@ -1256,4 +1257,7 @@ const EN_TPL=[
 [["我在存錢開一家小飾品店，存了 "," 天，還差 "," 天。"],"I’m saving up to open a little accessory shop. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
 [["我在存錢開一家小飾品店，存了 "," 天，存夠了！"],"I’m saving up to open a little accessory shop. Days saved: ⟦1⟧. I have enough now!"],
 [["📱 ","傳訊息：「我存夠錢，車子買到了！就停在我家門口，有空來看看～」"],"📱 ⟦1⟧ sends a message: “I saved enough and got the car! It is parked right by my door. Come and see it~”"],
+[["📱 ","傳訊息：「我存夠錢，腳踏車買到了！以後上下班都騎車～」"],"📱 ⟦1⟧ sends a message: “I saved enough and got a bicycle! From now on I ride it to work~”"],
+[["我在存錢上游泳課，存了 "," 天，還差 "," 天。"],"I’m saving up for swimming lessons. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
+[["我在存錢上游泳課，存了 "," 天，存夠了！"],"I’m saving up for swimming lessons. Days saved: ⟦1⟧. I have enough now!"],
 ];
