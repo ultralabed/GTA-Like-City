@@ -1247,4 +1247,10 @@ const EN_TPL=[
 [["我在夕陽車行上班，平日 "," 到 ","，走路過去。"],"I work at Sunset Motors, weekdays ⟦1⟧ to ⟦2⟧, and I walk there."],
 [["我在晚霞衣舖上班，平日 "," 到 ","，搭南線公車到南路站再走過去。"],"I work at Afterglow Boutique, weekdays ⟦1⟧ to ⟦2⟧. I take the South Line to the South Road stop and walk from there."],
 [["我在夕陽商店顧店，每天 "," 到 ","。"],"I look after Sunset Store, every day from ⟦1⟧ to ⟦2⟧."],
+[["我在存錢買車，存了 "," 天，還差 "," 天。"],"I’m saving up for a car. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
+[["我在存錢買車，存了 "," 天，存夠了！"],"I’m saving up for a car. Days saved: ⟦1⟧. I have enough now!"],
+[["我在存錢買腳踏車，存了 "," 天，還差 "," 天。"],"I’m saving up for a bicycle. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
+[["我在存錢買腳踏車，存了 "," 天，存夠了！"],"I’m saving up for a bicycle. Days saved: ⟦1⟧. I have enough now!"],
+[["我在存錢去旅行，存了 "," 天，還差 "," 天。"],"I’m saving up for a trip. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
+[["我在存錢去旅行，存了 "," 天，存夠了！"],"I’m saving up for a trip. Days saved: ⟦1⟧. I have enough now!"],
 ];

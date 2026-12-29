@@ -83,9 +83,15 @@ const GOALS={                                                           // type 
 // neighbours whose job is at one of the shops on the shopping street: they walk there, stand inside all shift and walk home again.
 // lead = how many game hours before the shift they set off (the walk is long)
 // bus:true = takes the south line from the side-street stop to 南路站 and walks in from there (going home they walk)
-const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂'},
-  '佩佩':{at:[34.7,68.4],yaw:0,lead:3,label:'夕陽車行上班',shop:'夕陽車行'},
-  '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true}};
+const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂',dream:['買車',5]},
+  '佩佩':{at:[34.7,68.4],yaw:0,lead:3,label:'夕陽車行上班',shop:'夕陽車行',dream:['買腳踏車',4]},
+  '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true,dream:['去旅行',7]}};
+// Long-term goals: one step of saving for each workday finished (the clock passing the end of their shift). No weekends, no typhoon days. Nothing happens yet when full.
+let dreamClock=null;
+function dreamStep(){const was=dreamClock;dreamClock=clock;if(was===null||clock<=was||isWeekend()||typhoonNow())return;
+  let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift)continue;const end=n.o.shift[1];if(!(was<end&&clock>=end))continue;
+    const d=dreams[n.o.name]||(dreams[n.o.name]=[0,-1]);if(d[1]===day||d[0]>=J.dream[1])continue;d[0]++;d[1]=day;got=true;}
+  if(got)saveGame();}
 let townRides=false;   // off while everybody is first put in place: someone already on shift starts at the shop, not at the bus stop
 // the side-street stop, if the bus is still the shorter way from where they stand (from the shopping street they just walk)
 function townBusStop(n,J){if(!townRides||typhoonNow())return null;const k=Object.keys(ACT).find(k=>ACT[k].bus===2);if(!k)return null;const S=ACT[k].ap;
