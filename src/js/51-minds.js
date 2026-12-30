@@ -49,6 +49,7 @@ const GOALS={                                                           // type 
   powerCheck:{label:'拿手電筒去看電箱',type:'powerSpot',need:'care',gain:.3,dur:.3,outside:true},   // only ever handed out by a blackout (47-player powerOut), never chosen
   ferris:{label:'去坐摩天輪',type:'ferrisSpot',need:'fun',gain:1.6,dur:3,outside:true},
   hoop:{label:'去夜市套圈圈',type:'hoopSpot',need:'fun',gain:1.2,dur:.3,outside:true},
+  lapSwim:{label:'去沙灘游泳',type:'lapSwim',need:'fun',gain:1.2,dur:1.2,outside:true,also:'fit'},
   volley:{label:'去沙灘打排球',type:'volley',need:'fit',gain:1.3,dur:.6,outside:true,also:'fun'},
   listen:{label:'去聽街頭藝人彈吉他',type:'audience',need:'fun',gain:1.2,dur:.5,outside:true,also:'calm'},
   party:{label:'參加生日派對',type:'party',need:'fun',gain:.9,dur:1.4,also:'calm'},
@@ -85,7 +86,8 @@ const GOALS={                                                           // type 
 // bus:true = takes the south line from the side-street stop to 南路站 and walks in from there (going home they walk)
 const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂',dream:['買車',5],got:'車子買到了，就停在我家門口！',next:['開一家小飾品店',10],car:{x:-23.2,z:16.2,col:0xd772a8}},
   '佩佩':{at:[34.7,68.4],yaw:0,lead:3,label:'夕陽車行上班',shop:'夕陽車行',dream:['買腳踏車',4],got:'腳踏車買到了，現在我騎車上下班！',next:['上游泳課',6],
-    bikeLead:2.25,bike:{home:[-22.6,2.95],work:[36.5,69.3],col:0x8a5fd0}},
+    bikeLead:2.25,bike:{home:[-22.6,2.95],work:[36.5,69.3],col:0x8a5fd0},
+    done:'游泳課上完了，我學會游泳了！周末天氣好就去沙灘游幾趟。',news:'📱 佩佩傳訊息：「游泳課上完了，我會游泳了！周末白天來沙灘找我～」'},
   '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true,dream:['去旅行',7],got:'旅行回來了，好好玩！',next:['學做衣服',8],trip:true,
     done:'衣服做好了！第一件作品就掛在晚霞衣舖，有空去看看。',news:'📱 雅婷傳訊息：「我做的第一件衣服掛在晚霞衣舖了，快去看看！」'}};
 // Long-term goals: one step of saving for each workday finished (the clock passing the end of their shift, if they stood in the shop at all that day: not when off sick). No weekends, no typhoon days. What happens when full is each dream's own: a car, a bicycle, a day's trip.
@@ -153,7 +155,7 @@ function dreamStep(){dreamTripStep();for(const n of people){const J=TOWN_JOBS[n.
   const was=dreamClock;dreamClock=clock;if(was===null||clock<=was||isWeekend()||typhoonNow())return;
   let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift)continue;const end=n.o.shift[1];if(!(was<end&&clock>=end)||n.shopDay!==day)continue;
     const d=dreams[n.o.name]||(dreams[n.o.name]=[0,-1]);if(d[1]===day||d[0]>=dreamGoal(J,d)[1])continue;d[0]++;d[1]=day;got=true;
-    if(dreamDone(n.o.name)){sfxBell();say(J.news);}}
+    if(dreamDone(n.o.name))setTimeout(()=>{sfxBell();say(J.news);},8000);}   // a few seconds late: on a Friday the night market opens on the stroke of six and would cover it
   if(got)saveGame();}
 let townRides=false;   // off while everybody is first put in place: someone already on shift starts at the shop, not at the bus stop
 // the side-street stop, if the bus is still the shorter way from where they stand (from the shopping street they just walk)
@@ -165,6 +167,9 @@ function townBusStep(n,dt){const c=cars.find(c=>c.line==='south');n.busT=(n.busT
   let k=null;for(const q in ACT)if(ACT[q].type==='townWork'&&ACT[q].only===n.o.name)k=q;
   const S=WORLD.outdoor.find(o=>o.type==='busStop'&&o.dir===3);
   n.busT=0;n.pos.set(S.x,0,S.z+.55);n.y=n.stand;n.root.position.set(n.pos.x,n.y,n.pos.z);n.hidden=false;n.root.visible=true;n.want=n.act=k;stats.townBusOff=(stats.townBusOff||0)+1;begin(n);}
+// 佩佩's lengths: in from the sand at lap.z, to and fro between lap.x0 and lap.x1, clear of the pier, the boat and the fishing spot
+const seaSink=z=>Math.min(.45,Math.max(0,(WORLD.shore-z)*.2));
+ACT.lapSwim1={type:'lapSwim',who:'佩佩',ap:[-7.5,-11.6],yaw:Math.PI,pose:'idle',lap:{x0:-9.6,x1:-4.6,z:-16.2},label:'在淺水區游泳',owner:-1450,pub:true};
 Object.keys(TOWN_JOBS).forEach((name,i)=>{const J=TOWN_JOBS[name];ACT['townWork'+i]={type:'townWork',only:name,ap:J.at,yaw:J.yaw,pose:'window',label:J.label,owner:-1400-i,pub:true};});
 const inSpan=(sp,h)=>!!sp&&(sp[0]<sp[1]?(h>=sp[0]&&h<sp[1]):(h>=sp[0]||h<sp[1]));
 // at work right now? Weekends are free, except for people with a job on the street (the shop stays open) and visitors (their 'shift' is just time away)
@@ -177,7 +182,7 @@ function freeAct(n,id){                                                 // find 
   if(type==='exit'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='exit')return k;}
   if(type==='washcar'){for(const k in ACT)if(ACT[k].only===n.o.name&&ACT[k].type==='washcar')return k;return null;}   // only your own car                      // someone with a car of their own drives; everyone else takes the bus
   const types=id==='dinner'?['snack','tv']:id==='tv'?['tv','stoolSeat','chairSeat']:null;   // TV: the sofa first, then the stool, then the wooden chair                                // family dinner: the table, and the sofa when the table is full
-  for(const k in ACT){const A=ACT[k];if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only||A.decorOff||(A.stool&&A.stool.away)||(A.seatBody&&A.away)||(A.hunt&&k!==huntPick))continue;if(A.kidOnly&&!n.o.kid)continue;   // the school gate is for the children; nobody walks out into the street to sit on a stool you carried off
+  for(const k in ACT){const A=ACT[k];if(A.lap&&A.who!==n.o.name)continue;if(types?!types.includes(A.type)||A.house!==n.home:A.type!==type)continue;if(A.only||A.decorOff||(A.stool&&A.stool.away)||(A.seatBody&&A.away)||(A.hunt&&k!==huntPick))continue;if(A.kidOnly&&!n.o.kid)continue;   // the school gate is for the children; nobody walks out into the street to sit on a stool you carried off
     if(A.market&&!marketOn)continue;   // the night market stalls only serve when it is open
     if(type==='bedside'&&(!sickWho||A.house!==sickWho.home))continue;
     if(type==='party'){const P=partyHost();if(!P||A.house!==P.home)continue;}                       // only the birthday house has a party on                               // the only bedside worth visiting is the one with someone ill in it
@@ -201,6 +206,7 @@ function utility(n,id){
   if(id==='patrol'||id==='catch'||id==='lift'||id==='hang'||id==='booth'||id==='ferrisPal'||id==='powerCheck'||id==='stoolHunt'||id==='shelter'||id==='umbRet'||id==='fiveCome'||id==='spillHelp'||id==='treeWait'||id==='hideSeek'||id==='seekYou')return -1;   // the booth is the patrol officer's: a neighbour sitting in it left him with nowhere to keep watch (and broke the game)
   if(power.out&&(id==='atm'||id==='atmQ'))return -1;                         // the cash machine is dead in a blackout
   if(id==='work')return onShift(n)?5:-1;
+  if(id==='lapSwim'){if(n.o.name!=='佩佩'||!dreamDone('佩佩')||!isWeekend()||typhoonNow()||rainOn||seasonIdx===3||n.sick>0||clock<10||clock>=16||n.lapDay===day||!freeAct(n,id))return -1;return 2.8;}   // learnt to swim: once each weekend day, a few lengths off the beach
   if(id==='kidFeed'||id==='iceVan'||id==='iceWait'||id==='carPeek')return -1;   // only when you hand them the crumbs
   if(id==='chaseBirds'){const c=PIG.spots[PIG.at];if(!n.o.kid||n.sick||n.hidden||rainOn||dark>.4||n.cool[id]>0||n.chaseDay===day||PIG.state!=='ground'||kidGame||seek||hide||n.iceT>0||people.some(m=>m.goal&&m.goal.id==='kidFeed')||Math.hypot(c[0]-n.pos.x,c[1]-n.pos.z)>40||roomAt(n.pos.x,n.pos.z)||!freeAct(n,id))return -1;ACT.chaseBirds.ap=[c[0],c[1]];return 2.6;}   // not while a friend is feeding them
   if(id==='feedBirds'){if(n.o.kid||n.guard||n.visitor||n.sick||n.hidden||rainOn||dark>.4||clock<8||clock>=17.5||n.cool[id]>0||n.birdDay===day||PIG.state!=='ground'||(PIG.npcDay===day&&PIG.npcN>=2)||(n.o.name.charCodeAt(0)+n.o.name.length+day)%3||!freeAct(n,id))return -1;
@@ -308,7 +314,7 @@ function weeklyNow(n){const d=day%7;for(const W of WEEKLY)if(W[0]===n.o.name&&W[
 function weeklyToday(){const d=day%7;return WEEKLY.filter(W=>W[1]===d&&people.some(n=>n.o.name===W[0]));}
 
 function endGoal(n,ok){if(n.visitor&&n.goal.id==='work'){n.stay=rnd(1,2.2);for(const k in n.need)n.need[k]=rnd(.25,.6);n.need.energy=1;}   // a visitor arriving: fresh, with things they feel like doing
-  const was=n.goal.id;if(ok&&SNS_NPC[was]){snsNpcPost(n,was,n.snsPostNext===was);n.snsPostNext=null;}if(was==='shop'&&ok)shopSold(n);if(was==='atm'&&ok)atmDone(n);if(was==='comb'&&ok)treKidTake(n);if(was==='castle'&&ok)castleKid(n);if(was==='swim'&&ok)n.sandy=day;if(was==='rinse')n.sandy=-1;   // clean before choosing what next, or they would join the queue again
+  const was=n.goal.id;if(ok&&SNS_NPC[was]){snsNpcPost(n,was,n.snsPostNext===was);n.snsPostNext=null;}if(was==='shop'&&ok)shopSold(n);if(was==='atm'&&ok)atmDone(n);if(was==='comb'&&ok)treKidTake(n);if(was==='castle'&&ok)castleKid(n);if(was==='swim'&&ok)n.sandy=day;if(was==='lapSwim'){n.lapDay=day;n.sandy=day;}if(was==='rinse')n.sandy=-1;   // clean before choosing what next, or they would join the queue again
   if(ok){n.mood=Math.min(1,n.mood+.08);n.cool[n.goal.id]=was==='flowers'?12:was==='trash'?8:was==='shade'?4:.6;}n.goal=null;choose(n);
   if(was==='washcar'){n.washDay=day;const P=parked.find(q=>q.m.owner===n.o.name);if(P){P.clean=1;if(ok&&n.washHelp!==day&&Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<40)sparkle(P.c.g.position.x,P.c.g.position.z,P.c.g.rotation.y);}}
   if(was==='rinse'){n.sandy=-1;if(ok)react(n,n.o.kid?'好涼喔！沙子都沖掉了～':'沖乾淨了，好舒服。',1.6,null);}
@@ -533,7 +539,7 @@ function notify(n,type,b){
 const moodFace=n=>n.mood>.62?'😊':n.mood>.38?'😐':'😠';
 function sched(n){return n.want;}
 function begin(n){let A=ACT[n.act];if(!A){setGoal(n,n.visitor?'work':'window');n.act=n.want;A=ACT[n.act];if(!A)return;}   // never head for a spot that does not exist
-  n.phase='go';n.repath=0;n.wait=0;
+  n.phase='go';n.repath=0;n.wait=0;n.swimming=false;
   const T=A.climb||A.ap;n.path=A.chase?[]:(findPath(n.pos.x,n.pos.z,T[0],T[1])||[[T[0],T[1]]]);}
 people.forEach((n,i)=>{const H=houses[n.home];if(n.guard){setGoal(n,'patrol');const A=ACT[n.want];n.act=n.want;n.pos.set(A.ap[0],0,A.ap[1]);n.phase='at';n.root.position.set(A.ap[0],n.stand,A.ap[1]);return;}
   if(H)n.pos.set((H.x0+H.x1)/2,0,(H.z0+H.z1)/2);else n.pos.set(i%2?WB.x1:WB.x0,0,i%3?5:14);       // start from home so 'nearest spot' means something
@@ -566,6 +572,7 @@ function pose(P,name,n,t){
   else if(name==='scrub'){const k=t*4.2+n.stand*3;P.arx=-1.25+Math.sin(k)*.22;P.arz=-.15+Math.cos(k)*.25;P.erx=-.35;P.alx=-.3;P.elx=-.5;P.sx=.28;P.nx=.2;P.klx=P.krx=.12;}   // bent over the bonnet, one hand going round and round with the sponge
   else if(name==='torch'){P.arx=-1.15+Math.sin(t*1.3+n.stand)*.07;P.arz=-.08+Math.sin(t*.7)*.12;P.erx=-.2;P.alz=.12;P.elx=-.35;P.nx=.3;P.ny=Math.sin(t*.5)*.25;}   // holding a torch out at the power box, peering in
   else if(name==='cook'){const k=t*5+n.stand*4;P.arx=-1.05+Math.sin(k)*.1;P.arz=Math.cos(k)*.12;P.erx=-.75;P.alx=-.45;P.elx=-1.0;P.nx=.28;P.sx=.07;}   // one hand stirring the pan, the other steadying it, eyes down
+  else if(name==='swimLap'){const k=t*3.2+n.stand*7;P.sx=1.25;P.nx=-1.05;P.alx=-1.6-Math.sin(k)*1.5;P.arx=-1.6+Math.sin(k)*1.5;P.alz=.2;P.arz=-.2;P.elx=P.erx=-.2;P.hlx=.9+Math.sin(k*2)*.25;P.hrx=.9-Math.sin(k*2)*.25;P.yo=Math.sin(k)*.02;}   // front crawl: lying forward, head up, arms in turn, legs kicking behind
   else if(name==='wade'){const k=t*1.7+n.stand*7;P.alx=P.arx=-.35+Math.sin(k*1.3)*.2;P.alz=.85+Math.sin(k)*.3;P.arz=-.85-Math.sin(k+1.2)*.3;P.elx=P.erx=-.3;P.sz=Math.sin(k*.5)*.06;P.yo=Math.sin(k*.9)*.045;P.ny=Math.sin(t*.35+n.stand*5)*.5;}   // chest-deep in the sea, arms out on the water, bobbing with the waves
 }
 const qT=new THREE.Quaternion(),P={},hv=new THREE.Vector3();
@@ -600,6 +607,7 @@ function updNPC(n,dt,t){
     if(waitTop){}
     else if(n.downH>0){n.downH=Math.max(0,n.downH-dt*NPC_CLIMB);n.climbH=n.downH;n.pos.x=F.roof.lx;n.pos.z=ladderZ(F.roof);ty=n.stand+n.downH;n.y=ty;tyaw=n.yaw;label='正在爬梯子下來';
       if(n.downH===0){n.climbH=null;n.ladWaitN=0;stats.npcLadderDown=(stats.npcLadderDown||0)+1;if(Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20&&!onRoofTop)say(n.o.name+(F.roof===SCHOOL_ROOF?'從學校屋頂爬下來了。':'從公寓頂樓爬下來了。'));}}
+    else if(F.lap&&n.pos.z<ap[1]-.06){const dx=ap[0]-n.pos.x,dz=ap[1]-n.pos.z,d=Math.hypot(dx,dz),s=Math.min(d,1.3*dt);n.pos.x+=dx/d*s;n.pos.z+=dz/d*s;tyaw=Math.atan2(dx,dz);name='walk';n.ph+=dt*7;ty=n.stand-seaSink(n.pos.z);label='游完了，走回岸上';}   // wading ashore
     else{n.pos.x+=(ap[0]-n.pos.x)*k4;n.pos.z+=(ap[1]-n.pos.z)*k4;label='';}
     if(Math.hypot(ap[0]-n.pos.x,ap[1]-n.pos.z)<.06&&Math.abs(n.y-n.stand)<.05){n.act=want;begin(n);}
   }else if(n.phase==='go'){
@@ -644,7 +652,10 @@ function updNPC(n,dt,t){
       if(onRoofTop&&aloft===A.roof||Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<25)say(A.roof===SCHOOL_ROOF?'🏫 '+n.o.name+'爬上學校的屋頂，去拿卡在上面的球。':'🏢 '+n.o.name+(fwOn?'爬上夕陽公寓的頂樓看煙火。':'爬上夕陽公寓的頂樓，坐在長椅上看風景。'));
       if(fwOn){stats.roofFwNpc=(stats.roofFwNpc||0)+1;if(!n.react)react(n,n.o.name==='小芳'?'煙火要開始了！這裡看得最清楚。':['哇！從頂樓看煙火，整片天空都是我們的！','煙火就在頭頂上耶，好近！'][day%2],3,'wave');}}
     const q=cl&&!n.onRoof?[A.climb[0],n.stand,A.climb[1]]:A.an||[A.ap[0]+(A.bus?((people.indexOf(n)%5)-2)*.55:0),n.stand,A.ap[1]];             // people at a bus stop spread out along the kerb
-    n.pos.x+=(q[0]-n.pos.x)*k4;n.pos.z+=(q[2]-n.pos.z)*k4;ty=q[1];tyaw=A.yaw||0;name=A.pose;lie=!!A.lie;n.settle+=dt;
+    if(A.lap){const L=A.lap,dz=L.z-n.pos.z;n.settle+=dt;
+      if(!n.swimming){const dx=A.ap[0]-n.pos.x,d=Math.hypot(dx,dz),s=Math.min(d,1.1*dt);if(d>.08){n.pos.x+=dx/d*s;n.pos.z+=dz/d*s;tyaw=Math.atan2(dx,dz);}else{n.swimming=true;n.lapDir=-1;}name='walk';n.ph+=dt*6;ty=n.stand-seaSink(n.pos.z);label='走進海裡';}
+      else{n.pos.x+=n.lapDir*.6*dt;if(n.pos.x<L.x0)n.lapDir=1;else if(n.pos.x>L.x1)n.lapDir=-1;tyaw=n.lapDir*Math.PI/2;name='swimLap';ty=.02;}}
+    else{n.pos.x+=(q[0]-n.pos.x)*k4;n.pos.z+=(q[2]-n.pos.z)*k4;ty=q[1];tyaw=A.yaw||0;name=A.pose;lie=!!A.lie;n.settle+=dt;}
     if(cl&&!n.onRoof){const L=A.roof,h=n.climbH||0;tyaw=L.ls<0?0:Math.PI;name='idle';label=n.ladWait?'等別人爬完梯子':L===SCHOOL_ROOF?'正在爬梯子上學校屋頂':'正在爬梯子上頂樓';if(h>0){n.pos.x=L.lx;n.pos.z=ladderZ(L);ty=n.stand+h;n.y=ty;}}
     if(A.pv&&n.phase==='at'){n.pos.x=q[0];n.pos.z=q[2];n.y=q[1];}
     if(n.rw&&n.onRoof===A.roof&&n.phase==='at'){const w=roofWalkStep(n,A.roof,dt);if(w){name=w.pose;label=w.label;if(w.yaw!=null)tyaw=w.yaw;}}   // fetching the children's balls: walking about up top                              // on a swing: ride with the seat exactly, no lagging behind it

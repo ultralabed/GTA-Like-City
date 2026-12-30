@@ -6830,4 +6830,10 @@ const EN_DICT={
 "我現在沒有上班，日子過得很悠閒。":"I don’t have a job right now. I’m taking life easy.",
 "今天颱風，不用出門。":"It is a typhoon today, so I’m staying in.",
 "今天放假。":"Today is a day off.",
+"去沙灘游泳":"going for a swim at the beach",
+"在淺水區游泳":"swimming in the shallows",
+"走進海裡":"Wading into the sea",
+"游完了，走回岸上":"Done swimming, wading ashore",
+"游泳課上完了，我學會游泳了！周末天氣好就去沙灘游幾趟。":"I finished my lessons and I can swim now! On fine weekends I go to the beach for a few lengths.",
+"📱 佩佩傳訊息：「游泳課上完了，我會游泳了！周末白天來沙灘找我～」":"📱 Peipei sends a message: “Lessons done, I can swim! Come and find me at the beach on a weekend~”",
 };
