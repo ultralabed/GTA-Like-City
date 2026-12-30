@@ -1260,4 +1260,8 @@ const EN_TPL=[
 [["📱 ","傳訊息：「我存夠錢，腳踏車買到了！以後上下班都騎車～」"],"📱 ⟦1⟧ sends a message: “I saved enough and got a bicycle! From now on I ride it to work~”"],
 [["我在存錢上游泳課，存了 "," 天，還差 "," 天。"],"I’m saving up for swimming lessons. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
 [["我在存錢上游泳課，存了 "," 天，存夠了！"],"I’m saving up for swimming lessons. Days saved: ⟦1⟧. I have enough now!"],
+[["我在存錢學做衣服，存了 "," 天，還差 "," 天。"],"I’m saving up for sewing classes. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
+[["我在存錢學做衣服，存了 "," 天，存夠了！"],"I’m saving up for sewing classes. Days saved: ⟦1⟧. I have enough now!"],
+[["📱 ","傳訊息：「旅行的錢存夠了！明天去離島玩一天～」"],"📱 ⟦1⟧ sends a message: “I have saved enough for my trip! Tomorrow I’m off to an island for a day~”"],
+[["📱 ","傳訊息：「我回來了！帶了一盆小棕櫚擺在門口，有空來找我～」"],"📱 ⟦1⟧ sends a message: “I’m back! I put a little palm by my door. Come and see me~”"],
 ];

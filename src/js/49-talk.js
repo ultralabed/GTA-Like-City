@@ -1397,6 +1397,7 @@ function busyTalk(n){const S=n.o.shift;if(!S)return'我現在沒有上班，日�
   const how=Object.values(ACT).some(A=>A.only===n.o.name&&A.type==='exit')?'自己開車去':'搭公車去';
   return(S[0]>S[1]?'我在街外上夜班，平日 '+a+' 到隔天 '+b:'我在街外上班，平日 '+a+' 到 '+b)+'，'+how+'。'+off;}
 function dreamTalk(n,J){const d=dreams[n.o.name],got=(d||[0])[0],[what,need]=dreamGoal(J,d);
+  if(J.trip&&d&&d[2]&&!tripBack(n.o.name))return day<d[2]?'旅行的錢存夠了，明天就出發！':'旅行的錢存夠了，今天出發！';
   return(d&&d[2]&&J.got||'')+'我在存錢'+what+'，存了 '+got+(got<need?' 天，還差 '+(need-got)+' 天。':' 天，存夠了！');}
 function offer(n){                                                          // think of something this person would like done
   const others=people.filter(m=>m!==n&&m.home>=0&&!m.hidden&&m.home!==n.home);     // only people with an address can get a letter
@@ -2149,6 +2150,8 @@ function showTalk(n,line,opts){
   if(plush>0&&n.plushDay!==day&&!n.guard)add('🧸 送你一隻娃娃（你有 '+plush+' 隻）',()=>plushGive(n));
   if(quest&&quest.type==='iceRun'&&quest.from===n&&myIceT>0)add('🍦 冰淇淋車老闆請我送這支給你',()=>iceRunGive(n));
   {const P=parked.find(q=>q.owner===n&&!q.away);if(P)add('可以載我一程嗎？',()=>liftMenu(n,P));}
+  if(tripBack(n.o.name))add('🎁 旅行好玩嗎？',()=>{const first=!stats.souvenir;if(first){stats.souvenir=1;stam=1;n.like=Math.min(5,n.like+.5);saveGame();}
+    showTalk(n,'好玩！海好藍喔。門口那盆小棕櫚就是帶回來的。'+(first?'這盒鳳梨酥給你吃。（體力補滿了）':''));});
   {const P=homeCars().find(q=>q.owner===n&&q.dent);if(P)add('🙇 對不起，我剛剛不小心撞到你的車……',()=>dentConfess(n,P));}
   if(n.lostTo&&buddy!==n){if(!buddy&&!quest)add('🧭 我帶你去'+n.lostTo.name,()=>guideStart(n));add('👉 跟對方說'+n.lostTo.name+'怎麼走',()=>guideTell(n));}
   if(held&&held.kind==='stool'&&held.house===n.home)add('🪑 把小板凳還給你',()=>stoolGive(n));

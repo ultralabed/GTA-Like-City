@@ -86,8 +86,8 @@ const GOALS={                                                           // type 
 const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂',dream:['買車',5],got:'車子買到了，就停在我家門口！',next:['開一家小飾品店',10],car:{x:-23.2,z:16.2,col:0xd772a8}},
   '佩佩':{at:[34.7,68.4],yaw:0,lead:3,label:'夕陽車行上班',shop:'夕陽車行',dream:['買腳踏車',4],got:'腳踏車買到了，現在我騎車上下班！',next:['上游泳課',6],
     bikeLead:2.25,bike:{home:[-22.6,2.95],work:[36.5,69.3],col:0x8a5fd0}},
-  '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true,dream:['去旅行',7]}};
-// Long-term goals: one step of saving for each workday finished (the clock passing the end of their shift, if they stood in the shop at all that day: not when off sick). No weekends, no typhoon days. Nothing happens yet when full.
+  '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true,dream:['去旅行',7],got:'旅行回來了，好好玩！',next:['學做衣服',8],trip:true}};
+// Long-term goals: one step of saving for each workday finished (the clock passing the end of their shift, if they stood in the shop at all that day: not when off sick). No weekends, no typhoon days. What happens when full is each dream's own: a car, a bicycle, a day's trip.
 let dreamClock=null;
 // a dream is [workdays saved, last day counted, 1 once the first one has come true]
 const dreamGoal=(J,d)=>d&&d[2]&&J.next?J.next:J.dream;
@@ -123,7 +123,30 @@ function townLate(n,J){const S=J.at,s=n.o.shift;if(n.goal.id!=='work'||n.phase==
   if(Math.hypot(S[0]-pos.x,S[1]-pos.z)<45||!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<45){   // you could see it: someone still at the bus stop gives up on the bus and walks, everyone else just keeps walking
     if(!n.hidden&&n.phase==='at'&&ACT[n.act].bus===2&&!busAt(2)){n.want=k;react(n,'公車一直不來，我用走的好了。',2.4,null);}return;}
   n.busT=0;n.want=n.act=k;n.path=[];n.settle=0;n.from=null;n.pos.set(S[0],0,S[1]);n.y=n.stand;n.yaw=J.yaw;n.phase='at';n.hidden=false;n.root.visible=true;n.root.position.set(S[0],n.y,S[1]);stats.townLate=(stats.townLate||0)+1;}
-function dreamStep(){for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift||isWeekend()||typhoonNow())continue;townLate(n,J);if(!n.hidden&&n.goal.id==='work'&&n.phase==='at'&&ACT[n.act].type==='townWork')n.shopDay=day;}
+// A trip (J.trip): once the money is there, d[2] holds the day they go. Away from 7 to 21 that day, then home with something for the doorstep
+const tripAway=n=>{const J=TOWN_JOBS[n.o.name],d=dreams[n.o.name];return !!(J&&J.trip&&d&&d[2]===day&&clock>=7&&clock<21);};
+const tripBack=name=>{const J=TOWN_JOBS[name],d=dreams[name];return !!(J&&J.trip&&d&&d[2]&&(day>d[2]||day===d[2]&&clock>=21));};
+// while away they are out of sight; returns true when there is nothing else for them to do this frame
+function tripStep(n,dt){const d=dreams[n.o.name];
+  if(tripAway(n)){if(n.onTrip)return true;
+    if(n.sick>0||n.inClinic||typhoonNow()){d[2]=day+1;n.bye=null;return false;}   // not today after all: tomorrow
+    if(n.riding||n.onRoof||n.climbH>0||buddy===n||quest&&(quest.from===n||quest.to===n||quest.who===n))return false;   // busy with you: they leave afterwards
+    if(!n.hidden&&Math.hypot(n.pos.x-pos.x,n.pos.z-pos.z)<20){if(n.bye==null){n.bye=3;react(n,'我要出發去旅行啦，晚上見！',3,'wave');}n.bye-=dt;if(n.bye>0)return false;}
+    n.bye=null;n.react=null;n.onTrip=true;n.hidden=true;n.root.visible=false;n.tag.hidden=true;n.path=[];n.phase='at';n.want=n.act=Object.keys(ACT).find(k=>ACT[k].bus===2)||n.act;stats.trip=(stats.trip||0)+1;return true;}
+  if(n.onTrip){n.onTrip=false;const S=ACT[n.act].ap;n.pos.set(S[0],0,S[1]);n.y=n.stand;n.root.position.set(S[0],n.y,S[1]);n.hidden=false;n.root.visible=true;n.resume=null;endGoal(n,false);
+    sfxBell();say('📱 '+n.o.name+'傳訊息：「我回來了！帶了一盆小棕櫚擺在門口，有空來找我～」');}
+  return false;}
+const dreamPalms={};
+function dreamTripStep(){for(const name in TOWN_JOBS){const J=TOWN_JOBS[name];if(!J.trip)continue;const d=dreams[name];
+    if(d&&!d[2]&&d[0]>=J.dream[1]){d[2]=day+1;d[0]=0;sfxBell();saveGame();say('📱 '+name+'傳訊息：「旅行的錢存夠了！明天去離島玩一天～」');}
+    let g=dreamPalms[name];const on=tripBack(name);
+    if(on&&!g){const F=houses[people.find(n=>n.o.name===name).home].front,mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});g=dreamPalms[name]=new THREE.Group();
+      const add=(geo,c,x,y,z)=>{const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);g.add(m);return m;};
+      add(new THREE.CylinderGeometry(.22,.16,.34,10),0xc4673f,0,.17,0);add(new THREE.CylinderGeometry(.035,.05,.62,6),0x8a6240,0,.63,0);
+      for(let i=0;i<6;i++){const leaf=add(new THREE.ConeGeometry(.09,.52,4),0x3f9a52,0,.98,0);leaf.geometry.translate(0,.26,0);leaf.rotation.set(0,i*Math.PI/3,1.2,'YXZ');leaf.scale.z=.25;}
+      g.position.set(F.x-F.dz*.95+F.dx*.12,0,F.z+F.dx*.95+F.dz*.12);g.userData.dyn=true;scene.add(g);}
+    if(g)g.visible=on;}}
+function dreamStep(){dreamTripStep();for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift||isWeekend()||typhoonNow()||tripAway(n))continue;townLate(n,J);if(!n.hidden&&n.goal.id==='work'&&n.phase==='at'&&ACT[n.act].type==='townWork')n.shopDay=day;}
   const was=dreamClock;dreamClock=clock;if(was===null||clock<=was||isWeekend()||typhoonNow())return;
   let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift)continue;const end=n.o.shift[1];if(!(was<end&&clock>=end)||n.shopDay!==day)continue;
     const d=dreams[n.o.name]||(dreams[n.o.name]=[0,-1]);if(d[1]===day||d[0]>=dreamGoal(J,d)[1])continue;d[0]++;d[1]=day;got=true;}
@@ -549,6 +572,7 @@ const ladderBusy=(R,me)=>people.some(m=>m!==me&&!m.hidden&&((m.climbH>0&&!m.onRo
 function updNPC(n,dt,t){
   if(n.riding){n.pos.x=pos.x;n.pos.z=pos.z;n.tag.hidden=true;return;}       // sitting in your car
   if(n.inClinic){n.hidden=true;n.root.visible=false;n.tag.hidden=true;return;}   // taken to the clinic by ambulance: out of sight until they walk out again
+  if(TOWN_JOBS[n.o.name]&&TOWN_JOBS[n.o.name].trip&&tripStep(n,dt))return;
   brain(n,dt);
   const want=sched(n);
   if(want!==n.act){
