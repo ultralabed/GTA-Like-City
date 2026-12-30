@@ -92,10 +92,13 @@ const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂�
     done:'游泳課上完了，我學會游泳了！周末天氣好就去沙灘游幾趟。',news:'📱 佩佩傳訊息：「游泳課上完了，我會游泳了！周末白天來沙灘找我～」'},
   '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true,dream:['去旅行',7],got:'旅行回來了，好好玩！',next:['學做衣服',8],trip:true,
     done:'衣服做好了！第一件作品就掛在晚霞衣舖，有空去看看。',news:'📱 雅婷傳訊息：「我做的第一件衣服掛在晚霞衣舖了，快去看看！」'},
-  // these three work on the street too, with no long-term goal yet
-  '志明':{at:[-32.6,64.6],yaw:0,lead:3,label:'夕陽修車廠上班',shop:'夕陽修車廠'},
-  '阿明':{at:[-50.2,62.3],yaw:0,lead:3,label:'加油站小舖上班',shop:'加油站小舖'},
-  '淑芬':{at:[3.3,66.2],yaw:0,lead:2.5,label:'夕陽診所分院上班',shop:'夕陽診所分院',bus:true}};
+  // these three work on the street too. Their goals leave something small to look at (deco, see dreamDecoStep): after = what they say once it is there
+  '志明':{at:[-32.6,64.6],yaw:0,lead:3,label:'夕陽修車廠上班',shop:'夕陽修車廠',dream:['買木料做長椅',4],deco:'bench',
+    after:'長椅做好了，就擺在我家前面，走累了可以去看看。',news:'📱 志明傳訊息：「長椅做好了！就擺在我家前面，有空來看看～」'},
+  '阿明':{at:[-50.2,62.3],yaw:0,lead:3,label:'加油站小舖上班',shop:'加油站小舖',dream:['養一隻小狗',5],deco:'puppy',
+    after:'我養小狗了！牠的狗屋就在我家門邊。',news:'📱 阿明傳訊息：「我養小狗了！狗屋就在我家門邊，來看牠～」'},
+  '淑芬':{at:[3.3,66.2],yaw:0,lead:2.5,label:'夕陽診所分院上班',shop:'夕陽診所分院',bus:true,dream:['學畫畫',6],deco:'sign',
+    after:'畫畫課上完了！診所分院門口那塊招牌是我畫的。',news:'📱 淑芬傳訊息：「我畫的招牌掛在診所分院門口了，快去看看！」'}};
 // Long-term goals: one step of saving for each workday finished (the clock passing the end of their shift, if they stood in the shop at all that day: not when off sick). No weekends, no typhoon days. What happens when full is each dream's own: a car, a bicycle, a day's trip.
 let dreamClock=null;
 // a dream is [workdays saved, last day counted, 1 once the first one has come true]
@@ -198,9 +201,33 @@ function dreamTripStep(){for(const name in TOWN_JOBS){const J=TOWN_JOBS[name];if
       for(let i=0;i<6;i++){const leaf=add(new THREE.ConeGeometry(.09,.52,4),0x3f9a52,0,.98,0);leaf.geometry.translate(0,.26,0);leaf.rotation.set(0,i*Math.PI/3,1.2,'YXZ');leaf.scale.z=.25;}
       g.position.set(F.x-F.dz*.95+F.dx*.12,0,F.z+F.dx*.95+F.dz*.12);g.userData.dyn=true;scene.add(g);}
     if(g)g.visible=on;}}
-function dreamStep(){dreamTripStep();for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift||isWeekend()||typhoonNow()||tripAway(n))continue;townLate(n,J);if(!n.hidden&&n.goal.id==='work'&&n.phase==='at'&&ACT[n.act].type==='townWork')n.shopDay=day;}
+// What 志明, 阿明 and 淑芬 end up with: a bench, a puppy in a kennel, a painted board. Small, flat against something and off every path, so they have no collision
+const dreamDecos={};
+function decoMake(name,kind){const g=new THREE.Group(),mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshStandardMaterial({color:c,roughness:.8}));
+  const add=(geo,c,x,y,z)=>{const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;},B=(w,h,d,c,x,y,z)=>add(new THREE.BoxGeometry(w,h,d),c,x,y,z);
+  if(kind==='sign'){const c=cv(256,320),q=c.getContext('2d');q.fillStyle='#fff3dc';q.fillRect(0,0,256,320);
+    q.fillStyle='#f6b26b';q.fillRect(14,14,228,150);q.fillStyle='#e8553d';q.beginPath();q.arc(128,164,62,Math.PI,0);q.fill();q.fillStyle='#2f8f9a';q.fillRect(14,164,228,60);
+    q.strokeStyle='#dff6f2';q.lineWidth=5;for(const[x,y]of[[50,186],[140,202],[176,180]]){q.beginPath();q.moveTo(x,y);q.lineTo(x+40,y);q.stroke();}
+    q.fillStyle='#2f7d5a';q.font='bold 50px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText('平安健康',128,272);
+    B(.82,1.02,.04,0x8a5a32,0,1.45,0);const p=new THREE.Mesh(new THREE.PlaneGeometry(.74,.93),new THREE.MeshStandardMaterial({map:tex(c,false),roughness:.9}));p.position.set(0,1.45,.022);g.add(p);
+    g.position.set(4.7,0,townAt.clinicB.z+townAt.clinicB.d/2+WALL_T+.03);}
+  else{const F=houses[people.find(n=>n.o.name===name).home].front;   // every house these two live in faces -z
+    if(kind==='bench'){for(const z of[-.13,.03])B(1.3,.05,.14,0xb9824c,0,.45,z);for(const y of[.66,.84])B(1.3,.13,.04,0xb9824c,0,y,.16);
+      for(const x of[-.56,.56]){B(.07,.45,.36,0x4a3a30,x,.22,-.04);B(.07,.5,.05,0x4a3a30,x,.68,.19);}g.position.set(F.x+2,0,F.z-.9);}
+    else{const wall=0xd9785a,roof=0x5a3a4a,fur=0xe6b96e,dark=0x2a1c14;B(.6,.46,.55,wall,0,.23,0);for(const k of[-1,1]){const r=B(.46,.05,.66,roof,k*.17,.57,0);r.rotation.z=-k*.62;}
+      B(.24,.3,.02,dark,0,.15,-.28);B(.2,.2,.28,fur,.5,.17,-.1);B(.18,.17,.17,fur,.5,.36,-.25);B(.09,.07,.07,0xf4ddb0,.5,.32,-.36);B(.035,.03,.02,dark,.5,.34,-.4);
+      for(const k of[-1,1]){B(.05,.1,.05,roof,.5+k*.09,.45,-.22);B(.02,.025,.01,dark,.5+k*.045,.39,-.338);B(.06,.09,.06,fur,.5+k*.07,.045,-.2);}
+      const t=B(.04,.17,.04,fur,.5,.29,.07);t.rotation.x=.6;g.position.set(F.x-1.75,0,F.z-.42);}}
+  g.userData.dyn=true;scene.add(g);return g;}
+function dreamDecoStep(){for(const name in TOWN_JOBS){const J=TOWN_JOBS[name];if(!J.deco)continue;const d=dreams[name];
+    if(d&&!d[2]&&d[0]>=J.dream[1]){d[2]=1;d[0]=0;saveGame();setTimeout(()=>{sfxBell();say(J.news);},8000);}   // late for the same reason as in dreamStep
+    let g=dreamDecos[name];const on=!!(d&&d[2]);
+    if(on&&!g)g=dreamDecos[name]=decoMake(name,J.deco);
+    if(g)g.visible=on;}}
+function dreamStep(){dreamTripStep();dreamDecoStep();for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift||isWeekend()||typhoonNow()||tripAway(n))continue;townLate(n,J);if(!n.hidden&&n.goal.id==='work'&&n.phase==='at'&&ACT[n.act].type==='townWork')n.shopDay=day;}
   const was=dreamClock;dreamClock=clock;if(was===null||clock<=was||isWeekend()||typhoonNow())return;
-  let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!J.dream||!n.o.shift)continue;const end=n.o.shift[1];if(!(was<end&&clock>=end)||n.shopDay!==day)continue;
+  let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!J.dream||!n.o.shift||J.deco&&dreams[n.o.name]&&dreams[n.o.name][2])continue;   // nothing after the deco yet
+    const end=n.o.shift[1];if(!(was<end&&clock>=end)||n.shopDay!==day)continue;
     const d=dreams[n.o.name]||(dreams[n.o.name]=[0,-1]);if(d[1]===day||d[0]>=dreamGoal(J,d)[1])continue;d[0]++;d[1]=day;got=true;
     if(dreamDone(n.o.name))setTimeout(()=>{sfxBell();say(J.news);},8000);}   // a few seconds late: on a Friday the night market opens on the stroke of six and would cover it
   if(got)saveGame();}

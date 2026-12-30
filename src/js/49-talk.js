@@ -1400,6 +1400,7 @@ function busyTalk(n){const S=n.o.shift;if(!S)return'我現在沒有上班，日�
 function dreamTalk(n,J){if(!J.dream)return'';const d=dreams[n.o.name],got=(d||[0])[0],[what,need]=dreamGoal(J,d);
   if(J.trip&&d&&d[2]&&!tripBack(n.o.name))return day<d[2]?'旅行的錢存夠了，明天就出發！':'旅行的錢存夠了，今天出發！';
   if(dreamDone(n.o.name))return J.done;
+  if(J.deco&&d&&d[2])return J.after;
   return(d&&d[2]&&J.got||'')+'我在存錢'+what+'，存了 '+got+(got<need?' 天，還差 '+(need-got)+' 天。':' 天，存夠了！');}
 function offer(n){                                                          // think of something this person would like done
   const others=people.filter(m=>m!==n&&m.home>=0&&!m.hidden&&m.home!==n.home);     // only people with an address can get a letter
