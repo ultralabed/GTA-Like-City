@@ -333,4 +333,5 @@ function gasMenu(line){const P=townAt.gasShop;if(ride){say('先下車，走進�
 function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
   if(!radar&&!P.noLabel){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}
   if(!radar){g.fillStyle='#fff';g.fillText(cvT('⛽夕陽加油站'),X(GAS.x),Y(GAS.z-3));}
+  if(!radar&&stallOn()){g.fillStyle='#fff';g.fillText(cvT('🎀春嬌的小飾品'),X(STALL.x),Y(STALL.z-7));}
   carLotMap(g,X,Y,k,radar);}

@@ -1244,6 +1244,8 @@ const EN_TPL=[
 [["我在街外上夜班，平日 "," 到隔天 ","，自己開車去。"],"I work the night shift outside the neighbourhood, weekdays ⟦1⟧ to ⟦2⟧ the next morning, and I drive there."],
 [["我在街外上夜班，平日 "," 到隔天 ","，搭公車去。"],"I work the night shift outside the neighbourhood, weekdays ⟦1⟧ to ⟦2⟧ the next morning, and I take the bus."],
 [["我在上學呀！星期一到星期五，"," 去，"," 放學。"],"I’m at school! Monday to Friday, I leave at ⟦1⟧ and finish at ⟦2⟧."],
+[["我在自己的小飾品攤上班，平日 "," 到 ","，走路過去。"],"I work at my own trinket stall, weekdays ⟦1⟧ to ⟦2⟧, and I walk there."],
+[["春嬌：「歡迎！這頂草帽是我自己編的。」你有 $","。"],"Chun Jiao: “Welcome! I wove this straw hat myself.” You have $⟦1⟧."],
 [["我在夕陽食堂上班，平日 "," 到 ","，走路過去。"],"I work at Sunset Diner, weekdays ⟦1⟧ to ⟦2⟧, and I walk there."],
 [["我在夕陽車行上班，平日 "," 到 ","，走路過去。"],"I work at Sunset Motors, weekdays ⟦1⟧ to ⟦2⟧, and I walk there."],
 [["我在夕陽車行上班，平日 "," 到 ","，騎腳踏車過去。"],"I work at Sunset Motors, weekdays ⟦1⟧ to ⟦2⟧, and I ride my bike there."],

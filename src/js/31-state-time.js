@@ -33,6 +33,7 @@ $('bOrb').onclick=()=>{G.orb=!G.orb;applySwitches();
 /* ---------- time: the clock runs, the sun and moon move, the light changes ---------- */
 let seasonLabel='';let day=5;                                                                // which day it is; day%7: 0 Sunday ... 5 Friday, 6 Saturday. The game starts on a Friday evening.
 const DOW='日一二三四五六',isWeekend=()=>day%7===0||day%7===6;
+let trinket=0;   // 春嬌's straw hat: 0 not bought, 1 put away, 2 on your head
 const dreams={};   // neighbours' savings goals: name -> [workdays saved, last day counted, first dream come true]; kept in the save file
 let clock=WORLD.clock,speedIdx=1,sliding=false;
 const SPEEDS=[[0,'暫停'],[2/60,'正常'],[15/60,'快轉']];   // game hours per real second

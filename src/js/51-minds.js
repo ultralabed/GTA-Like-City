@@ -84,7 +84,9 @@ const GOALS={                                                           // type 
 // neighbours whose job is at one of the shops on the shopping street: they walk there, stand inside all shift and walk home again.
 // lead = how many game hours before the shift they set off (the walk is long)
 // bus:true = takes the south line from the side-street stop to 南路站 and walks in from there (going home they walk)
-const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂',dream:['買車',5],got:'車子買到了，就停在我家門口！',next:['開一家小飾品店',10],car:{x:-23.2,z:16.2,col:0xd772a8}},
+const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂',dream:['買車',5],got:'車子買到了，就停在我家門口！',next:['開一家小飾品店',10],car:{x:-23.2,z:16.2,col:0xd772a8},
+    done:'我的小飾品攤開張了！上班時間來看看，有我自己編的草帽。',news:'📱 春嬌傳訊息：「我的小飾品攤開張了，就在食堂和衣舖中間，上班時間來看看～」',
+    stall:{at:[-13.5,66.4],shop:'自己的小飾品攤',label:'在小飾品攤顧攤'}},
   '佩佩':{at:[34.7,68.4],yaw:0,lead:3,label:'夕陽車行上班',shop:'夕陽車行',dream:['買腳踏車',4],got:'腳踏車買到了，現在我騎車上下班！',next:['上游泳課',6],
     bikeLead:2.25,bike:{home:[-22.6,2.95],work:[36.5,69.3],col:0x8a5fd0},
     done:'游泳課上完了，我學會游泳了！周末天氣好就去沙灘游幾趟。',news:'📱 佩佩傳訊息：「游泳課上完了，我會游泳了！周末白天來沙灘找我～」'},
@@ -109,6 +111,47 @@ function dreamCarStep(){for(const name in TOWN_JOBS){const J=TOWN_JOBS[name],P=J
       if(!C){const m=carMesh(P.col,'hatch');m.g.position.set(P.x,0,P.z);m.g.userData.dyn=true;m.rider.visible=false;carLights(m,false,true);C=dreamCars[name]={m,col,cells:[],out:false};col.P=C.P={c:m,m:{x:P.x,z:P.z,owner:name},owner:people.find(n=>n.o.name===name),away:false};}   // bumping it is bumping a neighbour's car, like any other (dentParked)
       C.out=true;C.m.g.visible=true;if(dreamDents[name]){C.P.dent=true;C.P.dentFee=dreamDents[name];dentShow(C.P,true);delete dreamDents[name];}colliders.push(C.col);crateGrid(C);crateReroute(C);reps=null;}
     else if(!on&&C&&C.out){C.out=false;C.m.g.visible=false;colliders.splice(colliders.indexOf(C.col),1);for(const k of C.cells)grid[k]=0;C.cells=[];reps=null;for(const c of allCrates())if(colliders.includes(c.col))crateGrid(c);}}}
+// 春嬌's stall: an open table under a parasol in the gap between the diner and the boutique. Once it is there she works behind it (same hours)
+// and sells the one thing only she has, a straw hat you can wear.
+const STALL={x:-13.5,z:67.15,price:60};
+let stall=null;
+const stallOn=()=>dreamDone('春嬌');
+const stallKeeper=()=>{const n=people.find(n=>n.o.name==='春嬌');return n&&!n.hidden&&n.phase==='at'&&ACT[n.act].type==='townWork'&&stallOn()?n:null;};
+function stallMake(){const g=new THREE.Group(),mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}),wood=mat(0x9a6a3c),cloth=mat(0xd772a8),pale=mat(0xfff1dc),straw=mat(0xe2c275);
+  const add=(geo,m,x,y,z)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;g.add(q);return q;},B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||14);
+  add(B(1.4,.06,.62),wood,0,.76,0);add(B(1.44,.34,.02),cloth,0,.6,.32);for(const k of[-1,1])for(const j of[-1,1])add(B(.06,.74,.06),wood,k*.64,.37,j*.25);
+  add(C(.025,.025,2.3,8),wood,.82,1.15,0);add(new THREE.ConeGeometry(1.15,.34,10),cloth,.82,2.38,0);add(C(.05,.05,.08,8),pale,.82,2.57,0);
+  for(const x of[-.46,-.1]){add(C(.17,.17,.02),straw,x,.8,.03);add(C(.09,.1,.09),straw,x,.85,.03);add(C(.102,.102,.025),cloth,x,.825,.03);}
+  for(let i=0;i<6;i++)add(new THREE.SphereGeometry(.028,8,6),mat([0xd9a521,0x3f8a9a,0xf0705c][i%3]),.22+(i%3)*.16,.815,i<3?-.1:.1);
+  const c=cv(384,96),q=c.getContext('2d');q.fillStyle='#8c2f6a';q.fillRect(0,0,384,96);q.fillStyle='#fff6dc';q.font='bold 46px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText('春嬌的小飾品',192,50);
+  add(new THREE.PlaneGeometry(1.2,.3),new THREE.MeshBasicMaterial({map:tex(c,false)}),0,.6,.335).castShadow=false;
+  const hit=new THREE.Mesh(B(1.5,.7,.75),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(STALL.x,.95,STALL.z);hit.userData={dyn:true,tip:'點一下：看小飾品',act:()=>stallMenu()};
+  g.position.set(STALL.x,0,STALL.z);g.userData.dyn=true;scene.add(g);
+  return{g,hit,col:[STALL.x-.72,STALL.x+.72,STALL.z-.33,STALL.z+.34],cells:[],out:false};}
+function dreamStallStep(){const J=TOWN_JOBS['春嬌'],on=stallOn();if(!J.old)J.old={at:J.at,shop:J.shop,label:J.label};
+  if(on&&!(stall&&stall.out)){const c=[STALL.x-.72,STALL.x+.72,STALL.z-.33,STALL.z+.34],inside=(x,z,r)=>x>c[0]-r&&x<c[1]+r&&z>c[2]-r&&z<c[3]+r;   // it waits while you, a vehicle or a neighbour is standing there
+    if(inside(ride?ride.x:pos.x,ride?ride.z:pos.z,ride?2.2:.4)||rides.some(r=>!r.away&&inside(r.x,r.z,2))||people.some(n=>!n.hidden&&inside(n.pos.x,n.pos.z,.3)))return;}
+  const S=on?J.stall:J.old;
+  if(J.at!==S.at){Object.assign(J,{at:S.at,shop:S.shop,label:S.label});const k=Object.keys(ACT).find(k=>ACT[k].type==='townWork'&&ACT[k].only==='春嬌');ACT[k].ap=S.at;ACT[k].label=S.label;
+    const n=people.find(n=>n.o.name==='春嬌');if(n&&n.act===k&&!n.hidden&&n.phase==='at'){n.pos.set(S.at[0],0,S.at[1]);n.y=n.stand;n.yaw=J.yaw;n.root.position.set(S.at[0],n.y,S.at[1]);}
+    else if(n&&n.want===k){n.path=[];begin(n);}}   // already on the way: head for the new spot
+  if(on&&!(stall&&stall.out)){if(!stall)stall=stallMake();stall.out=true;stall.g.visible=true;g_add();}
+  else if(!on&&stall&&stall.out){stall.out=false;stall.g.visible=false;interact.splice(interact.indexOf(stall.hit),1);scene.remove(stall.hit);colliders.splice(colliders.indexOf(stall.col),1);for(const k of stall.cells)grid[k]=0;stall.cells=[];reps=null;for(const c of allCrates())if(colliders.includes(c.col))crateGrid(c);}
+  function g_add(){scene.add(stall.hit);stall.hit.updateMatrixWorld();interact.push(stall.hit);colliders.push(stall.col);crateGrid(stall);crateReroute(stall);reps=null;}}
+// the straw hat: on your head on foot, and on the you that rides the bicycle and the motorbike
+function hatShow(){for(const q of[me].concat(rides.map(r=>r.rig).filter(Boolean))){if(!q.hat){if(trinket!==2)continue;const g=q.hat=new THREE.Group(),mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),straw=mat(0xe2c275);
+      for(const[r0,r1,h,y,m]of[[.19,.2,.016,.175,straw],[.1,.115,.085,.222,straw],[.117,.118,.028,.197,mat(0xd772a8)]]){const s=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,h,18),m);s.position.y=y;g.add(s);}q.head.add(g);}
+    q.hat.visible=trinket===2;}}
+function stallMenu(line){if(ride){say('先下車，走過去再看小飾品。');return;}
+  if(Math.hypot(pos.x-STALL.x,pos.z-STALL.z)>3.5){say('走近攤子一點，才能看小飾品。');return;}
+  const here=stallKeeper();
+  const add=clinicTalk('🎀 春嬌的小飾品',line||(!here?(trinket?'春嬌不在攤子上。帽子還是可以戴上或拿下。':'春嬌不在攤子上。平日下午 2 點到晚上 10 點來。'):trinket?'春嬌：「帽子戴起來很適合你！」':'春嬌：「歡迎！這頂草帽是我自己編的。」你有 $'+cash+'。'));
+  const done=(t,msg)=>{trinket=t;hatShow();actKey='';saveGame();stallMenu(msg);};
+  if(!trinket&&here)add('買草帽 $'+STALL.price,()=>{if(!stallKeeper()){stallMenu();return;}if(cardShort(STALL.price)){stallMenu('春嬌：「草帽一頂 $60，錢帶夠再來喔。」');return;}
+    cash-=STALL.price;sfxCoin();stats.trinket=(stats.trinket||0)+1;done(2,'春嬌幫你把草帽戴上：「好看！」（按 V 可以看看自己）');});
+  if(trinket===2)add('拿下草帽',()=>done(1,'你把草帽拿下來收好。'));
+  if(trinket===1)add('戴上草帽',()=>done(2,'你戴上草帽。'));
+  add(trinket||!here?'好':'不用了，謝謝',()=>{$('talk').hidden=true;});}
 // the bicycle bought with savings: ridden to work and back. When not under them it stands by their door, or by the edge of the yard while they are at work
 const dreamBikes={};
 const hasBike=name=>{const J=TOWN_JOBS[name],d=dreams[name];return !!(J&&J.bike&&d&&d[2]);};
