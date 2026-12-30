@@ -264,7 +264,7 @@ ACT.lapSwim1={type:'lapSwim',who:'佩佩',ap:[-7.5,-11.6],yaw:Math.PI,pose:'idle
 Object.keys(TOWN_JOBS).forEach((name,i)=>{const J=TOWN_JOBS[name];ACT['townWork'+i]={type:'townWork',only:name,ap:J.at,yaw:J.yaw,pose:'window',label:J.label,owner:-1400-i,pub:true};});
 const inSpan=(sp,h)=>!!sp&&(sp[0]<sp[1]?(h>=sp[0]&&h<sp[1]):(h>=sp[0]||h<sp[1]));
 // at work right now? Weekends are free, except for people with a job on the street (the shop stays open) and visitors (their 'shift' is just time away)
-const onShift=n=>!typhoonNow()&&inSpan(TOWN_JOBS[n.o.name]?[n.o.shift[0]-(hasBike(n.o.name)?TOWN_JOBS[n.o.name].bikeLead:TOWN_JOBS[n.o.name].lead),n.o.shift[1]]:n.o.shift,clock)&&(n.visitor||n.o.job||!isWeekend());
+const onShift=n=>(n.visitor||!typhoonNow())&&inSpan(TOWN_JOBS[n.o.name]?[n.o.shift[0]-(hasBike(n.o.name)?TOWN_JOBS[n.o.name].bikeLead:TOWN_JOBS[n.o.name].lead),n.o.shift[1]]:n.o.shift,clock)&&(n.visitor||n.o.job||!isWeekend());
 const mates=n=>people.filter(m=>m!==n&&m.home===n.home&&!m.hidden);
 function freeAct(n,id){                                                 // find a spot of the right kind that nobody else is using
   const type=id==='work'&&n.o.job?'serve':GOALS[id].type;let best=null,bs=-1e9;   // someone with a job on the street works there instead of leaving

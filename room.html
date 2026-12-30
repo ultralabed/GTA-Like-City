@@ -12922,11 +12922,13 @@ function padSkirt(){let k=0;for(const P of parked){if(P.away||Math.hypot(P.c.g.p
     for(const n of people){if(n.hidden||n.riding||n.lie||n.phase!=='go'||n.pos.y>.6)continue;const dx=n.pos.x-cx,dz=n.pos.z-cz;if(Math.abs(dx)>=hx||Math.abs(dz)>=hz)continue;
       if(hx<hz){n.pos.x=cx+Math.sign(dx||1)*hx;skirtFace(n,0,1);}else{n.pos.z=cz+Math.sign(dz||1)*hz;skirtFace(n,1,0);}k++;}}return k;}
 // chairs and stools standing on the floor: someone walking (on the way somewhere) who would pass through one is slid out round its edge and turned to walk along it, the same way they go round a parked car
-function furnSkirt(){let k=0;const now=performance.now();for(const b of bodies){if((b.kind!=='chair'&&b.kind!=='stool')||b.held||b.carry||b.v.lengthSq()>.25)continue;const R=(b.kind==='chair'?.3:.2)+.2;
+function furnSkirt(dt=.05){let k=0;const now=performance.now();
+  for(const n of people){if(n.skirtFree>0)n.skirtFree-=dt;if(n.skirtT>0&&(n.skirtOff+=dt)>.6)n.skirtT=0;}   // counted per walker, not per chair: two seats side by side handed them back and forth and the clock never ran out
+  for(const b of bodies){if((b.kind!=='chair'&&b.kind!=='stool')||b.held||b.carry||b.v.lengthSq()>.25)continue;const R=(b.kind==='chair'?.3:.2)+.2;
     for(const n of people){if(n.hidden||n.riding||n.lie||n.sit||n.phase!=='go'||n.carryStool===b||Math.abs(b.p.y-n.pos.y)>.9)continue;if(n.want&&ACT[n.want]&&(ACT[n.want].stool===b||ACT[n.want].seatBody===b))continue;
-      const dx=n.pos.x-b.p.x,dz=n.pos.z-b.p.z,d2=dx*dx+dz*dz;if(d2>=R*R||(n.skirtSkip===b&&now<n.skirtSkipT))continue;
-      if(n.skirtB!==b||now-n.skirtLast>600){n.skirtB=b;n.skirtSince=now;}n.skirtLast=now;
-      if(now-n.skirtSince>4000){n.skirtSkip=b;n.skirtSkipT=now+3000;n.skirtB=null;stats.furnGiveUp=(stats.furnGiveUp||0)+1;continue;}   // wedged (a chair in a doorway, against a wall): after 4 s they just squeeze past it the old way rather than stand there forever
+      const dx=n.pos.x-b.p.x,dz=n.pos.z-b.p.z,d2=dx*dx+dz*dz;if(d2>=R*R||n.skirtFree>0)continue;
+      if(!(n.skirtT>0)||Math.hypot(n.pos.x-n.skirtX,n.pos.z-n.skirtZ)>.8){n.skirtT=1e-6;n.skirtX=n.pos.x;n.skirtZ=n.pos.z;}else if(n.skirtOff>0)n.skirtT+=Math.min(n.skirtOff,dt);n.skirtOff=0;
+      if(n.skirtT>4){n.skirtFree=3;n.skirtT=0;stats.furnGiveUp=(stats.furnGiveUp||0)+1;continue;}   // wedged (between two seats, or a chair in a doorway): after 4 s of getting nowhere they just squeeze past
       if(n.path&&n.path.length>1&&Math.hypot(n.path[0][0]-b.p.x,n.path[0][1]-b.p.z)<R){n.path.shift();stats.furnWpSkip=(stats.furnWpSkip||0)+1;}   // the next step of their route is right where the stool stands: head for the step after it instead of walking into it again and again
       const q=n.path&&n.path[0];let hx=q?q[0]-n.pos.x:Math.sin(n.yaw),hz=q?q[1]-n.pos.z:Math.cos(n.yaw);const hl=Math.hypot(hx,hz)||1;hx/=hl;hz/=hl;
       const d=Math.sqrt(d2),sg=(dz*hx-dx*hz)<0?-1:1;let ux=(d>1e-3?dx/d:0)-hz*sg*.7,uz=(d>1e-3?dz/d:0)+hx*sg*.7;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;   // pushed out a little to the side they are on, so someone walking straight at it slides round instead of being stopped dead
@@ -17398,7 +17400,7 @@ ACT.lapSwim1={type:'lapSwim',who:'佩佩',ap:[-7.5,-11.6],yaw:Math.PI,pose:'idle
 Object.keys(TOWN_JOBS).forEach((name,i)=>{const J=TOWN_JOBS[name];ACT['townWork'+i]={type:'townWork',only:name,ap:J.at,yaw:J.yaw,pose:'window',label:J.label,owner:-1400-i,pub:true};});
 const inSpan=(sp,h)=>!!sp&&(sp[0]<sp[1]?(h>=sp[0]&&h<sp[1]):(h>=sp[0]||h<sp[1]));
 // at work right now? Weekends are free, except for people with a job on the street (the shop stays open) and visitors (their 'shift' is just time away)
-const onShift=n=>!typhoonNow()&&inSpan(TOWN_JOBS[n.o.name]?[n.o.shift[0]-(hasBike(n.o.name)?TOWN_JOBS[n.o.name].bikeLead:TOWN_JOBS[n.o.name].lead),n.o.shift[1]]:n.o.shift,clock)&&(n.visitor||n.o.job||!isWeekend());
+const onShift=n=>(n.visitor||!typhoonNow())&&inSpan(TOWN_JOBS[n.o.name]?[n.o.shift[0]-(hasBike(n.o.name)?TOWN_JOBS[n.o.name].bikeLead:TOWN_JOBS[n.o.name].lead),n.o.shift[1]]:n.o.shift,clock)&&(n.visitor||n.o.job||!isWeekend());
 const mates=n=>people.filter(m=>m!==n&&m.home===n.home&&!m.hidden);
 function freeAct(n,id){                                                 // find a spot of the right kind that nobody else is using
   const type=id==='work'&&n.o.job?'serve':GOALS[id].type;let best=null,bs=-1e9;   // someone with a job on the street works there instead of leaving
@@ -20072,7 +20074,7 @@ function tickBody(now){
   for(const n of people)updNPC(n,dt,t);
   dreamBikeStep();
   const p1=performance.now();
-  updateDoors(dt);updateCars(dt);updateParked(dt);for(const r of rides)carSkirt(r);padSkirt();furnSkirt();stoolCarry();washStep(dt,t);hoseStep(dt,t);muralStep();houseWashStep(dt);stoolStep();chairStep();midCityStep();trialStep(dt);balcStep(dt,t);balcHiStep(t);balcRoofStep();balcFwStep();lostBallStep(dt);if(!ride&&!onBus)edgeSay(pos.x,pos.z);hostStayStep(dt);sparkStep(dt,t);showerStep(dt,t);updateWeather(dt);seaStep(dt,t);updatePets(dt,t);updateFar(dt,t);swingStep(dt,t);swingFlyStep(dt);steamStep(t);updateCat(dt,t);updateFlies(dt,t);updateCyclist(dt,t);patrolStep(dt,t);updateVendors(t);updateBusker(dt,t);updateGulls(dt,t);updatePigeons(dt,t);
+  updateDoors(dt);updateCars(dt);updateParked(dt);for(const r of rides)carSkirt(r);padSkirt();furnSkirt(dt);stoolCarry();washStep(dt,t);hoseStep(dt,t);muralStep();houseWashStep(dt);stoolStep();chairStep();midCityStep();trialStep(dt);balcStep(dt,t);balcHiStep(t);balcRoofStep();balcFwStep();lostBallStep(dt);if(!ride&&!onBus)edgeSay(pos.x,pos.z);hostStayStep(dt);sparkStep(dt,t);showerStep(dt,t);updateWeather(dt);seaStep(dt,t);updatePets(dt,t);updateFar(dt,t);swingStep(dt,t);swingFlyStep(dt);steamStep(t);updateCat(dt,t);updateFlies(dt,t);updateCyclist(dt,t);patrolStep(dt,t);updateVendors(t);updateBusker(dt,t);updateGulls(dt,t);updatePigeons(dt,t);
   autoT+=dt;if(autoT>.5){autoT=0;autoHome();}
   const p2=performance.now();
   acc+=dt;let steps=0;while(acc>=PH&&steps<14){physStep(PH);acc-=PH;steps++;}if(steps===14)acc=0;

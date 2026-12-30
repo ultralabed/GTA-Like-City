@@ -37,7 +37,7 @@ function tickBody(now){
   for(const n of people)updNPC(n,dt,t);
   dreamBikeStep();
   const p1=performance.now();
-  updateDoors(dt);updateCars(dt);updateParked(dt);for(const r of rides)carSkirt(r);padSkirt();furnSkirt();stoolCarry();washStep(dt,t);hoseStep(dt,t);muralStep();houseWashStep(dt);stoolStep();chairStep();midCityStep();trialStep(dt);balcStep(dt,t);balcHiStep(t);balcRoofStep();balcFwStep();lostBallStep(dt);if(!ride&&!onBus)edgeSay(pos.x,pos.z);hostStayStep(dt);sparkStep(dt,t);showerStep(dt,t);updateWeather(dt);seaStep(dt,t);updatePets(dt,t);updateFar(dt,t);swingStep(dt,t);swingFlyStep(dt);steamStep(t);updateCat(dt,t);updateFlies(dt,t);updateCyclist(dt,t);patrolStep(dt,t);updateVendors(t);updateBusker(dt,t);updateGulls(dt,t);updatePigeons(dt,t);
+  updateDoors(dt);updateCars(dt);updateParked(dt);for(const r of rides)carSkirt(r);padSkirt();furnSkirt(dt);stoolCarry();washStep(dt,t);hoseStep(dt,t);muralStep();houseWashStep(dt);stoolStep();chairStep();midCityStep();trialStep(dt);balcStep(dt,t);balcHiStep(t);balcRoofStep();balcFwStep();lostBallStep(dt);if(!ride&&!onBus)edgeSay(pos.x,pos.z);hostStayStep(dt);sparkStep(dt,t);showerStep(dt,t);updateWeather(dt);seaStep(dt,t);updatePets(dt,t);updateFar(dt,t);swingStep(dt,t);swingFlyStep(dt);steamStep(t);updateCat(dt,t);updateFlies(dt,t);updateCyclist(dt,t);patrolStep(dt,t);updateVendors(t);updateBusker(dt,t);updateGulls(dt,t);updatePigeons(dt,t);
   autoT+=dt;if(autoT>.5){autoT=0;autoHome();}
   const p2=performance.now();
   acc+=dt;let steps=0;while(acc>=PH&&steps<14){physStep(PH);acc-=PH;steps++;}if(steps===14)acc=0;
