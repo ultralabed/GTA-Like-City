@@ -1225,6 +1225,8 @@ function carSkirt(r){if(ride===r||r.away)return 0;if(r.kind==='boat')return 0;co
     const al=dx*c-dz*sn,sd=dx*sn+dz*c;if(   // forward is (cos h, -sin h), as everywhere a vehicle moves
       Math.abs(al)>=HA||Math.abs(sd)>=HS)continue;
     const q=n.path&&n.path.length>1&&n.path[0];if(q){const qx=q[0]-r.x,qz=q[1]-r.z;if(Math.abs(qx*c-qz*sn)<HA&&Math.abs(qx*sn+qz*c)<HS){n.path.shift();stats.carWpSkip=(stats.carWpSkip||0)+1;}}   // the next step of their route lies under the vehicle: aim for the one after it, or they walk back into it every frame and never get anywhere
+    const w=n.path&&n.path[0],ws=w?(w[0]-r.x)*sn+(w[1]-r.z)*c:0;
+    if(Math.abs(ws)>=HS&&ws*(sd||1)<0){const na=Math.sign(al||1)*HA;n.pos.x=r.x+na*c+sd*sn;n.pos.z=r.z-na*sn+sd*c;skirtFace(n,sn,c);k++;continue;}   // their way goes straight across it: round the nearer end, or they are pushed back to the same side for ever
     const nsd=Math.sign(sd||1)*HS;   // always out to the side they are on, so someone coming at it end-on walks along its side and past, instead of being bounced back into it forever
     n.pos.x=r.x+al*c+nsd*sn;n.pos.z=r.z-al*sn+nsd*c;skirtFace(n,c,-sn);k++;}
   return k;}

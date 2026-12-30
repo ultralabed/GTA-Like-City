@@ -91,7 +91,11 @@ const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂�
     bikeLead:2.25,bike:{home:[-22.6,2.95],work:[36.5,69.3],col:0x8a5fd0},
     done:'游泳課上完了，我學會游泳了！周末天氣好就去沙灘游幾趟。',news:'📱 佩佩傳訊息：「游泳課上完了，我會游泳了！周末白天來沙灘找我～」'},
   '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true,dream:['去旅行',7],got:'旅行回來了，好好玩！',next:['學做衣服',8],trip:true,
-    done:'衣服做好了！第一件作品就掛在晚霞衣舖，有空去看看。',news:'📱 雅婷傳訊息：「我做的第一件衣服掛在晚霞衣舖了，快去看看！」'}};
+    done:'衣服做好了！第一件作品就掛在晚霞衣舖，有空去看看。',news:'📱 雅婷傳訊息：「我做的第一件衣服掛在晚霞衣舖了，快去看看！」'},
+  // these three work on the street too, with no long-term goal yet
+  '志明':{at:[-32.6,64.6],yaw:0,lead:3,label:'夕陽修車廠上班',shop:'夕陽修車廠'},
+  '阿明':{at:[-50.2,62.3],yaw:0,lead:3,label:'加油站小舖上班',shop:'加油站小舖'},
+  '淑芬':{at:[3.3,66.2],yaw:0,lead:2.5,label:'夕陽診所分院上班',shop:'夕陽診所分院',bus:true}};
 // Long-term goals: one step of saving for each workday finished (the clock passing the end of their shift, if they stood in the shop at all that day: not when off sick). No weekends, no typhoon days. What happens when full is each dream's own: a car, a bicycle, a day's trip.
 let dreamClock=null;
 // a dream is [workdays saved, last day counted, 1 once the first one has come true]
@@ -196,7 +200,7 @@ function dreamTripStep(){for(const name in TOWN_JOBS){const J=TOWN_JOBS[name];if
     if(g)g.visible=on;}}
 function dreamStep(){dreamTripStep();for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift||isWeekend()||typhoonNow()||tripAway(n))continue;townLate(n,J);if(!n.hidden&&n.goal.id==='work'&&n.phase==='at'&&ACT[n.act].type==='townWork')n.shopDay=day;}
   const was=dreamClock;dreamClock=clock;if(was===null||clock<=was||isWeekend()||typhoonNow())return;
-  let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift)continue;const end=n.o.shift[1];if(!(was<end&&clock>=end)||n.shopDay!==day)continue;
+  let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!J.dream||!n.o.shift)continue;const end=n.o.shift[1];if(!(was<end&&clock>=end)||n.shopDay!==day)continue;
     const d=dreams[n.o.name]||(dreams[n.o.name]=[0,-1]);if(d[1]===day||d[0]>=dreamGoal(J,d)[1])continue;d[0]++;d[1]=day;got=true;
     if(dreamDone(n.o.name))setTimeout(()=>{sfxBell();say(J.news);},8000);}   // a few seconds late: on a Friday the night market opens on the stroke of six and would cover it
   if(got)saveGame();}

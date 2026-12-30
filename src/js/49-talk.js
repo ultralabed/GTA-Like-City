@@ -1397,7 +1397,7 @@ function busyTalk(n){const S=n.o.shift;if(!S)return'我現在沒有上班，日�
   const J=TOWN_JOBS[n.o.name];if(J)return'我在'+J.shop+'上班，平日 '+a+' 到 '+b+(J.bus?'，搭南線公車到南路站再走過去。':hasBike(n.o.name)?'，騎腳踏車過去。':'，走路過去。')+off+dreamTalk(n,J);
   const how=Object.values(ACT).some(A=>A.only===n.o.name&&A.type==='exit')?'自己開車去':'搭公車去';
   return(S[0]>S[1]?'我在街外上夜班，平日 '+a+' 到隔天 '+b:'我在街外上班，平日 '+a+' 到 '+b)+'，'+how+'。'+off;}
-function dreamTalk(n,J){const d=dreams[n.o.name],got=(d||[0])[0],[what,need]=dreamGoal(J,d);
+function dreamTalk(n,J){if(!J.dream)return'';const d=dreams[n.o.name],got=(d||[0])[0],[what,need]=dreamGoal(J,d);
   if(J.trip&&d&&d[2]&&!tripBack(n.o.name))return day<d[2]?'旅行的錢存夠了，明天就出發！':'旅行的錢存夠了，今天出發！';
   if(dreamDone(n.o.name))return J.done;
   return(d&&d[2]&&J.got||'')+'我在存錢'+what+'，存了 '+got+(got<need?' 天，還差 '+(need-got)+' 天。':' 天，存夠了！');}
