@@ -187,9 +187,14 @@ function carUnlockNpc(P){P.lockT=.5;stats.npcUnlock=(stats.npcUnlock||0)+1;const
 function carHome(n,P){sfxDoor(P.m.x,P.m.z);const d=Math.hypot(P.m.x-pos.x,P.m.z-pos.z);if(d>=30)return;   // the car door shuts, and if you are close by they say hello
   if(d<9&&!ride&&n.like>=2&&!n.o.kid){stats.carHomeHi=(stats.carHomeHi||0)+1;n.yaw=Math.atan2(pos.x-n.pos.x,pos.z-n.pos.z);say(n.o.name+'關上車門，看到你就揮揮手：「'+(P.why==='drive'?'我兜風回來啦！海邊風好舒服～':P.dtBuy&&P.dtDay===day?'我回來了！剛剛順路買了'+P.dtBuy+'～':'我下班回來了！今天好累喔～')+'」');return;}
   say(P.why==='drive'?n.o.name+'兜風回來了，把車停好下車，心情很好的樣子。':n.o.name+'開車回來了，把車停回自己的車位、下了車。',true);}
+// is one of your vehicles standing between a neighbour's parking space and the lane they back out into?
+function driveBlocked(P){const S=!!P.m.side,mA=S?P.m.z:P.m.x,mB=S?P.m.x:P.m.z,lane=S?LN.s:P.m.south?LN.e:LN.w,sd=Math.sign(lane-mB),b0=mB-sd,b1=lane+sd;
+  return rides.some(r=>!r.away&&!(r.S&&r.S.water)&&!(r===ride&&Math.abs(r.v)>.6)&&Math.abs((S?r.z:r.x)-mA)<2.6&&((S?r.x:r.z)-b0)*sd>0&&((S?r.x:r.z)-b1)*sd<0);}
 function updateParked(dt){for(const P of parked){if(!P.owner)P.owner=people.find(n=>n.o.name===P.m.owner);const n=P.owner;if(!n)continue;
     {const g=P.c.g,x=g.position.x,z=g.position.z,fw=(x-(P.lpx??x))*Math.cos(g.rotation.y)-(z-(P.lpz??z))*Math.sin(g.rotation.y);P.c.revOn=g.visible&&fw<-.002;P.lpx=x;P.lpz=z;}   // rolling backwards (in or out of the space): the reversing lamps come on
-    const away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
+    let away=n.hidden&&!!ACT[n.act]&&!!ACT[n.act].car;
+    if(!away)P.onFoot=false;else if(!P.away&&(P.onFoot||driveBlocked(P))){away=false;   // one of your vehicles is across their way out: the car stays at home and they go on foot
+      if(!P.onFoot){P.onFoot=true;stats.spotWalked=(stats.spotWalked||0)+1;sfxDoor(P.m.x,P.m.z);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say('🚶 '+n.o.name+'看到車道被你的車擋住了，今天只好走路出門。',true);}}
     if(away&&!P.away){P.away=true;P.flashGo=false;carUnlockNpc(P);P.t=0;P.ls=0;P.lv=0;P.youGo=0;P.honkGo=false;P.yel=P.ystop=null;P.atRed=false;P.wait=0;P.walkWait=0;P.youWait=0;P.asked=false;P.shooT=0;P.shooed=false;P.tooted=false;P.why=n.goal&&n.goal.id==='drive'?'drive':'work';P.dtHold=null;P.dtSaid=false;P.dtQ=false;P.dtX=null;P.leftOut=false;P.loGo=false;if(P.why==='drive'){n.droveDay=day;stats.npcDrives=(stats.npcDrives||0)+1;}sfxDoor(P.m.x,P.m.z);
       if(P.dent){P.dent=false;setTimeout(()=>dentShow(P,false),4000);n.mood=Math.max(0,n.mood-.1);if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(n.o.name+'走到車子旁邊：「咦，我的車怎麼凹了一塊？是誰撞的啦……」',true);}
       if(Math.hypot(P.m.x-pos.x,P.m.z-pos.z)<30)say(P.why==='drive'?n.o.name+'開車出去兜風了，週末去海邊繞一圈。':n.o.name+'開車去上班了。有自己的車，不用等公車。',true);}

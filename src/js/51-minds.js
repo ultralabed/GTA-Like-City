@@ -715,6 +715,7 @@ function updNPC(n,dt,t){
         n.atCurb=carDanger(n,q);
         if(n.atCurb){label=n.waitWhy;tyaw=Math.atan2(dx,dz);}                  // a car is coming: wait at the kerb
         else{if(d<=stp){n.pos.x=q[0];n.pos.z=q[1];n.path.shift();}else{n.pos.x+=dx/d*stp;n.pos.z+=dz/d*stp;tyaw=Math.atan2(dx,dz);}
+          if(A.car&&Math.hypot(A.ap[0]-n.pos.x,A.ap[1]-n.pos.z)<2.4){const P=parked.find(q=>q.owner===n);if(P&&driveBlocked(P))n.path=[];}   // your vehicle is over the spot by their car door: near enough, they set off from here
           if(n.edge){if(performance.now()<n.edge.until)tyaw=n.edge.yaw;else n.edge=null;}   // edging round a car: face along its side (a stale one from long ago is dropped)
           name='walk';n.ph+=dt*7.2*hurry;if(n.dash)label='跑過去接球！🏃';else if(n.lateNow)label=clock<8?'快遲到了，用跑的！🏃':'已經打鐘了，拼命跑！🏃';if(n.carryStool&&n.carryStool.carry===n)label=n.carryStool.kind==='chair'?'把椅子搬回家 🪑':'把小板凳拿回家 🪑';if(n.iceT>0&&hurry0>1.3)label='拿著冰淇淋，不敢跑 🍦';}}
     }else if(!A.chase){n.phase='in';n.settle=0;}
