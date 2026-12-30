@@ -12,7 +12,8 @@ const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,acce
   // the petrol station's little shop, behind the canopy (the station's own name is on the canopy and the map, so no second map label)
   {id:'gasShop',name:'加油站小舖',x:-48,z:61,w:8,d:5,ext:0xdfe9e6,accent:0x1f6a6e,hours:[6,22],icon:'⛽',noLabel:true,counter:[-46.8,60],menu:l=>gasMenu(l),staff:['加油站店員阿芬',1.63,0xe6b08a,0x2a1a14,0x1f7f8c,0x2e3038],tip:'點一下：跟阿芬買東西'}];
 // clothes you can only get at the boutique (same shape as SHOP_WEAR: name, top, bottom, shoes, cut, price)
-const TOWN_WEAR=[['天藍襯衫、米色長褲',0x8ecdf0,0xd8c9a4,0x7a5a3a,'shirt',95],['酒紅外套、灰褲子',0x8c2f45,0x55565e,0x1c1c22,'jacket',130],['芥末黃帽 T、墨綠褲子',0xd9a521,0x2f4a3c,0xf2f2f2,'hoodie',110]];   // x,z = middle of the room; the door faces the south road (+z)
+const TOWN_WEAR=[['天藍襯衫、米色長褲',0x8ecdf0,0xd8c9a4,0x7a5a3a,'shirt',95],['酒紅外套、灰褲子',0x8c2f45,0x55565e,0x1c1c22,'jacket',130],['芥末黃帽 T、墨綠褲子',0xd9a521,0x2f4a3c,0xf2f2f2,'hoodie',110],
+  ['雅婷做的珊瑚色襯衫、白長褲',0xf0705c,0xf4f1ea,0x2f8f8a,'shirt',120]];   // x,z = middle of the room; the door faces the south road (+z)
 const townAt={};for(const P of TOWN){if(P.dx==null)P.dx=-2.4;P.doorAt=[P.x+P.dx,P.z+P.d/2+.9];P.counter=P.counter||[P.x+.6,P.z-P.d/2+1.7];townAt[P.id]=P;}
 // the petrol station at the west end: two pumps under a canopy (x, which way the pump's screen faces), painted bays to pull into.
 // refuel() in 47-player.js takes these and the old pump by the park alike; washing, painting and tuning stay at the old one.
@@ -58,12 +59,15 @@ let townLight=null;
     cur=g;
     box(2,1,.55,M.walnut,cx,.5,cz);box(2.15,.06,.68,M.linen,cx,1.03,cz);solid(cx,cz,2.15,.68,1.06);
     hit(2.15,1.2,.75,cx,.65,cz,'點一下：看衣服',()=>boutiqueMenu());
-    TOWN_WEAR.forEach((W,i)=>{const x=P.x-3.1+i*1.15,z=back+.65,m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),top=m(W[1]),bot=m(W[2]),shoe=m(W[3]);
+    TOWN_WEAR.forEach((W,i)=>{const mine=i===3,x=mine?P.x-3.4:P.x-3.1+i*1.15,z=mine?P.z+.6:back+.65,m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),top=m(W[1]),bot=m(W[2]),shoe=m(W[3]);
       cyl(.32,.34,.05,M.walnut,x,.025,z,18);
+      // the fourth is 雅婷's first piece: its stand waits empty until she has finished her lessons (see townStep)
+      if(mine){const dn=new THREE.Group();dn.userData.dyn=true;g.add(dn);P.made=dn;cur=dn;}
       for(const k of[-1,1]){box(.13,.78,.16,bot,x+k*.09,.5,z);box(.14,.08,.26,shoe,x+k*.09,.09,z+.04);box(.09,.62,.11,top,x+k*.27,1.17,z);}
       box(.42,.64,.23,top,x,1.21,z);cyl(.05,.05,.1,M.linen,x,1.58,z,10);cyl(.12,.1,.24,M.linen,x,1.74,z,14);
       if(W[4]==='jacket')box(.1,.56,.02,M.trim,x,1.22,z+.12);else if(W[4]==='shirt')box(.03,.56,.02,M.trim,x,1.22,z+.12);else box(.24,.12,.12,top,x,1.55,z-.09);
-      solid(x,z,.7,.6,1.85);hit(.72,1.9,.65,x,.95,z,'點一下：試穿（'+W[0]+'）',()=>boutiqueMenu(null,i));});
+      if(mine){box(.46,.07,.25,M.trim,x,1.02,z);cur=g;}   // a white sash, so hers stands out
+      solid(x,z,.7,.6,1.85);hit(.72,1.9,.65,x,.95,z,mine?'點一下：看展示台':'點一下：試穿（'+W[0]+'）',mine?()=>{if(dreamDone('雅婷'))boutiqueMenu(null,i);else say('空的展示台。小雯說：「這裡留給新作品。」');}:()=>boutiqueMenu(null,i));});
     const mx=P.x+.7;box(1.02,2,.04,M.walnut,mx,1.05,back+.02);
     const mg=new THREE.PlaneGeometry(.86,1.82),uv=mg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
     const mm=new THREE.Mesh(mg,mirrorMat);mm.position.set(mx,1.06,back+.045);mm.userData={dyn:true,tip:'試衣鏡：看看自己',act:()=>boutiqueMenu()};g.add(mm);interact.push(mm);mirrors.push({mesh:mm,hw:.43,hh:.91});
@@ -182,6 +186,7 @@ function townStep(){
     if(!D.who){const S=D.staff,c=makePerson(person(S[0],S[1],S[2],S[3],S[4],S[5],0x151515,true,null,null,.8,.6,{}));
       interact[interact.length-1].userData={tip:D.tip,act:D.menu};c.root.position.set(D.x,c.stand,D.z);c.root.rotation.y=0;c.tag.hidden=true;noShade(c);D.who=c;}
     D.who.root.visible=P.clerk.root.visible;D.who.hidden=P.clerk.hidden;}
+  townAt.boutique.made.visible=townAt.boutique.inner.visible&&dreamDone('雅婷');
   neonStep();mainStarStep();
   if(near)townLight.position.set(near.x,2.3,near.z);townLight.intensity=near?.35+.9*dark:0;
   // trying something on ends when the menu goes away (closed, or taken over by another talk) or you leave the shop
@@ -200,12 +205,12 @@ function boutiqueMenu(line,pick){const P=townAt.boutique;if(ride){say('先下車
     if(mine(pick)){tryOn=null;line='你換上了自己的「'+TOWN_WEAR[pick][0]+'」。';}
     else{tryOn={was,i:pick,p};line='小雯：「你穿起來很有精神！鏡子在旁邊，喜歡再買。」（試穿中：'+TOWN_WEAR[pick][0]+'）';}}
   else if(tryOn)tryOn.p=p;
-  p.textContent=line||'小雯：「歡迎！這三套只有我們店裡有，都可以試穿。」你有 $'+cash+'。';
+  p.textContent=line||(dreamDone('雅婷')?'小雯：「歡迎！雅婷做的新衣服掛出來了，四套都可以試穿。」':'小雯：「歡迎！這三套只有我們店裡有，都可以試穿。」')+'你有 $'+cash+'。';
   if(tryOn){const i=tryOn.i,W=TOWN_WEAR[i],c=W[5];
     add('買下這套 $'+c,()=>{if(cardShort(c)){boutiqueMenu('小雯：「這套要 $'+c+' 喔，錢帶夠再來。」');return;}
       cash-=c;wearOwned.push(SHOP_WEAR.length+i);tryOn=null;sfxCoin();stats.boutique=(stats.boutique||0)+1;actKey='';saveGame();boutiqueMenu('小雯：「謝謝光臨！」這套是你的了，回家點衣櫃左邊的門也換得到。');});
     add('換回原本的衣服',()=>{endTry();boutiqueMenu();});}
-  TOWN_WEAR.forEach((W,i)=>{if(tryOn&&tryOn.i===i||outfit===id(i))return;add(mine(i)?'穿上：'+W[0]+'（已買）':'試穿：'+W[0]+' $'+W[5],()=>boutiqueMenu(null,i));});
+  TOWN_WEAR.forEach((W,i)=>{if(tryOn&&tryOn.i===i||outfit===id(i)||i===3&&!mine(i)&&!dreamDone('雅婷'))return;add(mine(i)?'穿上：'+W[0]+'（已買）':'試穿：'+W[0]+' $'+W[5],()=>boutiqueMenu(null,i));});
   mainBoutiqueButtons(add);add('不用了，謝謝',()=>{endTry();el.hidden=true;});}
 function dinerMenu(line){const P=townAt.diner;if(ride){say('先下車，走進食堂再點餐。');return;}
   if(Math.hypot(pos.x-P.counter[0],pos.z-P.counter[1])>4){say('走近櫃台一點，才能點餐。');return;}

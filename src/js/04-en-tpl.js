@@ -1150,6 +1150,7 @@ const EN_TPL=[
 [["點一下：試穿（","）"],"Click: try on (⟦1⟧)"],
 [["你換上了自己的「","」。"],"You changed into your own ⟦1⟧."],
 [["小雯：「你穿起來很有精神！鏡子在旁邊，喜歡再買。」（試穿中：","）"],"Wen: “It looks lively on you! The mirror is right there; buy it only if you like it.” (Trying on: ⟦1⟧)"],
+[["小雯：「歡迎！雅婷做的新衣服掛出來了，四套都可以試穿。」你有 $","。"],"Wen: “Welcome! Yating’s new outfit is out, and you can try all four.” You have $⟦1⟧."],
 [["小雯：「歡迎！這三套只有我們店裡有，都可以試穿。」你有 $","。"],"Wen: “Welcome! These three are only sold here, and you can try them all.” You have $⟦1⟧."],
 [["小雯：「這套要 $"," 喔，錢帶夠再來。」"],"Wen: “This outfit is $⟦1⟧. Come back with enough money.”"],
 [["穿上：","（已買）"],"Put on: ⟦1⟧ (owned)"],

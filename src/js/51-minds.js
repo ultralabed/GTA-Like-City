@@ -86,11 +86,14 @@ const GOALS={                                                           // type 
 const TOWN_JOBS={'春嬌':{at:[-22.7,63.5],yaw:0,lead:2.75,label:'夕陽食堂上班',shop:'夕陽食堂',dream:['買車',5],got:'車子買到了，就停在我家門口！',next:['開一家小飾品店',10],car:{x:-23.2,z:16.2,col:0xd772a8}},
   '佩佩':{at:[34.7,68.4],yaw:0,lead:3,label:'夕陽車行上班',shop:'夕陽車行',dream:['買腳踏車',4],got:'腳踏車買到了，現在我騎車上下班！',next:['上游泳課',6],
     bikeLead:2.25,bike:{home:[-22.6,2.95],work:[36.5,69.3],col:0x8a5fd0}},
-  '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true,dream:['去旅行',7],got:'旅行回來了，好好玩！',next:['學做衣服',8],trip:true}};
+  '雅婷':{at:[-7.4,65.6],yaw:0,lead:2.5,label:'晚霞衣舖上班',shop:'晚霞衣舖',bus:true,dream:['去旅行',7],got:'旅行回來了，好好玩！',next:['學做衣服',8],trip:true,
+    done:'衣服做好了！第一件作品就掛在晚霞衣舖，有空去看看。',news:'📱 雅婷傳訊息：「我做的第一件衣服掛在晚霞衣舖了，快去看看！」'}};
 // Long-term goals: one step of saving for each workday finished (the clock passing the end of their shift, if they stood in the shop at all that day: not when off sick). No weekends, no typhoon days. What happens when full is each dream's own: a car, a bicycle, a day's trip.
 let dreamClock=null;
 // a dream is [workdays saved, last day counted, 1 once the first one has come true]
 const dreamGoal=(J,d)=>d&&d[2]&&J.next?J.next:J.dream;
+// the second goal is full (only the ones with something to show for it carry J.done)
+const dreamDone=name=>{const J=TOWN_JOBS[name],d=dreams[name];return !!(J&&J.done&&d&&d[2]&&d[0]>=J.next[1]);};
 // the car bought with those savings stands on the grass in front of their house (nobody drives it yet)
 const dreamCars={},dreamDents={};   // dreamDents: dents from the save file, for cars that are not standing there yet
 const homeCars=()=>parked.concat(Object.values(dreamCars).filter(C=>C.out).map(C=>C.P));   // every neighbour's car that can stand at home
@@ -149,7 +152,8 @@ function dreamTripStep(){for(const name in TOWN_JOBS){const J=TOWN_JOBS[name];if
 function dreamStep(){dreamTripStep();for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift||isWeekend()||typhoonNow()||tripAway(n))continue;townLate(n,J);if(!n.hidden&&n.goal.id==='work'&&n.phase==='at'&&ACT[n.act].type==='townWork')n.shopDay=day;}
   const was=dreamClock;dreamClock=clock;if(was===null||clock<=was||isWeekend()||typhoonNow())return;
   let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift)continue;const end=n.o.shift[1];if(!(was<end&&clock>=end)||n.shopDay!==day)continue;
-    const d=dreams[n.o.name]||(dreams[n.o.name]=[0,-1]);if(d[1]===day||d[0]>=dreamGoal(J,d)[1])continue;d[0]++;d[1]=day;got=true;}
+    const d=dreams[n.o.name]||(dreams[n.o.name]=[0,-1]);if(d[1]===day||d[0]>=dreamGoal(J,d)[1])continue;d[0]++;d[1]=day;got=true;
+    if(dreamDone(n.o.name)){sfxBell();say(J.news);}}
   if(got)saveGame();}
 let townRides=false;   // off while everybody is first put in place: someone already on shift starts at the shop, not at the bus stop
 // the side-street stop, if the bus is still the shorter way from where they stand (from the shopping street they just walk)
