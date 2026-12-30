@@ -6860,6 +6860,8 @@ const EN_DICT={
 "我現在沒有上班，日子過得很悠閒。":"I don’t have a job right now. I’m taking life easy.",
 "今天颱風，不用出門。":"It is a typhoon today, so I’m staying in.",
 "今天放假。":"Today is a day off.",
+"我退休啦。最近忙著整理這幾十年的老照片，想給街坊做一本相簿。":"I’m retired. These days I’m sorting decades of old photos into an album for the neighbours.",
+"我退休了。最近在織一條長圍巾，冬天以前要織好送人。":"I’m retired. I’m knitting a long scarf, to give away before winter.",
 "去沙灘游泳":"going for a swim at the beach",
 "在淺水區游泳":"swimming in the shallows",
 "走進海裡":"Wading into the sea",

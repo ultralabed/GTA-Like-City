@@ -1390,13 +1390,15 @@ function describe(n){const g=n.goal,G=GOALS[g.id],pr=progress(n);
   return(n.phase==='at'?'我在'+G.label+(pr>=0?'，做了 '+Math.round(pr*100)+'% 了。':'。'):'我正要去'+G.label+'。')+(n.need[low]<.35?feel:'其他都還好。');}
 // 「最近在忙什麼？」: where they work and when, from the same data that sends them out of the door, plus their savings goal
 const hhmm=t=>Math.floor(t)+':'+String(Math.round(t%1*60)).padStart(2,'0');
-function busyTalk(n){const S=n.o.shift;if(!S)return'我現在沒有上班，日子過得很悠閒。';
+// the two who are retired
+const HOME_BUSY={'老陳':'我退休啦。最近忙著整理這幾十年的老照片，想給街坊做一本相簿。','秀蘭':'我退休了。最近在織一條長圍巾，冬天以前要織好送人。'};
+function busyTalk(n){const S=n.o.shift;if(!S)return HOME_BUSY[n.o.name]||'我現在沒有上班，日子過得很悠閒。';
   const a=hhmm(S[0]),b=hhmm(S[1]),off=typhoonNow()?'今天颱風，不用出門。':isWeekend()&&!n.o.job?'今天放假。':'';
   if(n.o.kid)return'我在上學呀！星期一到星期五，'+a+' 去，'+b+' 放學。'+off;
-  if(n.o.job==='shop')return'我在夕陽商店顧店，每天 '+a+' 到 '+b+'。'+off;
+  if(n.o.job==='shop')return'我在夕陽商店顧店，每天 '+a+' 到 '+b+'。'+off+dreamTalk(n,TOWN_OUT[n.o.name]||{});
   const J=TOWN_JOBS[n.o.name];if(J)return'我在'+J.shop+'上班，平日 '+a+' 到 '+b+(J.bus?'，搭南線公車到南路站再走過去。':hasBike(n.o.name)?'，騎腳踏車過去。':'，走路過去。')+off+dreamTalk(n,J);
-  const how=Object.values(ACT).some(A=>A.only===n.o.name&&A.type==='exit')?'自己開車去':'搭公車去';
-  return(S[0]>S[1]?'我在街外上夜班，平日 '+a+' 到隔天 '+b:'我在街外上班，平日 '+a+' 到 '+b)+'，'+how+'。'+off;}
+  const O=TOWN_OUT[n.o.name]||{at:'街外'},how=Object.values(ACT).some(A=>A.only===n.o.name&&A.type==='exit')?'自己開車去':'搭公車去';
+  return'我在'+O.at+(S[0]>S[1]?'上夜班，平日 '+a+' 到隔天 '+b:'上班，平日 '+a+' 到 '+b)+'，'+how+'。'+off+dreamTalk(n,O);}
 function dreamTalk(n,J){if(!J.dream)return'';const d=dreams[n.o.name],got=(d||[0])[0],[what,need]=dreamGoal(J,d);
   if(J.trip&&d&&d[2]&&!tripBack(n.o.name))return day<d[2]?'旅行的錢存夠了，明天就出發！':'旅行的錢存夠了，今天出發！';
   if(dreamDone(n.o.name))return J.done;

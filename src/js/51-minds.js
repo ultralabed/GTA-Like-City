@@ -104,6 +104,22 @@ let dreamClock=null;
 // a dream is [workdays saved, last day counted, 1 once the first one has come true]
 const dreamGoal=(J,d)=>d&&d[2]&&J.next?J.next:J.dream;
 // the second goal is full (only the ones with something to show for it carry J.done)
+// everyone else with working hours: a workplace downtown (off the map, they still just walk out of sight) and a goal that only counts up. 小芳's is the shop itself
+const TOWN_OUT={'小芳':{dream:['學做蛋糕',8]},
+  '小美':{at:'市區的銀行',dream:['買相機',8]},
+  '阿傑':{at:'市區的商業大樓的警衛室',dream:['買機車',12]},
+  '小安':{at:'市區的幼兒園',dream:['帶小寶去遊樂園',6]},
+  '大衛':{at:'市區的工地',dream:['換新沙發',10]},
+  '莉莉':{at:'市區的百貨公司',dream:['學吉他',7]},
+  '阿豪':{at:'市區的貨運公司',dream:['買新釣竿',5]},
+  '建宏':{at:'市區的科技公司',dream:['換新電腦',9]},
+  '美玲':{at:'市區的醫院',dream:['帶爸媽去旅行',12]},
+  '小凱':{at:'市區的餐廳',dream:['買滑板',6]},
+  '俊傑':{at:'市區的健身房',dream:['買一雙好跑鞋',5]},
+  '阿德':{at:'市區的工廠',dream:['整修廚房',11]},
+  '小雨':{at:'市區的花店',dream:['開自己的花店',15]},
+  '家豪':{at:'市區的郵局',dream:['學潛水',8]},
+  '怡君':{at:'市區的書店',dream:['出一本繪本',10]}};
 const dreamDone=name=>{const J=TOWN_JOBS[name],d=dreams[name];return !!(J&&J.done&&d&&d[2]&&d[0]>=J.next[1]);};
 // the car bought with those savings stands on the grass in front of their house (nobody drives it yet)
 const dreamCars={},dreamDents={};   // dreamDents: dents from the save file, for cars that are not standing there yet
@@ -225,8 +241,9 @@ function dreamDecoStep(){for(const name in TOWN_JOBS){const J=TOWN_JOBS[name];if
     if(on&&!g)g=dreamDecos[name]=decoMake(name,J.deco);
     if(g)g.visible=on;}}
 function dreamStep(){dreamTripStep();dreamDecoStep();for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!n.o.shift||isWeekend()||typhoonNow()||tripAway(n))continue;townLate(n,J);if(!n.hidden&&n.goal.id==='work'&&n.phase==='at'&&ACT[n.act].type==='townWork')n.shopDay=day;}
+  for(const n of people)if(TOWN_OUT[n.o.name]&&n.goal.id==='work'&&(n.o.job?n.phase==='at':n.hidden)&&!isWeekend()&&!typhoonNow())n.shopDay=day;   // they really left for work (or stood in the shop)
   const was=dreamClock;dreamClock=clock;if(was===null||clock<=was||isWeekend()||typhoonNow())return;
-  let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name];if(!J||!J.dream||!n.o.shift||J.deco&&dreams[n.o.name]&&dreams[n.o.name][2])continue;   // nothing after the deco yet
+  let got=false;for(const n of people){const J=TOWN_JOBS[n.o.name]||TOWN_OUT[n.o.name];if(!J||!J.dream||!n.o.shift||J.deco&&dreams[n.o.name]&&dreams[n.o.name][2])continue;   // nothing after the deco yet
     const end=n.o.shift[1];if(!(was<end&&clock>=end)||n.shopDay!==day)continue;
     const d=dreams[n.o.name]||(dreams[n.o.name]=[0,-1]);if(d[1]===day||d[0]>=dreamGoal(J,d)[1])continue;d[0]++;d[1]=day;got=true;
     if(dreamDone(n.o.name))setTimeout(()=>{sfxBell();say(J.news);},8000);}   // a few seconds late: on a Friday the night market opens on the stroke of six and would cover it
