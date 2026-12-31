@@ -6470,6 +6470,9 @@ const EN_DICT={
 "畫質：":"Picture quality: ",
 "歡迎回來！已經接著上次的進度。":"Welcome back! You continue from where you left off.",
 "夕陽食堂":"Sunset Diner",
+"這單不送了":"Cancel this delivery",
+"阿珠：「你手上還有別的事吧？忙完再來幫我跑外送。」":"Zhu: “You’re busy with something else, aren’t you? Come back for a delivery when you’re done.”",
+"阿珠把餐點收回去：「沒關係，有空再來幫我送。」":"Zhu takes the order back: “No problem, help me another time.”",
 "你在市中心的":"Downtown, inside ",
 "今日菜單":"Today’s menu",
 "熱炒定食　$45":"Hot set meal　$45",
@@ -8437,6 +8440,10 @@ const EN_TPL=[
 [["路上撞到 "," 次，車錢扣 $","。"],"Knocks on the way: ⟦1⟧. $⟦2⟧ comes off the fare."],
 [["又穩又快，多給你 $","！"],"Smooth and quick, here is $⟦1⟧ extra!"],
 [["載","去","（"," 秒內到又不撞車，多給兩成）"],"Take ⟦1⟧ to ⟦2⟧ (arrive within ⟦3⟧ s without a knock for 20% extra)"],
+[["🥡 食堂外送：把餐點送到 "," 號門口"],"🥡 Diner run: take the order to the door of No. ⟦1⟧"],
+[["阿珠：「這份送到 "," 號門口，工資 $","。送完回來可以再接。」"],"Zhu: “Take this to the door of No. ⟦1⟧, pay $⟦2⟧. Come back for another when you’re done.”"],
+[["叮咚！外送送到了，工資 $","。回夕陽食堂可以再接下一單。"],"Ding-dong! Delivered, $⟦1⟧ earned. Go back to Sunset Diner for the next order."],
+[["打工：食堂外送（工資 $","，隨時可以接）"],"Job: diner delivery (pay $⟦1⟧, any time)"],
 ];
 
 /* ---------- zhuyin for characters with more than one reading ---------- */
@@ -10012,7 +10019,7 @@ function dinerMenu(line){const P=townAt.diner;if(ride){say('先下車，走進�
   const buy=(name,c,fn)=>add(name+' $'+c,()=>{if(cardShort(c)){dinerMenu('阿珠：「這個要 $'+c+' 喔，錢帶夠再來。」');return;}cash-=c;sfxCoin();fn();actKey='';saveGame();});
   buy('熱炒定食（在店裡吃：體力補滿，跑步 3 分鐘不累）',45,()=>{stam=1;buzzUntil=performance.now()+180000;stats.diner=(stats.diner||0)+1;dinerMenu('熱騰騰的定食上桌，你吃得一粒飯都不剩。（體力補滿，3 分鐘內跑步不會累）');});
   buy('外帶便當',32,()=>{food.bento++;stats.dinerOut=(stats.dinerOut||0)+1;dinerMenu('阿珠幫你把便當包好。（放進背包：按 I 可以自己吃，也可以送人）');});
-  mainDinerButtons(add);add('不用了，謝謝',()=>{el.hidden=true;});}
+  mainDinerButtons(add);eatsButtons(add);add('不用了，謝謝',()=>{el.hidden=true;});}
 // the clinic branch: pay at the desk for a number, then walk over to the doctor. One number is good for one visit, today only.
 // What you can only get here is the flu shot: for three days a soaking in the cold rain does not give you a cold.
 let clinicReg=-1,fluShot=-9;const FLU_DAYS=3;
@@ -12062,10 +12069,10 @@ function drawMap(radar){
   g.fillStyle='#1f7f8c';g.fillRect(X(BANK_AT[0])-k*.7,Y(BANK_AT[1])-k*.7,k*1.4,k*1.4);if(!radar){g.fillStyle='#20242c';g.fillText('🏧',X(BANK_AT[0]),Y(BANK_AT[1])-k*1.9);}   // the cash machine
   for(const D of BIKE_DOCKS){g.fillStyle='#ff8a1f';g.fillRect(X(D.x)-k*.8,Y(D.z)-k*.8,k*1.6,k*1.6);if(!radar){g.fillStyle='#20242c';g.fillText('🚲'+D.n,X(D.x),Y(D.z)-k*1.9);}}   // hire-bike docks: orange squares, with how many bikes are there
   if(wallet.on){g.fillStyle='#ffd77a';g.strokeStyle='#5a3a1c';g.lineWidth=2;g.beginPath();g.arc(X(wallet.m.position.x),Y(wallet.m.position.z),Math.max(4,k*.8),0,7);g.fill();g.stroke();}   // a dropped wallet shows as a gold dot                        // the petrol pump
-  let qt=null;if(!quest&&invite)qt=[invite.n.pos.x,invite.n.pos.z];if(quest){const q=quest;qt=q.type==='main'?q.at:q.type==='seek'?null:q.type==='stock'?stockPoint():q.type==='walk'?(q.i<q.stops.length?[q.stops[q.i][0],q.stops[q.i][1]]:q.from.hidden?pets[0].home:[q.from.pos.x,q.from.pos.z]):q.type==='ride'?(q.in?[q.dest[1],q.dest[2]]:[q.from.pos.x,q.from.pos.z]):q.type==='race'?q.gates[q.i]:(q.type==='parcel'||q.type==='move')?[q.house.front.x,q.house.front.z]:q.type==='story'?(q.i<q.steps.length?q.steps[q.i].at:[q.who.pos.x,q.who.pos.z]):q.type==='papers'?(()=>{let b=q.left[0];for(const h of q.left)if(Math.hypot(h.front.x-pos.x,h.front.z-pos.z)<Math.hypot(b.front.x-pos.x,b.front.z-pos.z))b=h;return[b.front.x,b.front.z];})():(q.type==='find'||q.type==='dog'||q.type==='cat')&&!q.got?[q.at[1],q.at[2]]:q.type==='cat'?[houses[q.from.home].front.x,houses[q.from.home].front.z]:q.type==='water'?q.plants[q.done].ap:q.type==='letter'?[q.to.pos.x,q.to.pos.z]:q.type==='clerk'?(()=>{const A=clerkSpot();return A?A.ap:null;})():q.type==='deliver'?[q.house.front.x,q.house.front.z]:q.from?[q.from.pos.x,q.from.pos.z]:null;}
+  let qt=null;if(!quest&&invite)qt=[invite.n.pos.x,invite.n.pos.z];if(quest){const q=quest;qt=q.type==='main'?q.at:q.type==='seek'?null:q.type==='stock'?stockPoint():q.type==='walk'?(q.i<q.stops.length?[q.stops[q.i][0],q.stops[q.i][1]]:q.from.hidden?pets[0].home:[q.from.pos.x,q.from.pos.z]):q.type==='ride'?(q.in?[q.dest[1],q.dest[2]]:[q.from.pos.x,q.from.pos.z]):q.type==='race'?q.gates[q.i]:(q.type==='parcel'||q.type==='move'||q.type==='eats')?[q.house.front.x,q.house.front.z]:q.type==='story'?(q.i<q.steps.length?q.steps[q.i].at:[q.who.pos.x,q.who.pos.z]):q.type==='papers'?(()=>{let b=q.left[0];for(const h of q.left)if(Math.hypot(h.front.x-pos.x,h.front.z-pos.z)<Math.hypot(b.front.x-pos.x,b.front.z-pos.z))b=h;return[b.front.x,b.front.z];})():(q.type==='find'||q.type==='dog'||q.type==='cat')&&!q.got?[q.at[1],q.at[2]]:q.type==='cat'?[houses[q.from.home].front.x,houses[q.from.home].front.z]:q.type==='water'?q.plants[q.done].ap:q.type==='letter'?[q.to.pos.x,q.to.pos.z]:q.type==='clerk'?(()=>{const A=clerkSpot();return A?A.ap:null;})():q.type==='deliver'?[q.house.front.x,q.house.front.z]:q.from?[q.from.pos.x,q.from.pos.z]:null;}
   if(qt&&!(quest&&(quest.type==='race'||quest.type==='papers'))){const rt=wpRoute(qt).pts;g.strokeStyle='rgba(255,154,77,.8)';g.lineWidth=radar?4:3;g.lineJoin='round';g.setLineDash(radar?[9,7]:[6,5]);g.beginPath();rt.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.stroke();g.setLineDash([]);}   // the way to the job, in orange
   if(quest&&quest.type==='ride'&&quest.in){g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(quest.dest[1]),Y(quest.dest[2]),k*2.2,0,7);g.stroke();}
-  else if(quest&&(quest.type==='parcel'||quest.type==='move')){const f=quest.house.front;g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(f.x),Y(f.z),k*2,0,7);g.stroke();}
+  else if(quest&&(quest.type==='parcel'||quest.type==='move'||quest.type==='eats')){const f=quest.house.front;g.strokeStyle='#ff9a4d';g.lineWidth=3;g.beginPath();g.arc(X(f.x),Y(f.z),k*2,0,7);g.stroke();}
   else if(quest&&(quest.type==='find'||quest.type==='dog')&&!quest.got){g.strokeStyle='#ff9a4d';g.lineWidth=3;g.setLineDash([4,3]);g.beginPath();g.arc(X(quest.at[1]),Y(quest.at[2]),k*5,0,7);g.stroke();g.setLineDash([]);}   // roughly where the lost thing is
   else if(quest&&quest.type==='papers'){g.strokeStyle='#ff9a4d';g.lineWidth=3;for(const h of quest.left){g.beginPath();g.arc(X(h.front.x),Y(h.front.z),k*1.8,0,7);g.stroke();}}
   else if(quest&&quest.type==='water'){}
@@ -14576,7 +14583,7 @@ function gameStep(dt){const near=Math.hypot(pos.x-HOOP.x,pos.z-HOOP.z)<10&&!ride
       say('🏀 比賽結束！你投進 '+game.my+' 球，大家都在講你（+$'+pay+'、名聲 +1）。');if(J&&!J.hidden)J.react={say:'你今天投得太準了！下星期六再來！',t:3,pose:'wave'};}
     else if(game.seen>=30){if(J)J.like=Math.min(5,J.like+.4);stats.games=(stats.games||0)+1;say('🏀 比賽結束了。阿傑很高興你來幫他加油。'+(J&&J.like<5?'（好感 +0.4）':''));}}}
 function carryKind(){const q=quest;if(decorHeld&&!ride&&!onBus&&!seat)return 'box';if(!q||ride||onBus||seat)return null;   // what your hands are full of right now, for the third-person view
-  if(q.type==='parcel')return 'box';if(q.type==='deliver')return 'bag';if(q.type==='papers')return q.left&&q.left.length?'papers':null;
+  if(q.type==='parcel')return 'box';if(q.type==='deliver'||q.type==='eats')return 'bag';if(q.type==='papers')return q.left&&q.left.length?'papers':null;
   if(q.type==='story'){const s=q.steps&&q.steps[q.i];return s&&s.carry||null;}return null;}
 function jolt(k){const q=quest;if(carryKind()!=='cake')return;const was=q.squash||0;q.squash=Math.min(3,was+k);   // jumping (or swimming) with a cake box squashes the cake a little each time
   if(was<2&&q.squash>=2&&q.squash<3)say('🎂 蛋糕盒裡晃了一下……小心！再跳一次蛋糕就要歪了。');
@@ -19893,6 +19900,22 @@ function busWorkStep(dt){if(!busJob)return;const r=workBus,J=busJob;
   J.at=(J.at+1)%WORK_STOPS.length;let note=S.next;
   if(!J.at){const B=busScore(J);note=busBill(J,B);cash+=B.pay;stCash=cash;stats.busTripsDriven=(stats.busTripsDriven||0)+1;stats.busEarned=(stats.busEarned||0)+B.pay;if(B.stars===5)stats.bus5=(stats.bus5||0)+1;J.hits=J.nice=0;sfxCoin();}else sfxBell();
   busWorkGo();say(note);}
+// --- diner take-away runs: any time the diner is open, as many as you like, for a flat wage. (The snack stall's timed lunch boxes are a separate job.) ---
+const EATS_PAY=30;
+let eatsLast=null;
+function eatsStart(){if(quest){dinerMenu('阿珠：「你手上還有別的事吧？忙完再來幫我跑外送。」');return;}
+  const P=townAt.diner,hs=houses.filter(h=>h.front&&h!==eatsLast&&!h.lot.forSale&&h.lot.tpl!=='shop'&&Math.hypot(h.front.x-P.doorAt[0],h.front.z-P.doorAt[1])>15),H=hs[Math.floor(Math.random()*hs.length)];if(!H)return;
+  const own=people.find(n=>houses[n.home]===H&&!n.o.kid);eatsLast=H;$('talk').hidden=true;
+  setWaypoint(H.front.x,H.front.z,H.no+' 號');quest={type:'eats',house:H,who:own,reward:EATS_PAY,text:'🥡 食堂外送：把餐點送到 '+H.no+' 號門口'};actKey='';sfxBell();
+  say('阿珠：「這份送到 '+H.no+' 號門口，工資 $'+EATS_PAY+'。送完回來可以再接。」');}
+function eatsClearWay(){const q=quest;if(waypoint&&q&&Math.hypot(waypoint.x-q.house.front.x,waypoint.z-q.house.front.z)<.1){waypoint=null;wpBeam.visible=false;}}
+function eatsDrop(){eatsClearWay();quest=null;actKey='';dinerMenu('阿珠把餐點收回去：「沒關係，有空再來幫我送。」');}
+function eatsStep(){const q=quest;if(!q||q.type!=='eats')return;const f=q.house.front;
+  if(Math.hypot(f.x+f.dx*.8-pos.x,f.z+f.dz*.8-pos.z)>2.6||onBus||(ride&&Math.abs(ride.v)>1))return;
+  eatsClearWay();quest=null;actKey='';cash+=EATS_PAY;stCash=cash;stats.eats=(stats.eats||0)+1;sfxCoin();if(q.who)q.who.like=Math.min(5,q.who.like+.2);
+  const P=townAt.diner;if(!waypoint&&townOpen(P))setWaypoint(P.doorAt[0],P.doorAt[1],P.name);
+  say('叮咚！外送送到了，工資 $'+EATS_PAY+'。回夕陽食堂可以再接下一單。');saveGame();}
+function eatsButtons(add){if(quest&&quest.type==='eats')add('這單不送了',eatsDrop);else add('打工：食堂外送（工資 $'+EATS_PAY+'，隨時可以接）',eatsStart);}
 
 /* ---------- reflections: photograph the room itself and use it as the mirror image ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,bakedKey='';
@@ -20142,7 +20165,7 @@ function tickBody(now){
   const dt=Math.max(.001,Math.min(.05,(now-last)/1000));last=now;frame++;const t=now/1000;
   // time passes
   if(!sliding){clock+=dt*SPEEDS[speedIdx][0];if(clock>=24){clock-=24;day++;sickRoll();say('新的一天：星期'+DOW[day%7]+(isWeekend()?'。今天放假，大家不用上班。':'。')+shopDayEnd()+bankDayEnd()+stkDayEnd());}}
-  busWorkStep(dt);
+  busWorkStep(dt);eatsStep();
   dreamStep();
   dreamCarStep();
   dreamStallStep();

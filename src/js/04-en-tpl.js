@@ -1323,4 +1323,8 @@ const EN_TPL=[
 [["路上撞到 "," 次，車錢扣 $","。"],"Knocks on the way: ⟦1⟧. $⟦2⟧ comes off the fare."],
 [["又穩又快，多給你 $","！"],"Smooth and quick, here is $⟦1⟧ extra!"],
 [["載","去","（"," 秒內到又不撞車，多給兩成）"],"Take ⟦1⟧ to ⟦2⟧ (arrive within ⟦3⟧ s without a knock for 20% extra)"],
+[["🥡 食堂外送：把餐點送到 "," 號門口"],"🥡 Diner run: take the order to the door of No. ⟦1⟧"],
+[["阿珠：「這份送到 "," 號門口，工資 $","。送完回來可以再接。」"],"Zhu: “Take this to the door of No. ⟦1⟧, pay $⟦2⟧. Come back for another when you’re done.”"],
+[["叮咚！外送送到了，工資 $","。回夕陽食堂可以再接下一單。"],"Ding-dong! Delivered, $⟦1⟧ earned. Go back to Sunset Diner for the next order."],
+[["打工：食堂外送（工資 $","，隨時可以接）"],"Job: diner delivery (pay $⟦1⟧, any time)"],
 ];

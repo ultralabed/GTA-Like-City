@@ -462,7 +462,7 @@ function gameStep(dt){const near=Math.hypot(pos.x-HOOP.x,pos.z-HOOP.z)<10&&!ride
       say('🏀 比賽結束！你投進 '+game.my+' 球，大家都在講你（+$'+pay+'、名聲 +1）。');if(J&&!J.hidden)J.react={say:'你今天投得太準了！下星期六再來！',t:3,pose:'wave'};}
     else if(game.seen>=30){if(J)J.like=Math.min(5,J.like+.4);stats.games=(stats.games||0)+1;say('🏀 比賽結束了。阿傑很高興你來幫他加油。'+(J&&J.like<5?'（好感 +0.4）':''));}}}
 function carryKind(){const q=quest;if(decorHeld&&!ride&&!onBus&&!seat)return 'box';if(!q||ride||onBus||seat)return null;   // what your hands are full of right now, for the third-person view
-  if(q.type==='parcel')return 'box';if(q.type==='deliver')return 'bag';if(q.type==='papers')return q.left&&q.left.length?'papers':null;
+  if(q.type==='parcel')return 'box';if(q.type==='deliver'||q.type==='eats')return 'bag';if(q.type==='papers')return q.left&&q.left.length?'papers':null;
   if(q.type==='story'){const s=q.steps&&q.steps[q.i];return s&&s.carry||null;}return null;}
 function jolt(k){const q=quest;if(carryKind()!=='cake')return;const was=q.squash||0;q.squash=Math.min(3,was+k);   // jumping (or swimming) with a cake box squashes the cake a little each time
   if(was<2&&q.squash>=2&&q.squash<3)say('🎂 蛋糕盒裡晃了一下……小心！再跳一次蛋糕就要歪了。');

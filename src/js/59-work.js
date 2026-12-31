@@ -57,3 +57,19 @@ function busWorkStep(dt){if(!busJob)return;const r=workBus,J=busJob;
   J.at=(J.at+1)%WORK_STOPS.length;let note=S.next;
   if(!J.at){const B=busScore(J);note=busBill(J,B);cash+=B.pay;stCash=cash;stats.busTripsDriven=(stats.busTripsDriven||0)+1;stats.busEarned=(stats.busEarned||0)+B.pay;if(B.stars===5)stats.bus5=(stats.bus5||0)+1;J.hits=J.nice=0;sfxCoin();}else sfxBell();
   busWorkGo();say(note);}
+// --- diner take-away runs: any time the diner is open, as many as you like, for a flat wage. (The snack stall's timed lunch boxes are a separate job.) ---
+const EATS_PAY=30;
+let eatsLast=null;
+function eatsStart(){if(quest){dinerMenu('阿珠：「你手上還有別的事吧？忙完再來幫我跑外送。」');return;}
+  const P=townAt.diner,hs=houses.filter(h=>h.front&&h!==eatsLast&&!h.lot.forSale&&h.lot.tpl!=='shop'&&Math.hypot(h.front.x-P.doorAt[0],h.front.z-P.doorAt[1])>15),H=hs[Math.floor(Math.random()*hs.length)];if(!H)return;
+  const own=people.find(n=>houses[n.home]===H&&!n.o.kid);eatsLast=H;$('talk').hidden=true;
+  setWaypoint(H.front.x,H.front.z,H.no+' 號');quest={type:'eats',house:H,who:own,reward:EATS_PAY,text:'🥡 食堂外送：把餐點送到 '+H.no+' 號門口'};actKey='';sfxBell();
+  say('阿珠：「這份送到 '+H.no+' 號門口，工資 $'+EATS_PAY+'。送完回來可以再接。」');}
+function eatsClearWay(){const q=quest;if(waypoint&&q&&Math.hypot(waypoint.x-q.house.front.x,waypoint.z-q.house.front.z)<.1){waypoint=null;wpBeam.visible=false;}}
+function eatsDrop(){eatsClearWay();quest=null;actKey='';dinerMenu('阿珠把餐點收回去：「沒關係，有空再來幫我送。」');}
+function eatsStep(){const q=quest;if(!q||q.type!=='eats')return;const f=q.house.front;
+  if(Math.hypot(f.x+f.dx*.8-pos.x,f.z+f.dz*.8-pos.z)>2.6||onBus||(ride&&Math.abs(ride.v)>1))return;
+  eatsClearWay();quest=null;actKey='';cash+=EATS_PAY;stCash=cash;stats.eats=(stats.eats||0)+1;sfxCoin();if(q.who)q.who.like=Math.min(5,q.who.like+.2);
+  const P=townAt.diner;if(!waypoint&&townOpen(P))setWaypoint(P.doorAt[0],P.doorAt[1],P.name);
+  say('叮咚！外送送到了，工資 $'+EATS_PAY+'。回夕陽食堂可以再接下一單。');saveGame();}
+function eatsButtons(add){if(quest&&quest.type==='eats')add('這單不送了',eatsDrop);else add('打工：食堂外送（工資 $'+EATS_PAY+'，隨時可以接）',eatsStart);}
