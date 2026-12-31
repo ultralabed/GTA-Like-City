@@ -6247,6 +6247,8 @@ const EN_DICT={
 "畫質：":"Picture quality: ",
 "歡迎回來！已經接著上次的進度。":"Welcome back! You continue from where you left off.",
 "夕陽食堂":"Sunset Diner",
+"😣 撞到了！餐點晃了一下，這單的工資會扣錢。":"😣 Bump! The food got shaken, so this order will pay less.",
+"叮咚！外送送到了。":"Ding-dong! Delivered. ",
 "這單不送了":"Cancel this delivery",
 "阿珠：「你手上還有別的事吧？忙完再來幫我跑外送。」":"Zhu: “You’re busy with something else, aren’t you? Come back for a delivery when you’re done.”",
 "阿珠把餐點收回去：「沒關係，有空再來幫我送。」":"Zhu takes the order back: “No problem, help me another time.”",

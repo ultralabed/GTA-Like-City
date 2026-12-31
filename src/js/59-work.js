@@ -57,19 +57,26 @@ function busWorkStep(dt){if(!busJob)return;const r=workBus,J=busJob;
   J.at=(J.at+1)%WORK_STOPS.length;let note=S.next;
   if(!J.at){const B=busScore(J);note=busBill(J,B);cash+=B.pay;stCash=cash;stats.busTripsDriven=(stats.busTripsDriven||0)+1;stats.busEarned=(stats.busEarned||0)+B.pay;if(B.stars===5)stats.bus5=(stats.bus5||0)+1;J.hits=J.nice=0;sfxCoin();}else sfxBell();
   busWorkGo();say(note);}
-// --- diner take-away runs: any time the diner is open, as many as you like, for a flat wage. (The snack stall's timed lunch boxes are a separate job.) ---
-const EATS_PAY=30;
+// --- diner take-away runs: any time the diner is open, as many as you like. The wage depends on the run: 20% more for arriving in time without a knock, 20% less for being slow, 15% off per knock (three at most). (The snack stall's timed lunch boxes are a separate job.) ---
+const EATS_PAY=30,EATS_EXTRA=Math.round(EATS_PAY*.2);
+// seconds allowed, from the street distance between the diner door and the house: running, the skateboard or wheels make it easily; a stroll to the far houses does not
+const eatsPar=(a,f)=>Math.round(10+(Math.abs(f.x-a[0])+Math.abs(f.z-a[1]))/2.6);
+function eatsScore(q){const hits=q.hits||0,late=q.rideT>q.par,stars=Math.max(1,5-hits-(late?1:0)),cut=Math.round(EATS_PAY*.15*Math.min(3,hits)),slow=late?EATS_EXTRA:0,bonus=!late&&!hits?EATS_EXTRA:0;return{stars,late,hits,cut,pay:EATS_PAY+bonus-slow-cut};}
+const eatsText=q=>{const left=Math.ceil(q.par-q.rideT);return'🥡 食堂外送：送到 '+q.house.no+' 號門口'+(left>0?'（剩 '+left+' 秒，準時又不撞車多給 $'+EATS_EXTRA+'）':'（超時了，工資少 $'+EATS_EXTRA+'）');};
 let eatsLast=null;
 function eatsStart(){if(quest){dinerMenu('阿珠：「你手上還有別的事吧？忙完再來幫我跑外送。」');return;}
   const P=townAt.diner,hs=houses.filter(h=>h.front&&h!==eatsLast&&!h.lot.forSale&&h.lot.tpl!=='shop'&&Math.hypot(h.front.x-P.doorAt[0],h.front.z-P.doorAt[1])>15),H=hs[Math.floor(Math.random()*hs.length)];if(!H)return;
   const own=people.find(n=>houses[n.home]===H&&!n.o.kid);eatsLast=H;$('talk').hidden=true;
-  setWaypoint(H.front.x,H.front.z,H.no+' 號');quest={type:'eats',house:H,who:own,reward:EATS_PAY,text:'🥡 食堂外送：把餐點送到 '+H.no+' 號門口'};actKey='';sfxBell();
-  say('阿珠：「這份送到 '+H.no+' 號門口，工資 $'+EATS_PAY+'。送完回來可以再接。」');}
+  setWaypoint(H.front.x,H.front.z,H.no+' 號');quest={type:'eats',house:H,who:own,reward:EATS_PAY,par:eatsPar(P.doorAt,H.front),rideT:0,hits:0};quest.text=eatsText(quest);actKey='';sfxBell();
+  say('阿珠：「這份送到 '+H.no+' 號門口，底薪 $'+EATS_PAY+'。'+quest.par+' 秒內送到又沒撞車，多給 $'+EATS_EXTRA+'；太慢少給 $'+EATS_EXTRA+'，撞到也扣錢。」');}
 function eatsClearWay(){const q=quest;if(waypoint&&q&&Math.hypot(waypoint.x-q.house.front.x,waypoint.z-q.house.front.z)<.1){waypoint=null;wpBeam.visible=false;}}
 function eatsDrop(){eatsClearWay();quest=null;actKey='';dinerMenu('阿珠把餐點收回去：「沒關係，有空再來幫我送。」');}
-function eatsStep(){const q=quest;if(!q||q.type!=='eats')return;const f=q.house.front;
+function eatsStep(dt){const q=quest;if(!q||q.type!=='eats')return;const f=q.house.front;
+  q.rideT+=dt;q.text=eatsText(q);
+  if(ride&&ride!==q.r){q.r=ride;q.hitNow=ride.bumped>0;}   // remembered after you get off: a motorbike crash can throw you before this looks
+  const hit=!!q.r&&q.r.bumped>0;if(hit&&!q.hitNow){q.hits++;say('😣 撞到了！餐點晃了一下，這單的工資會扣錢。',true);}q.hitNow=hit;
   if(Math.hypot(f.x+f.dx*.8-pos.x,f.z+f.dz*.8-pos.z)>2.6||onBus||(ride&&Math.abs(ride.v)>1))return;
-  eatsClearWay();quest=null;actKey='';cash+=EATS_PAY;stCash=cash;stats.eats=(stats.eats||0)+1;sfxCoin();if(q.who)q.who.like=Math.min(5,q.who.like+.2);
+  eatsClearWay();quest=null;actKey='';const B=eatsScore(q);cash+=B.pay;stCash=cash;stats.eatsEarned=(stats.eatsEarned||0)+B.pay;if(B.stars===5)stats.eats5=(stats.eats5||0)+1;stats.eats=(stats.eats||0)+1;sfxCoin();if(q.who)q.who.like=Math.min(5,q.who.like+.2);
   const P=townAt.diner;if(!waypoint&&townOpen(P))setWaypoint(P.doorAt[0],P.doorAt[1],P.name);
-  say('叮咚！外送送到了，工資 $'+EATS_PAY+'。回夕陽食堂可以再接下一單。');saveGame();}
+  say('叮咚！外送送到了。'+(B.hits?'撞到 '+B.hits+' 次扣 $'+B.cut+'。':'')+(B.late?'太慢了少給 $'+EATS_EXTRA+'。':B.hits?'':'又快又穩多給 $'+EATS_EXTRA+'。')+'實領 $'+B.pay+'，評價 '+'★'.repeat(B.stars)+'☆'.repeat(5-B.stars)+'。回夕陽食堂可以再接。');saveGame();}
 function eatsButtons(add){if(quest&&quest.type==='eats')add('這單不送了',eatsDrop);else add('打工：食堂外送（工資 $'+EATS_PAY+'，隨時可以接）',eatsStart);}
