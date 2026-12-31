@@ -840,8 +840,8 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   const F=phoneFriends().filter(n=>!n.hidden&&!n.lie);if(F.length&&!buddy)add('📱 '+F[0].o.name+(F.length>1?'等 '+F.length+' 位朋友':'')+'現在有空，可以打電話約出來。');
   const nb=BADGES.filter(B=>!stats.done[B[0]]).length;if(nb)add('🏅 還有 '+nb+' 個成就沒拿到（設定 →「我的紀錄」看得到）。');
   L.unshift(mainTodo());
-  if(busJob){const S=WORK_STOPS[busJob.at];L.unshift({t:S.todo,at:[S.x,workLane(S),S.name],gone:null});}
-  else if(!quest){const S=[...WORK_STOPS].sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];L.push({t:'🚌 開公車：走到大馬路的公車站牌旁邊按「上工開公車」，隨時可以下班。',at:[S.x,S.z,S.name],gone:null});}
+  if(busJob){const S=WORK_STOPS[busJob.at];L.unshift({t:S.todo,at:[S.x,S.z,S.name],gone:null});}
+  else if(!quest){const S=[...HIRE_STOPS].sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];L.push({t:'🚌 開公車：走到大馬路的公車站牌旁邊按「上工開公車」，隨時可以下班。',at:[S.x,S.z,S.name],gone:null});}
   return L;}
 function todoMenu(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📋 現在可以做什麼（點有 📍 的那一行，會幫你帶路）';el.appendChild(h);
   for(const it of todoList()){const p=document.createElement('p');p.textContent=it.t+(it.at?' 📍':'');p.style.fontSize='13px';p.style.lineHeight='1.35';

@@ -557,13 +557,16 @@ const EN_DICT={
 "在夜市吃東西":"Eating at the night market",
 "在小吃攤吃東西":"Eating at the snack stand",
 "🚌 上工開公車":"🚌 Start a bus shift",
+"🚌 上工了！照順序停三站：東邊的公車站、支線街的公車站、南路的公車站。停進黃色格子停穩就會自動開門。三站停完領 $60。想下班就按「下班」。":"🚌 Your shift has started! Make three stops in order: the east bus stop, the side street stop, the south road stop. Stop fully inside the yellow box and the doors open by themselves. Three stops pay $60. Press “End shift” to finish.",
+"🚌 開門了。車上的人下車、等車的人上車，等一下再開。":"🚌 Doors open. Riders get off and on; wait a moment before driving.",
+"🚌 關門出發。下一站：支線街的公車站（前面路口右轉進支線街，地圖上有紫色記號）。":"🚌 Doors closed. Next stop: the side street (turn right at the junction ahead, marked in purple on the map).",
+"🚌 關門出發。下一站：南路的公車站（開到支線街底，右轉走南路）。":"🚌 Doors closed. Next stop: the south road (drive to the end of the side street and turn right).",
+"💰 一趟開完，薪水 $60！要接著開就去第一站：東邊的公車站（沿西路開回大馬路再往東）。":"💰 Trip done, you earned $60! To drive another, head to the first stop: the east bus stop (up the west road to the main street, then east).",
+"▶ 開公車上工中：下一站是東邊的公車站（停進黃色格子；按「下班」可收工）":"▶ Bus shift: next is the east bus stop (stop in the yellow box; “End shift” to finish)",
+"▶ 開公車上工中：下一站是支線街的公車站（停進黃色格子；按「下班」可收工）":"▶ Bus shift: next is the side street stop (stop in the yellow box; “End shift” to finish)",
+"▶ 開公車上工中：下一站是南路的公車站（停進黃色格子；按「下班」可收工）":"▶ Bus shift: next is the south road stop (stop in the yellow box; “End shift” to finish)",
+"南路的公車站":"South road bus stop",
 "下班":"End shift",
-"🚌 上工了！你坐進公車的駕駛座。下一站：東邊的公車站（往東開，地圖上有紫色記號）。想下班就停好車按「下班」。":"🚌 Your shift has started! You are in the driver’s seat. Next stop: the east bus stop (head east, marked in purple on the map). To finish, stop the bus and press “End shift”.",
-"🚌 上工了！你坐進公車的駕駛座。下一站：西邊的公車站（往西開，地圖上有紫色記號）。想下班就停好車按「下班」。":"🚌 Your shift has started! You are in the driver’s seat. Next stop: the west bus stop (head west, marked in purple on the map). To finish, stop the bus and press “End shift”.",
-"🚌 到站了。下一站：西邊的公車站（往西開）。":"🚌 You reached the stop. Next stop: the west bus stop (head west).",
-"🚌 到站了。下一站：東邊的公車站（往東開）。":"🚌 You reached the stop. Next stop: the east bus stop (head east).",
-"▶ 開公車上工中：下一站是西邊的公車站（停下來按「下班」可以收工）":"▶ Bus shift: the next stop is the west bus stop (stop and press “End shift” to finish)",
-"▶ 開公車上工中：下一站是東邊的公車站（停下來按「下班」可以收工）":"▶ Bus shift: the next stop is the east bus stop (stop and press “End shift” to finish)",
 "🚌 開公車：走到大馬路的公車站牌旁邊按「上工開公車」，隨時可以下班。":"🚌 Bus driving: walk up to a bus stop on the main road and press “Start a bus shift”. You can finish any time.",
 "站牌前面現在有車，等車子開走再上工。":"There is a vehicle in front of the stop. Wait for it to leave, then start.",
 "颱風天公車停駛，今天不用上工。":"Buses do not run on a typhoon day. No shift today.",
@@ -12347,7 +12350,7 @@ function rideHit(r,x,z,h){hitCar=null;hitParked=null;
     for(const d of doors)if(wall(doorArea(d),cx,cz))return true;
     for(const c of cars)if(c.on&&!(c.giveT>0)&&inBox(c.box,cx,cz)&&!already((a,b)=>inBox(c.box,a,b))){hitCar=c;return true;}
     for(const o of rides){if(o===r)continue;const on=(px,pz)=>o.S.pts.some(j=>Math.hypot(o.x+Math.cos(o.h)*j-px,o.z-Math.sin(o.h)*j-pz)<R+o.S.R);if(on(cx,cz)&&!backingOff(o.x,o.z,on))return true;}
-    for(const n of people){if(n.hidden)continue;const at=(px,pz)=>Math.hypot(n.pos.x-px,n.pos.z-pz)<R+.3;if(at(cx,cz)&&!backingOff(n.pos.x,n.pos.z,at))return n;}}
+    for(const n of people){if(n.hidden||r.work&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='exit')continue;const at=(px,pz)=>Math.hypot(n.pos.x-px,n.pos.z-pz)<R+.3;if(at(cx,cz)&&!backingOff(n.pos.x,n.pos.z,at))return n;}}   // neighbours queuing at a stop do not hold up your bus
   return false;
 }
 // boxed in: you have been pushing for a second and there is not 1.2 m of room either way, whichever way you steer, because of cars in traffic (one swung in against
@@ -14957,8 +14960,8 @@ function todoList(){const L=[],r=rides[0],SH=houses.find(h=>h.lot.tpl==='shop'),
   const F=phoneFriends().filter(n=>!n.hidden&&!n.lie);if(F.length&&!buddy)add('📱 '+F[0].o.name+(F.length>1?'等 '+F.length+' 位朋友':'')+'現在有空，可以打電話約出來。');
   const nb=BADGES.filter(B=>!stats.done[B[0]]).length;if(nb)add('🏅 還有 '+nb+' 個成就沒拿到（設定 →「我的紀錄」看得到）。');
   L.unshift(mainTodo());
-  if(busJob){const S=WORK_STOPS[busJob.at];L.unshift({t:S.todo,at:[S.x,workLane(S),S.name],gone:null});}
-  else if(!quest){const S=[...WORK_STOPS].sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];L.push({t:'🚌 開公車：走到大馬路的公車站牌旁邊按「上工開公車」，隨時可以下班。',at:[S.x,S.z,S.name],gone:null});}
+  if(busJob){const S=WORK_STOPS[busJob.at];L.unshift({t:S.todo,at:[S.x,S.z,S.name],gone:null});}
+  else if(!quest){const S=[...HIRE_STOPS].sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];L.push({t:'🚌 開公車：走到大馬路的公車站牌旁邊按「上工開公車」，隨時可以下班。',at:[S.x,S.z,S.name],gone:null});}
   return L;}
 function todoMenu(){const el=$('talk');el.hidden=false;el.textContent='';talkN=null;const h=document.createElement('strong');h.textContent='📋 現在可以做什麼（點有 📍 的那一行，會幫你帶路）';el.appendChild(h);
   for(const it of todoList()){const p=document.createElement('p');p.textContent=it.t+(it.at?' 📍':'');p.style.fontSize='13px';p.style.lineHeight='1.35';
@@ -19837,32 +19840,58 @@ function mainMapStar(g,X,Y,k,radar){if(mainDone>=10)return;let[x,z]=mainPlace();
   const R=radar?k*2.6:k*4,cx=X(x),cy=Y(z),turn=radar?-yaw:0;g.beginPath();for(let i=0;i<10;i++){const a=turn-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
   g.closePath();g.fillStyle='#ffc928';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=2;g.stroke();}
 
-// --- jobs you can take any time. 8b-1: drive the bus. A bus of its own (green), so the South Line and the two street buses keep running. ---
+// --- jobs you can take any time. Drive the bus: three stops make one trip. A bus of its own (green), so the South Line and the two street buses keep running. ---
 SPEC.bus={name:'公車',verb:'開車',max:10,acc:3.6,rev:3,turn:1.35,pts:[2.6,1.3,0,-1.3,-2.6],R:1.08,back:11.5,up:5.4,mass:4000,len:3.5,exit:2};
 const workBus=(function(){const m=busMesh(0x4f9a57);m.g.visible=false;m.g.rotation.order='YXZ';m.g.position.set(0,0,400);m.blL=m.blR=undefined;
   const r=Object.assign(m,{kind:'bus',work:true,S:SPEC.bus,x:0,z:400,h:0,v:0,bumped:0,away:true});rides.push(r);return r;})();
-// dir = the way the bus faces at that stop (1 = east)
+// where you can sign on (the two stops on the main street), and the three stops of one trip, in order. x,z = where the middle of the bus stands, h = heading there, sign = the bus stop post
+const HIRE_STOPS=[{x:-21.8,z:4.7,back:0,name:'西邊的公車站'},{x:15,z:14.3,back:14,name:'東邊的公車站'}];
+const BUS_PAY=60;
 const WORK_STOPS=[
-  {x:-21.8,z:4.7,dir:-1,name:'西邊的公車站',start:'🚌 上工了！你坐進公車的駕駛座。下一站：東邊的公車站（往東開，地圖上有紫色記號）。想下班就停好車按「下班」。',next:'🚌 到站了。下一站：西邊的公車站（往西開）。',todo:'▶ 開公車上工中：下一站是西邊的公車站（停下來按「下班」可以收工）'},
-  {x:15,z:14.3,dir:1,name:'東邊的公車站',start:'🚌 上工了！你坐進公車的駕駛座。下一站：西邊的公車站（往西開，地圖上有紫色記號）。想下班就停好車按「下班」。',next:'🚌 到站了。下一站：東邊的公車站（往東開）。',todo:'▶ 開公車上工中：下一站是東邊的公車站（停下來按「下班」可以收工）'}];
-let busJob=null;   // {at: index of the next stop} while you are on duty
-const workLane=S=>S.dir>0?LN.e:LN.w;
-const workStopNear=()=>busJob||ride||onBus||seat||aloft||carrying()?null:WORK_STOPS.find(S=>Math.hypot(S.x-pos.x,S.z-pos.z)<5)||null;
-function busWorkGo(){const S=WORK_STOPS[busJob.at];setWaypoint(S.x,workLane(S),S.name);}
-function busWorkStart(){const S=workStopNear();if(!S)return;
+  {x:15,z:LN.e,h:0,sign:[15,14.3],off:9,on:2,name:'東邊的公車站',next:'🚌 關門出發。下一站：支線街的公車站（前面路口右轉進支線街，地圖上有紫色記號）。',todo:'▶ 開公車上工中：下一站是東邊的公車站（停進黃色格子；按「下班」可收工）'},
+  {x:LN.s,z:SIDE_STOP,h:-Math.PI/2,sign:[47.9,38.2],off:1,on:2,name:'支線街的公車站',next:'🚌 關門出發。下一站：南路的公車站（開到支線街底，右轉走南路）。',todo:'▶ 開公車上工中：下一站是支線街的公車站（停進黃色格子；按「下班」可收工）'},
+  {x:SOUTH_STOP,z:BL.sw,h:Math.PI,sign:[4,74.6],off:2,on:1,name:'南路的公車站',next:'💰 一趟開完，薪水 $60！要接著開就去第一站：東邊的公車站（沿西路開回大馬路再往東）。',todo:'▶ 開公車上工中：下一站是南路的公車站（停進黃色格子；按「下班」可收工）'}];
+const BUS_START='🚌 上工了！照順序停三站：東邊的公車站、支線街的公車站、南路的公車站。停進黃色格子停穩就會自動開門。三站停完領 $60。想下班就按「下班」。';
+let busJob=null;   // {at: index of the next stop, aboard: riders, door: seconds since the doors opened (-1 = shut)} while you are on duty
+// the yellow box painted on the road at the next stop, the open door, and little riders who get off and on
+const workBox=(function(){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xffcf2e});for(const q of[[11,.16,0,-1.5],[11,.16,0,1.5],[.16,3,-5.5,0],[.16,3,5.5,0]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(q[0],q[1]),m);p.rotation.x=-Math.PI/2;p.position.set(q[2],.03,q[3]);g.add(p);}g.visible=false;scene.add(g);return g;})();
+const workDoor=(function(){const d=new THREE.Mesh(new THREE.BoxGeometry(1,1.9,.04),new THREE.MeshBasicMaterial({color:0x101418}));d.position.set(2.45,1.35,1.18);d.visible=false;workBus.g.add(d);return d;})();
+const workFolk=(function(){const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),leg=mat(0x33384a),skin=mat(0xd9a77c),hair=mat(0x2a1a14),tops=[0xc2554b,0x3f78b5,0xd7a23c,0x7a5aa6,0x4d9a86,0xc97ba0].map(mat);
+  const body=new THREE.CylinderGeometry(.17,.2,.62,10),legs=new THREE.CylinderGeometry(.14,.11,.75,8),head=new THREE.SphereGeometry(.14,12,9),cap=new THREE.SphereGeometry(.148,12,8,0,Math.PI*2,0,1.3);
+  return tops.map(t=>{const g=new THREE.Group();for(const q of[[legs,leg,.38],[body,t,1.06],[head,skin,1.52],[cap,hair,1.54]]){const p=new THREE.Mesh(q[0],q[1]);p.position.y=q[2];g.add(p);}g.visible=false;scene.add(g);return g;});})();   // 0-2 wait at the stop, 3-5 get off
+// a point beside stop S: f metres along the way the bus faces, s metres towards the stop post
+function workAt(S,f,s){const fx=Math.cos(S.h),fz=-Math.sin(S.h),rx=-fz,rz=fx,d=(S.sign[0]-S.x)*rx+(S.sign[1]-S.z)*rz,k=Math.sign(d)||1;return[S.x+fx*f+rx*k*s,S.z+fz*f+rz*k*s,k,Math.abs(d)];}
+const workStopNear=()=>busJob||ride||onBus||seat||aloft||carrying()?null:HIRE_STOPS.find(S=>Math.hypot(S.x-pos.x,S.z-pos.z)<5)||null;
+function busWorkGo(){const S=WORK_STOPS[busJob.at];setWaypoint(S.x,S.z,S.name);workBox.position.set(S.x,0,S.z);workBox.rotation.y=S.h;workBox.visible=true;
+  workFolk.forEach((g,i)=>{g.visible=i<S.on;if(i<S.on){const d=workAt(S,0,0)[3],p=workAt(S,1.6-i*.8,d);g.position.set(p[0],0,p[1]);}});}
+function busWorkStart(){const H=workStopNear();if(!H)return;
   if(typhoonNow()){say('颱風天公車停駛，今天不用上工。');return;}
   if(quest&&quest.type!=='main'){say('你現在有別的任務，先做完。');return;}
-  const h=S.dir>0?0:Math.PI,z=workLane(S),dx=[0,-6,6,-12,12,-18,18].find(d=>rideSpotFree(workBus,S.x+d,z,h));
+  const h=0,z=LN.e,x0=H.x-H.back,dx=[0,-6,6,-12,12,-18,18].find(d=>rideSpotFree(workBus,x0+d,z,h));
   if(dx===undefined){say('站牌前面現在有車，等車子開走再上工。');return;}
-  putDown();standUp();const r=workBus;r.x=S.x+dx;r.z=z;r.h=h;r.v=0;r.bumped=0;r.away=false;r.g.visible=true;r.g.position.set(r.x,0,z);r.g.rotation.set(0,h,0);
+  putDown();standUp();const r=workBus;r.x=x0+dx;r.z=z;r.h=h;r.v=0;r.bumped=0;r.away=false;r.g.visible=true;r.g.position.set(r.x,0,z);r.g.rotation.set(0,h,0);
   ride=r;vel.x=vel.z=0;jumpY=jumpV=0;pos.x=r.x;pos.z=r.z;showItems();sfxDoor(r.x,r.z);
-  busJob={at:WORK_STOPS.findIndex(q=>q!==S)};stats.busShift=(stats.busShift||0)+1;busWorkGo();say(S.start);actKey='';}
+  busJob={at:0,aboard:0,door:-1};stats.busShift=(stats.busShift||0)+1;busWorkGo();say(BUS_START);actKey='';}
+function busWorkEnd(){const r=workBus;busJob=null;r.away=true;r.v=0;r.g.visible=false;r.x=0;r.z=400;r.g.position.set(0,0,400);workBox.visible=workDoor.visible=false;for(const g of workFolk)g.visible=false;
+  if(waypoint&&WORK_STOPS.some(S=>S.name===waypoint.name)){waypoint=null;wpBeam.visible=false;}say('🚌 下班了。公車開回車庫。');actKey='';}
 // every frame. You may leave the driver's seat in more than one way (the button, F, getting unstuck): any of them ends the shift
-function busWorkStep(){if(!busJob)return;const r=workBus;
-  if(ride!==r){busJob=null;r.away=true;r.v=0;r.g.visible=false;r.x=0;r.z=400;r.g.position.set(0,0,400);if(waypoint&&WORK_STOPS.some(S=>S.name===waypoint.name)){waypoint=null;wpBeam.visible=false;}say('🚌 下班了。公車開回車庫。');actKey='';return;}
+function busWorkStep(dt){if(!busJob)return;const r=workBus,J=busJob;
+  if(ride!==r){busWorkEnd();return;}
   const k=Math.max(0,Math.min(1,(dark-.2)/.4));r.headMat.color.setRGB(.82+k*5.4,.84+k*4.8,.86+k*3.4);r.tailMat.color.setRGB(.35+k*3,.02,.02);r.beam.material.opacity=k*.55;
-  const S=WORK_STOPS[busJob.at];
-  if(Math.abs(r.v)<.4&&Math.hypot(r.x-S.x,r.z-workLane(S))<6&&Math.cos(r.h)*S.dir>.7){busJob.at=(busJob.at+1)%WORK_STOPS.length;sfxBell();stats.busStops=(stats.busStops||0)+1;busWorkGo();say(S.next);}}
+  const S=WORK_STOPS[J.at];
+  if(J.door<0){const fx=Math.cos(S.h),fz=-Math.sin(S.h),a=(r.x-S.x)*fx+(r.z-S.z)*fz,b=(r.x-S.x)*-fz+(r.z-S.z)*fx;
+    if(Math.abs(r.v)<.4&&Math.abs(a)<2.5&&Math.abs(b)<1.4&&Math.cos(r.h-S.h)>.85){J.door=0;J.off=Math.min(J.aboard,S.off);workDoor.position.z=1.18*workAt(S,0,0)[2];workDoor.visible=true;sfxDoor(r.x,r.z);say('🚌 開門了。車上的人下車、等車的人上車，等一下再開。');}
+    return;}
+  r.v=0;J.door+=dt;
+  // riders walk between the door (on the side facing the stop post) and the pavement
+  const d=workAt(S,0,0)[3],fx=Math.cos(r.h),fz=-Math.sin(r.h),side=workDoor.position.z>0?1:-1,door=[r.x+fx*2.45-fz*side*1.3,r.z+fz*2.45+fx*side*1.3];
+  const walk=(g,A,B,t)=>{g.position.set(A[0]+(B[0]-A[0])*t,Math.abs(Math.sin(t*14))*.05,A[1]+(B[1]-A[1])*t);g.rotation.y=Math.atan2(B[0]-A[0],B[1]-A[1]);};
+  for(let i=0;i<3;i++){const o=workFolk[3+i],t=(J.door-.3-i*.35)/1.3;o.visible=i<J.off&&t>0;if(o.visible)walk(o,door,workAt(S,-.5-i*.9,d+.5),Math.min(1,t));
+    if(i<S.on){const w=workFolk[i],u=Math.max(0,Math.min(1,(J.door-1.6-i*.4)/1.3));if(u>0){walk(w,workAt(S,1.6-i*.8,d),door,u);w.visible=u<1;}}}
+  if(J.door<4)return;
+  J.aboard+=S.on-J.off;J.door=-1;workDoor.visible=false;sfxDoor(r.x,r.z);stats.busStops=(stats.busStops||0)+1;
+  J.at=(J.at+1)%WORK_STOPS.length;if(!J.at){cash+=BUS_PAY;stCash=cash;stats.busTripsDriven=(stats.busTripsDriven||0)+1;stats.busEarned=(stats.busEarned||0)+BUS_PAY;sfxCoin();}else sfxBell();
+  busWorkGo();say(S.next);}
 
 /* ---------- reflections: photograph the room itself and use it as the mirror image ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,bakedKey='';
@@ -20112,7 +20141,7 @@ function tickBody(now){
   const dt=Math.max(.001,Math.min(.05,(now-last)/1000));last=now;frame++;const t=now/1000;
   // time passes
   if(!sliding){clock+=dt*SPEEDS[speedIdx][0];if(clock>=24){clock-=24;day++;sickRoll();say('新的一天：星期'+DOW[day%7]+(isWeekend()?'。今天放假，大家不用上班。':'。')+shopDayEnd()+bankDayEnd()+stkDayEnd());}}
-  busWorkStep();
+  busWorkStep(dt);
   dreamStep();
   dreamCarStep();
   dreamStallStep();

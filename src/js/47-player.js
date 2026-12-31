@@ -635,7 +635,7 @@ function rideHit(r,x,z,h){hitCar=null;hitParked=null;
     for(const d of doors)if(wall(doorArea(d),cx,cz))return true;
     for(const c of cars)if(c.on&&!(c.giveT>0)&&inBox(c.box,cx,cz)&&!already((a,b)=>inBox(c.box,a,b))){hitCar=c;return true;}
     for(const o of rides){if(o===r)continue;const on=(px,pz)=>o.S.pts.some(j=>Math.hypot(o.x+Math.cos(o.h)*j-px,o.z-Math.sin(o.h)*j-pz)<R+o.S.R);if(on(cx,cz)&&!backingOff(o.x,o.z,on))return true;}
-    for(const n of people){if(n.hidden)continue;const at=(px,pz)=>Math.hypot(n.pos.x-px,n.pos.z-pz)<R+.3;if(at(cx,cz)&&!backingOff(n.pos.x,n.pos.z,at))return n;}}
+    for(const n of people){if(n.hidden||r.work&&n.phase==='at'&&ACT[n.act]&&ACT[n.act].type==='exit')continue;const at=(px,pz)=>Math.hypot(n.pos.x-px,n.pos.z-pz)<R+.3;if(at(cx,cz)&&!backingOff(n.pos.x,n.pos.z,at))return n;}}   // neighbours queuing at a stop do not hold up your bus
   return false;
 }
 // boxed in: you have been pushing for a second and there is not 1.2 m of room either way, whichever way you steer, because of cars in traffic (one swung in against
