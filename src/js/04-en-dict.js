@@ -5692,6 +5692,7 @@ const EN_DICT={
 "下雨了！快從頂樓爬下去！":"It is raining! Quick, climb down from the roof!",
 "下雨了！先到樹下躲一下！":"It is raining! Hide under a tree first!",
 "下雨了！快回家":"It is raining! Hurry home",
+"車道被車擋住了，今天不去兜風了。":"There is a vehicle across my driveway. No drive today, then.",
 "下雨了！":"It is raining!",
 "欸，我在看耶":"Hey, I am watching this",
 "好吧，不看了…":"Fine, I will stop watching…",

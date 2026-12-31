@@ -164,7 +164,7 @@ function dreamStallStep(){const J=TOWN_JOBS['春嬌'],on=stallOn();if(!J.old)J.o
 // the straw hat: on your head on foot, and on the you that rides the bicycle and the motorbike
 function hatShow(){for(const q of[me].concat(rides.map(r=>r.rig).filter(Boolean))){if(!q.hat){if(trinket!==2)continue;const g=q.hat=new THREE.Group(),mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),straw=mat(0xe2c275);
       for(const[r0,r1,h,y,m]of[[.19,.2,.016,.175,straw],[.1,.115,.085,.222,straw],[.117,.118,.028,.197,mat(0xd772a8)]]){const s=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,h,18),m);s.position.y=y;g.add(s);}q.head.add(g);}
-    q.hat.visible=trinket===2;}}
+    q.hat.visible=trinket===2&&!(q.helmet&&q.helmet.visible);}}
 function stallMenu(line){if(ride){say('先下車，走過去再看小飾品。');return;}
   if(Math.hypot(pos.x-STALL.x,pos.z-STALL.z)>3.5){say('走近攤子一點，才能看小飾品。');return;}
   const here=stallKeeper();
@@ -606,7 +606,7 @@ function notify(n,type,b){
     react(n,n.wets<2?(b?'啊！水都濺到我身上了！':'欸！水濺到我了啦！'):'又來！你是故意的吧！',n.wets<2?1.8:2.2,n.wets<2?'startle':'glare',()=>{if(n.wets>=2&&GOALS[g.id].outside){n.cool[g.id]=.6;n.resume=null;endGoal(n,false);}});}   // twice: gives up and goes home to change
   else if(type==='whoosh'){if(n.mood>.6&&n.o.playful>.6)react(n,'哇，好快！帥喔！',1.4,'wave');else{n.mood-=.04;react(n,'哇！嚇我一跳，慢一點啦。',1.5,'startle');}}
   else if(type==='rain'){const out=GOALS[g.id].outside;                    // caught in the rain: drop outdoor plans and head for shelter
-    if(n.brolly){react(n,'下雨了，還好我有帶傘。',1.6,null);return;}        // people with an umbrella just open it and carry on
+    if(n.brolly&&g.id!=='swim'&&g.id!=='lapSwim'){react(n,'下雨了，還好我有帶傘。',1.6,null);return;}        // people with an umbrella just open it and carry on
     if(n.phase==='at'&&!n.onRoof&&coverShade(n.pos.x,n.pos.z)){stats.npcStayCover=(stats.npcStayCover||0)+1;react(n,'下雨了！還好這裡有棚子，'+(GOALS[g.id].type==='eat'?'吃完再走。':'等一下再走。'),1.8,null);return;}   // already sitting under an awning: stay dry right there
     const sh=out?shelterFor(n):null;                                        // far from home: the bus shelter is closer
     const tr=out&&!sh?treeFor(n):null;                                      // no shelter in reach, but a tree is: the leaves keep most of it off
@@ -684,7 +684,7 @@ function updNPC(n,dt,t){
     else if(n.phase!=='exit'){n.phase='exit';n.from=ACT[n.act];}
   }
   if(n.hidden&&TOWN_JOBS[n.o.name]&&TOWN_JOBS[n.o.name].bus&&ACT[n.act].bus===2&&n.goal.id==='work')townBusStep(n,dt);
-  if(n.hidden){n.tag.hidden=true;return;}
+  if(n.hidden){n.tag.hidden=true;const R=n.react;if(R&&(R.t-=dt)<=0){n.react=null;if(R.after)R.after();}return;}   // a reaction still runs out while out of sight: left hanging, they never decided anything again and never came back
   const A=ACT[n.act],k4=1-Math.exp(-dt*4),ox=n.pos.x,oz=n.pos.z;
   let name='idle',ty=n.stand,lie=false,tyaw=n.yaw,label=A.label;
   if(n.climbH!=null&&n.phase!=='exit'&&!(A.climb&&(n.phase==='in'||n.phase==='at')))n.climbH=null;   // sent off somewhere else before getting up there: off the ladder

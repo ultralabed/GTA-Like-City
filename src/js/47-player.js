@@ -2076,7 +2076,7 @@ const helmetMat=new THREE.MeshStandardMaterial({color:0x2a8fb0,roughness:.3,meta
 function helmetFor(r){const p=r.rig;if(!p||!p.head)return null;if(p.helmet)return p.helmet;const hg=new THREE.Group();hg.position.set(0,.118,-.004);   // open-face: a cap over the skull, a band round the back and ears, a short peak over the eyes
   const a=new THREE.Mesh(helmetCap,helmetMat),b=new THREE.Mesh(helmetBack,helmetMat),pk=new THREE.Mesh(new THREE.BoxGeometry(.15,.012,.05),M.black);a.castShadow=true;pk.position.set(0,.03,.135);pk.rotation.x=.25;hg.add(a,b,pk);
   for(const k of[-1,1]){const st=new THREE.Mesh(new THREE.BoxGeometry(.008,.1,.016),M.black);st.position.set(k*.098,-.095,.03);hg.add(st);}hg.visible=false;p.head.add(hg);p.helmet=hg;return hg;}
-function helmetShow(){for(const r of rides){if(r.kind!=='moto')continue;const h=helmetFor(r),on=helmetOn&&ride===r;if(!h||h.visible===on)continue;h.visible=on;const p=r.rig;if(on)p.hairG.forEach(g=>{g.visible=false;});else p.hairG.forEach((g,k)=>{g.visible=k===hairIdx;});}}
+function helmetShow(){for(const r of rides){if(r.kind!=='moto')continue;const h=helmetFor(r),on=helmetOn&&ride===r;if(!h||h.visible===on)continue;h.visible=on;const p=r.rig;if(on)p.hairG.forEach(g=>{g.visible=false;});else p.hairG.forEach((g,k)=>{g.visible=k===hairIdx;});hatShow();}}   // the straw hat comes off under the helmet
 function helmetToggle(){if(!ride||ride.kind!=='moto')return false;helmetOn=!helmetOn;helmetShow();tone(helmetOn?880:520,.05,.1,'square');if(helmetOn)stats.helmets=(stats.helmets||0)+1;
   say(helmetOn?'🪖 安全帽戴好了，扣帶「喀」一聲扣上。':'你把安全帽脫下來，掛回機車上。');showItems();return true;}
 function helmetStep(){const r=ride;if(!r||r.kind!=='moto'){if(helmetOn){helmetOn=false;helmetShow();}return;}
