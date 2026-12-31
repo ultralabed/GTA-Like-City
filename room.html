@@ -19942,8 +19942,10 @@ function busWorkStep(dt){if(!busJob)return;const r=workBus,J=busJob;
   busWorkGo();say(note);}
 // --- diner take-away runs: any time the diner is open, as many as you like. The wage depends on the run: 20% more for arriving in time without a knock, 20% less for being slow, 15% off per knock (three at most). (The snack stall's timed lunch boxes are a separate job.) ---
 const EATS_PAY=30,EATS_EXTRA=Math.round(EATS_PAY*.2);
-// seconds allowed, from the street distance between the diner door and the house: running, the skateboard or wheels make it easily; a stroll to the far houses does not
-const eatsPar=(a,f)=>Math.round(10+(Math.abs(f.x-a[0])+Math.abs(f.z-a[1]))/2.6);
+// seconds allowed, from the length of the real way there. The back gardens close the block, so the main street is reached round its west end (x = -57) or
+// along the side street (x = 47), whichever is shorter. Running, the skateboard or wheels make it; a stroll does not (measured: 29-60 s running, 43-81 s walking)
+const eatsWay=(a,f)=>Math.min(...[-57,JX0-2].map(x=>Math.abs(a[0]-x)+Math.abs(f.x-x)))+Math.abs(f.z-a[1]);
+const eatsPar=(a,f)=>Math.round(10+eatsWay(a,f)/2.6);
 function eatsScore(q){const hits=q.hits||0,late=q.rideT>q.par,stars=Math.max(1,5-hits-(late?1:0)),cut=Math.round(EATS_PAY*.15*Math.min(3,hits)),slow=late?EATS_EXTRA:0,bonus=!late&&!hits?EATS_EXTRA:0;return{stars,late,hits,cut,pay:EATS_PAY+bonus-slow-cut};}
 const eatsText=q=>{const left=Math.ceil(q.par-q.rideT);return'🥡 食堂外送：送到 '+q.house.no+' 號門口'+(left>0?'（剩 '+left+' 秒，準時又不撞車多給 $'+EATS_EXTRA+'）':'（超時了，工資少 $'+EATS_EXTRA+'）');};
 let eatsLast=null;
