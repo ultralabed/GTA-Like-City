@@ -10,7 +10,9 @@ const TOWN=[{id:'diner',name:'夕陽食堂',x:-20,z:65,w:8,d:6,ext:0xf2d3a2,acce
   // the garage sits further back than the others, so there is room for a car on the concrete in front; dx = where its people door is
   {id:'garage',name:'夕陽修車廠',x:-34,z:63,w:10,d:6,dx:-3.4,ext:0xd5d9dc,accent:0x2b4f7a,hours:[8,19],icon:'🔧',counter:[-35.4,62],menu:l=>garageMenu(l),staff:['修車廠技師阿坤',1.74,0xc68e65,0x1c1a18,0x2f5d8a,0x2b3a55],tip:'點一下：跟阿坤說話'},
   // the petrol station's little shop, behind the canopy (the station's own name is on the canopy and the map, so no second map label)
-  {id:'gasShop',name:'加油站小舖',x:-48,z:61,w:8,d:5,ext:0xdfe9e6,accent:0x1f6a6e,hours:[6,22],icon:'⛽',noLabel:true,counter:[-46.8,60],menu:l=>gasMenu(l),staff:['加油站店員阿芬',1.63,0xe6b08a,0x2a1a14,0x1f7f8c,0x2e3038],tip:'點一下：跟阿芬買東西'}];
+  {id:'gasShop',name:'加油站小舖',x:-48,z:61,w:8,d:5,ext:0xdfe9e6,accent:0x1f6a6e,hours:[6,22],icon:'⛽',noLabel:true,counter:[-46.8,60],menu:l=>gasMenu(l),staff:['加油站店員阿芬',1.63,0xe6b08a,0x2a1a14,0x1f7f8c,0x2e3038],tip:'點一下：跟阿芬買東西'},
+  // your own studio flat, bought from 老陳: no clerk, a narrow front, the door stays locked until it is yours (kept last so the other map labels do not move)
+  {id:'suite',name:'晚風公寓套房',x:12.5,z:65,w:4,d:6,dx:0,ext:0xe6d6bf,accent:0x2d5a68,hours:[0,24],icon:'🛏️',win:[1.25,.45],signW:2.8,labelZ:-6}];
 // clothes you can only get at the boutique (same shape as SHOP_WEAR: name, top, bottom, shoes, cut, price)
 const TOWN_WEAR=[['天藍襯衫、米色長褲',0x8ecdf0,0xd8c9a4,0x7a5a3a,'shirt',95],['酒紅外套、灰褲子',0x8c2f45,0x55565e,0x1c1c22,'jacket',130],['芥末黃帽 T、墨綠褲子',0xd9a521,0x2f4a3c,0xf2f2f2,'hoodie',110],
   ['雅婷做的珊瑚色襯衫、白長褲',0xf0705c,0xf4f1ea,0x2f8f8a,'shirt',120]];   // x,z = middle of the room; the door faces the south road (+z)
@@ -25,17 +27,18 @@ let townLight=null;
     const H={no:0,lot:{tpl:'shop',forSale:false},mats:{ext:new THREE.MeshStandardMaterial({color:P.ext,bumpMap:plaster,bumpScale:.004,roughness:.9}),accent:new THREE.MeshStandardMaterial({color:P.accent,roughness:.6}),
         roof:new THREE.MeshStandardMaterial({color:P.accent,roughness:.8}),doorLeaf:new THREE.MeshStandardMaterial({color:P.accent,roughness:.45})}};
     const R={id:P.id,name:P.name,house:H,w:P.w,d:P.d,cx:P.x,cz:P.z,x0:P.x-P.w/2,x1:P.x+P.w/2,z0:P.z-P.d/2,z1:P.z+P.d/2,
-      walls:{north:{mat:'wall'},east:{mat:'sage'},west:{mat:'sage'},south:{mat:'wall',open:[{kind:'door',c:P.dx,half:.6,y1:2.2}].concat(P.id==='garage'?[]:[{kind:'window',c:1.2,half:2,y0:.8,y1:2.2}])}}};
+      walls:{north:{mat:'wall'},east:{mat:'sage'},west:{mat:'sage'},south:{mat:'wall',open:[{kind:'door',c:P.dx,half:.6,y1:2.2}].concat(P.id==='garage'?[]:[{kind:'window',c:P.win?P.win[0]:1.2,half:P.win?P.win[1]:2,y0:.8,y1:2.2}])}}};
     H.rooms=[R];H.x0=R.x0-T;H.x1=R.x1+T;H.z0=R.z0-T;H.z1=R.z1+T;rooms.push(R);
     const fw=P.w+2*T,fd=P.d+2*T;cur=g;
     box(fw,T,fd,M.floor,P.x,-T/2,P.z);box(fw,T,fd,M.ceil,P.x,RH+T/2,P.z);box(fw+.4,.18,fd+.4,H.mats.roof,P.x,RH+T+.09,P.z);
     pboxes.push([H.x0-.2,H.x1+.2,RH,RH+T+.18,H.z0-.2,H.z1+.2]);
     for(const side of['north','east','south','west'])buildWall(R,side,R.walls[side]);
     cur=g;const front=R.z1+T;
+    H.suite=P.id==='suite';
     box(fw,.5,.14,H.mats.roof,P.x,RH+.55,front-.05);                                                            // the board the name hangs on, above the roof edge
     {const c=cv(512,96),q=c.getContext('2d');q.fillStyle='#'+new THREE.Color(P.accent).getHexString();q.fillRect(0,0,512,96);q.strokeStyle='#fff0cc';q.lineWidth=5;q.strokeRect(6,6,500,84);
       q.fillStyle='#fff6dc';q.font='bold 60px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(P.name,256,51);
-      const s=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.79),new THREE.MeshBasicMaterial({map:tex(c,false)}));s.position.set(P.x,RH+.62,front+.04);s.userData.dyn=true;g.add(s);}
+      const s=new THREE.Mesh(new THREE.PlaneGeometry(P.signW||4.2,(P.signW||4.2)*96/512),new THREE.MeshBasicMaterial({map:tex(c,false)}));s.position.set(P.x,RH+.62,front+.04);s.userData.dyn=true;g.add(s);}
     box(1.9,.08,.8,H.mats.accent,P.x+P.dx,2.42,front+.35);box(1.5,.05,.7,M.concrete,P.x+P.dx,.025,front+.3);      // a canopy and a step at the door
     box(1.7,.05,1.7,new THREE.MeshBasicMaterial({color:0xfff0c8}),P.x,RH-.03,P.z,{shadow:false});              // a ceiling lamp panel
     P.H=H;
@@ -103,10 +106,23 @@ let townLight=null;
     hit(3,1.4,.2,mx,1.25,back+.14,'點一下：開你的信箱',()=>aptMailbox());
     const ex=P.x+P.w/2;box(.05,1.1,1.5,M.walnut,ex-.025,1.5,65.4);
     sheet(1.36,.96,512,360,q=>{q.fillStyle='#f3ead2';q.fillRect(0,0,512,360);q.fillStyle='#8a2f22';q.font='bold 52px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';q.fillText('租屋公告',256,50);q.fillStyle='#2b2620';q.font='38px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
-      q.fillText('套房　每週 $60',256,140);q.fillText('兩房一廳　每週 $95',256,210);q.fillText('目前客滿',256,290);},ex-.06,1.5,65.4,-Math.PI/2);
+      q.fillText('套房　出售 $3000',256,140);q.fillText('兩房一廳　每週 $95',256,210);q.fillText('目前客滿',256,290);},ex-.06,1.5,65.4,-Math.PI/2);
     hit(.15,1.1,1.5,ex-.09,1.5,65.4,'點一下：看租屋公告',()=>aptBoard());
     box(1.6,.08,.45,M.walnut,21,.45,67.55);for(const k of[-1,1])box(.08,.42,.4,M.black,21+k*.7,.21,67.55);box(1.6,.4,.06,M.walnut,21,.78,67.74);solid(21,67.55,1.6,.45,.5);
     cyl(.2,.15,.38,M.coral,22.5,.19,62.5,12);cyl(.03,.03,.6,M.walnut,22.5,.65,62.5,6);for(const[dx,dy,dz]of[[0,1.05,0],[.14,.82,.05],[-.12,.9,-.06]]){const m=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),new THREE.MeshStandardMaterial({color:0x3f7a46,roughness:.9}));m.position.set(22.5+dx,dy,62.5+dz);g.add(m);}solid(22.5,62.5,.45,.45,1.2);
+  }
+  // your studio inside: a single bed along the east wall, a bedside lamp, a desk and stool under the west wall, a rug
+  {const P=townAt.suite,back=P.z-P.d/2,solid=(x,z,w,d,h)=>{colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);pboxes.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);};
+    const std=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),bx=P.x+1.3,bz=back+1.15;
+    cur=g;
+    box(1.04,.26,2.04,M.walnut,bx,.13,bz);box(.98,.2,1.98,M.linen,bx,.36,bz);box(1.02,.07,1.3,std(0x2d5a68),bx,.48,bz+.33);box(.62,.12,.38,M.trim,bx,.52,bz-.72);box(1.04,.9,.08,M.walnut,bx,.45,back+.08);solid(bx,bz,1.04,2.06,.5);
+    box(.4,.5,.4,M.walnut,bx-.82,.25,back+.28);cyl(.03,.05,.22,M.brass,bx-.82,.61,back+.28,8);cyl(.11,.16,.16,new THREE.MeshBasicMaterial({color:0xffe6b0}),bx-.82,.79,back+.28,14);solid(bx-.82,back+.28,.4,.4,.5);
+    box(.6,.06,1.1,M.walnut,P.x-1.65,.74,P.z-.4);for(const k of[-1,1])box(.5,.72,.06,M.black,P.x-1.65,.36,P.z-.4+k*.5);solid(P.x-1.65,P.z-.4,.6,1.1,.77);
+    cyl(.19,.19,.07,M.coral,P.x-1.05,.46,P.z-.4,14);cyl(.04,.05,.44,M.black,P.x-1.05,.22,P.z-.4,8);
+    flat(1.6,1.8,std(0xc4453a),P.x-.3,.006,P.z+.2);
+    const q=new THREE.Mesh(new THREE.BoxGeometry(1.04,.5,2),new THREE.MeshBasicMaterial({visible:false}));q.position.set(bx,.5,bz);q.userData={dyn:true,tip:'點一下：在自己的套房睡覺',act:()=>{if(aptOwn&&!seat)lieDown();}};g.add(q);interact.push(q);
+    ACT.suiteBed={type:'suiteBed',ap:[bx-.95,bz],an:[bx,.6,bz-.12],lie:true,pose:'lie',label:'在自己的套房睡覺 💤',owner:-2800,room:'suite',house:null,decorOff:true,
+      q:new THREE.Quaternion().copy(lieQ)};
   }
   // the garage: a big roll-up door painted shut beside the people door and a concrete apron you can drive on; inside, a workbench, the tool wall,
   // a trolley jack under a spare wheel and a stack of tyres
@@ -178,6 +194,7 @@ function townStep(){
   let near=null,nd=30;
   for(const P of TOWN){const d=Math.hypot(P.x-pos.x,P.z-pos.z);if(d<nd){nd=d;near=P;}
     P.inner.visible=Math.hypot(Math.max(0,Math.abs(P.x-pos.x)-P.w/2),Math.max(0,Math.abs(P.z-pos.z)-P.d/2))<10;
+    if(!P.staff)continue;
     if(!P.clerk){const S=P.staff,c=makePerson(person(S[0],S[1],S[2],S[3],S[4],S[5],0x151515,true,null,null,.8,.6,{}));
       interact[interact.length-1].userData={tip:P.tip,act:()=>P.menu()};c.root.position.set(P.counter[0]+.3,c.stand,P.counter[1]-.75);c.root.rotation.y=0;c.tag.hidden=true;noShade(c);P.clerk=c;}
     // a clerk is some twenty-five pieces: only drawn once you are close enough to make them out through the window
@@ -257,12 +274,18 @@ function aptMailbox(){if(!aptIn())return;
   const L=people.filter(n=>!n.o.kid),who=L[(day*5+2)%L.length].o.name,[text,gift]=APT_LETTERS[day%APT_LETTERS.length];
   aptMailDay=day;cash+=gift;if(gift)sfxCoin();else sfxDoor(pos.x,pos.z);stats.aptMail=(stats.aptMail||0)+1;actKey='';saveGame();
   clinicTalk('📮 你的信箱',who+'寫給你的信：'+text+(gift?'（信封裡有 $'+gift+'，你現在有 $'+cash+'）':''))('收好了',aptClose);}
+// the studio next door: bought once, kept in the save; the bed only counts when it is yours
+const APT_PRICE=3000;let aptOwn=false;
+function setAptOwn(v){aptOwn=v;ACT.suiteBed.decorOff=!v;}
+function aptBuy(){if(!aptIn()||aptOwn||!townOpen(townAt.aptHall))return;
+  if(cardShort(APT_PRICE)){aptMenu('老陳：「套房要 $3000 喔，錢存夠了再來。」');return;}
+  cash-=APT_PRICE;setAptOwn(true);sfxCoin();stats.aptBuy=(stats.aptBuy||0)+1;actKey='';saveGame();aptMenu('老陳把鑰匙交給你：「恭喜！就是西邊隔壁那一間，床鋪好了，累了就去睡。」');}
 function aptBoard(){if(!aptIn())return;
-  clinicTalk('📋 租屋公告','套房：每週 $60。兩房一廳：每週 $95。目前客滿，暫時不開放承租。')('知道了',aptClose);}
+  clinicTalk('📋 租屋公告',aptOwn?'套房：已經是你的了（大廳西邊隔壁）。兩房一廳：每週 $95，目前客滿。':'套房：出售 $3000，找櫃台的老陳。兩房一廳：每週 $95，目前客滿。')('知道了',aptClose);}
 function aptMenu(line){if(!aptIn())return;
   if(!townOpen(townAt.aptHall)){clinicTalk('🏢 晚風公寓','管理員下班了。早上 6 點到晚上 11 點在櫃台，颱風天不上班。信箱隨時可以開。')('好',aptClose);return;}
   const add=clinicTalk('🏢 晚風公寓',line||(aptMailDay===day?'老陳：「今天的信你拿過了。牆上有租屋公告，有興趣可以看看。」':'老陳：「回來啦！你的信箱好像有信喔，牆上黃銅色那一格。」'));
-  mainAptButtons(add);add('開我的信箱',()=>aptMailbox());add('看租屋公告',()=>aptBoard());add('沒事，再見',aptClose);}
+  mainAptButtons(add);if(!aptOwn)add('買套房 $3000',aptBuy);add('開我的信箱',()=>aptMailbox());add('看租屋公告',()=>aptBoard());add('沒事，再見',aptClose);}
 // the garage: the mechanic says hello, tells you the hours, and fits what only this garage has: a coloured light under your own car.
 // It is one flat glowing sheet just above the road (no real lamp, so it costs one draw), and it goes wherever the car goes.
 let neonCol=-1,neonMesh=null;   // -1 = not fitted
@@ -331,7 +354,7 @@ function gasMenu(line){const P=townAt.gasShop;if(ride){say('先下車，走進�
   add(fuelCan?'好':'不用了，謝謝',()=>{$('talk').hidden=true;});}
 // its picture on the two maps
 function townMap(g,X,Y,k,radar){for(const P of TOWN){g.fillStyle='#'+new THREE.Color(P.accent).getHexString();g.fillRect(X(P.x-P.w/2),Y(P.z-P.d/2),k*P.w,k*P.d);
-  if(!radar&&!P.noLabel){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(TOWN.indexOf(P)%2?5.5:0)));}}
+  if(!radar&&!P.noLabel){g.fillStyle='#fff';g.fillText(cvT(P.icon+P.name),X(P.x),Y(P.z+(P.labelZ||(TOWN.indexOf(P)%2?5.5:0))));}}
   if(!radar){g.fillStyle='#fff';g.fillText(cvT('⛽夕陽加油站'),X(GAS.x),Y(GAS.z-3));}
   if(!radar&&stallOn()){g.fillStyle='#fff';g.fillText(cvT('🎀春嬌的小飾品'),X(STALL.x),Y(STALL.z-7));}
   carLotMap(g,X,Y,k,radar);}

@@ -449,7 +449,8 @@ function standUp(){if(!seat)return;if(seat.lie){speedIdx=napSpeed<0?1:napSpeed;$
     {const r=myRoom(),c=cozy();if(r&&r.house&&r.house.lot.forSale&&homeOwned&&(clock-napFrom+24)%24>=3&&c>=3){const sec=c*30;buzzUntil=performance.now()+sec*1000;stats.cozySleep=(stats.cozySleep||0)+1;   // a cosy home: you sleep better
       extra+='家裡佈置得很溫馨，你睡得特別好：接下來 '+sec+' 秒跑步不太會累。';}}
     say('你睡醒了，體力全滿。現在是 '+$('clk').textContent+'。'+extra);}
-  pos.x=seat.A.ap[0];pos.z=seat.A.ap[1];seat=null;}
+  const slept=seat.A.type;pos.x=seat.A.ap[0];pos.z=seat.A.ap[1];seat=null;
+  if(slept==='suiteBed'){stats.suiteSleep=(stats.suiteSleep||0)+1;saveGame();}}
 
 // --- riding: a car and a bicycle ---
 // For bumping into things, a vehicle is a row of circles (pts = where along its length, R = how big).

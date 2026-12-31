@@ -175,7 +175,7 @@ for(const o of WORLD.outdoor)if(o.type==='apartment'){const m=new THREE.Mesh(new
       for(const f of[-1,1]){for(const k of[-1,1])box(.08,.82,.03,slat,x+k*(s/2-.05),.43,z+f*.4);box(.07,Math.hypot(s,.7)-.16,.025,slat,x,.43,z+f*.397,{rz:(i%2?1:-1)*Math.atan2(s-.14,.66)});}}   // corner posts and a diagonal brace
     solid(x0,x1,z,.8,.9);};
   crates(gap('garage','diner'),64.6);crates(gap('diner','boutique'),65.2);
-  wall(gap('boutique','clinicB'),64.8);wall(gap('clinicB','aptHall'),65.2);
+  wall(gap('boutique','clinicB'),64.8);                     // (the gap east of the clinic branch is the studio flat now)
   wall([-6.18,-3.16],-1.8);                                  // between number 5 and number 1: the short cut from your door to the beach side (north of the washing line in that gap)
   // a low height bar across the gap between number 3 and number 9: too low to walk under, so crouch
   const sc=cv(256,32),s=sc.getContext('2d');s.fillStyle='#f2c23d';s.fillRect(0,0,256,32);s.fillStyle='#232328';
