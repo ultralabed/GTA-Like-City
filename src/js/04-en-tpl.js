@@ -1317,4 +1317,9 @@ const EN_TPL=[
 [["我在存錢學做蛋糕，存了 "," 天，存夠了！"],"I’m saving up for cake-making classes. Days saved: ⟦1⟧. I have enough now!"],
 [["我在存錢學畫畫，存了 "," 天，還差 "," 天。"],"I’m saving up for painting classes. Days saved: ⟦1⟧, days to go: ⟦2⟧."],
 [["我在存錢學畫畫，存了 "," 天，存夠了！"],"I’m saving up for painting classes. Days saved: ⟦1⟧. I have enough now!"],
+[["😣 ","：「哎喲！撞到了啦。」"],"😣 ⟦1⟧: “Ouch! We hit something.”"],
+[["評價 ","。"],"Rating ⟦1⟧."],
+[["路上撞到 "," 次，車錢扣 $","。"],"Knocks on the way: ⟦1⟧. $⟦2⟧ comes off the fare."],
+[["又穩又快，多給你 $","！"],"Smooth and quick, here is $⟦1⟧ extra!"],
+[["載","去","（"," 秒內到又不撞車，多給兩成）"],"Take ⟦1⟧ to ⟦2⟧ (arrive within ⟦3⟧ s without a knock for 20% extra)"],
 ];

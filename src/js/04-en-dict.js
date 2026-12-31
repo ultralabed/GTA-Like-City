@@ -6869,4 +6869,5 @@ const EN_DICT={
 "游完了，走回岸上":"Done swimming, wading ashore",
 "游泳課上完了，我學會游泳了！周末天氣好就去沙灘游幾趟。":"I finished my lessons and I can swim now! On fine weekends I go to the beach for a few lengths.",
 "📱 佩佩傳訊息：「游泳課上完了，我會游泳了！周末白天來沙灘找我～」":"📱 Peipei sends a message: “Lessons done, I can swim! Come and find me at the beach on a weekend~”",
+"開得很穩，可是有點慢，沒有快速獎金。":"A smooth ride, but a bit slow, so no speed bonus.",
 };
