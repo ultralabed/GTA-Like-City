@@ -277,7 +277,8 @@ PREFAB.speedCam=()=>{
   g.fillStyle='#111';g.font='bold 58px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('40',64,68);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
   const sign=new THREE.Mesh(new THREE.CircleGeometry(.3,24),new THREE.MeshBasicMaterial({map:t}));sign.position.set(0,2.4,.07);add(sign);
   const back=new THREE.Mesh(new THREE.CircleGeometry(.3,24),M.steel);back.position.set(0,2.4,.06);back.rotation.y=Math.PI;add(back);
-  const fl=new THREE.PointLight(0xffffff,0,14,2);fl.position.set(0,3.3,.6);add(fl);camFlashes.push({fl,lens});
+  const fl=new THREE.PointLight(0xffffff,0,14,2);fl.position.set(0,3.3,.6);add(fl,false);   // no shadows: a shadow-casting lamp redraws everything round it six times a frame, even while dark
+  camFlashes.push({fl,lens});
   return{solid:[[-.08,.08,-.08,.08]],boxes:[[-.06,.06,0,3.2,-.06,.06]]};
 };
 PREFAB.streetLamp=()=>{
