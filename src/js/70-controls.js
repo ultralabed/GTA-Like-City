@@ -31,7 +31,8 @@ const cab={yaw:0,pitch:0,at:-1e9};
 function lookBy(dy,dp){if(ride&&cabin&&ride.rig){cab.yaw=Math.max(-2.3,Math.min(2.3,cab.yaw+dy));cab.pitch=Math.max(-.5,Math.min(.4,cab.pitch+dp));cab.at=performance.now();}else{yaw+=dy;pitch+=dp;clampPitch();}}
 document.addEventListener('mousemove',e=>{if(locked){const q=.0022*lookK();lookBy(-e.movementX*q,-e.movementY*q);}});
 function clampPitch(){pitch=Math.max(-1.35,Math.min(1.35,pitch));}
-const ray=new THREE.Raycaster();ray.far=4.5;const ndc=new THREE.Vector2();let hoverNdc={x:0,y:0};
+const ray=new THREE.Raycaster();ray.far=4.5;ray.layers.enable(3);   // 3: drawn as part of a far square (89-blocks.js)
+const ndc=new THREE.Vector2();let hoverNdc={x:0,y:0};
 // what the pointer is on. Walls are not in the list of clickable things, so without a check you could click a wardrobe through the wall from the next room:
 // anything whose near side is in a different room from you (or indoors while you are outdoors, or the other way round) is skipped
 const pickV=new THREE.Vector3();
