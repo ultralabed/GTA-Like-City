@@ -17992,6 +17992,7 @@ function updNPC(n,dt,t){
   n.vx=(n.pos.x-ox)/dt;n.vz=(n.pos.z-oz)/dt;
   n.yaw+=angDiff(tyaw,n.yaw)*(1-Math.exp(-dt*8));
   n.y+=(ty-n.y)*(1-Math.exp(-dt*6));
+  if(!n.root.visible){farNPC(n,dt,lie,A);return;}
   pose(P,name,n,t);
   if(!lie){
     if(R||(dP<2.3&&name!=='dance'))P.ny=Math.max(-1.1,Math.min(1.1,angDiff(R&&R.at?Math.atan2(R.at.pos.x-n.pos.x,R.at.pos.z-n.pos.z):Math.atan2(dpx,dpz),n.yaw)));
@@ -18027,7 +18028,7 @@ function updNPC(n,dt,t){
   if(n.plushT>0){n.plushT-=dt;const hug=!lie&&!(n.climbH>0)&&!(n.carryStool&&n.carryStool.carry===n)&&!n.hidden;if(hug){P.arx=-.75;P.erx=-1.75;}if(n.toy)n.toy.visible=hug;}   // a toy bear hugged in the right arm
   else if(n.toy&&n.toy.visible)n.toy.visible=false;
   {const far=dP>13,want=far&&!lie&&!n.sit;if(n.blob&&(n.shadowFar!==far||n.blob.castShadow!==want)){n.shadowFar=far;n.blob.castShadow=want;for(const m of n.casters)m.castShadow=!far;}}   // swap between the real shadow and the far-away blob
-  const kp=1-Math.exp(-dt*(name==='walk'||n.onBike?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);
+  const kp=n.snap?1:1-Math.exp(-dt*(name==='walk'||n.onBike?20:9));JK.forEach(k=>n.cur[k]+=(P[k]-n.cur[k])*kp);
   const c=n.cur,J=n.J;
   J.spine.rotation.set(c.sx,0,c.sz);J.neck.rotation.set(c.nx,c.ny,0);
   J.al.rotation.set(c.alx,0,c.alz);J.ar.rotation.set(c.arx,0,c.arz);J.el.rotation.x=c.elx;J.er.rotation.x=c.erx;
@@ -18040,7 +18041,7 @@ function updNPC(n,dt,t){
   if(hopKid&&hopKid.n===n&&hopKid.px!==undefined){n.pos.x=hopKid.px;n.pos.z=hopKid.pz;}   // a child taking a turn on the hopscotch: their place along the row wins over whatever they were doing (56-chalk.js)
   n.root.position.set(n.pos.x,n.y+c.yo,n.pos.z);
   if(n.onBike){const Q=RIDE_POSE.bike;n.root.position.set(n.pos.x+Math.sin(n.yaw)*Q.x,n.y-n.stand+Q.y-.05,n.pos.z+Math.cos(n.yaw)*Q.x);}
-  n.root.quaternion.slerp(lie?A.q:qT.setFromAxisAngle(up3,n.yaw),1-Math.exp(-dt*5));
+  n.root.quaternion.slerp(lie?A.q:qT.setFromAxisAngle(up3,n.yaw),n.snap?1:1-Math.exp(-dt*5));n.snap=false;
   // name tag above the head
   n.head.getWorldPosition(hv);hv.y+=.3;hv.project(camera);
   const pr0=myRoom(),nr0=roomAt(n.pos.x,n.pos.z);               // no name tags through walls: indoors people only show to someone in the same house
@@ -18049,6 +18050,13 @@ function updNPC(n,dt,t){
     if(R&&R.say)label=R.say;else if(n.phase==='at'&&n.act===n.want){const pr=progress(n);if(pr>=0)label+=' '+Math.min(99,Math.round(pr*100))+'%';}
     const txt=n.o.name+' '+moodFace(n)+(label?' · '+label:'');if(txt!==n.tagText){n.tagText=txt;n.tag.textContent=txt;}}
 }
+// NEXT.md 9d: someone not being drawn (autoHome hides people more than 48 m from you) still walks, waits at the kerb and keeps
+// their day, but no pose, joints, face, shadow swap or name tag. Only the clocks the skipped part ran are kept going here.
+// n.snap: on the first frame back in sight the body takes its pose at once instead of easing over from an old one.
+function farNPC(n,dt,lie,A){n.onBike=bikeRiding(n);
+  if(n.waveT>0)n.waveT-=dt;if(n.plushT>0)n.plushT-=dt;if(n.iceT>0)n.iceT-=dt;else if(n.juiceT>0){n.juiceT-=dt;if(n.juiceT<=0)n.juiceSipping=false;}
+  if(hopKid&&hopKid.n===n&&hopKid.px!==undefined){n.pos.x=hopKid.px;n.pos.z=hopKid.pz;}
+  n.root.position.set(n.pos.x,n.y,n.pos.z);n.root.quaternion.copy(lie?A.q:qT.setFromAxisAngle(up3,n.yaw));n.tag.hidden=true;n.snap=true;}
 // the people run the house: lamp on when it is dark and someone is up, TV on only while someone watches
 let subText='';
 function autoHome(){
