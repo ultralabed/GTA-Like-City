@@ -8,8 +8,9 @@ const SHADOW=4,SHADOW_CELL=20,shadowRoot=new THREE.Group(),shadowBatches=new Set
 scene.add(shadowRoot);
 const shadowMats=[THREE.FrontSide,THREE.BackSide,THREE.DoubleSide].map(side=>new THREE.MeshBasicMaterial({side}));
 let shadowQueue=[],shadowWait=0;
+const SHADOW_SEES=1|1<<5;                               // layer 5: drawn as part of a bunch (89-weld.js), still casts
 const shadowOk=q=>{const m=q.material,g=q.geometry;
-  return q.isMesh&&!q.isInstancedMesh&&!q.isSkinnedMesh&&q.castShadow&&(q.layers.mask&1)&&!q.customDepthMaterial&&!Array.isArray(m)&&m.visible&&!m.alphaTest&&!m.alphaMap&&!m.displacementMap&&m.shadowSide==null&&
+  return q.isMesh&&!q.isInstancedMesh&&!q.isSkinnedMesh&&q.castShadow&&(q.layers.mask&SHADOW_SEES)&&!q.customDepthMaterial&&!Array.isArray(m)&&m.visible&&!m.alphaTest&&!m.alphaMap&&!m.displacementMap&&m.shadowSide==null&&
     g.attributes.position&&g.drawRange.count===Infinity&&!g.morphAttributes.position&&!(q.userData.shStrike>3);};
 const shadowSame=(a,b)=>{for(let i=0;i<15;i++)if(a[i]!==b[i])return false;return true;};   // rotation, size and place
 // look over the whole scene for casters that are not in a bunch yet, and queue up the bunches worth making
@@ -53,7 +54,7 @@ function shadowSwapIn(){
     let good=0,bad=null;
     for(const S of B.src){const q=S.q,seen=still?shadowShown(q):q.visible&&q.parent===B.anchor;
       const changed=q.geometry!==S.g||S.g.attributes.position.version!==S.ver||!shadowSame((still?q.matrixWorld:q.matrix).elements,S.m);
-      if(seen&&!changed&&q.castShadow&&(q.layers.mask&1)&&q.material.visible&&q.material.side===B.mesh.material.side)good++;
+      if(seen&&!changed&&q.castShadow&&(q.layers.mask&SHADOW_SEES)&&q.material.visible&&q.material.side===B.mesh.material.side)good++;
       else(bad||(bad=[])).push({q,changed,hid:!seen});}
     if(bad){if(!good&&!bad.some(b=>b.changed))continue;                           // all of it hidden: keep the copy for when it comes back
       for(const b of bad)if(b.changed||(b.hid&&good))b.q.userData.shStrike=(b.q.userData.shStrike||0)+1;   // keeps changing: leave it alone after a few times
@@ -63,8 +64,9 @@ function shadowSwapIn(){
     B.mesh.visible=true;shadowStats.used++;shadowStats.saved+=B.src.length-1;}}
 {const draw=renderer.shadowMap.render;
   renderer.shadowMap.render=function(lights,sc,cam){
+    cam.layers.enable(WELD);                                                     // welded originals (89-weld.js) cast their own shadows
     const p=scene.position;                                                      // the reflection photo slides the whole scene: draw that the plain way
-    if(shadowStats.off||!this.enabled||sc!==scene||p.x||p.y||p.z)return draw.call(this,lights,sc,cam);
+    if(shadowStats.off||!this.enabled||sc!==scene||p.x||p.y||p.z){try{return draw.call(this,lights,sc,cam);}finally{cam.layers.disable(WELD);}}
     shadowStats.used=shadowStats.saved=0;sun.shadow.updateMatrices(sun);shadowSwapIn();cam.layers.enable(SHADOW);
     try{draw.call(this,lights,sc,cam);}
-    finally{cam.layers.disable(SHADOW);for(const q of shadowFlipped)q.castShadow=true;shadowFlipped.length=0;for(const B of shadowBatches)B.mesh.visible=false;}};}
+    finally{cam.layers.disable(SHADOW);cam.layers.disable(WELD);for(const q of shadowFlipped)q.castShadow=true;shadowFlipped.length=0;for(const B of shadowBatches)B.mesh.visible=false;}};}

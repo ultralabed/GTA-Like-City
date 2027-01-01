@@ -31,7 +31,7 @@ function blocksBuild(){
 const blockGlows=q=>[].concat(q.material).some(m=>m&&(m.isMeshBasicMaterial||(m.emissive&&m.emissive.getHex())));
 let blockKeep=new Set();
 function blockHide(o,keepLit){const list=[];
-  (function walk(q){if(blockKeep.has(q))return;if(!q.isLight&&q.layers.mask&&!(keepLit&&q.isMesh&&blockGlows(q))){list.push([q,q.layers.mask]);q.layers.mask=0;}q.children.forEach(walk);})(o);
+  (function walk(q){if(blockKeep.has(q))return;if(!q.isLight&&q.layers.mask&&!(keepLit&&q.isMesh&&blockGlows(q))){list.push([q,q.layers.mask===1<<WELD?1:q.layers.mask]);q.layers.mask=0;}q.children.forEach(walk);})(o);
   o.userData.blockOff=list;}
 function blockShow(o){const list=o.userData.blockOff;if(!list)return;for(const [q,mask] of list)if(!q.layers.mask)q.layers.mask=mask;o.userData.blockOff=null;}
 // off past `at` metres, back again 5 m closer, so standing on the line does not make it blink
@@ -56,6 +56,7 @@ function blockBake(c){const B={src:[],far:[],off:[],meshes:[]},parts=[[],[]];
   c.things.forEach(blockShow);                                              // 9c puts its hiding back on afterwards
   for(const o of c.things){
     (function walk(q){if(!q.visible||blockKeep.has(q))return;
+      if(q.userData.weld&&blockPlain(q.material))weldDrop(q.userData.weld);      // the far square takes over (89-weld.js)
       if(q.isMesh&&!q.isInstancedMesh&&!q.isSkinnedMesh&&q.layers.mask===1&&!(q.userData.noBake>2)&&!Array.isArray(q.material)&&blockPlain(q.material)&&q.geometry.attributes.normal&&q.geometry.drawRange.count===Infinity){
         q.updateWorldMatrix(true,false);B.src.push({q,sig:blockSig(q),thing:true});B.off.push(q);
         parts[0].push({cast:q.castShadow,ge:q.geometry,mt:q.matrixWorld,color:q.material.color,vc:q.material.vertexColors});}
