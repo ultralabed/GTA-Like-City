@@ -557,7 +557,7 @@ const EN_DICT={
 "在夜市吃東西":"Eating at the night market",
 "在小吃攤吃東西":"Eating at the snack stand",
 "🚌 上工開公車":"🚌 Start a bus shift",
-"🚌 上工了！照順序停三站：東邊的公車站、支線街的公車站、南路的公車站。停進黃色格子停穩就會自動開門。三站停完領底薪 $60，停得準（車身中間對齊站牌）每站加 $8，撞到扣錢。想下班就按「下班」。":"🚌 Your shift has started! Make three stops in order: the east bus stop, the side street stop, the south road stop. Stop fully inside the yellow box and the doors open by themselves. Three stops pay a $60 base, plus $8 for each exact stop (middle of the bus level with the bus stop sign), minus money for knocks. Press “End shift” to finish.",
+"🚌 上工了！照順序停三站：東邊的公車站、支線街的公車站、南路的公車站。停進黃色格子停穩就會自動開門。三站停完領底薪 $120，停得準（車身中間對齊站牌）每站加 $16，撞到扣錢。想下班就按「下班」。":"🚌 Your shift has started! Make three stops in order: the east bus stop, the side street stop, the south road stop. Stop fully inside the yellow box and the doors open by themselves. Three stops pay a $120 base, plus $16 for each exact stop (middle of the bus level with the bus stop sign), minus money for knocks. Press “End shift” to finish.",
 "🚌 開門了。車上的人下車、等車的人上車，等一下再開。":"🚌 Doors open. Riders get off and on; wait a moment before driving.",
 "🚌 關門出發。下一站：支線街的公車站（前面路口右轉進支線街，地圖上有紫色記號）。":"🚌 Doors closed. Next stop: the side street (turn right at the junction ahead, marked in purple on the map).",
 "🚌 關門出發。下一站：南路的公車站（開到支線街底，右轉走南路）。":"🚌 Doors closed. Next stop: the south road (drive to the end of the side street and turn right).",
@@ -566,7 +566,7 @@ const EN_DICT={
 "▶ 開公車上工中：下一站是南路的公車站（停進黃色格子；按「下班」可收工）":"▶ Bus shift: next is the south road stop (stop in the yellow box; “End shift” to finish)",
 "南路的公車站":"South road bus stop",
 "😣 撞到了！這趟的薪水會扣錢。":"😣 You hit something! This trip's pay will be cut.",
-"🎯 停得很準，加 $8！開門了，車上的人下車、等車的人上車。":"🎯 Right on the mark, $8 extra! Doors open; riders get off and on.",
+"🎯 停得很準，加 $16！開門了，車上的人下車、等車的人上車。":"🎯 Right on the mark, $16 extra! Doors open; riders get off and on.",
 "下班":"End shift",
 "🚌 開公車：走到大馬路的公車站牌旁邊按「上工開公車」，隨時可以下班。":"🚌 Bus driving: walk up to a bus stop on the main road and press “Start a bus shift”. You can finish any time.",
 "站牌前面現在有車，等車子開走再上工。":"There is a vehicle in front of the stop. Wait for it to leave, then start.",
@@ -16248,7 +16248,7 @@ function startFare(){if(!ride||ride.kind!=='car'){say('要坐在車子裡才能�
   const wetDay=rainOn,stuck=wetDay?c.filter(n=>sheltering(n)&&houses[n.home].front&&Math.hypot(houses[n.home].front.x-n.pos.x,houses[n.home].front.z-n.pos.z)>16):[];   // rain: people stuck under a bus shelter call first, and they want to go home
   const n=stuck.length?stuck[Math.floor(Math.random()*stuck.length)]:c[Math.floor(Math.random()*c.length)],ds=D.filter(d=>Math.hypot(d[1]-n.pos.x,d[2]-n.pos.z)>16&&d[0]!=='碼頭'),H=houses[n.home],
     d=stuck.length?[H.no+' 號（'+n.o.name+'家）',H.front.x+H.front.dx*5.5,H.front.z+H.front.dz*5.5]:ds[Math.floor(Math.random()*ds.length)]||D[0];
-  const dist=Math.hypot(d[1]-n.pos.x,d[2]-n.pos.z);quest={type:'ride',from:n,dest:d,reward:Math.round((25+dist*.9)*(carKind==='van'?1.3:1)*(taxiNight()?1.2:1)*(wetDay?1.3:1)),fare:true,wet:wetDay,text:'載客：去接'+n.o.name+'（客人會走到你的車旁邊），載客人去'+d[0]};
+  const dist=Math.hypot(d[1]-n.pos.x,d[2]-n.pos.z);quest={type:'ride',from:n,dest:d,reward:Math.round((18+dist*.63)*(carKind==='van'?1.3:1)*(taxiNight()?1.2:1)*(wetDay?1.3:1)),fare:true,wet:wetDay,text:'載客：去接'+n.o.name+'（客人會走到你的車旁邊），載客人去'+d[0]};
   if(wetDay){stats.rainFare=(stats.rainFare||0)+1;if(stuck.length)stats.rainFareShelter=(stats.rainFareShelter||0)+1;}
   sfxBell();actKey='';say('叮！'+n.o.name+(stuck.length?'在公車亭躲雨，叫車回家（'+H.no+' 號）':'叫車，要去'+d[0])+'。把車開到客人附近停好，客人會自己走過來上車。車錢 $'+quest.reward+(taxiNight()?'（夜間加兩成）':'')+(wetDay?(seasonIdx===3?'（下雪天加三成）':'（雨天加三成）'):'')+'。');}
 // --- people who know you a little will call you over themselves when they need a hand ---
@@ -19895,12 +19895,12 @@ const workBus=(function(){const m=busMesh(0x4f9a57);m.g.visible=false;m.g.rotati
   const r=Object.assign(m,{kind:'bus',work:true,S:SPEC.bus,x:0,z:400,h:0,v:0,bumped:0,away:true});rides.push(r);return r;})();
 // where you can sign on (the two stops on the main street), and the three stops of one trip, in order. x,z = where the middle of the bus stands, h = heading there, sign = the bus stop post
 const HIRE_STOPS=[{x:-21.8,z:4.7,back:0,name:'西邊的公車站'},{x:15,z:14.3,back:14,name:'東邊的公車站'}];
-const BUS_PAY=60,BUS_NICE=8;   // base pay for one trip, and the extra for every stop you pull up to exactly (bus middle within a metre of the post)
+const BUS_PAY=120,BUS_NICE=16;   // base pay for one trip, and the extra for every stop you pull up to exactly (bus middle within a metre of the post)
 const WORK_STOPS=[
   {x:15,z:LN.e,h:0,sign:[15,14.3],off:9,on:2,name:'東邊的公車站',next:'🚌 關門出發。下一站：支線街的公車站（前面路口右轉進支線街，地圖上有紫色記號）。',todo:'▶ 開公車上工中：下一站是東邊的公車站（停進黃色格子；按「下班」可收工）'},
   {x:LN.s,z:SIDE_STOP,h:-Math.PI/2,sign:[47.9,38.2],off:1,on:2,name:'支線街的公車站',next:'🚌 關門出發。下一站：南路的公車站（開到支線街底，右轉走南路）。',todo:'▶ 開公車上工中：下一站是支線街的公車站（停進黃色格子；按「下班」可收工）'},
   {x:SOUTH_STOP,z:BL.sw,h:Math.PI,sign:[4,74.6],off:2,on:1,name:'南路的公車站',todo:'▶ 開公車上工中：下一站是南路的公車站（停進黃色格子；按「下班」可收工）'}];
-const BUS_START='🚌 上工了！照順序停三站：東邊的公車站、支線街的公車站、南路的公車站。停進黃色格子停穩就會自動開門。三站停完領底薪 $60，停得準（車身中間對齊站牌）每站加 $8，撞到扣錢。想下班就按「下班」。';
+const BUS_START='🚌 上工了！照順序停三站：東邊的公車站、支線街的公車站、南路的公車站。停進黃色格子停穩就會自動開門。三站停完領底薪 $120，停得準（車身中間對齊站牌）每站加 $16，撞到扣錢。想下班就按「下班」。';
 let busJob=null;   // {at: index of the next stop, aboard: riders, door: seconds since the doors opened (-1 = shut), hits & nice: knocks and exact stops on this trip} while you are on duty
 // the bill at the end of a trip, worked out like a fare (fareScore): 15% off for every knock, at most three; stars for how you drove
 function busScore(J){const stars=Math.max(1,5-J.hits-(J.nice<2?1:0)),bonus=J.nice*BUS_NICE,cut=Math.round(BUS_PAY*.15*Math.min(3,J.hits));return{stars,bonus,cut,pay:BUS_PAY+bonus-cut};}
@@ -19935,7 +19935,7 @@ function busWorkStep(dt){if(!busJob)return;const r=workBus,J=busJob;
   if(J.door<0){const fx=Math.cos(S.h),fz=-Math.sin(S.h),a=(r.x-S.x)*fx+(r.z-S.z)*fz,b=(r.x-S.x)*-fz+(r.z-S.z)*fx;
     if(Math.abs(r.v)<.4&&Math.abs(a)<2.5&&Math.abs(b)<1.4&&Math.cos(r.h-S.h)>.85){J.door=0;J.off=Math.min(J.aboard,S.off);workDoor.position.z=1.18*workAt(S,0,0)[2];workDoor.visible=true;sfxDoor(r.x,r.z);
       const nice=Math.abs(a)<1&&Math.abs(b)<.7;if(nice){J.nice++;stats.busNice=(stats.busNice||0)+1;}
-      say(nice?'🎯 停得很準，加 $8！開門了，車上的人下車、等車的人上車。':'🚌 開門了。車上的人下車、等車的人上車，等一下再開。');}
+      say(nice?'🎯 停得很準，加 $16！開門了，車上的人下車、等車的人上車。':'🚌 開門了。車上的人下車、等車的人上車，等一下再開。');}
     return;}
   r.v=0;J.door+=dt;
   // riders walk between the door (on the side facing the stop post) and the pavement
@@ -19949,7 +19949,7 @@ function busWorkStep(dt){if(!busJob)return;const r=workBus,J=busJob;
   if(!J.at){const B=busScore(J);note=busBill(J,B);cash+=B.pay;stCash=cash;stats.busTripsDriven=(stats.busTripsDriven||0)+1;stats.busEarned=(stats.busEarned||0)+B.pay;if(B.stars===5)stats.bus5=(stats.bus5||0)+1;J.hits=J.nice=0;sfxCoin();}else sfxBell();
   busWorkGo();say(note);}
 // --- diner take-away runs: any time the diner is open, as many as you like. The wage depends on the run: 20% more for arriving in time without a knock, 20% less for being slow, 15% off per knock (three at most). (The snack stall's timed lunch boxes are a separate job.) ---
-const EATS_PAY=30,EATS_EXTRA=Math.round(EATS_PAY*.2);
+const EATS_PAY=90,EATS_EXTRA=Math.round(EATS_PAY*.2);
 // seconds allowed, from the length of the real way there. The back gardens close the block, so the main street is reached round its west end (x = -57) or
 // along the side street (x = 47), whichever is shorter. Running, the skateboard or wheels make it; a stroll does not (measured: 29-60 s running, 43-81 s walking)
 const eatsWay=(a,f)=>Math.min(...[-57,JX0-2].map(x=>Math.abs(a[0]-x)+Math.abs(f.x-x)))+Math.abs(f.z-a[1]);

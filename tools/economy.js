@@ -12,6 +12,7 @@ const WEEK = {                      // 一個遊戲星期的日常開銷
   '自己開車兩箱油': 40 * 2, '修車一次（壞兩成）': Math.round(.2 * 90),
 };
 const CAR_TANK_M = 900, CAR_TANK_$ = 40;   // 47-player.js：car.tank、car.full
+const WORK_HOURS = 56;                      // 認真上班的一週：每天 8 個遊戲小時（實際約 28 分鐘）
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -100,5 +101,6 @@ const CAR_TANK_M = 900, CAR_TANK_$ = 40;   // 47-player.js：car.tank、car.full
   const week = Object.values(WEEK).reduce((a, c) => a + c, 0), rates = jobs.map(j => per(j[3] - j[4], j[1]));
   console.log(`一個遊戲星期固定開銷 $${week}（${Object.entries(WEEK).map(([k, v]) => k + ' $' + v).join('、')}）`);
   console.log(`付一週開銷要做 ${f(week / Math.max(...rates))}～${f(week / Math.min(...rates))} 個遊戲小時；套房 $3000 要 ${f(3000 / Math.max(...rates))}～${f(3000 / Math.min(...rates))} 個遊戲小時（一週有 168 個）`);
+  jobs.forEach((j, i) => console.log(`${j[0]}：一週做 ${WORK_HOURS} 小時（底薪）賺 $${rates[i] * WORK_HOURS}，扣開銷剩 $${rates[i] * WORK_HOURS - week}，套房要存 ${f(3000 / (rates[i] * WORK_HOURS - week))} 週`));
   if (errs.length) { console.error('pageerror:', errs); process.exit(1); }
 })().catch(e => { console.error(e); process.exit(1); });

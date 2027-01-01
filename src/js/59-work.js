@@ -4,12 +4,12 @@ const workBus=(function(){const m=busMesh(0x4f9a57);m.g.visible=false;m.g.rotati
   const r=Object.assign(m,{kind:'bus',work:true,S:SPEC.bus,x:0,z:400,h:0,v:0,bumped:0,away:true});rides.push(r);return r;})();
 // where you can sign on (the two stops on the main street), and the three stops of one trip, in order. x,z = where the middle of the bus stands, h = heading there, sign = the bus stop post
 const HIRE_STOPS=[{x:-21.8,z:4.7,back:0,name:'西邊的公車站'},{x:15,z:14.3,back:14,name:'東邊的公車站'}];
-const BUS_PAY=60,BUS_NICE=8;   // base pay for one trip, and the extra for every stop you pull up to exactly (bus middle within a metre of the post)
+const BUS_PAY=120,BUS_NICE=16;   // base pay for one trip, and the extra for every stop you pull up to exactly (bus middle within a metre of the post)
 const WORK_STOPS=[
   {x:15,z:LN.e,h:0,sign:[15,14.3],off:9,on:2,name:'東邊的公車站',next:'🚌 關門出發。下一站：支線街的公車站（前面路口右轉進支線街，地圖上有紫色記號）。',todo:'▶ 開公車上工中：下一站是東邊的公車站（停進黃色格子；按「下班」可收工）'},
   {x:LN.s,z:SIDE_STOP,h:-Math.PI/2,sign:[47.9,38.2],off:1,on:2,name:'支線街的公車站',next:'🚌 關門出發。下一站：南路的公車站（開到支線街底，右轉走南路）。',todo:'▶ 開公車上工中：下一站是支線街的公車站（停進黃色格子；按「下班」可收工）'},
   {x:SOUTH_STOP,z:BL.sw,h:Math.PI,sign:[4,74.6],off:2,on:1,name:'南路的公車站',todo:'▶ 開公車上工中：下一站是南路的公車站（停進黃色格子；按「下班」可收工）'}];
-const BUS_START='🚌 上工了！照順序停三站：東邊的公車站、支線街的公車站、南路的公車站。停進黃色格子停穩就會自動開門。三站停完領底薪 $60，停得準（車身中間對齊站牌）每站加 $8，撞到扣錢。想下班就按「下班」。';
+const BUS_START='🚌 上工了！照順序停三站：東邊的公車站、支線街的公車站、南路的公車站。停進黃色格子停穩就會自動開門。三站停完領底薪 $120，停得準（車身中間對齊站牌）每站加 $16，撞到扣錢。想下班就按「下班」。';
 let busJob=null;   // {at: index of the next stop, aboard: riders, door: seconds since the doors opened (-1 = shut), hits & nice: knocks and exact stops on this trip} while you are on duty
 // the bill at the end of a trip, worked out like a fare (fareScore): 15% off for every knock, at most three; stars for how you drove
 function busScore(J){const stars=Math.max(1,5-J.hits-(J.nice<2?1:0)),bonus=J.nice*BUS_NICE,cut=Math.round(BUS_PAY*.15*Math.min(3,J.hits));return{stars,bonus,cut,pay:BUS_PAY+bonus-cut};}
@@ -44,7 +44,7 @@ function busWorkStep(dt){if(!busJob)return;const r=workBus,J=busJob;
   if(J.door<0){const fx=Math.cos(S.h),fz=-Math.sin(S.h),a=(r.x-S.x)*fx+(r.z-S.z)*fz,b=(r.x-S.x)*-fz+(r.z-S.z)*fx;
     if(Math.abs(r.v)<.4&&Math.abs(a)<2.5&&Math.abs(b)<1.4&&Math.cos(r.h-S.h)>.85){J.door=0;J.off=Math.min(J.aboard,S.off);workDoor.position.z=1.18*workAt(S,0,0)[2];workDoor.visible=true;sfxDoor(r.x,r.z);
       const nice=Math.abs(a)<1&&Math.abs(b)<.7;if(nice){J.nice++;stats.busNice=(stats.busNice||0)+1;}
-      say(nice?'🎯 停得很準，加 $8！開門了，車上的人下車、等車的人上車。':'🚌 開門了。車上的人下車、等車的人上車，等一下再開。');}
+      say(nice?'🎯 停得很準，加 $16！開門了，車上的人下車、等車的人上車。':'🚌 開門了。車上的人下車、等車的人上車，等一下再開。');}
     return;}
   r.v=0;J.door+=dt;
   // riders walk between the door (on the side facing the stop post) and the pavement
@@ -58,7 +58,7 @@ function busWorkStep(dt){if(!busJob)return;const r=workBus,J=busJob;
   if(!J.at){const B=busScore(J);note=busBill(J,B);cash+=B.pay;stCash=cash;stats.busTripsDriven=(stats.busTripsDriven||0)+1;stats.busEarned=(stats.busEarned||0)+B.pay;if(B.stars===5)stats.bus5=(stats.bus5||0)+1;J.hits=J.nice=0;sfxCoin();}else sfxBell();
   busWorkGo();say(note);}
 // --- diner take-away runs: any time the diner is open, as many as you like. The wage depends on the run: 20% more for arriving in time without a knock, 20% less for being slow, 15% off per knock (three at most). (The snack stall's timed lunch boxes are a separate job.) ---
-const EATS_PAY=30,EATS_EXTRA=Math.round(EATS_PAY*.2);
+const EATS_PAY=90,EATS_EXTRA=Math.round(EATS_PAY*.2);
 // seconds allowed, from the length of the real way there. The back gardens close the block, so the main street is reached round its west end (x = -57) or
 // along the side street (x = 47), whichever is shorter. Running, the skateboard or wheels make it; a stroll does not (measured: 29-60 s running, 43-81 s walking)
 const eatsWay=(a,f)=>Math.min(...[-57,JX0-2].map(x=>Math.abs(a[0]-x)+Math.abs(f.x-x)))+Math.abs(f.z-a[1]);
