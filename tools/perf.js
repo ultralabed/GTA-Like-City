@@ -14,9 +14,9 @@ async function open(b, errs) {
     .replace('window.__room={', 'window.__e=c=>eval(c);window.__room={').replace('if(composer){finalPass.uniforms.exposure', 'if(window.__nodraw)scene.updateMatrixWorld();else if(composer){finalPass.uniforms.exposure') }));
   await p.addInitScript(() => { let s = 12345; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; window.requestAnimationFrame = () => 0; });
   const t0 = Date.now();
-  await p.goto('http://game.test/'); await p.waitForFunction('window.__room', null, { timeout: 180000 });
+  await p.goto('http://game.test/'); await p.waitForFunction('window.__room', null, { timeout: 180000, polling: 20 });   // 不指定 polling 會等畫面更新，多算好幾秒
   const ready = (Date.now() - t0) / 1000;
-  await p.evaluate(() => { window.__room.stepFrames(1); window.__e('renderer.getContext().finish()'); });   // 第一格真的畫出來（含編譯著色器）
+  await p.evaluate(() => { window.__room.stepFrames(1); window.__e('(()=>{const g=renderer.getContext();renderer.setRenderTarget(null);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4));})()'); });   // 第一格真的畫出來（含編譯著色器）；讀一個點才會等到畫完，finish 不會等
   return { c, p, ready, first: (Date.now() - t0) / 1000 };
 }
 

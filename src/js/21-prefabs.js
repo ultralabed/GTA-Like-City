@@ -163,7 +163,7 @@ PREFAB.bed=()=>{
 
 // a real mirror: one small picture of the room, drawn from behind the glass, shared by every wardrobe (only the one you stand at is kept fresh)
 const mirrorHDR=renderer.capabilities.isWebGL2&&(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float'));   // keep the bright parts bright instead of clipping them to white
-const mirrors=[],mirrorRT=new THREE.WebGLRenderTarget(256,768,mirrorHDR?{samples:4,type:THREE.HalfFloatType}:{samples:4});if(!mirrorHDR)mirrorRT.texture.encoding=THREE.sRGBEncoding;
+const mirrors=[],mirrorRT=new THREE.WebGLRenderTarget(256,768,mirrorHDR?{samples:4,stencilBuffer:true,type:THREE.HalfFloatType}:{samples:4,stencilBuffer:true});if(!mirrorHDR)mirrorRT.texture.encoding=THREE.sRGBEncoding;
 const mirrorMat=new THREE.MeshBasicMaterial({map:mirrorRT.texture,color:0xe4eaee});
 // wardrobe. Stands against a wall; the doors face -z.
 // a bedside table by the head of the bed: one drawer with a knob, an open shelf, a little lamp, a clock and a book. Its drawer faces -x.

@@ -55,8 +55,9 @@ function buildWall(R,side,def){
       [-1,1].forEach(k=>{for(let i=0;i<5;i++)box(.1,y1+.05,.07,M.linen,o.u+k*(WX+.08+i*.085),(y1+.15)/2,.1+(i%2)*.035,{r:.03});});   // curtains
       box(2*WX+1.1,.03,.03,M.brass,o.u,y1+.1,.1);
     }else{                                                                                    // door: a wooden frame, and a leaf on hinges
-      [a-.03,b+.03].forEach(x=>box(.06,y1+.06,T+.1,M.walnut,x,(y1+.06)/2,-T/2));
-      box(b-a+.12,.06,T+.1,M.walnut,o.u,y1+.03,-T/2);
+      // 3 mm into the opening: flush with the cut wall, the two showed through each other in stripes
+      [a-.0285,b+.0285].forEach(x=>box(.063,y1+.06,T+.1,M.walnut,x,(y1+.06)/2,-T/2));
+      box(b-a+.12,.063,T+.1,M.walnut,o.u,y1+.0285,-T/2);
       const w=b-a-.02,hinge=new THREE.Group();hinge.userData.dyn=true;hinge.position.set(b-.01,0,-T/2);cur.add(hinge);   // hinges on the +u side; it swings away from this room
       const pv=cur;cur=hinge;
       const leaf=box(w,y1-.02,.04,o.front?hmat(H,'doorLeaf'):M.trim,-w/2,(y1-.02)/2+.01,0,{r:.008});

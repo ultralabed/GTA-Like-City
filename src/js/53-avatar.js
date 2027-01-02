@@ -18,7 +18,7 @@ const RIDE_POSE={bike:{x:-.25,y:1.07,sx:.5,a:-1.05,e:-.25,h:-1.0,k:1.3,nx:-.38},
   car:{x:.24,y:.56,z:-.36,sx:-.14,a:-1.11,az:-.07,e:-.75,h:-1.42,k:.85,nx:.1}};   // in the driver's seat: leaning back a little, both hands out to the wheel (x is measured from the seat back)
 const myWin=carWin.clone();
 // the rear-view mirror in your own car: a small picture of the road behind, drawn only while you sit in the driver's seat
-const rearRT=new THREE.WebGLRenderTarget(256,80,mirrorHDR?{samples:4,type:THREE.HalfFloatType}:{samples:4});if(!mirrorHDR)rearRT.texture.encoding=THREE.sRGBEncoding;
+const rearRT=new THREE.WebGLRenderTarget(256,80,mirrorHDR?{samples:4,stencilBuffer:true,type:THREE.HalfFloatType}:{samples:4,stencilBuffer:true});if(!mirrorHDR)rearRT.texture.encoding=THREE.sRGBEncoding;
 const rearMat=new THREE.MeshBasicMaterial({map:rearRT.texture,color:0xd8dee2}),rearCam=new THREE.PerspectiveCamera(46,256/80,.3,170);let rearDraws=0;
 function rearStep(){const r=rides[0];if(!(cabin&&ride===r)||frame%3)return;const K=CAR_KIND[carKind]||CAR_KIND.sedan;r.g.updateMatrixWorld(true);
   rearCam.position.copy(r.g.localToWorld(mE.set(K.r0-.35,1.25,0)));rearCam.lookAt(r.g.localToWorld(mE.set(K.r0-12,.9,0)));rearCam.updateMatrixWorld();

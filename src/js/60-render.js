@@ -16,7 +16,9 @@ function bakeEnv(){
 let composer=null,finalPass=null;
 const canHDR=renderer.capabilities.isWebGL2&&(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float'));
 if(canHDR&&THREE.EffectComposer&&THREE.UnrealBloomPass&&THREE.ShaderPass&&THREE.RenderPass){
-  const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4});
+  // stencilBuffer is only asked for because it brings 24-bit depth; three gives a plain target 16 bits, too coarse to tell a
+  // painted lane from the road under it ten metres away, so the two fought and whichever was drawn last won
+  const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,stencilBuffer:true});
   composer=new THREE.EffectComposer(renderer,rt);
   composer.addPass(new THREE.RenderPass(scene,camera));
   composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.5,.55,.95));

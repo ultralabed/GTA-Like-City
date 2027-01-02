@@ -41,7 +41,14 @@ function blockFar(o,d,at,keepLit){if(o.userData.blockOff){if(d<at-5)blockShow(o)
 // does not draw but the click and sight rays still test. Textured, see-through, glowing and instanced pieces stay as they are.
 // The moment anything copied changes (hidden, moved, repainted, lit up) the square goes back to the originals.
 const BAKE_ON=48,BAKE_OFF=43,BAKED=3,blockStats={on:0,bakes:0};
-const blockPlain=m=>m&&!m.transparent&&!m.map&&m.visible&&m.color&&(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)&&!(m.emissive&&m.emissive.getHex());
+// the look of a piece that is not its colour (roughness, metalness, how much sky it takes) rides on the corners: with one
+// setting for all, the lighthouse and the park changed shade when you came within BAKE_OFF metres
+const blockLit=farLit.clone();blockLit.customProgramCacheKey=()=>'blockLit';
+blockLit.onBeforeCompile=sh=>{
+  sh.vertexShader='attribute vec3 blockRME;varying vec3 vBlockRME;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBlockRME=blockRME;');
+  sh.fragmentShader='varying vec3 vBlockRME;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=vBlockRME.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vBlockRME.y;')
+    .replace('#include <envmap_common_pars_fragment>','#include <envmap_common_pars_fragment>\n#define envMapIntensity vBlockRME.z');};
+const blockPlain=m=>m&&!m.transparent&&!WELD_TEX.some(k=>k!=='envMap'&&m[k])&&m.visible&&m.color&&(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)&&!(m.emissive&&m.emissive.getHex());
 const blockShown=q=>{for(;q;q=q.parent){if(q===scene)return true;if(!q.visible)return false;}return false;};
 const blockSig=q=>{const e=q.matrixWorld.elements,m=q.material,p=q.geometry.attributes.position;
   return [e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10],e[12],e[13],e[14],m.color.getHex(),m.emissive?m.emissive.getHex():0,+m.transparent,+m.visible,p.version].join();};
@@ -59,7 +66,7 @@ function blockBake(c){const B={src:[],far:[],off:[],meshes:[]},parts=[[],[]];
       if(q.userData.weld&&blockPlain(q.material))weldDrop(q.userData.weld);      // the far square takes over (89-weld.js)
       if(q.isMesh&&!q.isInstancedMesh&&!q.isSkinnedMesh&&q.layers.mask===1&&!(q.userData.noBake>2)&&!Array.isArray(q.material)&&blockPlain(q.material)&&q.geometry.attributes.normal&&q.geometry.drawRange.count===Infinity){
         q.updateWorldMatrix(true,false);B.src.push({q,sig:blockSig(q),thing:true});B.off.push(q);
-        parts[0].push({cast:q.castShadow,ge:q.geometry,mt:q.matrixWorld,color:q.material.color,vc:q.material.vertexColors});}
+        parts[0].push({cast:q.castShadow,ge:q.geometry,mt:q.matrixWorld,color:q.material.color,mat:q.material,vc:q.material.vertexColors});}
       q.children.forEach(walk);})(o);}
   for(const H of c.houses){const F=H.far;if(!F||!F.g.visible)continue;B.far.push({H,g:F.g,sig:F.sig});
     for(const m of F.g.children){if(m.layers.mask!==1)continue;B.off.push(m);parts[m.material===farGlow?1:0].push({cast:m.castShadow,ge:m.geometry,vc:true});}}
@@ -67,14 +74,15 @@ function blockBake(c){const B={src:[],far:[],off:[],meshes:[]},parts=[[],[]];
     const gs=list.map(L=>{const ge=L.ge.index?L.ge.toNonIndexed():L.ge.clone();if(L.mt){ge.applyMatrix4(L.mt);
         if(L.mt.determinant()<0)for(const k in ge.attributes){const A=ge.attributes[k],a=A.array,n=A.itemSize;   // mirrored: put the triangles back the right way round
           for(let i=0;i+3*n<=a.length;i+=3*n)for(let j=0;j<n;j++){const t=a[i+n+j];a[i+n+j]=a[i+2*n+j];a[i+2*n+j]=t;}}}return ge;});
-    const tot=gs.reduce((n,ge)=>n+ge.attributes.position.count,0),P=new Float32Array(tot*3),N=new Float32Array(tot*3),C=new Float32Array(tot*3);let o=0;
-    gs.forEach((ge,i)=>{const n=ge.attributes.position.count,L=list[i],col=ge.attributes.color;
+    const tot=gs.reduce((n,ge)=>n+ge.attributes.position.count,0),P=new Float32Array(tot*3),N=new Float32Array(tot*3),C=new Float32Array(tot*3),E=bi?null:new Float32Array(tot*3);let o=0;
+    gs.forEach((ge,i)=>{const n=ge.attributes.position.count,L=list[i],col=ge.attributes.color,lm=L.mat&&L.mat.isMeshStandardMaterial?L.mat:farLit;
+      if(E)for(let k=0;k<n;k++){E[(o+k)*3]=lm.roughness;E[(o+k)*3+1]=lm.metalness;E[(o+k)*3+2]=lm.envMapIntensity;}
       for(let k=0;k<n;k++,o++){P[o*3]=ge.attributes.position.getX(k);P[o*3+1]=ge.attributes.position.getY(k);P[o*3+2]=ge.attributes.position.getZ(k);
         N[o*3]=ge.attributes.normal.getX(k);N[o*3+1]=ge.attributes.normal.getY(k);N[o*3+2]=ge.attributes.normal.getZ(k);
         let r=1,g=1,b=1;if(L.vc&&col){r=col.getX(k);g=col.getY(k);b=col.getZ(k);}if(L.color){r*=L.color.r;g*=L.color.g;b*=L.color.b;}C[o*3]=r;C[o*3+1]=g;C[o*3+2]=b;}
       ge.dispose();});
-    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('color',new THREE.BufferAttribute(C,3));
-    const mesh=new THREE.Mesh(G,bi?farGlow:farLit);mesh.castShadow=!bi&&list.some(L=>L.cast);mesh.receiveShadow=!bi;mesh.matrixAutoUpdate=false;mesh.raycast=()=>{};mesh.userData.blockBake=true;scene.add(mesh);B.meshes.push(mesh);});
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('color',new THREE.BufferAttribute(C,3));if(E)G.setAttribute('blockRME',new THREE.BufferAttribute(E,3));
+    const mesh=new THREE.Mesh(G,bi?farGlow:blockLit);mesh.castShadow=!bi&&list.some(L=>L.cast);mesh.receiveShadow=!bi;mesh.matrixAutoUpdate=false;mesh.raycast=()=>{};mesh.userData.blockBake=true;scene.add(mesh);B.meshes.push(mesh);});
   for(const q of B.off)q.layers.mask=1<<BAKED;
   c.bake=B;blockStats.bakes++;}
 // measured from the camera, not the feet: the drone and the outside view look from somewhere else
