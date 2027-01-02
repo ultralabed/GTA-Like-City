@@ -36,7 +36,7 @@ const weldShown=q=>{for(;q;q=q.parent){if(q===scene)return true;if(!q.visible)re
 renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||(a.object.userData.weldAs||a.material.id)-(b.object.userData.weldAs||b.material.id)||a.z-b.z||a.id-b.id);
 // look over the scene for fixed meshes that are not in a bunch yet, and queue up the bunches worth making
 function weldScan(){weldSeen.clear();
-  const moving=new Set([camera,dyn,weldRoot,shadowRoot,me.root,...people.map(n=>n.root),...cars.map(c=>c.g),...rides.map(r=>r.mesh||r.g),...pets.map(q=>q.g||q.root||q.mesh),...bodies.map(b=>b.mesh),...Object.values(decorG)]);
+  const moving=new Set([camera,dyn,weldRoot,shadowRoot,jointApart,me.root,...people.map(n=>n.root),...cars.map(c=>c.g),...rides.map(r=>r.mesh||r.g),...pets.map(q=>q.g||q.root||q.mesh),...bodies.map(b=>b.mesh),...Object.values(decorG)]);
   const own=new Set();for(const H of houses){own.add(H.shell);own.add(H.inner);}
   const inBlock=new Map();for(const c of blocks.values())for(const o of c.things)if(o.userData.farAt)inBlock.set(o,c.i+'.'+c.j);   // 9c hides these a square at a time
   const want=new Map(),v=new THREE.Vector3();

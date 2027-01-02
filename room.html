@@ -20339,20 +20339,33 @@ const jointPosed=(q,a)=>{const p=q.position,r=q.quaternion,s=q.scale;
 // the parts of a material that cannot be painted on: if one changes, the joint is welded again
 const jointFixed=m=>(m.emissive?m.emissive.getHex():0)+','+m.emissiveIntensity+','+m.envMapIntensity+','+m.side+','+m.transparent+','+m.visible+','+m.wireframe+','+!!m.map+','+!!m.emissiveMap;
 const jointRoots=()=>[dyn,...cars.map(c=>c.g),...rides.map(r=>r.mesh||r.g)];
+// NEXT.md 9f-4: the rest of the town has turning and swaying groups too (the wheel in the park, things that spin or bob), too
+// restless for 89-weld.js. A group out there that has moved since an earlier look gets its parts welded the same way, but the
+// welded mesh hangs apart and copies the group's place: game code that walks a group's children must not meet a stranger.
+const jointApart=new THREE.Group();scene.add(jointApart);
+function jointMovers(){const out=[],skip=new Set([camera,weldRoot,shadowRoot,jointApart,...jointRoots(),...Object.values(decorG)]);
+  for(const H of houses){skip.add(H.shell);skip.add(H.inner);}
+  for(const top of scene.children){if(skip.has(top)||!top.visible)continue;
+    top.traverse(n=>{if(n.isMesh||n.children.length<2)return;const e=n.matrixWorld.elements,was=n.userData.jointAt;
+      if(!was)n.userData.jointAt=e.slice();else if(was.some((x,i)=>x!==e[i]))n.userData.jointMoves=true;
+      if(n.userData.jointMoves)out.push(n);});}
+  return out;}
 function jointScan(){weldSeen.clear();jointQueue=[];
   const attached=o=>{while(o&&o!==scene)o=o.parent;return !!o;};
   for(const B of [...jointBatches])if(!attached(B.node))jointDrop(B);
-  for(const root of jointRoots())root.traverse(node=>{if(node.children.length<2)return;const want=new Map();
+  const look=(node,apart)=>{if(node.children.length<2)return;const want=new Map();
     for(const q of node.children){if(q.userData.joint||!jointOk(q))continue;
       const still=q.userData.jointWas&&jointPosed(q,q.userData.jointWas);q.userData.jointWas=jointPose(q);if(!still)continue;   // only what has not moved on its joint since the last look
       const key=weldLook(q.material).s+'|'+ +q.receiveShadow+','+q.renderOrder;let w=want.get(key);if(!w)want.set(key,w=[]);w.push(q);}
-    for(const list of want.values())if(list.length>1)jointQueue.push({node,list});});}
+    for(const list of want.values())if(list.length>1)jointQueue.push({node,list,apart});};
+  for(const root of jointRoots())root.traverse(n=>look(n,false));
+  for(const n of jointMovers())look(n,true);}
 function jointPaint(B,S){const m=S.mat,C=B.mesh.geometry.attributes.color,col=m.vertexColors&&S.g.attributes.color,n=S.n;
   for(let k=0;k<n;k++){const j=S.ge?S.ge[k]:k;let r=m.color.r,g=m.color.g,b=m.color.b;if(col){r*=col.getX(j);g*=col.getY(j);b*=col.getZ(j);}C.setXYZ(S.at+k,r,g,b);}
   C.needsUpdate=true;const A=B.mesh.geometry.attributes.weldRM;
   if(A){for(let k=0;k<n;k++)A.setXY(S.at+k,m.roughness,m.metalness);A.needsUpdate=true;}
   S.paint=[m.color.r,m.color.g,m.color.b,m.roughness,m.metalness];}
-function jointBuild({node,list}){
+function jointBuild({node,list,apart}){
   list=list.filter(q=>q.parent===node&&jointOk(q)&&!q.userData.joint);if(list.length<2)return;
   list.sort((a,b)=>a.material.id-b.material.id);
   const first=list[0].material,src=[];let tot=0;
@@ -20368,11 +20381,11 @@ function jointBuild({node,list}){
   G.computeBoundingSphere();
   const k='joint'+weldLook(first).s;let mat=weldMats.get(k);if(!mat)weldMats.set(k,mat=weldPaint(first));
   const mesh=new THREE.Mesh(G,mat);mesh.castShadow=false;mesh.receiveShadow=list[0].receiveShadow;mesh.renderOrder=list[0].renderOrder;mesh.raycast=()=>{};mesh.visible=false;
-  mesh.userData.jointBunch=true;mesh.userData.weldAs=first.id;mesh.matrixAutoUpdate=false;node.add(mesh);
-  const B={node,mesh,mat,src};for(const S of src){jointPaint(B,S);S.q.userData.joint=B;}
+  mesh.userData.jointBunch=true;mesh.userData.weldAs=first.id;mesh.matrixAutoUpdate=false;(apart?jointApart:node).add(mesh);
+  const B={node,mesh,mat,src,apart};for(const S of src){jointPaint(B,S);S.q.userData.joint=B;}
   jointBatches.add(B);jointStats.builds++;}
 function jointDrop(B){for(const S of B.src){S.q.userData.joint=null;if(S.q.layers.mask===1<<WELD)S.q.layers.mask=1;}
-  jointBatches.delete(B);B.node.remove(B.mesh);B.mesh.geometry.dispose();jointStats.drops++;jointWait=Math.min(jointWait,20);}
+  jointBatches.delete(B);B.mesh.parent.remove(B.mesh);B.mesh.geometry.dispose();jointStats.drops++;jointWait=Math.min(jointWait,20);}
 function jointCheck(B){let shown=0,bad=null;
   for(const S of B.src){const q=S.q,m=q.material,mask=q.layers.mask;
     if(q.parent!==B.node||q.geometry!==S.g||S.g.attributes.position.version!==S.ver||!jointPosed(q,S.pose)||(mask!==1&&mask!==1<<WELD)){bad=q;break;}
@@ -20383,6 +20396,7 @@ function jointCheck(B){let shown=0,bad=null;
   if(!bad&&shown&&shown<B.src.length)bad=B.src.find(S=>!S.q.visible).q;
   if(bad){bad.userData.jointStrike=(bad.userData.jointStrike||0)+1;jointDrop(B);return;}
   B.mesh.visible=!!shown;B.mesh.material=B.mat;                 // some code paints every child of a group: not this one
+  if(B.apart){B.node.updateWorldMatrix(true,false);B.mesh.matrix.copy(B.node.matrixWorld);B.mesh.matrixWorldNeedsUpdate=true;}
   if(shown){for(const S of B.src)S.q.layers.mask=1<<WELD;jointStats.on++;jointStats.saved+=B.src.length-1;}}
 // Two things that were drawn without showing anything: a lamp's pool of light while the lamp is off, and the stand-in shape
 // that only casts a far person's shadow (it goes on layer WELD, which the shadow pass sees and the camera does not).
@@ -20394,7 +20408,7 @@ function jointStep(){jointIdle(!jointStats.off);
   if(!jointQueue.length&&--jointWait<=0){jointWait=40;jointScan();}
   const t0=performance.now();while(jointQueue.length&&performance.now()-t0<3)jointBuild(jointQueue.pop());
   jointStats.on=jointStats.saved=0;
-  for(const B of [...jointBatches]){let o=B.node;while(o&&o!==scene&&o.visible)o=o.parent;if(o===scene)jointCheck(B);}}   // not showing: look again when it is
+  for(const B of [...jointBatches]){let o=B.node;while(o&&o!==scene&&o.visible)o=o.parent;if(o===scene)jointCheck(B);else if(B.apart)B.mesh.visible=false;}}   // not showing: look again when it is
 
 /* ---------- shadows drawn in bunches (NEXT.md 9f-1) ---------- */
 // The shadow pass drew every little box by itself (a third to nearly half of all draws). Meshes that stand still are welded,
@@ -20507,7 +20521,7 @@ const weldShown=q=>{for(;q;q=q.parent){if(q===scene)return true;if(!q.visible)re
 renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||(a.object.userData.weldAs||a.material.id)-(b.object.userData.weldAs||b.material.id)||a.z-b.z||a.id-b.id);
 // look over the scene for fixed meshes that are not in a bunch yet, and queue up the bunches worth making
 function weldScan(){weldSeen.clear();
-  const moving=new Set([camera,dyn,weldRoot,shadowRoot,me.root,...people.map(n=>n.root),...cars.map(c=>c.g),...rides.map(r=>r.mesh||r.g),...pets.map(q=>q.g||q.root||q.mesh),...bodies.map(b=>b.mesh),...Object.values(decorG)]);
+  const moving=new Set([camera,dyn,weldRoot,shadowRoot,jointApart,me.root,...people.map(n=>n.root),...cars.map(c=>c.g),...rides.map(r=>r.mesh||r.g),...pets.map(q=>q.g||q.root||q.mesh),...bodies.map(b=>b.mesh),...Object.values(decorG)]);
   const own=new Set();for(const H of houses){own.add(H.shell);own.add(H.inner);}
   const inBlock=new Map();for(const c of blocks.values())for(const o of c.things)if(o.userData.farAt)inBlock.set(o,c.i+'.'+c.j);   // 9c hides these a square at a time
   const want=new Map(),v=new THREE.Vector3();
