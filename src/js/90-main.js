@@ -56,7 +56,7 @@ function tickBody(now){
     else if(o&&frame%10===0){const t2=o.userData.tip||('點一下：開關'+o.userData.label),tip=$('tip');if(tip.textContent!==t2)tip.textContent=t2;}   // a hint that changes after you click (the TV channel) stays up to date
     $('cross').style.opacity=locked||padLive()?1:0;}
   mirrorStep();rearStep();
-  jointStep();weldStep();
+  jointStep();weldStep();tinyStep();
   if(composer){finalPass.uniforms.exposure.value=exposure;finalPass.uniforms.time.value=t%10;composer.render();}
   else{renderer.toneMappingExposure=exposure;renderer.render(scene,camera);}
   // if the device struggles, draw fewer pixels so walking stays smooth

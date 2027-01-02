@@ -89,14 +89,18 @@ function setup(SCALE) {
   window.__hidden = () => {
     renderer.info.autoReset = false; renderer.info.reset(); H.list = []; const real = screen(); const list = H.list; H.list = null;
     const total = renderer.info.render.calls;
-    H.ids = new Map(); const px = idCount();
+    // 太小不畫的（89-tiny.js）：關掉那條規則畫編號圖和原畫面，看它藏掉的東西其實佔幾點
+    const tiny = new Set([...tinyHidden].map(q => q.id)); tinyStats.off = true; const full = screen();
+    H.ids = new Map(); const px = idCount(); tinyStats.off = false;
+    let tSeen = 0, tPx = 0, tDiff = 0; for (const [k, n] of px) if (n && tiny.has(+k.split(':')[0])) { tSeen++; tPx += n / (SCALE * SCALE); }
+    for (let i = 0; i < real.length; i += 4) if (Math.abs(real[i] - full[i]) > 2 || Math.abs(real[i + 1] - full[i + 1]) > 2 || Math.abs(real[i + 2] - full[i + 2]) > 2) tDiff++;
     const main = list.filter(d => d.pass === 'main'), unseen = main.filter(d => !px.get(d.k)), K = kinds();
     const unknown = main.filter(d => !px.has(d.k)).length;
     H.skip = new Set(unseen.map(d => d.k)); const cut = screen(); H.skip = null;
     let diff = 0; for (let i = 0; i < real.length; i += 4) if (Math.abs(real[i] - cut[i]) > 2 || Math.abs(real[i + 1] - cut[i + 1]) > 2 || Math.abs(real[i + 2] - cut[i + 2]) > 2) diff++;
     const shadowList = list.filter(d => d.pass === 'shadow'), anchors = new Map([...shadowBatches].map(B => [B.mesh, B.anchor])), sh = { '併好的一批': 0, '人車關節': 0, '沒併的': 0 };
     for (const d of shadowList) { const a = anchors.get(d.o); sh[a ? (a === scene ? '併好的一批' : '人車關節') : '沒併的']++; }
-    return { total, counted: list.length, shadow: shadowList.length, main: main.length, post: list.length - shadowList.length - main.length, unseen: unseen.map(d => Object.assign({ kind: kindOf(d.o, K) }, about(d.o))), unknown, diff, sh, w: W, h: Ht };
+    return { total, counted: list.length, shadow: shadowList.length, main: main.length, post: list.length - shadowList.length - main.length, unseen: unseen.map(d => Object.assign({ kind: kindOf(d.o, K) }, about(d.o))), unknown, diff, sh, w: W, h: Ht, tiny: tinyStats.on, tSeen, tPx: Math.round(tPx * 10) / 10, tDiff };
   };
 }
 
@@ -128,8 +132,8 @@ function setup(SCALE) {
   const tally = (list, f) => { const m = new Map(); for (const q of list) m.set(f(q), (m.get(f(q)) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
   const KINDS = ['街上沒併的', '併好的街景', '車和腳踏車', 'dyn', '居民', '房子外殼', '家具', '寵物', '自己'];
   console.log(`編號圖 ${rows[0].w}×${rows[0].h}`);
-  console.log('| 畫面 | 總次數 | 影子（併好／人車關節／沒併） | 主畫面 | 後製 | 看不到 | 跳過看不到的差幾點 |\n| --- | --- | --- | --- | --- | --- | --- |');
-  for (const r of rows) console.log(`| ${r.name} | ${r.total} | ${r.shadow}（${Object.values(r.sh).join('／')}） | ${r.main} | ${r.post} | ${r.unseen.length} | ${r.diff} |`);
+  console.log('| 畫面 | 總次數 | 影子（併好／人車關節／沒併） | 主畫面 | 後製 | 看不到 | 跳過看不到的差幾點 | 太小不畫（裡面看得到幾樣／幾點；開關差幾點） |\n| --- | --- | --- | --- | --- | --- | --- | --- |');
+  for (const r of rows) console.log(`| ${r.name} | ${r.total} | ${r.shadow}（${Object.values(r.sh).join('／')}） | ${r.main} | ${r.post} | ${r.unseen.length} | ${r.diff} | ${r.tiny}（${r.tSeen}／${r.tPx}；${r.tDiff}） |`);
   console.log('\n每個畫面看不到的前 15 名（種類 大小 距離×次數）：');
   for (const r of rows) console.log(`${r.name}：` + tally(r.unseen, q => `${q.kind} ${sizeB(q.size)} ${distB(q.dist)}`).slice(0, 15).map(([k, n]) => `${k}×${n}`).join('、'));
   const over = rows.filter(r => r.total > 570), rng = f => over.length ? `${Math.min(...over.map(f))}～${Math.max(...over.map(f))}` : '—';

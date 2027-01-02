@@ -8,7 +8,7 @@ const SHADOW=4,SHADOW_CELL=20,shadowRoot=new THREE.Group(),shadowBatches=new Set
 scene.add(shadowRoot);
 const shadowMats=[THREE.FrontSide,THREE.BackSide,THREE.DoubleSide].map(side=>new THREE.MeshBasicMaterial({side}));
 let shadowQueue=[],shadowWait=0;
-const SHADOW_SEES=1|1<<5;                               // layer 5: drawn as part of a bunch (89-weld.js), still casts
+const SHADOW_SEES=1|1<<5|1<<6;                          // layer 5: drawn as part of a bunch (89-weld.js); 6: too small to draw (89-tiny.js). Both still cast
 const shadowOk=q=>{const m=q.material,g=q.geometry;
   return q.isMesh&&!q.isInstancedMesh&&!q.isSkinnedMesh&&q.castShadow&&(q.layers.mask&SHADOW_SEES)&&!q.customDepthMaterial&&!Array.isArray(m)&&m.visible&&!m.alphaTest&&!m.alphaMap&&!m.displacementMap&&m.shadowSide==null&&
     g.attributes.position&&g.drawRange.count===Infinity&&!g.morphAttributes.position&&!(q.userData.shStrike>3);};
@@ -64,9 +64,9 @@ function shadowSwapIn(){
     B.mesh.visible=true;shadowStats.used++;shadowStats.saved+=B.src.length-1;}}
 {const draw=renderer.shadowMap.render;
   renderer.shadowMap.render=function(lights,sc,cam){
-    cam.layers.enable(WELD);                                                     // welded originals (89-weld.js) cast their own shadows
+    cam.layers.enable(WELD);cam.layers.enable(TINY);                             // welded originals (89-weld.js) and tiny things (89-tiny.js) cast their own shadows
     const p=scene.position;                                                      // the reflection photo slides the whole scene: draw that the plain way
-    if(shadowStats.off||!this.enabled||sc!==scene||p.x||p.y||p.z){try{return draw.call(this,lights,sc,cam);}finally{cam.layers.disable(WELD);}}
+    if(shadowStats.off||!this.enabled||sc!==scene||p.x||p.y||p.z){try{return draw.call(this,lights,sc,cam);}finally{cam.layers.disable(WELD);cam.layers.disable(TINY);}}
     shadowStats.used=shadowStats.saved=0;sun.shadow.updateMatrices(sun);shadowSwapIn();cam.layers.enable(SHADOW);
     try{draw.call(this,lights,sc,cam);}
-    finally{cam.layers.disable(SHADOW);cam.layers.disable(WELD);for(const q of shadowFlipped)q.castShadow=true;shadowFlipped.length=0;for(const B of shadowBatches)B.mesh.visible=false;}};}
+    finally{cam.layers.disable(SHADOW);cam.layers.disable(WELD);cam.layers.disable(TINY);for(const q of shadowFlipped)q.castShadow=true;shadowFlipped.length=0;for(const B of shadowBatches)B.mesh.visible=false;}};}
